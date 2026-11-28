@@ -1,5 +1,6 @@
 /* De racehelm van Teambaas in 3D, getekend op een canvas (zonder bibliotheek).
-   TBHELM.maak(canvas, { basis, streep, accent, patroon, vizier, open, draai, hoek, sleep })
+   TBHELM.maak(canvas, { basis, streep, accent, patroon, vizier, open, draai, hoek, sleep, gezicht })
+     gezicht: { w, h, d } met de pixels van het avatargezichtje; dat zit als een bol hoofd in de helm
      -> { zet(props), open(ja), stop() }
    Elke pixel wordt uitgerekend: de schaal is een ei met onderaan de opening, het vizier
    een los schild dat om twee scharnieren open en dicht draait. De stijl is die van de
@@ -42,6 +43,10 @@ window.TBHELM = (function(){
   /* Het vizier: een dun schild net buiten de helm (S keer zo groot), dat om de scharnieras draait.
      De as loopt dwars door de helm op hoogte SY. Open is 0,78 radialen omhoog: dan ligt het tegen de kap. */
   var S = 1.05, SY = 0.02, OPEN = 0.78;
+  /* het hoofd: een bol in de helm, het gezichtje erop geprojecteerd van voren */
+  var HC = [0, 0.02, 0.12], HR = 0.74, HZOOM = 0.72;
+  /* hoeveel van het gezicht je door het dichte vizier ziet */
+  var DOOR = { donker: 0.3, blauw: 0.4, goud: 0.18 };
   function vizierOp(phi, th){
     var a = Math.abs(phi), top = 0.34 - 0.14 * a * a, bodem = -0.14 + 0.05 * a * a;
     if (a > 1.22 || th < bodem || th > top) return '';
@@ -75,7 +80,7 @@ window.TBHELM = (function(){
     if (this.openNu === null) this.openNu = doel;
     this.openNu += (doel - this.openNu) * 0.14; if (Math.abs(doel - this.openNu) < 0.004) this.openNu = doel;
     var hoekV = this.openNu * OPEN, ca = Math.cos(hoekV), sa = Math.sin(hoekV);
-    var sleutel = [W, this.yaw.toFixed(3), this.openNu.toFixed(3), P.basis, P.streep, P.accent, P.vizier, P.patroon].join('|');
+    var sleutel = [W, this.yaw.toFixed(3), this.openNu.toFixed(3), P.basis, P.streep, P.accent, P.vizier, P.patroon, P.gezicht ? P.gezicht.id : ''].join('|');
     if (sleutel === this.laatst) return;
     this.laatst = sleutel;
     /* grote helmen rekenen op een kleiner raster en worden opgeschaald: blijft vloeiend draaien */
@@ -95,6 +100,21 @@ window.TBHELM = (function(){
     function vTerug(x, y, z){ var yy = y - SY; return [x, yy * ca - z * sa + SY, yy * sa + z * ca]; }
     function licht(basis, nv){ var lam = nv[0] * L[0] + nv[1] * L[1] + nv[2] * L[2]; return lam > 0.5 ? meng(basis, WIT, Math.min(0.3, (lam - 0.5) * 0.7)) : meng(basis, INKT, Math.min(0.42, (0.5 - lam) * 0.5)); }
     var schaal = w * 0.33, mx = w / 2, my = h * 0.46, rij = terug(1, 0, 0), kol = terug(0, -1, 0), dir = terug(0, 0, -1);
+    var G = P.gezicht, door = DOOR[P.vizier] != null ? DOOR[P.vizier] : 0.3;
+    /* waar de straal het hoofd raakt, en welke kleur het gezichtje daar heeft (null: geen gezicht, dan de donkere binnenkant) */
+    function hoofd(o){
+      if (!G) return null;
+      var ox = o[0] - HC[0], oy = o[1] - HC[1], oz = o[2] - HC[2];
+      var b = ox * dir[0] + oy * dir[1] + oz * dir[2], cc = ox * ox + oy * oy + oz * oz - HR * HR, ds = b * b - cc;
+      if (ds < 0) return null;
+      var t = -b - Math.sqrt(ds), q = [ox + dir[0] * t, oy + dir[1] * t, oz + dir[2] * t];
+      if (q[2] < 0) return null;
+      var u = (q[0] / HR * HZOOM + 1) / 2, v = (-q[1] / HR * HZOOM + 1) / 2;
+      if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
+      var j = ((Math.floor(v * G.h) * G.w) + Math.floor(u * G.w)) * 4;
+      if (G.d[j + 3] < 128) return null;
+      return meng(licht([G.d[j], G.d[j + 1], G.d[j + 2]], heen(q[0] / HR, q[1] / HR, q[2] / HR)), INKT, 0.18);
+    }
     for (var py = 0; py < h; py++){
       var Y = (py - my) / schaal;
       if (Math.abs(Y) > 1.35) continue;
@@ -105,7 +125,7 @@ window.TBHELM = (function(){
         var o = [rij[0] * X + kol[0] * Y - dir[0] * 4, rij[1] * X + kol[1] * Y - dir[1] * 4, rij[2] * X + kol[2] * Y - dir[2] * 4];
         var ox = o[0] / RA, oy = o[1] / RB, oz = o[2] / RC, dx = dir[0] / RA, dy = dir[1] / RB, dz = dir[2] / RC;
         var A = dx * dx + dy * dy + dz * dz, B = 2 * (ox * dx + oy * dy + oz * dz), C = ox * ox + oy * oy + oz * oz - 1, disc = B * B - 4 * A * C;
-        var kl = null, tH = Infinity, kV = null, tV = Infinity;
+        var kl = null, tH = Infinity, kV = null, tV = Infinity, glas = false, gz = null;
         /* eerst het vizier */
         var vo = vTerug(o[0], o[1], o[2]), vd = vTerug(dir[0] + 0, dir[1] + SY, dir[2]); vd = [vd[0], vd[1] - SY, vd[2]];
         var qx = vo[0] / (RA * S), qy = vo[1] / (RB * S), qz = vo[2] / (RC * S), ex = vd[0] / (RA * S), ey = vd[1] / (RB * S), ez = vd[2] / (RC * S);
@@ -119,7 +139,7 @@ window.TBHELM = (function(){
             var gn = [q[0] / (RA * RA), q[1] / (RB * RB), q[2] / (RC * RC)], gl = Math.hypot(gn[0], gn[1], gn[2]);
             gn = vHeen(gn[0] / gl, gn[1] / gl + SY, gn[2] / gl); gn = heen(gn[0], gn[1] - SY, gn[2]);
             if (k === 1) gn = [-gn[0], -gn[1], -gn[2]];
-            var vb = sv === 'rand' ? K.acc : K.viz;
+            var vb = sv === 'rand' ? K.acc : K.viz; glas = sv === 'glas' && k === 0;
             kV = licht(vb, gn); if (k === 1) kV = meng(kV, INKT, 0.35);
             if (Math.abs(gn[2]) < 0.22) kV = meng(vb, INKT, 0.5);
             tV = ts[k];
@@ -143,10 +163,10 @@ window.TBHELM = (function(){
           }
         } else {
           var p2 = [o[0] + dir[0] * t2, o[1] + dir[1] * t2, o[2] + dir[2] * t2];
-          if (p2[1] >= snede(p2[2])){ kl = gat1 ? meng([12, 18, 44], licht([48, 62, 120], [0, 0.4, 0.9]), 0.35) : binnen; tH = t2; }
+          if (p2[1] >= snede(p2[2])){ gz = gat1 ? hoofd(o) : null; kl = gz || (gat1 ? meng([12, 18, 44], licht([48, 62, 120], [0, 0.4, 0.9]), 0.35) : binnen); tH = t2; }
         }
         }
-        if (kV && (!kl || tV < tH)) kl = kV;
+        if (kV && (!kl || tV < tH)) kl = glas && gz ? meng(kV, gz, door) : kV;
         if (!kl) continue;
         var i = (py * w + px) * 4; D[i] = kl[0]; D[i + 1] = kl[1]; D[i + 2] = kl[2]; D[i + 3] = 255;
       }

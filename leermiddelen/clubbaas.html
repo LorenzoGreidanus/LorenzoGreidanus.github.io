@@ -157,6 +157,24 @@
 @media(max-width:1180px){.cb-huis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cb-huis>.cb-midden{grid-column:1/-1;order:-1}.cb-opst,.cb-wed,.cb-vragen,.cb-transfer,.cb-clubscherm,.cb-standscherm{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.cb{padding:14px 12px;border-radius:0;margin:0 -16px}.cb-huis,.cb-opties{grid-template-columns:minmax(0,1fr)}.cb-selectie{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-train{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cb-mrij{grid-template-columns:34px minmax(0,1fr) auto}.cb-mrij .cb-weg{display:none}.cb-mrij .cb-knop{grid-column:2/-1}.cb-plek{width:70px}.cb-plek .cb-naam{max-width:70px;font-size:.62rem}.cb-plek small{display:none}.cb-man{width:20px;height:20px;margin:-10px 0 0 -10px}.cb-logos{grid-template-columns:repeat(5,minmax(0,1fr))}.cb-patronen{grid-template-columns:repeat(3,minmax(0,1fr))}.cb-kleurrij{grid-template-columns:minmax(0,1fr)}}
+
+/* telefoon: compacte kop, tabbladen in een rij die blijft staan, geen lichte strook onder een kort scherm */
+@media(max-width:720px){
+  .cb{min-height:calc(100vh - 64px);min-height:calc(100dvh - 64px)}
+  .cb-balk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .cb-balk>[data-naar="vragen"]{display:none}
+  .cb-balk>.cb-tel:not(.cb-munt){grid-column:1/-1}
+  .cb-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:30;margin:12px -12px;padding:6px 12px;border-radius:0;background:#0B1029;box-shadow:0 8px 16px -10px rgba(0,0,0,.6)}
+  .cb-tabs::-webkit-scrollbar{display:none}
+  .cb-tabs button{flex:none;white-space:nowrap;min-height:44px}
+  .cb-opslaanbalk{position:sticky;bottom:0;z-index:25;background:#121A3D;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(131,165,242,.35);box-shadow:0 -10px 20px -8px rgba(0,0,0,.6)}
+}
+@media(max-width:720px){
+  .cb-tabel .cb-wgv{display:none}.cb-tabel td,.cb-tabel th{padding:7px 5px}.cb-tabel td small{display:block;padding-left:26px}
+  .cb-plek .cb-naam{font-size:.7rem}.cb-plek .cb-voluit{display:none}.cb-plek .cb-achter{display:inline}
+}
+.cb-achter{display:none}
+@media(max-width:720px){#cbWedVeld.staand{max-width:none}#cbWedVeld .cb-man{width:26px;height:26px;margin:-13px 0 0 -13px}}
 @media(prefers-reduced-motion:reduce){.cb-man,.cb-bal{transition:none}}
 </style>
 </head>

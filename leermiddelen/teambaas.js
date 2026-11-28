@@ -106,11 +106,27 @@
 
   /* ---------- helmen ---------- */
   var helmen = [];
-  function helmIn(doos, h, maat, extra){
+  /* het gezichtje van een coureur als pixels, voor in de helm; een keer per naam */
+  var gezichten = {};
+  function gezichtVoor(naam, klaar){
+    if (!window.AVATAR || !AVATAR.inhoud || !naam) return;
+    var g = gezichten[naam];
+    if (g && g.d) return klaar(g);
+    if (g){ g.wacht.push(klaar); return; }
+    g = gezichten[naam] = { wacht: [klaar] };
+    var img = new Image(), N = 160;
+    img.onload = function(){
+      var c = document.createElement('canvas'); c.width = c.height = N; var x = c.getContext('2d'); x.drawImage(img, 0, 0, N, N);
+      g.w = g.h = N; g.d = x.getImageData(0, 0, N, N).data; g.id = naam;
+      g.wacht.forEach(function(f){ f(g); }); g.wacht = [];
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" width="' + N + '" height="' + N + '">' + AVATAR.inhoud(naam) + '</svg>');
+  }
+  function helmIn(doos, h, maat, extra, naam){
     var c = document.createElement('canvas'); c.width = maat * 2; c.height = maat * 2; c.style.width = maat + 'px'; c.style.height = maat + 'px'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Helm');
     doos.innerHTML = ''; doos.appendChild(c);
     var p = Object.assign({ draai: false, hoek: -0.9, sleep: false }, h, extra || {});
-    var x = window.TBHELM ? TBHELM.maak(c, p) : null; if (x) helmen.push(x); return x;
+    var x = window.TBHELM ? TBHELM.maak(c, p) : null; if (x){ helmen.push(x); gezichtVoor(naam, function(g){ x.zet({ gezicht: g }); }); } return x;
   }
   function gezicht(naam, maat){ return window.AVATAR ? AVATAR.svg(naam, maat) : ''; }
 
@@ -119,6 +135,11 @@
   function tabs(){
     $('tbTabs').innerHTML = SCHERMEN.map(function(s){ return '<button type="button" role="tab" data-s="' + s[0] + '" aria-selected="' + (scherm === s[0]) + '">' + s[1] + '</button>'; }).join('');
   }
+  function tabsInBeeld(sec){
+    var nav = $('tbTabs'), a = nav.querySelector('[aria-selected="true"]');
+    if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += (a.getBoundingClientRect().left - nav.getBoundingClientRect().left) - (nav.clientWidth - a.offsetWidth) / 2;
+    var s = $(sec); if (s && s.getBoundingClientRect().top < nav.offsetHeight) window.scrollTo(0, window.scrollY + s.getBoundingClientRect().top - nav.offsetHeight - 10);
+  }
   function naar(s, extra){
     scherm = s; ls('tb-scherm', s);
     helmen.forEach(function(h){ h.stop(); }); helmen = [];
@@ -126,6 +147,7 @@
     tabs();
     SCHERMEN.forEach(function(x){ $('tb-' + x[0]).hidden = x[0] !== s; });
     ({ hq: tekenHq, vragen: tekenVragen, strategie: tekenStrategie, race: tekenRace, stand: tekenStand, garage: tekenGarage, circuits: tekenCircuits })[s](extra);
+    tabsInBeeld('tb-' + s);
     var kop = $('tb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
   }
   $('tbTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-s]'); if (b) naar(b.getAttribute('data-s')); });
@@ -165,8 +187,8 @@
     var rij = stand.slice(Math.max(0, mij - 1), Math.max(0, mij - 1) + 3);
     var c = t.c.map(function(cr, i){
       return '<article class="tb-kaart tb-coureur" style="border-color:' + (i ? t.k2 : t.k1) + '">' +
-        '<div class="tb-cr-kop"><span class="tb-gezicht">' + gezicht(cr.naam, 44) + '</span><div><span class="tb-klein">Coureur ' + (i + 1) + '</span><b>' + esc(cr.naam) + '</b></div>' +
-        '<button type="button" class="tb-helmknop" data-naar="garage" aria-label="Helm van ' + esc(cr.naam) + ' ontwerpen"><span id="tbHelmHq' + i + '"></span></button></div>' +
+        '<div class="tb-cr-kop"><button type="button" class="tb-helmknop" data-naar="garage" aria-label="Helm van ' + esc(cr.naam) + ' ontwerpen"><span id="tbHelmHq' + i + '"></span></button><div><span class="tb-klein">Coureur ' + (i + 1) + '</span><b>' + esc(cr.naam) + '</b></div>' +
+        '</div>' +
         T.EIGENSCHAPPEN.map(function(e){ var k = upgradeKnop('c' + (i + 1) + '.' + e.id, cr[e.id]); return '<div class="tb-stat"><span>' + e.naam + '</span>' + pips(cr[e.id], R.maxNiveau(t.hq)) + '<b>' + cr[e.id] + '</b></div>' + (k ? '<div class="tb-statknop">' + k + '</div>' : ''); }).join('') +
         (T.EIGENSCHAPPEN.some(function(e){ return cr[e.id] >= R.maxNiveau(t.hq); }) && R.maxNiveau(t.hq) < 10 ? '<p class="tb-klein">Trainen gaat tot niveau ' + R.maxNiveau(t.hq) + '. Een beter hoofdkwartier tilt dat hoger.</p>' : '') +
         '</article>';
@@ -205,7 +227,7 @@
         upgradeKnop('hq', t.hq) + '</div>' +
         (nieuws ? '<div class="tb-kaart"><h3>Nieuws</h3><ul class="tb-nieuws">' + nieuws + '</ul></div>' : '') +
       '</section></div>';
-    t.c.forEach(function(cr, i){ var d = $('tbHelmHq' + i); if (d) helmIn(d, cr.helm, 58); });
+    t.c.forEach(function(cr, i){ var d = $('tbHelmHq' + i); if (d) helmIn(d, cr.helm, 84, { open: 1, hoek: -0.25 }, cr.naam); });
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-up]'); if (!b || b.disabled) return;
@@ -396,7 +418,16 @@
       '<aside class="tb-kol"><div class="tb-kaart tb-vlag" id="tbVlag" aria-live="polite"></div>' +
       '<div class="tb-kaart tb-bediening"><b id="tbRonde">Ronde 1 / ' + T.RONDEN + '</b><button type="button" class="tb-knop tb-rand tb-smal" id="tbSpeel">Pauze</button><button type="button" class="tb-knop tb-rand tb-smal" id="tbTempo">2×</button><button type="button" class="tb-knop tb-rand tb-smal" id="tbOpnieuwR">Opnieuw</button><button type="button" class="tb-knop tb-rand tb-smal" id="tbEind">Naar de finish</button></div>' +
       '<div class="tb-kaart tb-racestand"><h3>Stand</h3><ol id="tbRaceStand"></ol></div><div class="tb-kaart tb-log" aria-live="polite"><h3>Wat er gebeurt</h3><ul id="tbLog"></ul></div></aside></div>';
-    var baanEl = $('tbBaan'), stippen = sim.autos.map(function(a){
+    var baanEl = $('tbBaan');
+    function pasBaan(){
+      if (!baanEl.isConnected){ removeEventListener('resize', pasBaan); return; }
+      var vak = baanEl.parentNode, cs = getComputedStyle(vak), ruimte = vak.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), s = Math.min(1, ruimte / W);
+      baanEl.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : ''; baanEl.style.transformOrigin = '0 0';
+      baanEl.style.marginLeft = s < 1 ? '0' : ''; baanEl.style.marginRight = s < 1 ? (-W * (1 - s)).toFixed(1) + 'px' : '';
+      baanEl.style.marginBottom = s < 1 ? (-H * (1 - s)).toFixed(1) + 'px' : '';
+    }
+    pasBaan(); addEventListener('resize', pasBaan);
+    var stippen = sim.autos.map(function(a){
       var e = deel[a.t], el = document.createElement('div'), mijn = a.t === eigen, kl = a.nr === 1 ? e.k1 : e.k2;
       el.className = 'tb-stip' + (mijn ? ' mijn' : '') + (helderheid(kl) < 0.25 ? ' donker' : ''); el.textContent = a.nr; el.title = e.naam + ' ' + a.nr;
       el.style.background = kl; el.style.color = licht(kl) ? '#14224C' : '#FBF6F1';
@@ -540,10 +571,10 @@
       '<aside class="tb-kol">' + stalen('Basiskleur', 'basis') + stalen('Streep', 'streep') + stalen('Accent en vizierrand', 'accent') +
       '<div class="tb-kaart"><h3>Patroon</h3><div class="tb-vakjes">' + T.PATRONEN.map(function(p){ return '<button type="button" class="tb-vakje' + (h.patroon === p.id ? ' aan' : '') + '" data-helm="patroon" data-w="' + p.id + '" aria-pressed="' + (h.patroon === p.id) + '"' + (p.zege && !t.zeges ? ' disabled' : '') + '><b>' + p.naam + '</b><small>' + prijsTekst(p, 'p') + '</small></button>'; }).join('') + '</div></div>' +
       '<div class="tb-kaart"><h3>Vizier</h3><div class="tb-vakjes tb-drie">' + T.VIZIEREN.map(function(v){ return '<button type="button" class="tb-vakje' + (h.vizier === v.id ? ' aan' : '') + '" data-helm="vizier" data-w="' + v.id + '" aria-pressed="' + (h.vizier === v.id) + '"><i style="background:' + v.kleur + '"></i><b>' + v.naam + '</b><small>' + prijsTekst(v, 'v') + '</small></button>'; }).join('') + '</div></div>' +
-      '<div class="tb-rij"><span class="tb-klein">Kleuren zijn gratis. Wat je koopt, houd je voor allebei je coureurs.</span><button type="button" class="tb-knop tb-blauw" id="tbHelmBewaar"' + (kosten > t.munten ? ' disabled' : '') + '>' + (kosten ? 'Kopen en opslaan · ' + munt(kosten) : 'Opslaan') + '</button></div></aside></div>';
-    garageHelm = helmIn($('tbGroteHelm'), h, 430, { draai: true, hoek: -0.6, sleep: true, open: garageOpen ? 1 : 0 });
-    helmIn($('tbKlein0'), garageNr === 0 ? h : t.c[0].helm, 92);
-    helmIn($('tbKlein1'), garageNr === 1 ? h : t.c[1].helm, 92);
+      '<div class="tb-rij tb-opslaanbalk"><span class="tb-klein">Kleuren zijn gratis. Wat je koopt, houd je voor allebei je coureurs.</span><button type="button" class="tb-knop tb-blauw" id="tbHelmBewaar"' + (kosten > t.munten ? ' disabled' : '') + '>' + (kosten ? 'Kopen en opslaan · ' + munt(kosten) : 'Opslaan') + '</button></div></aside></div>';
+    garageHelm = helmIn($('tbGroteHelm'), h, Math.max(240, Math.min(430, $('tbGroteHelm').parentNode.clientWidth - 32 || 430)), { draai: true, hoek: -0.6, sleep: true, open: garageOpen ? 1 : 0 }, t.c[garageNr].naam);
+    helmIn($('tbKlein0'), garageNr === 0 ? h : t.c[0].helm, 92, { open: 1, hoek: -0.4 }, t.c[0].naam);
+    helmIn($('tbKlein1'), garageNr === 1 ? h : t.c[1].helm, 92, { open: 1, hoek: -0.4 }, t.c[1].naam);
     $('tbVizier').onclick = function(){ garageOpen = !garageOpen; if (garageHelm) garageHelm.open(garageOpen); this.textContent = garageOpen ? 'Vizier dicht' : 'Vizier open'; this.setAttribute('aria-pressed', garageOpen); };
     $('tbHelmBewaar').onclick = function(){
       var knop = this; knop.disabled = true;
