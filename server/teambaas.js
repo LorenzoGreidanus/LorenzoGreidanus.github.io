@@ -313,6 +313,17 @@ export class Teambaas extends DurableObject {
       await this.bewaarTeam(true);
       return json({ team: this.publiek() });
     }
+    /* een coureur een andere naam geven: 2 tot 20 tekens, door het naamfilter; zijn gezichtje blijft */
+    if (p === "/coureur"){
+      const nr = o.nr === 2 ? 1 : 0, cr = tm.c[nr];
+      const naam = String(o.naam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+      if (naam.length < 2 || vies(naam)) return json({ fout: "kies een andere naam voor je coureur" }, 400);
+      if (tm.c[1 - nr].naam.toLowerCase() === naam.toLowerCase()) return json({ fout: "je andere coureur heet al zo" }, 409);
+      if (!cr.gezicht) cr.gezicht = cr.naam;
+      cr.naam = naam;
+      await this.bewaarTeam(true);
+      return json({ team: this.publiek() });
+    }
     if (p === "/helm"){
       const nr = o.nr === 2 ? 1 : 0, h = T.helm(o.helm, tm.c[nr].helm.basis);
       let kosten = 0;
@@ -525,6 +536,7 @@ export async function behandel(req, env, url, hulp){
   if (p === "/antwoord" && req.method === "POST") return post("/antwoord", { token: o.token, keuze: o.keuze, job: o.job });
   if (p === "/strategie" && req.method === "POST") return post("/strategie", { nr: o.nr, strat: o.strat });
   if (p === "/helm" && req.method === "POST") return post("/helm", { nr: o.nr, helm: o.helm });
+  if (p === "/coureur" && req.method === "POST") return post("/coureur", { nr: o.nr, naam: o.naam });
   if (p === "/race" && req.method === "GET"){
     return liga.fetch("https://liga/liga/race?week=" + encodeURIComponent(url.searchParams.get("week") || "") + "&div=" + encodeURIComponent(url.searchParams.get("div") || "1") + "&id=" + encodeURIComponent(hulp.id));
   }

@@ -128,6 +128,22 @@
     var p = Object.assign({ draai: false, hoek: -0.9, sleep: false }, h, extra || {});
     var x = window.TBHELM ? TBHELM.maak(c, p) : null; if (x){ helmen.push(x); gezichtVoor(naam, function(g){ x.zet({ gezicht: g }); }); } return x;
   }
+  /* welke coureur je nu een andere naam geeft (-1: geen) */
+  var hernoem = -1;
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-hernoembegin]'), w = e.target.closest('[data-hernoemweg]');
+    if (b){ hernoem = +b.getAttribute('data-hernoembegin'); tekenHq(); var i = $('tbCrNaam'); if (i){ i.focus(); i.select(); } }
+    else if (w){ hernoem = -1; tekenHq(); }
+  });
+  document.addEventListener('submit', function(e){
+    var f = e.target.closest('[data-hernoem]'); if (!f) return;
+    e.preventDefault();
+    var nr = +f.getAttribute('data-hernoem') + 1, naam = $('tbCrNaam').value;
+    api('/coureur', { nr: nr, naam: naam }).then(function(j){
+      if (j.team){ team = j.team; hernoem = -1; tekenBalk(); tekenHq(); melding('De naam van je coureur is aangepast.'); }
+      else melding(j.fout || 'Dat lukte niet.');
+    });
+  });
   function gezicht(naam, maat){ return window.AVATAR ? AVATAR.svg(naam, maat) : ''; }
 
   /* ---------- tabbladen ---------- */
@@ -187,7 +203,8 @@
     var rij = stand.slice(Math.max(0, mij - 1), Math.max(0, mij - 1) + 3);
     var c = t.c.map(function(cr, i){
       return '<article class="tb-kaart tb-coureur" style="border-color:' + (i ? t.k2 : t.k1) + '">' +
-        '<div class="tb-cr-kop"><button type="button" class="tb-helmknop" data-naar="garage" aria-label="Helm van ' + esc(cr.naam) + ' ontwerpen"><span id="tbHelmHq' + i + '"></span></button><div><span class="tb-klein">Coureur ' + (i + 1) + '</span><b>' + esc(cr.naam) + '</b></div>' +
+        '<div class="tb-cr-kop"><button type="button" class="tb-helmknop" data-naar="garage" aria-label="Helm van ' + esc(cr.naam) + ' ontwerpen"><span id="tbHelmHq' + i + '"></span></button><div class="tb-crnaam"><span class="tb-klein">Coureur ' + (i + 1) + '</span>' + (hernoem === i ? '<form class="tb-hernoem" data-hernoem="' + i + '"><input id="tbCrNaam" maxlength="20" autocomplete="off" value="' + esc(cr.naam) + '" aria-label="Nieuwe naam voor coureur ' + (i + 1) + '"><button type="submit" class="tb-knop tb-blauw tb-smal">Opslaan</button><button type="button" class="tb-knop tb-rand tb-smal" data-hernoemweg="1">Annuleren</button></form>' :
+          '<b>' + esc(cr.naam) + '</b> <button type="button" class="tb-link" data-hernoembegin="' + i + '">naam aanpassen</button>') + '</div>' +
         '</div>' +
         T.EIGENSCHAPPEN.map(function(e){ var k = upgradeKnop('c' + (i + 1) + '.' + e.id, cr[e.id]); return '<div class="tb-stat"><span>' + e.naam + '</span>' + pips(cr[e.id], R.maxNiveau(t.hq)) + '<b>' + cr[e.id] + '</b></div>' + (k ? '<div class="tb-statknop">' + k + '</div>' : ''); }).join('') +
         (T.EIGENSCHAPPEN.some(function(e){ return cr[e.id] >= R.maxNiveau(t.hq); }) && R.maxNiveau(t.hq) < 10 ? '<p class="tb-klein">Trainen gaat tot niveau ' + R.maxNiveau(t.hq) + '. Een beter hoofdkwartier tilt dat hoger.</p>' : '') +
@@ -227,7 +244,7 @@
         upgradeKnop('hq', t.hq) + '</div>' +
         (nieuws ? '<div class="tb-kaart"><h3>Nieuws</h3><ul class="tb-nieuws">' + nieuws + '</ul></div>' : '') +
       '</section></div>';
-    t.c.forEach(function(cr, i){ var d = $('tbHelmHq' + i); if (d) helmIn(d, cr.helm, 84, { open: 1, hoek: -0.25 }, cr.naam); });
+    t.c.forEach(function(cr, i){ var d = $('tbHelmHq' + i); if (d) helmIn(d, cr.helm, 84, { open: 1, hoek: -0.25 }, cr.gezicht || cr.naam); });
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-up]'); if (!b || b.disabled) return;
@@ -585,9 +602,9 @@
       '<div class="tb-kaart"><h3>Patroon</h3><div class="tb-vakjes">' + T.PATRONEN.map(function(p){ return '<button type="button" class="tb-vakje' + (h.patroon === p.id ? ' aan' : '') + '" data-helm="patroon" data-w="' + p.id + '" aria-pressed="' + (h.patroon === p.id) + '"' + (p.zege && !t.zeges ? ' disabled' : '') + '><b>' + p.naam + '</b><small>' + prijsTekst(p, 'p') + '</small></button>'; }).join('') + '</div></div>' +
       '<div class="tb-kaart"><h3>Vizier</h3><div class="tb-vakjes tb-drie">' + T.VIZIEREN.map(function(v){ return '<button type="button" class="tb-vakje' + (h.vizier === v.id ? ' aan' : '') + '" data-helm="vizier" data-w="' + v.id + '" aria-pressed="' + (h.vizier === v.id) + '"><i style="background:' + v.kleur + '"></i><b>' + v.naam + '</b><small>' + prijsTekst(v, 'v') + '</small></button>'; }).join('') + '</div></div>' +
       '<div class="tb-rij tb-opslaanbalk"><span class="tb-klein">Kleuren zijn gratis. Wat je koopt, houd je voor allebei je coureurs.</span><button type="button" class="tb-knop tb-blauw" id="tbHelmBewaar"' + (kosten > t.munten ? ' disabled' : '') + '>' + (kosten ? 'Kopen en opslaan · ' + munt(kosten) : 'Opslaan') + '</button></div></aside></div>';
-    garageHelm = helmIn($('tbGroteHelm'), h, Math.max(240, Math.min(430, $('tbGroteHelm').parentNode.clientWidth - 32 || 430)), { draai: true, hoek: -0.6, sleep: true, open: garageOpen ? 1 : 0 }, t.c[garageNr].naam);
-    helmIn($('tbKlein0'), garageNr === 0 ? h : t.c[0].helm, 92, { open: 1, hoek: -0.4 }, t.c[0].naam);
-    helmIn($('tbKlein1'), garageNr === 1 ? h : t.c[1].helm, 92, { open: 1, hoek: -0.4 }, t.c[1].naam);
+    garageHelm = helmIn($('tbGroteHelm'), h, Math.max(240, Math.min(430, $('tbGroteHelm').parentNode.clientWidth - 32 || 430)), { draai: true, hoek: -0.6, sleep: true, open: garageOpen ? 1 : 0 }, t.c[garageNr].gezicht || t.c[garageNr].naam);
+    helmIn($('tbKlein0'), garageNr === 0 ? h : t.c[0].helm, 92, { open: 1, hoek: -0.4 }, t.c[0].gezicht || t.c[0].naam);
+    helmIn($('tbKlein1'), garageNr === 1 ? h : t.c[1].helm, 92, { open: 1, hoek: -0.4 }, t.c[1].gezicht || t.c[1].naam);
     $('tbVizier').onclick = function(){ garageOpen = !garageOpen; if (garageHelm) garageHelm.open(garageOpen); this.textContent = garageOpen ? 'Vizier dicht' : 'Vizier open'; this.setAttribute('aria-pressed', garageOpen); };
     $('tbHelmBewaar').onclick = function(){
       var knop = this; knop.disabled = true;
