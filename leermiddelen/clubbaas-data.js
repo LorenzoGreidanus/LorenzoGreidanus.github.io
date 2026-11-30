@@ -29,9 +29,11 @@
   function dagVan(t){ return new Date(t + verschil(t)).toISOString().slice(0, 10); }
   /* de speeldagen: [dag van de week (ma = 0), uur, minuut] */
   var SPEELDAGEN = [[1, 12, 0], [3, 12, 0], [5, 12, 0]];
-  function speeldagenRond(t){
+  /* de Klassenbeker: elke vrijdag om 12.00 een bekerronde */
+  var BEKERDAG = [[4, 12, 0]];
+  function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
-    for (var w = -1; w <= 1; w++) SPEELDAGEN.forEach(function(s){
+    for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
       var x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag + s[0] + 7 * w, s[1], s[2], 0);
       uit.push(x - verschil(x));
     });
@@ -40,6 +42,11 @@
   /* de eerstvolgende wedstrijd na t, en de wedstrijd daarna */
   function volgendeWedstrijd(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
   function daarna(t){ return volgendeWedstrijd(volgendeWedstrijd(t) + 60000); }
+  function volgendeBeker(t){ return speeldagenRond(t, BEKERDAG).filter(function(x){ return x > t; })[0]; }
+  /* is er rond t een speelmoment geweest (voor het alarm: hoogstens drie uur geleden)? */
+  function netGeweest(t, lijst){ return speeldagenRond(t, lijst).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR; }); }
+  /* de naam van een bekerronde, naar het aantal clubs dat nog meedoet */
+  function bekerRonde(clubs){ return clubs <= 2 ? 'finale' : clubs <= 4 ? 'halve finale' : clubs <= 8 ? 'kwartfinale' : clubs <= 16 ? 'achtste finale' : clubs <= 32 ? 'zestiende finale' : 'eerste ronde'; }
 
   /* ---------- de regels ---------- */
   var REGELS = {
@@ -48,8 +55,10 @@
     rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     dagMax: 300,                        /* munten per dag uit vragen */
-    perGoed: [0, 10, 10, 12, 15],       /* munten per goed antwoord, per niveau (1 bb .. 4 vwo) */
-    versnel: 10 * 60000,                /* een goed antwoord haalt er tien minuten af */
+    perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
+    versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
+    versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
+    weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 250,
     /* munten na een wedstrijd: winst, gelijk of verlies, plus per goal, plus de kaartverkoop thuis */
     wedstrijdMunten: function(u, goals, thuis, stadion){ return ({ w: 120, g: 70, v: 40 })[u] + 10 * goals + (thuis ? 20 * stadion : 0); },
@@ -67,6 +76,9 @@
     herstel: 0.45,                      /* tussen twee speeldagen (48 of 72 uur) komt er 22 of 32 bij */
     moe: { laag: 14, midden: 22, hoog: 32 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
     selectieMin: 14, selectieMax: 20,
+    /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
+    bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
+    bekerWinst: 500,
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen */
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
@@ -283,7 +295,7 @@
   }
 
   g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
     hash: hash, rng: rng, dagVan: dagVan, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };

@@ -137,8 +137,10 @@
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     punten: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
     dagMax: 300,                        /* munten per dag uit vragen */
-    perGoed: [0, 10, 10, 12, 15],       /* munten per goed antwoord, per niveau (1 bb .. 4 vwo) */
-    versnel: 10 * 60000,                /* een goed antwoord haalt er tien minuten af */
+    perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
+    versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je upgrade af, per niveau */
+    versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
+    weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 200,
     /* munten per auto na de race, naar de plek (1 tot 20); uitgevallen: 10 */
     raceMunten: function(plek){ return plek ? Math.max(20, 120 - (plek - 1) * 5) : 10; },

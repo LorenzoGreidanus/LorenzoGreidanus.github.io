@@ -238,15 +238,27 @@
 
   /* ---------- vragen ---------- */
   var vraag = null, versnelJob = '';
+  /* de vakregels: niet twee dagen op rij munten met hetzelfde vak, en de weekbonus (server/vakregels.js) */
+  function vakInfo(){ return (team && team.vakken) || { geblokt: [], week: [], bonus: 0, nodig: R.weekVakken, weekBonus: R.weekBonus }; }
+  function geblokt(v){ return vakInfo().geblokt.indexOf(v) >= 0; }
+  function vakNaam(v){ return (VAKKEN.filter(function(x){ return x[0] === v; })[0] || [v, v])[1]; }
+  function vakWaarschuwing(v){ return geblokt(v) ? '<p class="tb-waarschuw">Met ' + esc(vakNaam(v)) + ' verdiende je gisteren munten. Vandaag levert dit vak geen munten op, wel gaat je upgrade sneller. Kies een ander vak.</p>' : ''; }
+  function weekKaart(){
+    var i = vakInfo(), n = i.week.length, nodig = i.nodig || R.weekVakken;
+    return '<div class="tb-kaart tb-week' + (i.bonus ? ' gehaald' : '') + '"><div class="tb-rij"><h3>Weekbonus</h3><b>' + (i.bonus ? '+' + i.bonus + ' gehaald' : Math.min(n, nodig) + ' van ' + nodig + ' vakken') + '</b></div>' +
+      '<div class="tb-meter"><i style="width:' + Math.min(100, n / nodig * 100) + '%;background:' + (i.bonus ? '#83A5F2' : '#EA9836') + '"></i></div>' +
+      '<p class="tb-klein" style="margin:0">' + (i.bonus ? 'Deze week heb je ' + n + ' vakken geoefend. Maandag begint een nieuwe week.' : 'Beantwoord deze week in ' + nodig + ' verschillende vakken een vraag goed: +' + i.weekBonus + ' munten. Nog ' + (nodig - n) + (nodig - n === 1 ? ' vak' : ' vakken') + ' te gaan.') + '</p>' +
+      '<div class="tb-vakchips">' + VAKKEN.map(function(v){ var aan = i.week.indexOf(v[0]) >= 0, weg = geblokt(v[0]); return '<span class="' + (aan ? 'aan' : '') + (weg ? ' weg' : '') + '" title="' + (aan ? 'deze week gedaan' : 'nog niet deze week') + (weg ? '; gisteren munten, vandaag niet' : '') + '">' + (aan ? '&#10003; ' : '') + esc(v[1]) + '</span>'; }).join('') + '</div></div>';
+  }
   function tekenVragen(job){
     if (job && job !== 'stil') versnelJob = job;
     if (!team.jobs.some(function(j){ return j.id === versnelJob; })) versnelJob = team.jobs.length ? team.jobs.slice().sort(function(a, b){ return a.eind - b.eind; })[0].id : '';
     var vak = ls('tb-vak') || 'reken', niv = +(ls('tb-niv') || 2), nu = Date.now() + klokVerschil, b = Math.round(team.betrouwbaarheid * 100);
     var j = team.jobs.filter(function(x){ return x.id === versnelJob; })[0];
     $('tb-vragen').innerHTML = '<div class="tb-vragen"><aside class="tb-kol">' +
-      '<div class="tb-kaart"><h2>Vragen beantwoorden</h2><p class="tb-klein">Elk goed antwoord: ' + R.perGoed[niv] + ' munten en tien minuten van je upgrade. Fout telt mee in je betrouwbaarheid.</p>' +
-        '<label class="tb-veld"><span>Vak</span><select id="tbVak">' + VAKKEN.map(function(v){ return '<option value="' + v[0] + '"' + (v[0] === vak ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label class="tb-veld"><span>Niveau</span><select id="tbNiv">' + NIVEAUS.map(function(v){ return '<option value="' + v[0] + '"' + (v[0] === niv ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="tb-kaart"><h2>Vragen beantwoorden</h2><p class="tb-klein">Elk goed antwoord: ' + R.perGoed[niv] + ' munten en ' + R.versnelPer[niv] + ' minuten van je upgrade. Een hoger niveau levert meer op. Fout telt mee in je betrouwbaarheid.</p>' +
+        '<label class="tb-veld"><span>Vak</span><select id="tbVak">' + VAKKEN.map(function(v){ return '<option value="' + v[0] + '"' + (v[0] === vak ? ' selected' : '') + '>' + v[1] + (geblokt(v[0]) ? ' (vandaag geen munten)' : '') + '</option>'; }).join('') + '</select></label>' +
+        '<label class="tb-veld"><span>Niveau</span><select id="tbNiv">' + NIVEAUS.map(function(v){ return '<option value="' + v[0] + '"' + (v[0] === niv ? ' selected' : '') + '>' + v[1] + ' · ' + R.perGoed[v[0]] + ' munten</option>'; }).join('') + '</select></label>' + vakWaarschuwing(vak) + '</div>' + weekKaart() +
       '<div class="tb-kaart"><h3>Wat je versnelt</h3>' + (team.jobs.length ? '<label class="tb-veld"><span class="sronly">Upgrade</span><select id="tbJob">' + team.jobs.map(function(x){ return '<option value="' + x.id + '"' + (x.id === versnelJob ? ' selected' : '') + '>' + esc(watTekst(x.wat)) + ' ' + x.naar + '</option>'; }).join('') + '</select></label>' +
         '<div class="tb-groot" id="tbJobTijd">' + (j ? duur(j.eind - nu) : '') + '</div>' : '<p class="tb-klein">Er wordt nu niets gebouwd. Je verdient wel munten.</p>') + '</div>' +
       '<div class="tb-kaart"><div class="tb-rij"><span>Vandaag verdiend</span><b>' + team.dag + ' / ' + R.dagMax + '</b></div><div class="tb-meter"><i style="width:' + Math.min(100, team.dag / R.dagMax * 100) + '%;background:#EA9836"></i></div>' +
@@ -278,8 +290,9 @@
     $('tbVraag').querySelectorAll('[data-k]').forEach(function(x){ x.disabled = true; });
     api('/antwoord', { token: v.token, keuze: k, job: versnelJob }).then(function(j){
       if (j.team){ team = j.team; tekenBalk(); }
+      if (j.weekBonus) melding('Weekbonus gehaald: +' + j.weekBonus + ' munten! Je hebt deze week ' + R.weekVakken + ' vakken geoefend.');
       $('tbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
-      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
+      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren al)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
       $('tbUitleg').innerHTML = '<div class="tb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="tb-knop tb-room" id="tbVolgende">Volgende vraag</button></div>';
       $('tbVolgende').addEventListener('click', function(){ tekenVragen('stil'); });
       $('tbVolgende').focus({ preventScroll: true });

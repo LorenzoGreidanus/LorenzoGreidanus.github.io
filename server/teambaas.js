@@ -30,6 +30,7 @@ import { DurableObject } from "cloudflare:workers";
 import { vies } from "./naamfilter.js";
 import { laadVragen, VRAAGVAKKEN } from "./stadvragen.js";
 import { veiligSvg } from "./kamer.js";
+import { magMunten, noteerVak, vakInfo } from "./vakregels.js";
 import TEAMBAAS from "../leermiddelen/teambaas-data.js";
 
 const T = TEAMBAAS, R = T.REGELS;
@@ -278,7 +279,7 @@ export class Teambaas extends DurableObject {
       const q = lijst[Math.floor(Math.random() * lijst.length)];
       const volgorde = q.o.map((x, i) => i);
       for (let i = volgorde.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)), h = volgorde[i]; volgorde[i] = volgorde[k]; volgorde[k] = h; }
-      tm.vraag = { token: willekeur(10), g: volgorde.indexOf(q.g), o: volgorde.map(i => q.o[i]), u: q.u || "", n: Math.max(1, Math.min(4, q.n | 0 || niv)), t: Date.now() };
+      tm.vraag = { token: willekeur(10), g: volgorde.indexOf(q.g), o: volgorde.map(i => q.o[i]), u: q.u || "", n: Math.max(1, Math.min(4, q.n | 0 || niv)), t: Date.now(), vak };
       await this.bewaarTeam(false);
       const uit = { token: tm.vraag.token, v: q.v, o: tm.vraag.o, vak, n: tm.vraag.n, deel: (this.vragen[vak].delen || {})[q.t] || "" };
       if (q.svg) uit.svg = q.svg;
@@ -292,16 +293,19 @@ export class Teambaas extends DurableObject {
       tm.hist = (tm.hist + (goed ? "1" : "0")).slice(-30);
       const vandaag = T.dagVan(Date.now());
       if (tm.dag.d !== vandaag) tm.dag = { d: vandaag, m: 0 };
-      let munten = 0, sneller = 0;
+      let munten = 0, sneller = 0, bonus = 0;
+      /* met het vak van gisteren verdien je vandaag geen munten; wel gaat je upgrade sneller */
+      const mag = magMunten(tm, v.vak, vandaag);
       if (goed){
-        munten = Math.max(0, Math.min(R.perGoed[v.n] || 10, R.dagMax - tm.dag.m));
+        munten = mag ? Math.max(0, Math.min(R.perGoed[v.n] || 10, R.dagMax - tm.dag.m)) : 0;
         tm.munten += munten; tm.dag.m += munten;
+        bonus = noteerVak(tm, v.vak, vandaag, munten, R);
         const job = tm.jobs.filter(j => j.id === o.job)[0] || tm.jobs.slice().sort((a, b) => a.eind - b.eind)[0];
-        if (job){ const voor = job.eind; job.eind = Math.max(Date.now(), job.eind - R.versnel); sneller = voor - job.eind; }
+        if (job){ const voor = job.eind; job.eind = Math.max(Date.now(), job.eind - (R.versnelPer[v.n] || 10) * 60000); sneller = voor - job.eind; }
       }
       this.afronden();
       await this.bewaarTeam(true);
-      return json({ goed, juist: v.o[v.g], uitleg: v.u, munten, sneller, dagVol: tm.dag.m >= R.dagMax, team: this.publiek() });
+      return json({ goed, juist: v.o[v.g], uitleg: v.u, munten, sneller, geblokt: goed && !mag, weekBonus: bonus, dagVol: tm.dag.m >= R.dagMax, team: this.publiek() });
     }
     if (p === "/strategie"){
       const nr = o.nr === 2 ? 1 : 0;
@@ -329,7 +333,7 @@ export class Teambaas extends DurableObject {
     const tm = this.tm;
     return { naam: tm.naam, k1: tm.k1, k2: tm.k2, munten: tm.munten, hq: tm.hq, motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw, c: tm.c,
       jobs: tm.jobs, betrouwbaarheid: R.betrouw(tm.hist), antwoorden: tm.hist.length, uitval: R.uitval(R.betrouw(tm.hist), tm.betrouw),
-      dag: tm.dag.d === T.dagVan(Date.now()) ? tm.dag.m : 0, bezit: tm.bezit, zeges: tm.zeges, div: tm.div, nieuws: tm.nieuws.slice(0, 6), nu: Date.now() };
+      dag: tm.dag.d === T.dagVan(Date.now()) ? tm.dag.m : 0, vakken: vakInfo(tm, T.dagVan(Date.now()), R), bezit: tm.bezit, zeges: tm.zeges, div: tm.div, nieuws: tm.nieuws.slice(0, 6), nu: Date.now() };
   }
 
   /* de klok van de bewaartermijn: hoogstens een keer per uur opnieuw zetten */
