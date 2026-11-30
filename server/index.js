@@ -68,9 +68,24 @@ async function klasMis(env, req, r){
 }
 /* streng: lukt het tellen niet, dan is het antwoord nee (voor PMT: liever even dicht
    dan zonder rem). alle: een teller voor alle adressen samen in plaats van per adres. */
+/* Het snelle pad: elke Worker-instantie telt zelf ook mee. Zolang een adres hier ruim onder de grens
+   blijft (een kwart ervan), hoeven we de poortwachter niet te vragen. Dat scheelt bij bijna elk verzoek een
+   rondje naar een Durable Object (live ongeveer 100 ms). Wie meer doet, gaat wel langs de poortwachter, die
+   alle instanties samen telt; een stroom wordt dus nog steeds afgeremd. Niet voor streng (PMT), niet voor
+   tellers van alle adressen samen en niet voor kleine grenzen (onder de 8). */
+const LOKAAL = new Map();
+function lokaalRuim(sleutel, per, seconden, kijk){
+  const nu = Date.now(), venster = Math.max(1, seconden) * 1000, l = (LOKAAL.get(sleutel) || []).filter(x => nu - x < venster);
+  const ruim = l.length < Math.floor(per / 4);
+  if (ruim && !kijk) l.push(nu);
+  LOKAAL.set(sleutel, l);
+  if (LOKAAL.size > 5000) for (const [k, v] of LOKAAL) if (!v.length || nu - v[v.length - 1] > 600000) LOKAAL.delete(k);
+  return ruim;
+}
 async function magDoor(env, req, wat, per, seconden, kijk, streng, alle){
   try {
     const ip = alle ? "alle" : (req.headers.get("CF-Connecting-IP") || "?");
+    if (!streng && !alle && per >= 8 && lokaalRuim(wat + "|" + ip, per, seconden, kijk)) return true;
     const r = await env.POORT.get(env.POORT.idFromName("poort")).fetch("https://poort/tel", { method: "POST",
       body: JSON.stringify({ wat, ip, per, seconden, kijk: !!kijk }) });
     const j = await r.json();
