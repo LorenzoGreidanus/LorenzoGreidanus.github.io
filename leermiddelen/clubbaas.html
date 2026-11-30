@@ -154,6 +154,24 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-kaartje{display:inline-block;width:8px;height:11px;border-radius:2px;background:#F2D649;vertical-align:-1px;margin-left:2px;box-shadow:0 0 0 1px rgba(11,16,41,.4)}.cb-kaartje.rood{background:#F26749}
 .cb-roep.geel{background:#F2D649;color:#14224C}.cb-roep.rood{background:#F26749;color:#FBF6F1}
 .cb-man{transition:opacity .4s}
+/* de herhaling: een stadion om het veld, met publiek in de kleuren van de thuisclub (meer rijen bij een groter stadion) */
+.cb-stadion{position:relative;padding:calc(var(--rij) + 14px) var(--rij) var(--rij);border-radius:20px;
+  background:radial-gradient(circle at 3px 3px,var(--t1) 1.5px,transparent 2px) 0 0/8px 7px,radial-gradient(circle at 3px 3px,var(--t2) 1.4px,transparent 1.9px) 4px 3.5px/8px 7px,#121937;box-shadow:inset 0 0 0 1.5px rgba(251,246,241,.12)}
+.cb-stadion.staand{width:100%;max-width:480px;margin:0 auto;box-sizing:border-box}
+.cb-stadionnaam{position:absolute;left:50%;top:3px;transform:translateX(-50%);padding:1px 12px;border-radius:6px;background:#0B1029;color:#FBF6F1;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;z-index:1}
+.cb-stadion.juich{animation:cb-juich .32s ease-in-out infinite alternate}
+@keyframes cb-juich{from{background-position:0 0,4px 3.5px,0 0}to{background-position:0 -2px,4px 1.5px,0 0;filter:brightness(1.18)}}
+.cb-balschaduw{position:absolute;left:0;top:0;width:12px;height:6px;margin:-1px 0 0 -6px;border-radius:50%;background:#0B1029;z-index:2;will-change:transform}
+.cb-spoor{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#FBF6F1;opacity:0;z-index:2;pointer-events:none}
+.cb-naamkaart{position:absolute;left:0;top:0;z-index:5;padding:2px 8px;border-radius:6px;background:#FBF6F1;color:#14224C;font-size:.72rem;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.cb-naamkaart[hidden],.cb-herhaal[hidden]{display:none}
+.cb-herhaal{position:absolute;right:10px;bottom:10px;z-index:5;padding:3px 10px;border-radius:6px;background:#F26749;color:#FBF6F1;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.cb-vonk{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:2px;z-index:4;transform:var(--pos);animation:cb-vonk 1.1s ease-out forwards;pointer-events:none}
+@keyframes cb-vonk{to{transform:var(--pos) translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+.cb-tijdlijn i.mk-kaart{width:6px;height:9px;border-radius:1.5px}.cb-tijdlijn i.mk-geel{background:#F2D649}.cb-tijdlijn i.mk-rood{background:#F26749}
+.cb-tijdlijn i.mk-kans{width:5px;height:5px;border-radius:50%;opacity:.6;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.cb-stadion.juich{animation:none}}
+@media(max-width:720px){.cb-stadion{padding:calc(var(--rij) / 2 + 12px) calc(var(--rij) / 2) calc(var(--rij) / 2)}}
 /* de kleedkamer: links het voorbeeld (blijft staan bij scrollen), rechts tabjes */
 .cb-kast{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
 .cb-paspop{position:sticky;top:70px}.cb-pop{position:relative;display:grid;place-items:center;padding:16px 0 6px;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,rgba(131,165,242,.22),transparent 65%),rgba(251,246,241,.04)}
