@@ -353,7 +353,8 @@
   function tenueSvg(tn, maat, opties){
     opties = opties || {}; tn = tenue(tn);
     var id = 'cbs' + (++teller), heel = !!opties.heel, achter = !!opties.achter, hoog = heel ? 215 : 130;
-    var body = 'M38 10 20 18 4 42l18 12 8-10v76h60V44l8 10 18-12-16-24-18-8c-2 9-11 14-22 14S40 19 38 10z';
+    /* de halsuitsnede hoort bij de hals: rond, een V, of op de rug hoog en smal */
+    var body = 'M38 10 20 18 4 42l18 12 8-10v76h60V44l8 10 18-12-16-24-18-8' + (achter ? 'c-2 4-11 7-22 7S40 14 38 10z' : tn.hals === 'v' ? 'L60 33z' : 'c-2 9-11 14-22 14S40 19 38 10z');
     var licht = tn.patroon === 'helft' || tn.patroon === 'verloop' ? tn.k2 : tn.k1, nrKleur = helderheid(licht) > 0.55 ? '#14224C' : '#FBF6F1';
     var s = '<svg viewBox="0 0 120 ' + hoog + '" width="' + maat + '" height="' + Math.round(maat * hoog / 120) + '"' + (opties.label ? ' role="img" aria-label="' + opties.label + '"' : ' aria-hidden="true"') + '><defs><clipPath id="' + id + '"><path d="' + body + '"/></clipPath>' +
       '<linearGradient id="' + id + 's" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0B1029" stop-opacity=".28"/><stop offset=".3" stop-color="#0B1029" stop-opacity="0"/><stop offset=".72" stop-color="#0B1029" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".32"/></linearGradient>' +
@@ -378,8 +379,10 @@
       '<path d="M0 0h120v130H0z" fill="url(#' + id + 's)"/><path d="M0 0h120v130H0z" fill="url(#' + id + 'g)"/></g>';
     /* de hals: achter alleen een smalle boord */
     if (achter) s += '<path d="M38 10c2 4 11 7 22 7s20-3 22-7" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/>';
-    else if (tn.hals === 'v') s += '<path d="M39 11 60 34 81 11" fill="none" stroke="' + tn.kraag + '" stroke-width="5.5" stroke-linejoin="round"/>';
-    else if (tn.hals === 'polo') s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/><path d="M37 8 33 21l15-2zM83 8l4 13-15-2z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/><path d="M60 24v14" stroke="' + tn.kraag + '" stroke-width="3"/><circle cx="60" cy="30" r="1.2" fill="#14224C"/><circle cx="60" cy="35" r="1.2" fill="#14224C"/>';
+    else if (tn.hals === 'v') s += '<path d="M38 10 60 33 82 10" fill="none" stroke="' + tn.kraag + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>';
+    else if (tn.hals === 'polo') s += '<path d="M60 24v13" stroke="' + tn.kraag + '" stroke-width="4"/><circle cx="60" cy="28.5" r="1.3" fill="#14224C"/><circle cx="60" cy="33.5" r="1.3" fill="#14224C"/>' +
+      '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/>' +
+      '<path d="M37 8 31 23 53 25 42 15zM83 8 89 23 67 25 78 15z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/>';
     else s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="6"/>';
     s += '<path d="' + body + '" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
     if (achter){
@@ -404,11 +407,11 @@
     var l = lettersOk(letters), binnen = l ? '<text x="20" y="' + (l.length > 2 ? 26.5 : 28) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (l.length > 2 ? 11 : l.length > 1 ? 14 : 18) + '" fill="' + teken + '"' + (vul ? ' stroke="#14224C" stroke-width=".6"' : '') + '>' + l + '</text>' :
       '<path d="' + LOGOS[logoOk(logo)].d + '" fill="' + teken + '" fill-rule="evenodd"' + (vul ? ' stroke="#14224C" stroke-width=".6"' : '') + '/>';
     return '<svg viewBox="-1 -1 42 49" width="' + maat + '" height="' + Math.round(maat * 49 / 42) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' +
-      '<defs><clipPath id="' + id + '"><path d="' + v[3] + '"/></clipPath><linearGradient id="' + id + 'g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".32"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".22"/></linearGradient></defs>' +
-      '<path d="' + v[3] + '" fill="#0B1029" opacity=".35" transform="translate(0 1.6)"/>' +
+      '<defs><clipPath id="' + id + '"><path d="' + v[3] + '"/></clipPath><linearGradient id="' + id + 'g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".08"/></linearGradient></defs>' +
+      '<path d="' + v[3] + '" fill="#0B1029" opacity=".18" transform="translate(0 .8)"/>' +
       '<path d="' + v[3] + '" fill="' + k1 + '"/>' + (vul ? '<g clip-path="url(#' + id + ')">' + vul + '</g>' : '') +
       '<path d="' + v[3] + '" fill="url(#' + id + 'g)"/>' +
-      '<path d="' + v[3] + '" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1" transform="translate(20 23) scale(.88) translate(-20 -23)"/>' +
+      '<path d="' + v[3] + '" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width=".8" transform="translate(20 23) scale(.88) translate(-20 -23)"/>' +
       (dl.vul === 'rand' ? '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="1.6" transform="translate(20 23) scale(.8) translate(-20 -23)"/>' : '') +
       '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' + binnen + '</svg>';
   }
