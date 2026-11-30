@@ -67,17 +67,19 @@ function opzet(c, tv){
 }
 function herreken(z){
   const { elf, tk, b, tv } = z;
-  const lijn = pos => { const l = elf.filter(s => s.pos === pos); return l.length ? l.reduce((a, s) => a + s.eff, 0) / l.length : 40; };
-  const n = pos => elf.filter(s => s.pos === pos).length;
+  /* wie met rood van het veld is, telt niet meer mee */
+  const lijn = pos => { const l = elf.filter(s => s.pos === pos && !s.weg); return l.length ? l.reduce((a, s) => a + s.eff, 0) / l.length : 40; };
+  const n = pos => elf.filter(s => s.pos === pos && !s.weg).length;
+  const minder = 1 - 0.07 * (z.rood || 0);
   const drukF = { laag: 0.92, midden: 1, hoog: 1.12 }[tk.druk];
   const stijlAan = { verdedigend: 0.8, gebalanceerd: 1, aanvallend: 1.22 }[tk.stijl];
   const stijlVer = { verdedigend: 1.2, gebalanceerd: 1, aanvallend: 0.85 }[tk.stijl];
   const A = lijn("AAN") * (0.85 + 0.06 * n("AAN")), M = lijn("MID") * (0.8 + 0.05 * n("MID")), D = lijn("VER") * (0.8 + 0.05 * n("VER"));
   const S = (lijn("AAN") + lijn("MID")) / 2 * b("snelheid");
   z.K = lijn("KEE") * b("keepen");
-  z.controle = M * b("passen") * drukF * (1 + tv);
+  z.controle = M * b("passen") * drukF * (1 + tv) * minder;
   z.aanval = (tk.via === "midden" ? A * 0.5 + M * 0.5 * b("passen") : tk.via === "vleugels" ? A * 0.5 + S * 0.5 : A * 0.75 * b("schieten") + M * 0.25) * stijlAan * (1 + tv);
-  z.verdedig = D * b("verdedigen") * stijlVer * (1 + tv * 0.5);
+  z.verdedig = D * b("verdedigen") * stijlVer * (1 + tv * 0.5) * minder;
 }
 function kiesGewogen(r, lijst, gewicht){
   const w = lijst.map(gewicht), som = w.reduce((a, x) => a + x, 0);
@@ -88,13 +90,13 @@ function kiesGewogen(r, lijst, gewicht){
 export function speelWedstrijd(A, B, zaad, thuisVoordeel){
   const r = C.rng(zaad), kant = [opzet(A, thuisVoordeel || 0), opzet(B, 0)];
   const score = [0, 0], schoten = [0, 0], opDoel = [0, 0], bezit = [0, 0], momenten = [];
-  const gespeeld = [{}, {}];
+  const gespeeld = [{}, {}], kaarten = [{}, {}];
   kant.forEach((z, k) => z.elf.forEach(s => { gespeeld[k][s.id] = 1; }));
   const spiegel = (k, x, y) => k ? [Math.round(100 - x), Math.round(100 - y)] : [Math.round(x), Math.round(y)];
   for (let m = 1; m <= 90; m++){
     /* na een uur: de twee moeiste spelers eruit, als er een wissel op dezelfde plek is */
     if (m === 62) kant.forEach((z, k) => {
-      const moe = z.elf.map((s, i) => [s, i]).filter(x => x[0].pos !== "KEE" && x[0].fit < 75).sort((a, b2) => a[0].fit - b2[0].fit).slice(0, 2);
+      const moe = z.elf.map((s, i) => [s, i]).filter(x => x[0].pos !== "KEE" && !x[0].weg && x[0].fit < 75).sort((a, b2) => a[0].fit - b2[0].fit).slice(0, 2);
       moe.forEach(([s, i]) => {
         /* de invaller die het best op die plek past, en minstens in dezelfde linie */
         let bi = -1, beste = 0.79;
@@ -107,6 +109,21 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel){
       });
       herreken(z);
     });
+    /* een overtreding met een kaart: verdedigers en middenvelders het vaakst, wie hoog druk zet vaker.
+       Twee keer geel is rood; met rood ben je van het veld en speelt je ploeg met een man minder. */
+    for (let kk = 0; kk < 2; kk++){
+      const z = kant[kk];
+      if (r() >= R.kaartKans[z.tk.druk]) continue;
+      const op = z.elf.map((x, i) => i).filter(i => !z.elf[i].weg);
+      /* wie al geel heeft, speelt voorzichtiger */
+      const i = op[kiesGewogen(r, op, j => ({ VER: 3, MID: 2.4, AAN: 1.2, KEE: 0.15 })[z.elf[j].pos] * ((kaarten[kk][z.elf[j].id] || {}).geel ? 0.3 : 1))], sp = z.elf[i];
+      const kt = kaarten[kk][sp.id] = kaarten[kk][sp.id] || { geel: 0, rood: false };
+      let soort = "geel", tweede = false;
+      if (r() < R.directRood) soort = "rood";
+      else { kt.geel++; if (kt.geel >= 2){ soort = "rood"; tweede = true; } }
+      if (soort === "rood"){ kt.rood = true; sp.weg = true; z.rood = (z.rood || 0) + 1; herreken(z); }
+      momenten.push({ m, s: soort, k: kk, sp: i, naam: sp.naam, tweede });
+    }
     const p0 = kant[0].controle / (kant[0].controle + kant[1].controle);
     const k = r() < p0 ? 0 : 1, a = kant[k], d = kant[1 - k];
     bezit[k]++;
@@ -114,8 +131,9 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel){
     const q = a.aanval / (a.aanval + d.verdedig);
     if (r() >= 0.12 + 0.6 * q) continue;
     /* een schot: wie schiet en wie geeft aan */
-    const veld = a.elf.map((s, i) => i).filter(i => a.elf[i].pos !== "KEE");
+    const veld = a.elf.map((s, i) => i).filter(i => a.elf[i].pos !== "KEE" && !a.elf[i].weg);
     const si = veld[kiesGewogen(r, veld, i => ({ AAN: 3, MID: 1.4, VER: 0.35 })[a.elf[i].pos] * a.elf[i].eff)];
+    if (si == null) continue;
     const rest = veld.filter(i => i !== si && a.elf[i].pos !== "VER");
     const ai = rest.length ? rest[kiesGewogen(r, rest, i => a.elf[i].eff)] : -1;
     const kans = klem(0.14 * Math.pow(a.elf[si].eff * a.b("schieten") / Math.max(30, d.K), 1.4), 0.04, 0.38);
@@ -139,7 +157,7 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel){
     formatie: [A.formatie, B.formatie],
     elf: [A, B].map(c => c.elf.map((s, i) => ({ naam: s.naam, pos: (C.plekken(c.formatie)[i] || {}).pos || s.pos }))),
     invallers: kant.map(z => Object.keys(gespeeld[kant.indexOf(z)]).length - 11),
-    gespeeld
+    gespeeld, kaarten
   };
 }
 
@@ -194,11 +212,24 @@ function uiterlijk(tm){
   const tn = C.tenues(tm);
   return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
 }
-function snap(tm){
+/* de elf die echt speelt: een geschorste speler wordt vervangen door wie het best op zijn plek past */
+function speelElf(tm){
   zorgElf(tm);
+  const per = {}, pl = C.plekken(tm.formatie), basis = tm.basis.slice();
+  tm.spelers.forEach(s => { per[s.id] = s; });
+  const bezet = new Set(basis.filter(id => per[id] && !per[id].geschorst));
+  basis.forEach((id, i) => {
+    if (!per[id] || !per[id].geschorst) return;
+    const kand = tm.spelers.filter(s => !s.geschorst && !bezet.has(s.id)).sort((a, b) => C.pasBij(C.rolVan(b), pl[i].rol) * b.kw - C.pasBij(C.rolVan(a), pl[i].rol) * a.kw)[0];
+    if (kand){ basis[i] = kand.id; bezet.add(kand.id); }
+  });
+  return basis;
+}
+function snap(tm){
+  const basis = speelElf(tm);
   const per = {}; tm.spelers.forEach(s => { per[s.id] = s; });
-  const elf = tm.basis.map(id => per[id]);
-  const bank = tm.spelers.filter(s => tm.basis.indexOf(s.id) < 0).sort((a, b) => b.kw - a.kw).slice(0, 6);
+  const elf = basis.map(id => per[id]);
+  const bank = tm.spelers.filter(s => basis.indexOf(s.id) < 0 && !s.geschorst).sort((a, b) => b.kw - a.kw).slice(0, 6);
   const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT });
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     ...uiterlijk(tm), elf: elf.map(kort), bank: bank.map(kort), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
@@ -291,6 +322,16 @@ export class Clubbaas extends DurableObject {
           });
           (u.lijst || []).forEach(x => {
             tm.munten += x.munten; tm.laatste = x.dag; if (x.u === "w" && !x.vrij) tm.zeges++;
+            /* schorsingen gelden alleen in de competitie */
+            if (!x.vrij){
+              tm.spelers.forEach(s => { if (s.geschorst > 0 && !(x.moe && x.moe[s.id])) s.geschorst--; });
+              Object.keys(x.kaarten || {}).forEach(id => {
+                const s = tm.spelers.filter(y => y.id === id)[0], k = x.kaarten[id];
+                if (!s || !k) return;
+                if (k.rood){ s.geschorst = 1; s.geel = 0; tm.nieuws.unshift({ t: x.t, s: "schorsing", naam: s.naam, rood: true }); }
+                else if (k.geel){ s.geel = (s.geel || 0) + k.geel; if (s.geel >= R.geelSchorsing){ s.geschorst = 1; s.geel = 0; tm.nieuws.unshift({ t: x.t, s: "schorsing", naam: s.naam }); } }
+              });
+            }
             /* wie speelde, is moe; herstel telt vanaf de wedstrijd */
             tm.spelers.forEach(s => { const f = x.moe[s.id]; if (f){ s.fit = Math.max(0, C.fitNu(s, x.t) - f); s.fitT = x.t; } });
             tm.nieuws.unshift({ t: x.t, s: x.vrij ? "vrij" : "wedstrijd", ronde: x.ronde, dag: x.dag, div: x.div, m: x.m, tegen: x.tegen, thuis: x.thuis, voor: x.voor, tegenGoals: x.tegenGoals, u: x.u, munten: x.munten, goals: x.goals || [] });
@@ -303,7 +344,7 @@ export class Clubbaas extends DurableObject {
             veranderd = true;
           });
           if (u.div && u.div !== tm.div){ tm.div = u.div; veranderd = true; }
-          if (u.seizoen && u.seizoen !== tm.seizoen){ tm.seizoen = u.seizoen; tm.gekocht = []; veranderd = true; }
+          if (u.seizoen && u.seizoen !== tm.seizoen){ tm.seizoen = u.seizoen; tm.gekocht = []; tm.spelers.forEach(s => { s.geel = 0; }); veranderd = true; }
           if (!u.open && tm.bod){ tm.bod = null; veranderd = true; }
         } catch (e){ console.warn("clubbaas: uitslag ophalen mislukt", e && e.message); }
       }
@@ -490,7 +531,7 @@ export class Clubbaas extends DurableObject {
     zorgElf(tm);
     const goed = (tm.hist.match(/1/g) || []).length;
     return { naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, tenues: C.tenues(tm), bezit: tm.bezit || [], ...uiterlijk(tm), munten: tm.munten, complex: tm.complex, stadion: tm.stadion, tr: tm.tr,
-      spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw) })),
+      spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw), geel: s.geel || 0, geschorst: s.geschorst || 0 })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges,
       dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], nieuws: tm.nieuws.slice(0, 6), nu };
@@ -610,7 +651,7 @@ export class Clubbaas extends DurableObject {
     return B.bot ? lg.oefen[A.id] : [lg.oefen[A.id], lg.oefen[B.id]];
   }
   /* ---------------- de Klassenbeker ----------------
-     Alle echte clubs uit alle divisies, een knock-out. Elke vrijdag om 12.00 een ronde; na een gelijkspel
+     Alle echte clubs uit alle divisies, een knock-out. Om de week op vrijdag om 12.00 een ronde; na een gelijkspel
      strafschoppen. Is het aantal clubs geen macht van twee, dan gaan er in de eerste ronde een paar door
      zonder te spelen. Een beker per seizoen: is hij klaar, dan komt er een nieuwe in het volgende seizoen.
      Wie later instapt, doet mee met de volgende beker. */
@@ -957,7 +998,7 @@ export class Clubbaas extends DurableObject {
     }
     const nu = Date.now();
     if (C.netGeweest(nu)) try { await this.spelen(nu, false); } catch (e){ console.error("clubbaas: speelronde mislukt", e && e.stack || e); }
-    if (C.netGeweest(nu, C.BEKERDAG)) try { await this.bekerSpelen(nu, false); } catch (e){ console.error("clubbaas: bekerronde mislukt", e && e.stack || e); }
+    if (C.bekerNetGeweest(nu)) try { await this.bekerSpelen(nu, false); } catch (e){ console.error("clubbaas: bekerronde mislukt", e && e.stack || e); }
     await this.ctx.storage.setAlarm(Math.min(C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000)));
   }
   /* een speelronde in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
@@ -1008,7 +1049,7 @@ export class Clubbaas extends DurableObject {
           const goals = sim.momenten.filter(x => x.s === "goal" && x.k === z).map(x => x.m);
           const t2 = z ? A : B;
           res[c.id] = { div, m: mi, ronde: lg.ronde + 1, thuis: z === 0, tegen: t2.naam, voor, tegenGoals: tegen, u,
-            munten: R.wedstrijdMunten(u, voor, z === 0, c.stadion || 1), t: nu, moe, goals, tk: { k1: t2.k1, k2: t2.k2, logo: t2.logo, vorm: t2.vorm, letters: t2.letters } };
+            munten: R.wedstrijdMunten(u, voor, z === 0, c.stadion || 1), t: nu, moe, goals, kaarten: sim.kaarten[z], tk: { k1: t2.k1, k2: t2.k2, logo: t2.logo, vorm: t2.vorm, letters: t2.letters } };
         });
       }
       await this.ctx.storage.put("uit:" + dag + ":" + div, { dag, div, ronde: lg.ronde + 1, wedstrijden: overzicht });

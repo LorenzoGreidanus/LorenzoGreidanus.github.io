@@ -29,8 +29,9 @@
   function dagVan(t){ return new Date(t + verschil(t)).toISOString().slice(0, 10); }
   /* de speeldagen: [dag van de week (ma = 0), uur, minuut] */
   var SPEELDAGEN = [[1, 12, 0], [3, 12, 0], [5, 12, 0]];
-  /* de Klassenbeker: elke vrijdag om 12.00 een bekerronde */
-  var BEKERDAG = [[4, 12, 0]];
+  /* de Klassenbeker: om de week op vrijdag om 12.00 een bekerronde, de eerste op vrijdag 11 december 2026 */
+  var BEKERDAG = [[4, 12, 0]], BEKERSTART = Date.UTC(2026, 11, 11, 11, 0, 0);
+  function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0 && w % 2 === 0; }
   function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
@@ -42,7 +43,13 @@
   /* de eerstvolgende wedstrijd na t, en de wedstrijd daarna */
   function volgendeWedstrijd(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
   function daarna(t){ return volgendeWedstrijd(volgendeWedstrijd(t) + 60000); }
-  function volgendeBeker(t){ return speeldagenRond(t, BEKERDAG).filter(function(x){ return x > t; })[0]; }
+  function volgendeBeker(t){
+    var x = speeldagenRond(t, BEKERDAG).filter(function(y){ return y > t; })[0];
+    for (var i = 0; i < 4 && !bekerWeek(x); i++) x = speeldagenRond(x + 60000, BEKERDAG).filter(function(y){ return y > x; })[0];
+    return x;
+  }
+  /* is er rond t een bekerronde geweest (een vrijdag in een bekerweek)? */
+  function bekerNetGeweest(t){ return speeldagenRond(t, BEKERDAG).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && bekerWeek(x); }); }
   /* is er rond t een speelmoment geweest (voor het alarm: hoogstens drie uur geleden)? */
   function netGeweest(t, lijst){ return speeldagenRond(t, lijst).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR; }); }
   /* de naam van een bekerronde, naar het aantal clubs dat nog meedoet */
@@ -79,6 +86,9 @@
     /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
     bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
     bekerWinst: 500,
+    /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
+       die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
+    kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 3,
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen */
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
@@ -101,14 +111,14 @@
   var ROLVOLG = ['K', 'LA', 'CV', 'RA', 'VM', 'CM', 'AM', 'LB', 'RB', 'SP'];
   /* de positie van een speler; spelers van voor de echte posities hebben alleen een linie */
   function rolVan(s){ return s && ROLLEN[s.rol] ? s.rol : ({ KEE: 'K', VER: 'CV', MID: 'CM', AAN: 'SP' })[s && s.pos] || 'CM'; }
-  /* hoe goed een speler past op een plek: zijn eigen positie 1, een buurpositie 0,9,
-     dezelfde linie 0,8, een andere linie 0,7, een keeper in het veld (of andersom) 0,3 */
+  /* hoe goed een speler past op een plek: alleen de linie telt (keeper, verdediger, middenvelder,
+     aanvaller). Zijn eigen linie 1, een andere linie 0,8, een keeper in het veld (of andersom) 0,3.
+     De echte posities (ROLLEN) bepalen alleen welke namen bij een linie horen. */
   var NABIJ = {}; ['LA-CV', 'CV-RA', 'LA-RA', 'CV-VM', 'VM-CM', 'CM-AM', 'AM-SP', 'AM-LB', 'AM-RB', 'LB-RB', 'LB-SP', 'RB-SP', 'LA-LB', 'RA-RB'].forEach(function(p){ var a = p.split('-'); NABIJ[a[0] + a[1]] = NABIJ[a[1] + a[0]] = 1; });
   function pasBij(a, b){
     if (a === b) return 1;
     if (a === 'K' || b === 'K') return 0.3;
-    if (NABIJ[a + b]) return 0.9;
-    return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 0.8 : 0.7;
+    return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
   }
   var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '5-3-2': [5, 3, 2], '3-5-2': [3, 5, 2] };
   /* de posities per linie, van links naar rechts gezien in de speelrichting */
@@ -179,7 +189,8 @@
   function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel))); }
   /* de beste elf voor een formatie: per plek de beste fitte speler, het liefst op zijn eigen positie */
   function besteElf(spelers, formatie, t){
-    var vrij = spelers.slice(), uit = [];
+    /* wie geschorst is, speelt niet */
+    var vrij = spelers.filter(function(s){ return !s.geschorst; }), uit = [];
     plekken(formatie).forEach(function(p){
       var score = function(s){ return s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * pasBij(rolVan(s), p.rol); };
       vrij.sort(function(a, b){ return score(b) - score(a); });
@@ -403,7 +414,7 @@
   }
 
   g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
