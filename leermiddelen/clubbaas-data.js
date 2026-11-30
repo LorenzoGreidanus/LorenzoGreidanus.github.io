@@ -92,7 +92,10 @@
     naamWachten: 30,
     /* de scout: een rapport over de volgende tegenstander, en wat een beter scoutniveau kost (index = niveau) */
     scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
-    transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen */
+    transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen, en halverwege een speeldag */
+    marktPerDag: 3,                     /* zoveel nieuwe spelers per dag zolang de markt open is */
+    marktMidden: 8,                     /* zoveel nieuwe spelers als de markt halverwege opengaat */
+    marktMax: 30,                       /* daarboven gaan de oudste spelers van de markt */
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
   var TRAINING = [

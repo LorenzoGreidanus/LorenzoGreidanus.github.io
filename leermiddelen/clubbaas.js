@@ -821,14 +821,14 @@
   /* ---------- transfers ---------- */
   var marktLijst = null, marktFilter = 'alles';
   function tekenTransfers(){
-    var open = liga && liga.open, t = club;
+    var open = liga && liga.open, t = club, vn = (liga && liga.venster) || { tot: R.transferTot, weer: 'seizoen' }, vandaag = C.dagVan(Date.now());
     var bod = t.bod ? '<div class="cb-kaart cb-bod"><h3>Bod op ' + esc(t.bod.naam) + '</h3><p class="cb-klein" style="margin:0">' + esc(t.bod.club) + ' biedt ' + munt(t.bod.prijs) + ' munten. Dat is meer dan de waarde van ' + munt((speler(t.bod.id) || {}).waarde || 0) + '.</p><div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-bod="0">Weigeren</button><button type="button" class="cb-knop cb-oker" data-bod="1">Verkopen</button></div></div>' : '';
     var filters = [['alles', 'Alles'], ['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']];
-    var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + R.transferTot + '.</p>' :
+    var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij een speeldag open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + R.transferTot + '.') + '</p>' :
       !marktLijst ? '<p class="cb-klein">De markt wordt geladen...</p>' :
-      '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span></div>' + marktLijst.filter(function(s){ return marktFilter === 'alles' || s.pos === marktFilter; }).map(function(s){
+      '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span></div>' + marktLijst.filter(function(s){ return marktFilter === 'alles' || s.pos === marktFilter; }).sort(function(a, b){ return (b.dag === vandaag) - (a.dag === vandaag); }).map(function(s){
         var te = t.munten < s.prijs, vol = t.spelers.length >= R.selectieMax;
-        return '<div class="cb-mrij">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + '</b><small>' + (s.club ? esc(s.club) : 'vrije speler') + '</small></div><b>' + rolTag(s) + '</b><span class="cb-weg">' + s.kw + '</span><b>' + munt(s.prijs) + '</b>' +
+        return '<div class="cb-mrij">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? esc(s.club) : 'vrije speler') + '</small></div><b>' + rolTag(s) + '</b><span class="cb-weg">' + s.kw + '</span><b>' + munt(s.prijs) + '</b>' +
           '<button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '"' + (te || vol ? ' disabled' : '') + '>' + (vol ? 'Selectie vol' : te ? 'Te duur' : s.club ? 'Kopen' : 'Contract geven') + '</button></div>';
       }).join('') + '</div>';
     var eigen = t.spelers.slice().sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){
@@ -836,7 +836,7 @@
       return '<div class="cb-bankrij" style="cursor:default">' + gezicht(s.naam, 26, s.pos) + '<span><b style="display:block">' + esc(s.naam) + '</b><small>' + rolTag(s) + ' · ' + s.kw + '</small></span>' +
         '<button type="button" class="cb-knop cb-rand cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + (!open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '') + '">Verkopen · ' + munt(Math.round(s.waarde * R.verkoop / 10) * 10) + '</button></div>';
     }).join('');
-    $('cb-transfers').innerHTML = '<div class="cb-transfer"><section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? 'open tot en met speelronde ' + R.transferTot : 'dicht tot het volgende seizoen') + '</span></div>' +
+    $('cb-transfers').innerHTML = '<div class="cb-transfer"><section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '') + markt + '</section>' +
       '<aside class="cb-kol">' + legendeKaart(true) + bod + '<div class="cb-kaart"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + t.spelers.length + ' van ' + R.selectieMax + ' spelers</span></div><div class="cb-bank">' + eigen + '</div>' +
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div></aside></div>';
