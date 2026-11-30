@@ -33,6 +33,8 @@ import { veiligSvg } from "./kamer.js";
 import TEAMBAAS from "../leermiddelen/teambaas-data.js";
 
 const T = TEAMBAAS, R = T.REGELS;
+/* een team zonder gebruik is na twee jaar weg (net als een account); met het account gaat hij meteen mee */
+const TERMIJN = 730 * 24 * 3600 * 1000;
 function json(o, status){ return new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }); }
 function willekeur(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); }
 /* een toevalsgenerator met een zaadje: dezelfde race geeft altijd dezelfde uitkomst */
@@ -213,6 +215,9 @@ export class Teambaas extends DurableObject {
   }
   async teamFetch(p, o, url){
     const tm = await this.laadTeam();
+    if (p === "/weg") return json(await this.weg());
+    if (p === "/termijn"){ if (tm && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + TERMIJN); return json({ ok: true }); }
+    if (tm) await this.houdVast();
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
       let veranderd = this.afronden();
@@ -327,6 +332,22 @@ export class Teambaas extends DurableObject {
       dag: tm.dag.d === T.dagVan(Date.now()) ? tm.dag.m : 0, bezit: tm.bezit, zeges: tm.zeges, div: tm.div, nieuws: tm.nieuws.slice(0, 6), nu: Date.now() };
   }
 
+  /* de klok van de bewaartermijn: hoogstens een keer per uur opnieuw zetten */
+  async houdVast(){
+    const nu = Date.now();
+    if (nu - (this.vast || 0) < 3600000) return;
+    this.vast = nu;
+    await this.ctx.storage.setAlarm(nu + TERMIJN);
+  }
+  /* de team weg: eerst uit de liga, dan alles van dit object */
+  async weg(){
+    const tm = await this.laadTeam();
+    if (tm && tm.div){ try { await this.naarLiga("uit", { id: tm.id }); } catch (e){ console.warn("teambaas: liga niet bereikt bij wissen", e && e.message); } }
+    await this.ctx.storage.deleteAll();
+    this.tm = null;
+    return { ok: true };
+  }
+
   /* ---------------- de liga ---------------- */
   async laadLiga(){
     if (!this.lg){
@@ -366,6 +387,16 @@ export class Teambaas extends DurableObject {
       await this.ctx.storage.put("snap:" + id, o);
       await this.bewaarLiga();
       return json({ div, week: lg.weken[lg.weken.length - 1] || "" });
+    }
+    if (p === "/uit"){
+      const id = String(o.id || "");
+      for (const k of Object.keys(lg.divs)){
+        const d = lg.divs[k];
+        d.teams = d.teams.filter(x => x !== id); delete (d.punten || {})[id];
+      }
+      await this.ctx.storage.delete("snap:" + id);
+      await this.bewaarLiga();
+      return json({ ok: true });
     }
     if (p === "/zet"){
       if (!o || !o.id) return json({ ok: false }, 400);
@@ -410,7 +441,15 @@ export class Teambaas extends DurableObject {
     return json({ fout: "onbekend" }, 404);
   }
   async alarm(){
+    if (await this.ctx.storage.get("team")){ await this.weg(); return; }
     await this.laadLiga();
+    /* eenmalig: teams van voor de termijn krijgen alsnog hun klok */
+    if (!this.lg.termijn){
+      for (const k of Object.keys(this.lg.divs)) for (const id of this.lg.divs[k].teams){
+        try { await this.env.TEAMBAAS.get(this.env.TEAMBAAS.idFromName("t:" + id)).fetch("https://team/termijn", { method: "POST", body: "{}" }); } catch (e){}
+      }
+      this.lg.termijn = 1; await this.bewaarLiga();
+    }
     try { await this.rijden(Date.now(), false); } catch (e){ console.error("teambaas: race mislukt", e && e.stack || e); }
     await this.ctx.storage.setAlarm(T.volgendeRace(Date.now() + 60000));
   }
@@ -488,6 +527,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/race" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/rijden", { method: "POST", body: "{}" });
+  }
+  if (p === "/test/weg" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return post("/weg");
   }
   return json({ fout: "onbekend" }, 404);
 }

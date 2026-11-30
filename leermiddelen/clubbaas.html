@@ -9,12 +9,12 @@
 (function(){try{var t=localStorage.getItem('thema');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
 </script>
 <title>Clubbaas · meneer Greidanus</title>
-<meta name="description" content="Clubbaas: word de baas van je eigen voetbalclub. Train je elftal, bouw je stadion uit en koop spelers met munten uit goed beantwoorde vragen. Twee keer per week speelt je club tegen de andere clubs van je divisie.">
+<meta name="description" content="Clubbaas: word de baas van je eigen voetbalclub. Train je elftal, bouw je stadion uit en koop spelers met munten uit goed beantwoorde vragen. Drie keer per week speelt je club tegen de andere clubs van je divisie.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="nl_NL">
 <meta property="og:site_name" content="meneer Greidanus">
 <meta property="og:title" content="Clubbaas">
-<meta property="og:description" content="Clubbaas: word de baas van je eigen voetbalclub. Train je elftal, bouw je stadion uit en koop spelers met munten uit goed beantwoorde vragen. Twee keer per week speelt je club tegen de andere clubs van je divisie.">
+<meta property="og:description" content="Clubbaas: word de baas van je eigen voetbalclub. Train je elftal, bouw je stadion uit en koop spelers met munten uit goed beantwoorde vragen. Drie keer per week speelt je club tegen de andere clubs van je divisie.">
 <meta name="theme-color" content="#FBF6F1">
 <link rel="stylesheet" href="../fonts.css?v=2">
 <link rel="icon" href="/icoon-donker-192.png" media="(prefers-color-scheme: dark)">
@@ -128,6 +128,25 @@
 .cb-tabel tr.op td:first-child{box-shadow:inset 4px 0 0 #83A5F2}.cb-tabel tr.neer td:first-child{box-shadow:inset 4px 0 0 #F26749}
 .cb-tabel td svg{vertical-align:middle;margin-right:8px}
 .cb-standscherm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+/* het programma: elke speelronde een rij; gespeeld met een uitslag, de volgende uitgelicht */
+.cb-prog-voortgang{display:flex;align-items:center;gap:10px}.cb-prog-voortgang .cb-meter{flex:1}
+.cb-programma{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cb-programma li{display:grid;grid-template-columns:26px 62px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;padding:5px 10px;border-radius:12px;background:rgba(251,246,241,.05);font-size:.82rem}
+.cb-programma .ronde{font-weight:600;color:var(--stil);font-variant-numeric:tabular-nums;text-align:center}
+.cb-programma .wanneer{display:flex;flex-direction:column;line-height:1.25;color:var(--zacht);font-size:.74rem;font-variant-numeric:tabular-nums}.cb-programma .wanneer b{color:var(--ink);font-size:.8rem;font-weight:600;white-space:nowrap}
+.cb-programma .tegen{display:flex;align-items:center;gap:8px;min-width:0}.cb-programma .tegen svg{flex:none}.cb-programma .tegen b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-programma .uit{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.cb-pr-waar{font-size:.68rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,246,241,.22);color:var(--zacht)}.cb-pr-waar.thuis{background:rgba(251,246,241,.12);color:var(--ink);border-color:transparent}
+.cb-pr-score{display:inline-grid;place-items:center;min-width:48px;height:32px;padding:0 8px;border-radius:9px;border:0;font:600 .86rem Poppins,sans-serif;color:#0B1029;font-variant-numeric:tabular-nums;cursor:pointer}
+.cb-pr-score.w{background:#83A5F2}.cb-pr-score.g{background:#EA9836}.cb-pr-score.v{background:#F26749}.cb-pr-score.leeg{background:rgba(251,246,241,.08);color:var(--stil);cursor:default}
+button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-visible{outline:2px solid #FBF6F1;outline-offset:2px}
+.cb-programma li.gespeeld{background:transparent}.cb-programma li.gespeeld .tegen b{color:var(--zacht)}
+.cb-programma li.volgende{background:rgba(242,103,73,.14);box-shadow:inset 0 0 0 1.5px #F26749}.cb-programma li.volgende .ronde{color:#F26749}
+.cb-pr-aftel{font-size:.72rem;font-weight:600;color:#FCDED6;white-space:nowrap}
+.cb-programma .tegen small{flex:none}.cb-programma li.niet{grid-template-columns:26px minmax(0,1fr);min-height:36px}.cb-programma li.niet .ronde{visibility:hidden}.cb-programma li.niet .tegen b{white-space:normal;color:var(--zacht)}.cb-programma li.vrij .tegen b{color:var(--zacht)}
+.cb-pr-stip{width:22px;height:22px;border-radius:50%;background:rgba(251,246,241,.12);flex:none}
+.cb abbr{text-decoration:none;cursor:help}
+@media(max-width:720px){.cb-programma li{grid-template-columns:18px 64px minmax(0,1fr) auto;gap:8px;padding:5px 8px}.cb-programma li.niet{grid-template-columns:18px minmax(0,1fr)}.cb-pr-aftel,.cb-programma .tegen small{display:none}}
 .cb-transfer{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
 .cb-markt{display:grid;gap:6px}
 .cb-mrij{display:grid;grid-template-columns:34px minmax(0,1.5fr) 52px minmax(0,1fr) 80px 130px;gap:10px;align-items:center;background:rgba(251,246,241,.05);border-radius:12px;padding:7px 10px;font-size:.82rem}
@@ -155,7 +174,7 @@
 .cb-melding{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:#FBF6F1;color:#14224C;font-weight:600;padding:12px 20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .cb h2:focus,.cb h3:focus{outline:none}
 @media(max-width:1180px){.cb-huis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cb-huis>.cb-midden{grid-column:1/-1;order:-1}.cb-opst,.cb-wed,.cb-vragen,.cb-transfer,.cb-clubscherm,.cb-standscherm{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:720px){.cb{padding:14px 12px;border-radius:0;margin:0 -16px}.cb-huis,.cb-opties{grid-template-columns:minmax(0,1fr)}.cb-selectie{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-train{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){.cb{padding:14px 12px;border-radius:0;margin:0 -14px}.cb-huis,.cb-opties{grid-template-columns:minmax(0,1fr)}.cb-selectie{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-train{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cb-mrij{grid-template-columns:34px minmax(0,1fr) auto}.cb-mrij .cb-weg{display:none}.cb-mrij .cb-knop{grid-column:2/-1}.cb-plek{width:70px}.cb-plek .cb-naam{max-width:70px;font-size:.62rem}.cb-plek small{display:none}.cb-man{width:20px;height:20px;margin:-10px 0 0 -10px}.cb-logos{grid-template-columns:repeat(5,minmax(0,1fr))}.cb-patronen{grid-template-columns:repeat(3,minmax(0,1fr))}.cb-kleurrij{grid-template-columns:minmax(0,1fr)}}
 
 /* telefoon: compacte kop, tabbladen in een rij die blijft staan, geen lichte strook onder een kort scherm */

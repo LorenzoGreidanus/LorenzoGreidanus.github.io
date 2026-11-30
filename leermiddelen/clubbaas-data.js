@@ -3,9 +3,14 @@
    Werkt in de browser (window.CLUBBAAS) en op de server (import), net als
    teambaas-data.js: wat hier staat rekent de server echt af, de pagina toont het.
 
-   - Twee speeldagen per week: woensdag 16.00 en zaterdag 14.00 (Nederlandse tijd).
-   - Een divisie heeft 8 clubs (aangevuld met computerclubs); een seizoen is een
-     hele competitie, uit en thuis: 14 speelrondes, dus 7 weken.
+   - Drie speeldagen per week: dinsdag, donderdag en zaterdag om 12.00 (Nederlandse tijd).
+   - Een divisie heeft 8 tot 16 clubs. Computerclubs vullen alleen aan tot 8; bij een
+     oneven aantal is elke ronde een club vrij en speelt die een vriendschappelijke
+     wedstrijd. Een seizoen is een hele competitie, uit en thuis: bij 8 clubs 14
+     speelrondes (bijna 5 weken), bij 16 clubs 30. De grootste divisie bepaalt hoe lang
+     het seizoen duurt; een kleinere divisie begint dan weer van voren.
+   - Spelers zijn echte voetballers op hun eigen positie (ROLLEN). Een speler bestaat
+     maar een keer: de liga houdt bij welke club hem heeft (server/clubbaas.js).
    - REGELS: munten, training, stadion, complex, fitheid, transfers.
    - Het shirt en het logo als svg, zodat de pagina en de voorpagina ze delen.
    ============================================================================ */
@@ -23,7 +28,7 @@
   }
   function dagVan(t){ return new Date(t + verschil(t)).toISOString().slice(0, 10); }
   /* de speeldagen: [dag van de week (ma = 0), uur, minuut] */
-  var SPEELDAGEN = [[2, 16, 0], [5, 14, 0]];
+  var SPEELDAGEN = [[1, 12, 0], [3, 12, 0], [5, 12, 0]];
   function speeldagenRond(t){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) SPEELDAGEN.forEach(function(s){
@@ -38,8 +43,9 @@
 
   /* ---------- de regels ---------- */
   var REGELS = {
-    perDivisie: 8,                      /* clubs per divisie */
-    rondes: 14,                         /* speelrondes per seizoen: iedereen twee keer tegen iedereen */
+    perDivisie: 8,                      /* zoveel clubs speelt een divisie minstens (computerclubs vullen aan) */
+    maxDivisie: 16,                     /* zoveel echte clubs passen er hoogstens in een divisie */
+    rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     dagMax: 300,                        /* munten per dag uit vragen */
     perGoed: [0, 10, 10, 12, 15],       /* munten per goed antwoord, per niveau (1 bb .. 4 vwo) */
@@ -58,7 +64,7 @@
     tribune: function(n){ return ['', 'een kleine tribune', 'een tweede tribune', 'tribunes rondom', 'een overdekt stadion', 'een groot stadion met dak'][Math.max(1, Math.min(5, n))]; },
     thuisVoordeel: function(n){ return 0.03 + 0.01 * n; },
     /* fitheid: herstel per uur, en wat een wedstrijd kost (naar het druk zetten) */
-    herstel: 0.3,                       /* tussen twee speeldagen (70 tot 98 uur) komt er 21 tot 29 bij */
+    herstel: 0.45,                      /* tussen twee speeldagen (48 of 72 uur) komt er 22 of 32 bij */
     moe: { laag: 14, midden: 22, hoog: 32 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
     selectieMin: 14, selectieMax: 20,
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen */
@@ -74,14 +80,36 @@
 
   /* ---------- posities, formaties en tactiek ---------- */
   var POS = { KEE: 'Keeper', VER: 'Verdediger', MID: 'Middenvelder', AAN: 'Aanvaller' };
-  /* ringkleuren per positie; geen donkerblauw, want het veld is blauw */
+  /* ringkleuren per linie; geen donkerblauw, want het veld is blauw */
   var POSKLEUR = { KEE: '#FCDED6', VER: '#83A5F2', MID: '#EA9836', AAN: '#F26749' };
+  /* de echte posities: [naam, linie] */
+  var ROLLEN = { K: ['keeper', 'KEE'], LA: ['linksachter', 'VER'], CV: ['centrale verdediger', 'VER'], RA: ['rechtsachter', 'VER'],
+    VM: ['verdedigende middenvelder', 'MID'], CM: ['centrale middenvelder', 'MID'], AM: ['aanvallende middenvelder', 'MID'],
+    LB: ['linksbuiten', 'AAN'], RB: ['rechtsbuiten', 'AAN'], SP: ['spits', 'AAN'] };
+  var ROLVOLG = ['K', 'LA', 'CV', 'RA', 'VM', 'CM', 'AM', 'LB', 'RB', 'SP'];
+  /* de positie van een speler; spelers van voor de echte posities hebben alleen een linie */
+  function rolVan(s){ return s && ROLLEN[s.rol] ? s.rol : ({ KEE: 'K', VER: 'CV', MID: 'CM', AAN: 'SP' })[s && s.pos] || 'CM'; }
+  /* hoe goed een speler past op een plek: zijn eigen positie 1, een buurpositie 0,9,
+     dezelfde linie 0,8, een andere linie 0,7, een keeper in het veld (of andersom) 0,3 */
+  var NABIJ = {}; ['LA-CV', 'CV-RA', 'LA-RA', 'CV-VM', 'VM-CM', 'CM-AM', 'AM-SP', 'AM-LB', 'AM-RB', 'LB-RB', 'LB-SP', 'RB-SP', 'LA-LB', 'RA-RB'].forEach(function(p){ var a = p.split('-'); NABIJ[a[0] + a[1]] = NABIJ[a[1] + a[0]] = 1; });
+  function pasBij(a, b){
+    if (a === b) return 1;
+    if (a === 'K' || b === 'K') return 0.3;
+    if (NABIJ[a + b]) return 0.9;
+    return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 0.8 : 0.7;
+  }
   var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '5-3-2': [5, 3, 2], '3-5-2': [3, 5, 2] };
+  /* de posities per linie, van links naar rechts gezien in de speelrichting */
+  var FORMROL = { '4-3-3': [['LA', 'CV', 'CV', 'RA'], ['CM', 'VM', 'AM'], ['LB', 'SP', 'RB']], '4-4-2': [['LA', 'CV', 'CV', 'RA'], ['LB', 'CM', 'VM', 'RB'], ['SP', 'SP']],
+    '5-3-2': [['LA', 'CV', 'CV', 'CV', 'RA'], ['CM', 'VM', 'AM'], ['SP', 'SP']], '3-5-2': [['CV', 'CV', 'CV'], ['LA', 'CM', 'VM', 'AM', 'RA'], ['SP', 'SP']] };
   /* de plekken van een formatie, van de keeper naar voren; x van 0 (eigen doel) tot 100, y van 0 tot 100 */
   function plekken(formatie){
-    var lijn = FORMATIES[formatie] || FORMATIES['4-3-3'], uit = [{ pos: 'KEE', x: 6, y: 50 }], xs = [24, 47, 70];
-    lijn.forEach(function(n, li){
-      for (var i = 0; i < n; i++) uit.push({ pos: ['VER', 'MID', 'AAN'][li], x: xs[li] + (n >= 5 && (i === 0 || i === n - 1) ? 4 : 0), y: Math.round((i + 1) * 100 / (n + 1)) });
+    var f = FORMATIES[formatie] ? formatie : '4-3-3', uit = [{ pos: 'KEE', rol: 'K', x: 6, y: 50 }], xs = [24, 47, 70];
+    FORMATIES[f].forEach(function(n, li){
+      for (var i = 0; i < n; i++){
+        var rol = FORMROL[f][li][i];
+        uit.push({ pos: ['VER', 'MID', 'AAN'][li], rol: rol, x: xs[li] + (n >= 5 && (i === 0 || i === n - 1) ? 4 : 0) + (rol === 'VM' ? -5 : rol === 'AM' ? 5 : 0), y: Math.round((i + 1) * 100 / (n + 1)) });
+      }
     });
     return uit;
   }
@@ -97,43 +125,51 @@
   }
 
   /* ---------- spelers ---------- */
-  /* Spelersnamen: echte voetballers, op hun eigen positie. Sterren komen alleen voor bij een hoge
-     kwaliteit (vanaf 74), zodat je ze niet voor een paar munten koopt. De kwaliteit, de fitheid en wat
-     ze in het spel doen zijn verzonnen; de gezichtjes komen uit avatar.js, er zijn geen foto's. */
-  var NAMEN = {KEE: {ster: ["Thibaut Courtois","Alisson Becker","Ederson Moraes","Marc-André ter Stegen","Jan Oblak","Mike Maignan","Gianluigi Donnarumma","Manuel Neuer","Emiliano Martínez","Yassine Bounou","Diogo Costa","Bart Verbruggen"],rest: ["Justin Bijlow","Mark Flekken","Remko Pasveer","Andries Noppert","Nick Olij","Kjell Scherpen","Robin Roefs","Joël Drommel","Etienne Vaessen","Walter Benítez","Jasper Cillessen","Tim Krul","Hidde Jurjus","Jeroen Zoet","Sergio Padt","André Onana","David Raya","Jordan Pickford","Unai Simón","Gregor Kobel","Yann Sommer","Koen Casteels","Kasper Schmeichel","Wojciech Szczęsny","Aaron Ramsdale","Nick Pope","Mile Svilar","Maarten Stekelenburg","Lucas Chevalier","Guglielmo Vicario"]},VER: {ster: ["Virgil van Dijk","Rúben Dias","William Saliba","Achraf Hakimi","Antonio Rüdiger","Joško Gvardiol","Alessandro Bastoni","Marquinhos","Trent Alexander-Arnold","Alphonso Davies","Theo Hernández","Matthijs de Ligt","Jeremie Frimpong","Micky van de Ven"],rest: ["Nathan Aké","Stefan de Vrij","Denzel Dumfries","Jurriën Timber","Lutsharel Geertruida","Daley Blind","Jan Paul van Hecke","Sven Botman","Quilindschy Hartman","Ian Maatsen","Devyne Rensch","Jorrel Hato","Jordan Teze","Owen Wijndal","Bart van Rooij","Ryan Flamingo","Olivier Boscagli","Armando Obispo","Josip Šutalo","Anton Gaaei","Mitchel Bakker","Tyrell Malacia","Bruno Martins Indi","Hans Hateboer","Kenny Tete","Joël Veltman","Patrick van Aanholt","João Cancelo","Kyle Walker","John Stones","Andrew Robertson","Éder Militão","David Alaba","Dayot Upamecano","Gabriel Magalhães","Ben White","Kim Min-jae","Ronald Araújo","Jules Koundé","Alejandro Balde","Dani Carvajal","Federico Dimarco","Ibrahima Konaté","Pau Cubarsí","Nuno Mendes","Kalidou Koulibaly","Jan Vertonghen","Toby Alderweireld","Thomas Meunier","Timothy Castagne","Arthur Theate","Zeno Debast","Kieran Trippier","Reece James","Marc Cucurella","Pedro Porro","Cristian Romero","Destiny Udogie","Nayef Aguerd","Noussair Mazraoui","Romain Saïss","Lisandro Martínez","Nico Schlotterbeck","Manuel Akanji","Merih Demiral","Ferdi Kadıoğlu"]},MID: {ster: ["Kevin De Bruyne","Rodri","Jude Bellingham","Pedri","Federico Valverde","Declan Rice","Martin Ødegaard","Bruno Fernandes","Jamal Musiala","Florian Wirtz","Frenkie de Jong","Tijjani Reijnders","Luka Modrić","Toni Kroos","Joshua Kimmich","Xavi Simons"],rest: ["Ryan Gravenberch","Teun Koopmeiners","Joey Veerman","Jerdy Schouten","Mats Wieffer","Marten de Roon","Georginio Wijnaldum","Davy Klaassen","Kenneth Taylor","Quinten Timber","Wouter Burger","Guus Til","Jordy Clasie","Ismael Saibari","Calvin Stengs","Kevin Strootman","Donny van de Beek","Sven Mijnans","Kees Smit","Gavi","Aurélien Tchouaméni","Eduardo Camavinga","Bernardo Silva","İlkay Gündoğan","Nicolò Barella","Hakan Çalhanoğlu","Sandro Tonali","Enzo Fernández","Moisés Caicedo","Alexis Mac Allister","Dominik Szoboszlai","Youri Tielemans","Amadou Onana","Axel Witsel","Sofyan Amrabat","Azzedine Ounahi","Bilal El Khannouss","Arda Güler","Orkun Kökçü","Vitinha","João Neves","Warren Zaïre-Emery","Adrien Rabiot","N'Golo Kanté","Casemiro","Mason Mount","Bruno Guimarães","James Maddison","Martín Zubimendi","Mikel Merino","Lucas Paquetá","Granit Xhaka","Christian Eriksen","Pierre-Emile Højbjerg","Jordan Henderson","Fabian Ruiz","Scott McTominay","Conor Gallagher","Leon Goretzka","Aleksandar Pavlović"]},AAN: {ster: ["Kylian Mbappé","Erling Haaland","Lionel Messi","Cristiano Ronaldo","Mohamed Salah","Harry Kane","Vinícius Júnior","Lamine Yamal","Raphinha","Robert Lewandowski","Bukayo Saka","Lautaro Martínez","Cody Gakpo","Ousmane Dembélé","Cole Palmer"],rest: ["Memphis Depay","Donyell Malen","Wout Weghorst","Steven Bergwijn","Brian Brobbey","Noa Lang","Justin Kluivert","Joshua Zirkzee","Luuk de Jong","Vangelis Pavlidis","Santiago Giménez","Ricardo Pepi","Hirving Lozano","Dušan Tadić","Mohammed Kudus","Myron Boadu","Crysencio Summerville","Hakim Ziyech","Steven Berghuis","Antoine Griezmann","Marcus Rashford","Son Heung-min","Julián Álvarez","Victor Osimhen","Khvicha Kvaratskhelia","Rafael Leão","Romelu Lukaku","Jérémy Doku","Loïs Openda","Viktor Gyökeres","Alexander Isak","Darwin Núñez","Luis Díaz","Gabriel Martinelli","Ollie Watkins","Leroy Sané","Serge Gnabry","Kai Havertz","Niclas Füllkrug","Ademola Lookman","Dušan Vlahović","Federico Chiesa","Álvaro Morata","Nico Williams","Youssef En-Nesyri","Brahim Díaz","Abde Ezzalzouli","Kenan Yıldız","Kerem Aktürkoğlu","Randal Kolo Muani","Marcus Thuram","Christopher Nkunku","Kingsley Coman","Michael Olise","Jonathan David","Benjamin Šeško","Leandro Trossard","Jarrod Bowen","Dominic Solanke","Phil Foden"]}};
+  /* Spelersnamen: 619 echte voetballers, elk op zijn eigen positie. Sterren komen alleen voor bij een
+     hoge kwaliteit (vanaf 74), zodat je ze niet voor een paar munten koopt. De kwaliteit, de fitheid en wat
+     ze in het spel doen zijn verzonnen; de gezichtjes komen uit avatar.js, er zijn geen foto's.
+     Een speler bestaat maar een keer: de liga geeft namen uit en houdt bij wie wie heeft. */
+  var NAMEN = {"K":{"ster":["Thibaut Courtois","Alisson Becker","Ederson Moraes","Marc-André ter Stegen","Jan Oblak","Mike Maignan","Gianluigi Donnarumma","Manuel Neuer","Emiliano Martínez","Yassine Bounou","Diogo Costa","Bart Verbruggen","Gregor Kobel","David Raya","André Onana"],"rest":["Justin Bijlow","Mark Flekken","Remko Pasveer","Andries Noppert","Nick Olij","Kjell Scherpen","Robin Roefs","Joël Drommel","Etienne Vaessen","Walter Benítez","Jasper Cillessen","Tim Krul","Hidde Jurjus","Jeroen Zoet","Sergio Padt","Jordan Pickford","Unai Simón","Yann Sommer","Koen Casteels","Kasper Schmeichel","Wojciech Szczęsny","Aaron Ramsdale","Nick Pope","Mile Svilar","Maarten Stekelenburg","Lucas Chevalier","Guglielmo Vicario","Keylor Navas","Hugo Lloris","Péter Gulácsi","Oliver Baumann","Alex Meret","Ivan Provedel","Robert Sánchez","Bernd Leno","José Sá","Dean Henderson","Alphonse Areola","Brice Samba","Matz Sels","Anatoliy Trubin","Rui Patrício","Giorgi Mamardashvili","Lukáš Hrádecký","Marco Carnesecchi","Michele Di Gregorio","Diant Ramaj","Rui Silva","Kepa Arrizabalaga","Álex Remiro","Mattijs Branderhorst","Kevin Trapp","Marvin Schwäbe","Alexander Nübel","Odisseas Vlachodimos","Simon Mignolet","Thomas Kaminski","Senne Lammens","Maduka Okoye","Edouard Mendy","Sam Johnstone"]},"LA":{"ster":["Alphonso Davies","Theo Hernández","Andrew Robertson","Nuno Mendes","Alejandro Grimaldo","Federico Dimarco"],"rest":["Ian Maatsen","Quilindschy Hartman","Owen Wijndal","Tyrell Malacia","Patrick van Aanholt","Mitchel Bakker","Alejandro Balde","Destiny Udogie","Marc Cucurella","Ferland Mendy","Lucas Hernández","Raphaël Guerreiro","Luke Shaw","Ben Chilwell","Lucas Digne","David Raum","Fran García","Miguel Gutiérrez","José Gayà","Jordi Alba","Marcos Alonso","Leonardo Spinazzola","Andrea Cambiaso","Milos Kerkez","Rayan Aït-Nouri","Vitaliy Mykolenko","Arthur Theate","Maxim De Cuyper","Jorrel Hato","Daley Blind","Riccardo Calafiori","Jetro Willems","Anass Salah-Eddine","Juan Bernat","Alex Sandro","Pervis Estupiñán","Sergio Reguilón","Nicolás Tagliafico","Marcos Acuña","Philipp Max","Kenneth Paal","Fabiano Parisi","Lewis Hall","Oscar Mingueza"]},"CV":{"ster":["Virgil van Dijk","Rúben Dias","William Saliba","Antonio Rüdiger","Joško Gvardiol","Alessandro Bastoni","Marquinhos","Matthijs de Ligt","Micky van de Ven","Éder Militão","Gabriel Magalhães","Kim Min-jae","Ronald Araújo","Pau Cubarsí","Dayot Upamecano"],"rest":["Nathan Aké","Stefan de Vrij","Jan Paul van Hecke","Sven Botman","Ryan Flamingo","Olivier Boscagli","Armando Obispo","Josip Šutalo","Bruno Martins Indi","John Stones","David Alaba","Ibrahima Konaté","Kalidou Koulibaly","Jan Vertonghen","Toby Alderweireld","Zeno Debast","Cristian Romero","Nayef Aguerd","Romain Saïss","Lisandro Martínez","Nico Schlotterbeck","Manuel Akanji","Merih Demiral","Mats Hummels","Raphaël Varane","Aymeric Laporte","Pau Torres","Robin Le Normand","Íñigo Martínez","Leny Yoro","Wesley Fofana","Levi Colwill","Marc Guéhi","Ezri Konsa","Fikayo Tomori","Harry Maguire","Victor Lindelöf","Joachim Andersen","Lewis Dunk","Jonathan Tah","Waldemar Anton","Willi Orban","Castello Lukeba","Mohamed Simakan","Benjamin Pavard","Francesco Acerbi","Federico Gatti","Gleison Bremer","Alessandro Buongiorno","Amir Rrahmani","Giorgio Scalvini","Ousmane Diomande","Gonçalo Inácio","António Silva","Nicolás Otamendi","Tomás Araújo","Clément Lenglet","Andreas Christensen","Eric García","Youri Baas","Ahmetcan Kaplan","Thomas Beelen","Gernot Trauner","Dávid Hancko","Rav van den Berg","Sam Beukema","Marcos Senesi","Sven van Beek","Justin Hoogma","Mees Hilgers","Pantelis Hatzidiakos","Wouter Goes","Jayden Oosterwolde","Dan-Axel Zagadou","Jarrad Branthwaite","James Tarkowski","Max Kilman","Jean-Clair Todibo","Evan Ndicka","Gianluca Mancini","Kevin Danso","Malick Thiaw","Strahinja Pavlović","Nikola Milenković","Mario Hermoso","Dani Vivian","Edmond Tapsoba","Odilon Kossounou","Abdou Diallo","Wout Faes","Koni De Winter"]},"RA":{"ster":["Achraf Hakimi","Trent Alexander-Arnold","Jeremie Frimpong","Kyle Walker","João Cancelo","Dani Carvajal","Reece James","Jules Koundé"],"rest":["Denzel Dumfries","Lutsharel Geertruida","Devyne Rensch","Jordan Teze","Bart van Rooij","Anton Gaaei","Hans Hateboer","Kenny Tete","Joël Veltman","Thomas Meunier","Timothy Castagne","Kieran Trippier","Pedro Porro","Noussair Mazraoui","Ben White","Jurriën Timber","Diogo Dalot","Aaron Wan-Bissaka","Giovanni Di Lorenzo","Josip Stanišić","Malo Gusto","Jonathan Clauss","Nahuel Molina","Héctor Bellerín","Daniel Muñoz","Tino Livramento","Vanderson","Alessandro Florenzi","Davide Calabria","Juan Foyth","Mats Deijl","Bart Nieuwkoop","Milan van Ewijk","Kristoffer Ajer","Ola Aina","Ricardo Pereira","Jeremiah St. Juste","Óscar de Marcos","Iñigo Lekue","Sacha Boey"]},"VM":{"ster":["Rodri","Declan Rice","Joshua Kimmich","Aurélien Tchouaméni","Moisés Caicedo","Martín Zubimendi"],"rest":["Jerdy Schouten","Mats Wieffer","Marten de Roon","Sofyan Amrabat","Casemiro","N'Golo Kanté","Wilfred Ndidi","Amadou Onana","Axel Witsel","Fabinho","Sergio Busquets","Marcelo Brozović","Thomas Partey","Edson Álvarez","Manuel Ugarte","Romeo Lavia","Stanislav Lobotka","Hakan Çalhanoğlu","Nemanja Matić","Aleksandar Pavlović","Wataru Endo","Yves Bissouma","Jordy Clasie","Wouter Burger","Tyler Adams","Sander Berge","João Palhinha","Pierre-Emile Højbjerg","Oriol Romeu","Marc Roca","Jorginho","Nicolò Rovella","Youssouf Fofana","Boubacar Kamara","Silvano Vos","Florian Grillitsch","Morten Hjulmand","Hidemasa Morita","Granit Xhaka","Kalvin Phillips","Ibrahim Sangaré","Lewis Cook"]},"CM":{"ster":["Pedri","Federico Valverde","Frenkie de Jong","Tijjani Reijnders","Luka Modrić","Toni Kroos","Nicolò Barella","Vitinha","Enzo Fernández","Alexis Mac Allister"],"rest":["Ryan Gravenberch","Teun Koopmeiners","Joey Veerman","Georginio Wijnaldum","Davy Klaassen","Kenneth Taylor","Quinten Timber","Kevin Strootman","Donny van de Beek","Kees Smit","Gavi","Eduardo Camavinga","İlkay Gündoğan","Sandro Tonali","Youri Tielemans","João Neves","Warren Zaïre-Emery","Adrien Rabiot","Bruno Guimarães","Mikel Merino","Jordan Henderson","Fabián Ruiz","Scott McTominay","Conor Gallagher","Leon Goretzka","Kobbie Mainoo","Douglas Luiz","Mateo Kovačić","Khéphren Thuram","Exequiel Palacios","Pape Matar Sarr","Rodrigo Bentancur","Weston McKennie","Manuel Locatelli","Davide Frattesi","Marcel Sabitzer","Felix Nmecha","Angelo Stiller","Dani Ceballos","Marc Casadó","Pablo Barrios","Koke","Rodrigo De Paul","Orkun Kökçü","Peer Koopmeiners","Youri Regeer","Kian Fitz-Jim","Branco van den Boomen","Azzedine Ounahi","Arne Engels","Curtis Jones","Elliot Anderson","Joelinton","Sean Longstaff","Andrey Santos","Frank Kessié","Ismaël Bennacer","Aster Vranckx"]},"AM":{"ster":["Kevin De Bruyne","Jude Bellingham","Martin Ødegaard","Bruno Fernandes","Jamal Musiala","Florian Wirtz","Xavi Simons","Cole Palmer","Phil Foden"],"rest":["Guus Til","Ismael Saibari","Calvin Stengs","Sven Mijnans","Bilal El Khannouss","Arda Güler","Mason Mount","James Maddison","Lucas Paquetá","Christian Eriksen","Dominik Szoboszlai","Bernardo Silva","Brahim Díaz","Malik Tillman","Fermín López","Dani Olmo","Isco","Thomas Müller","Paulo Dybala","Lorenzo Pellegrini","Morgan Gibbs-White","Emile Smith Rowe","Eberechi Eze","Julian Brandt","Giovanni Reyna","James Rodríguez","Nicolás Paz","Álex Baena","Rayan Cherki","Steven Berghuis","Dušan Tadić","Christopher Nkunku","Mats Seuntjens","Jens Toornstra","Oussama Idrissi","Mohamed Ihattaren","Martin Terrier","Sergej Milinković-Savić","Hans Vanaken","Charles De Ketelaere","Harvey Elliott","Daichi Kamada","Mario Götze","Florian Thauvin","Aleksandr Golovin"]},"LB":{"ster":["Vinícius Júnior","Khvicha Kvaratskhelia","Rafael Leão","Raphinha","Son Heung-min","Nico Williams","Cody Gakpo"],"rest":["Noa Lang","Steven Bergwijn","Jérémy Doku","Gabriel Martinelli","Luis Díaz","Marcus Rashford","Jack Grealish","Ademola Lookman","Federico Chiesa","Abde Ezzalzouli","Kerem Aktürkoğlu","Leandro Trossard","Crysencio Summerville","Anthony Gordon","Kenan Yıldız","Jadon Sancho","Christian Pulisic","Ruben van Bommel","Igor Paixão","Mika Godts","Eliesse Ben Seghir","Bradley Barcola","Ansu Fati","Kaoru Mitoma","Jamie Gittens","Karim Adeyemi","Yannick Carrasco","Arnaut Danjuma","Quincy Promes","Justin Kluivert","Kingsley Coman","Mikel Oyarzabal","Leon Bailey","Nicolò Zaniolo","Osame Sahraoui","Jesper Karlsson"]},"RB":{"ster":["Mohamed Salah","Lamine Yamal","Bukayo Saka","Ousmane Dembélé","Michael Olise"],"rest":["Hakim Ziyech","Mohammed Kudus","Leroy Sané","Serge Gnabry","Jarrod Bowen","Riyad Mahrez","Antony","Takefusa Kubo","Désiré Doué","Riccardo Orsolini","Moussa Diaby","Hirving Lozano","Ángel Di María","Dejan Kulusevski","Bryan Mbeumo","Pedro Neto","Noni Madueke","Matteo Politano","Yankuba Minteh","Johan Bakayoko","Dodi Lukebakio","Donyell Malen","Ilias Akhomach","Iliman Ndiaye","Mohamed Daramy","Oscar Bobb","Samuel Chukwueze","Ferran Torres","Gonçalo Guedes","Domenico Berardi","Raheem Sterling","Callum Hudson-Odoi","Wilfried Zaha"]},"SP":{"ster":["Kylian Mbappé","Erling Haaland","Lionel Messi","Cristiano Ronaldo","Harry Kane","Robert Lewandowski","Lautaro Martínez","Julián Álvarez","Victor Osimhen","Viktor Gyökeres","Alexander Isak"],"rest":["Memphis Depay","Wout Weghorst","Brian Brobbey","Joshua Zirkzee","Luuk de Jong","Vangelis Pavlidis","Santiago Giménez","Ricardo Pepi","Myron Boadu","Antoine Griezmann","Romelu Lukaku","Loïs Openda","Darwin Núñez","Ollie Watkins","Kai Havertz","Niclas Füllkrug","Dušan Vlahović","Álvaro Morata","Youssef En-Nesyri","Randal Kolo Muani","Marcus Thuram","Jonathan David","Benjamin Šeško","Dominic Solanke","Gabriel Jesus","Rasmus Højlund","Nicolas Jackson","Dominic Calvert-Lewin","Jamie Vardy","Ivan Toney","Callum Wilson","Danny Welbeck","Jean-Philippe Mateta","Chris Wood","Serhou Guirassy","Patrik Schick","Deniz Undav","Tim Kleindienst","Jonas Wind","Hugo Ekitiké","Mateo Retegui","Moise Kean","Ciro Immobile","Artem Dovbyk","Duván Zapata","Gianluca Scamacca","Olivier Giroud","Karim Benzema","Edin Džeko","Luis Suárez","Edinson Cavani","Iago Aspas","Alexander Sørloth","Ayoze Pérez","Gonçalo Ramos","Arkadiusz Milik","Sébastien Haller","Troy Parrott","Thijs Dallinga","Bas Dost","Ricky van Wolfswinkel","Michiel Kramer","Vincent Janssen","Kasper Dolberg","Jonathan Burkardt","Folarin Balogun","Christian Benteke","Michy Batshuayi","Elye Wahi","Arnaud Kalimuendo","Mohamed Amoura","Jhon Durán","Evan Ferguson","Liam Delap","Taiwo Awoniyi","Ayase Ueda","Sydney van Hooijdonk"]}};
   var STER = 74;
   var BOTCLUBS = ['De Kastanjes', 'Polderpijl', 'SV Bliksem', 'Duinvogels', 'FC Molenwiek', 'Noorderlicht', 'VV Dijkdraaiers', 'Oranjewind', 'De Grachtgangers', 'Tulpstad', 'Windkracht', 'FC Zonnestraal', 'SC Komeet', 'IJsvogels', 'Kanaalkoers', 'De Dukdalven', 'VV Waddenwind', 'Rode Rakkers'];
   function hash(s){ var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rng(zaad){ var a = zaad >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function naamVoor(zaad, pos, kw){
-    var g = NAMEN[pos] || NAMEN.MID, l = (kw || 0) >= STER ? g.ster : g.rest;
-    return l[hash(zaad) % l.length];
+  /* een vrije naam voor een positie: eerst de eigen positie, dan de andere posities in dezelfde linie
+     (dan krijgt de speler die positie), dan sterren of gewone spelers van de andere soort.
+     Pas als alles bezet is, kan een naam twee keer voorkomen. Geeft { naam, rol }. */
+  function kiesNaam(rol, kw, bezet, zaad){
+    rol = ROLLEN[rol] ? rol : 'CM'; bezet = bezet || {};
+    var hoofd = (kw || 0) >= STER ? 'ster' : 'rest', ander = hoofd === 'ster' ? 'rest' : 'ster';
+    var buren = ROLVOLG.filter(function(r){ return r !== rol && ROLLEN[r][1] === ROLLEN[rol][1]; });
+    var rondes = [[rol, hoofd]].concat(buren.map(function(r){ return [r, hoofd]; }), [[rol, ander]], buren.map(function(r){ return [r, ander]; }));
+    for (var i = 0; i < rondes.length; i++){
+      var l = NAMEN[rondes[i][0]][rondes[i][1]], s = hash(zaad + ':' + rondes[i].join(''));
+      for (var k = 0; k < l.length; k++){ var n = l[(s + k) % l.length]; if (!bezet[n]) return { naam: n, rol: rondes[i][0] }; }
+    }
+    var h = NAMEN[rol][hoofd]; return { naam: h[hash(zaad) % h.length], rol: rol };
   }
-  /* een speler: kwaliteit van 40 tot 90 */
-  function speler(zaad, pos, kw){ return { id: (hash(zaad) % 2176782336).toString(36), naam: naamVoor(zaad, pos, kw), pos: pos, kw: Math.max(40, Math.min(90, Math.round(kw))), fit: 100, fitT: 0 }; }
-  /* de selectie waarmee een club begint: 2 keepers, 5 verdedigers, 5 middenvelders en 4 aanvallers */
-  function startSelectie(zaad, basis){
-    var r = rng(hash(zaad)), uit = [], rij = [['KEE', 2], ['VER', 5], ['MID', 5], ['AAN', 4]];
-    rij.forEach(function(x){ for (var i = 0; i < x[1]; i++) uit.push(speler(zaad + ':' + x[0] + i, x[0], (basis || 56) + (i < (x[0] === 'KEE' ? 1 : 3) ? 4 : -2) + Math.round((r() - 0.5) * 8))); });
-    return uniekeNamen(uit, zaad);
+  function naamVoor(zaad, rol, kw){ return kiesNaam(ROLLEN[rol] ? rol : rolVan({ pos: rol }), kw, {}, zaad).naam; }
+  /* een speler: kwaliteit van 40 tot 90; zijn naam komt in bezet */
+  function speler(zaad, rol, kw, bezet){
+    var k = kiesNaam(rol, kw, bezet, zaad);
+    if (bezet) bezet[k.naam] = 1;
+    return { id: (hash(zaad) % 2176782336).toString(36), naam: k.naam, rol: k.rol, pos: ROLLEN[k.rol][1], kw: Math.max(40, Math.min(90, Math.round(kw))), fit: 100, fitT: 0 };
   }
-  /* geen twee spelers met dezelfde naam in een selectie */
-  function uniekeNamen(spelers, zaad){
-    var bezet = {};
-    spelers.forEach(function(s, i){
-      for (var k = 0; k < 40 && bezet[s.naam]; k++) s.naam = naamVoor(zaad + ':' + i + ':' + k, s.pos, s.kw);
-      bezet[s.naam] = 1;
-    });
-    return spelers;
+  /* de selectie waarmee een club begint: 2 keepers, 5 verdedigers, 5 middenvelders en 4 aanvallers;
+     de eerste elf (1) zijn iets beter dan de rest */
+  var START = [['K', 1], ['K', 0], ['LA', 1], ['CV', 1], ['CV', 1], ['CV', 0], ['RA', 1], ['VM', 1], ['CM', 1], ['CM', 0], ['AM', 1], ['AM', 0], ['LB', 1], ['RB', 1], ['SP', 1], ['SP', 0]];
+  function startSelectie(zaad, basis, bezet){
+    var r = rng(hash(zaad)); bezet = bezet || {};
+    return START.map(function(x, i){ return speler(zaad + ':' + x[0] + i, x[0], (basis || 56) + (x[1] ? 4 : -2) + Math.round((r() - 0.5) * 8), bezet); });
   }
   function waarde(kw){ return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40) / 10) * 10); }
   /* fitheid nu: na een wedstrijd herstelt een speler elk uur een beetje */
   function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel))); }
-  /* de beste elf voor een formatie: per plek de beste fitte speler op die positie */
+  /* de beste elf voor een formatie: per plek de beste fitte speler, het liefst op zijn eigen positie */
   function besteElf(spelers, formatie, t){
     var vrij = spelers.slice(), uit = [];
     plekken(formatie).forEach(function(p){
-      var score = function(s){ return s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * (s.pos === p.pos ? 1 : p.pos === 'KEE' || s.pos === 'KEE' ? 0.3 : 0.8); };
+      var score = function(s){ return s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * pasBij(rolVan(s), p.rol); };
       vrij.sort(function(a, b){ return score(b) - score(a); });
       var s = vrij.shift(); uit.push(s ? s.id : '');
     });
@@ -247,7 +283,7 @@
   }
 
   g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
-    naamVoor: naamVoor, uniekeNamen: uniekeNamen, NAMEN_VERSIE: 3, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
     hash: hash, rng: rng, dagVan: dagVan, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };

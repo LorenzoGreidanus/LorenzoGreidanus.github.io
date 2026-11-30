@@ -416,6 +416,10 @@ export async function behandel(req, env, url, hulp){
     const a = await (await stub.fetch("https://account/lees")).json().catch(() => ({}));
     if (/^[A-Z]{8}$/.test(a.code || "")) await profiel(env, a.code).fetch("https://profiel/eigenaar", { method: "POST", body: JSON.stringify({ id: "", forceer: true }) }).catch(() => null);
     await stub.fetch("https://account/weg", { method: "POST", body: "{}" });
+    /* het raceteam en de voetbalclub horen bij het account en gaan mee */
+    for (const [ns, voor] of [[env.TEAMBAAS, "t:"], [env.CLUBBAAS, "c:"]]){
+      if (ns) await ns.get(ns.idFromName(voor + s.id)).fetch("https://spel/weg", { method: "POST", body: "{}" }).catch(() => null);
+    }
     return json({ ok: true }, 200, { "set-cookie": weg(SESSIE_KOEKJE, url) });
   }
   return json({ fout: "onbekend" }, 404);
