@@ -89,7 +89,9 @@
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
        die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
     kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 3,
-    naamWachten: 30,                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
+    naamWachten: 30,
+    /* de scout: een rapport over de volgende tegenstander, en wat een beter scoutniveau kost (index = niveau) */
+    scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen */
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
@@ -121,30 +123,51 @@
     if (a === 'K' || b === 'K') return 0.3;
     return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
   }
-  var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '5-3-2': [5, 3, 2], '3-5-2': [3, 5, 2] };
-  /* de posities per linie, van links naar rechts gezien in de speelrichting */
-  var FORMROL = { '4-3-3': [['LA', 'CV', 'CV', 'RA'], ['CM', 'VM', 'AM'], ['LB', 'SP', 'RB']], '4-4-2': [['LA', 'CV', 'CV', 'RA'], ['LB', 'CM', 'VM', 'RB'], ['SP', 'SP']],
-    '5-3-2': [['LA', 'CV', 'CV', 'CV', 'RA'], ['CM', 'VM', 'AM'], ['SP', 'SP']], '3-5-2': [['CV', 'CV', 'CV'], ['LA', 'CM', 'VM', 'AM', 'RA'], ['SP', 'SP']] };
+  /* de formaties: per linie hoeveel spelers (voor de motor), en per rij de plek (x) en de posities van links naar rechts */
+  var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '4-2-3-1': [4, 5, 1], '3-5-2': [3, 5, 2], '3-4-3': [3, 4, 3], '5-3-2': [5, 3, 2], '4-1-4-1': [4, 5, 1], '4-3-2-1': [4, 5, 1], '5-4-1': [5, 4, 1] };
+  var FORMRIJEN = {
+    '4-3-3': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 47, ['CM', 'VM', 'AM']], ['AAN', 70, ['LB', 'SP', 'RB']]],
+    '4-4-2': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 47, ['LB', 'CM', 'VM', 'RB']], ['AAN', 70, ['SP', 'SP']]],
+    '4-2-3-1': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 40, ['VM', 'VM']], ['MID', 57, ['AM', 'AM', 'AM']], ['AAN', 74, ['SP']]],
+    '3-5-2': [['VER', 24, ['CV', 'CV', 'CV']], ['MID', 47, ['LA', 'CM', 'VM', 'AM', 'RA']], ['AAN', 70, ['SP', 'SP']]],
+    '3-4-3': [['VER', 24, ['CV', 'CV', 'CV']], ['MID', 47, ['CM', 'VM', 'VM', 'CM']], ['AAN', 70, ['LB', 'SP', 'RB']]],
+    '5-3-2': [['VER', 24, ['LA', 'CV', 'CV', 'CV', 'RA']], ['MID', 47, ['CM', 'VM', 'AM']], ['AAN', 70, ['SP', 'SP']]],
+    '4-1-4-1': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 38, ['VM']], ['MID', 55, ['CM', 'CM', 'CM', 'CM']], ['AAN', 74, ['SP']]],
+    '4-3-2-1': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 44, ['CM', 'VM', 'CM']], ['MID', 61, ['AM', 'AM']], ['AAN', 75, ['SP']]],
+    '5-4-1': [['VER', 22, ['LA', 'CV', 'CV', 'CV', 'RA']], ['MID', 45, ['CM', 'VM', 'VM', 'CM']], ['AAN', 70, ['SP']]]
+  };
+  /* wat een formatie doet, voor de pagina */
+  var FORMUITLEG = { '4-3-3': 'Aanvallend en breed: drie spitsen, een compact middenveld.', '4-4-2': 'Klassiek en in balans: twee spitsen, vier op het middenveld.',
+    '4-2-3-1': 'De populairste: twee controleurs en een spelmaker achter de spits.', '3-5-2': 'Een vol middenveld met vleugelverdedigers.',
+    '3-4-3': 'Veel aanvallers. Sterk tegen een zwakke ploeg, maar je staat achterin open.', '5-3-2': 'Vijf verdedigers: stevig, maar minder druk vooruit.',
+    '4-1-4-1': 'Een vol middenveld: veel balbezit, minder kansen.', '4-3-2-1': 'De kerstboom: twee spelmakers achter een spits.',
+    '5-4-1': 'De bus parkeren: handig om een voorsprong vast te houden of tegen een veel sterkere club.' };
   /* de plekken van een formatie, van de keeper naar voren; x van 0 (eigen doel) tot 100, y van 0 tot 100 */
   function plekken(formatie){
-    var f = FORMATIES[formatie] ? formatie : '4-3-3', uit = [{ pos: 'KEE', rol: 'K', x: 6, y: 50 }], xs = [24, 47, 70];
-    FORMATIES[f].forEach(function(n, li){
-      for (var i = 0; i < n; i++){
-        var rol = FORMROL[f][li][i];
-        uit.push({ pos: ['VER', 'MID', 'AAN'][li], rol: rol, x: xs[li] + (n >= 5 && (i === 0 || i === n - 1) ? 4 : 0) + (rol === 'VM' ? -5 : rol === 'AM' ? 5 : 0), y: Math.round((i + 1) * 100 / (n + 1)) });
-      }
+    var f = FORMRIJEN[formatie] ? formatie : '4-3-3', uit = [{ pos: 'KEE', rol: 'K', x: 6, y: 50 }];
+    FORMRIJEN[f].forEach(function(rij){
+      var n = rij[2].length;
+      rij[2].forEach(function(rol, i){
+        uit.push({ pos: rij[0], rol: rol, x: rij[1] + (n >= 5 && (i === 0 || i === n - 1) ? 4 : 0) + (n === 3 && rij[0] === 'MID' && rol === 'VM' ? -5 : n === 3 && rij[0] === 'MID' && rol === 'AM' ? 5 : 0), y: Math.round((i + 1) * 100 / (n + 1)) });
+      });
     });
     return uit;
   }
   var TACTIEK = {
-    stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
-    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers zijn na de wedstrijd minder moe.'], ['midden', 'Midden', 'Normaal: een beetje moe na de wedstrijd.'], ['hoog', 'Hoog', 'Vaker de bal terug, maar je spelers raken sneller moe.']] },
-    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'Sterk als je goed kunt passen.'], ['vleugels', 'Vleugels', 'Sterk als je snel bent.'], ['lang', 'Lange bal', 'Sterk als je goed kunt schieten, ook met een zwak middenveld.']] }
+    stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou. Sterk om te counteren tegen een ploeg die hoog druk zet.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
+    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers zijn na de wedstrijd minder moe.'], ['midden', 'Midden', 'Normaal: een beetje moe na de wedstrijd.'], ['hoog', 'Hoog', 'Vaker de bal terug, maar je spelers raken sneller moe en krijgen meer kaarten.']] },
+    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'Sterk als je goed kunt passen.'], ['vleugels', 'Vleugels', 'Sterk als je snel bent, en tegen een smalle ploeg.'], ['lang', 'Lange bal', 'Sterk als je goed kunt schieten, en achter een hoge linie.']] },
+    linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Stevig voor je eigen doel, maar je wint de bal later terug.'], ['midden', 'Midden', 'Normaal.'], ['hoog', 'Hoog', 'Je wint de bal eerder terug, maar lange ballen gaan achter je langs.']] },
+    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit en je spelers worden minder moe, maar minder aanvallen.'], ['normaal', 'Normaal', 'Normaal.'], ['snel', 'Snel', 'Meer aanvallen, maar je verliest de bal vaker en wordt moeier.']] },
+    breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Een dicht middenveld, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Normaal.'], ['breed', 'Breed', 'Ruimte voor je vleugelspelers, maar het hart ligt open.']] },
+    planB: { naam: 'Plan B na een uur', keuzes: [['geen', 'Geen', 'Je speelt de hele wedstrijd zoals je hebt gekozen.'], ['aanvallen', 'Bij achterstand aanvallen', 'Sta je na een uur achter, dan gaat je ploeg vol in de aanval.'], ['verdedigen', 'Bij voorsprong verdedigen', 'Sta je na een uur voor, dan trekt je ploeg zich terug.'], ['beide', 'Allebei', 'Achter: aanvallen. Voor: verdedigen.']] },
+    wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels.']] }
   };
   function tactiek(t){
     t = t || {};
-    var ok = function(s, w, d){ return TACTIEK[s].keuzes.some(function(k){ return k[0] === w; }) ? w : d; };
-    return { stijl: ok('stijl', t.stijl, 'gebalanceerd'), druk: ok('druk', t.druk, 'midden'), via: ok('via', t.via, 'midden') };
+    var uit = {}, standaard = { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal', planB: 'geen', wissels: 'normaal' };
+    Object.keys(TACTIEK).forEach(function(s){ uit[s] = TACTIEK[s].keuzes.some(function(k){ return k[0] === t[s]; }) ? t[s] : standaard[s]; });
+    return uit;
   }
 
   /* ---------- spelers ---------- */
@@ -422,7 +445,7 @@
       '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' + binnen + '</svg>';
   }
 
-  g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
+  g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
     naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
