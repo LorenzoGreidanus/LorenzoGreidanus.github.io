@@ -150,6 +150,18 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-programma .tegen small{flex:none}.cb-programma li.niet{grid-template-columns:26px minmax(0,1fr);min-height:36px}.cb-programma li.niet .ronde{visibility:hidden}.cb-programma li.niet .tegen b{white-space:normal;color:var(--zacht)}.cb-programma li.vrij .tegen b{color:var(--zacht)}
 .cb-pr-stip{width:22px;height:22px;border-radius:50%;background:rgba(251,246,241,.12);flex:none}
 .cb abbr{text-decoration:none;cursor:help}
+/* de kleedkamer: links het voorbeeld (blijft staan bij scrollen), rechts tabjes */
+.cb-kast{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
+.cb-paspop{position:sticky;top:70px}.cb-pop{position:relative;display:grid;place-items:center;padding:16px 0 6px;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,rgba(131,165,242,.22),transparent 65%),rgba(251,246,241,.04)}
+.cb-pop>svg{filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}.cb-zijde{margin-top:8px}
+.cb-paspop .cb-kits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.cb-paspop .cb-kit{padding:6px 4px}
+.cb-kastbalk{flex-wrap:wrap;gap:10px}.cb-kastbalk .cb-klein{flex:1;min-width:160px}
+.cb-kasttabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1.5px solid var(--rand);padding-bottom:8px}
+.cb-kasttabs button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--zacht);font:600 .86rem Poppins,sans-serif;cursor:pointer}
+.cb-kasttabs button[aria-selected="true"]{background:rgba(234,152,54,.2);color:var(--ink);box-shadow:inset 0 -3px 0 #EA9836}
+.cb-kastvak{display:flex;flex-direction:column;gap:12px}.cb-patronen.vier{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1180px){.cb-kast{grid-template-columns:minmax(0,1fr)}.cb-paspop{position:static}}
+@media(max-width:720px){.cb-pop>svg{width:140px;height:auto}.cb-paspop .cb-kit svg{width:34px;height:auto}.cb-kasttabs{flex-wrap:nowrap;overflow-x:auto}.cb-kasttabs button{flex:none}.cb-patronen.vier{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cb-logos button{position:relative}.cb-prijsje{position:absolute;right:-4px;bottom:-6px;font-style:normal;font-size:.58rem;font-weight:700;background:#EA9836;color:#0B1029;border-radius:999px;padding:1px 4px;line-height:1.2}
 .cb-patronen.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* uitnodigingen voor een oefenwedstrijd */

@@ -203,7 +203,8 @@
 
   /* ---------- kleuren, shirt en logo ---------- */
   var KLEUREN = [['#F26749', 'koraal'], ['#204ECF', 'diepblauw'], ['#EA9836', 'oker'], ['#83A5F2', 'lichtblauw'], ['#FBF6F1', 'wit'], ['#14224C', 'nachtblauw'],
-    ['#9B6BF2', 'paars'], ['#F27BB0', 'roze'], ['#F2D649', 'geel'], ['#3CC6E8', 'ijsblauw'], ['#A8683A', 'kastanje'], ['#1A1C24', 'zwart']];
+    ['#9B6BF2', 'paars'], ['#F27BB0', 'roze'], ['#F2D649', 'geel'], ['#3CC6E8', 'ijsblauw'], ['#A8683A', 'kastanje'], ['#1A1C24', 'zwart'],
+    ['#8C2B3A', 'bordeaux'], ['#F28A2E', 'oranje'], ['#D4A93A', 'goud'], ['#C9CED8', 'zilver'], ['#C9B3F2', 'lila'], ['#F6A38E', 'zalm'], ['#6B7280', 'grijs'], ['#0E6BA8', 'zeeblauw']];
   function kleurOk(k){ for (var i = 0; i < KLEUREN.length; i++) if (KLEUREN[i][0] === k) return true; return false; }
   /* patronen voor het shirt: [id, naam, prijs]; de eerste vier zijn gratis */
   var PATRONEN = [['effen', 'Effen', 0], ['strepen', 'Strepen', 0], ['baan', 'Baan', 0], ['helft', 'Helften', 0],
@@ -218,6 +219,13 @@
   /* een sponsor op de borst: hoogstens 14 tekens, letters, cijfers en spaties (de server haalt hem door het naamfilter) */
   function sponsorOk(s){ return String(s || '').replace(/[^A-Za-z0-9À-ÿ &.\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
   var SPONSORPRIJS = 150;
+  /* de letters van rugnummer en rugnaam: [id, naam, prijs] */
+  var NRSTIJLEN = [['blok', 'Blok', 0], ['rond', 'Rond', 60], ['college', 'College', 100]];
+  function nrStijlOk(s){ return NRSTIJLEN.some(function(x){ return x[0] === s; }) ? s : 'blok'; }
+  function nrStijlPrijs(s){ var x = NRSTIJLEN.filter(function(y){ return y[0] === s; })[0]; return x ? x[2] : 0; }
+  var BANDPRIJS = 60;
+  /* de rug: een naam (hoogstens 10 letters) en een nummer (1 tot 99) */
+  function rugOk(r){ r = r || {}; var n = parseInt(r.nr, 10); return { naam: String(r.naam || '').toUpperCase().replace(/[^A-ZÀ-Ý .\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10), nr: n >= 1 && n <= 99 ? n : 10 }; }
   function patroonOk(p){ return PATRONEN.some(function(x){ return x[0] === p; }) ? p : 'effen'; }
   function patroonPrijs(p){ var x = PATRONEN.filter(function(y){ return y[0] === p; })[0]; return x ? x[2] : 0; }
   var LOGOS = {
@@ -240,7 +248,13 @@
     berg: { naam: 'Berg', d: 'M8 31l9-15 5 7 3-4 7 12z', prijs: 60 },
     diamant: { naam: 'Diamant', d: 'M14 13h12l5 6-11 14L9 19z', prijs: 60 },
     raket: { naam: 'Raket', d: 'M20 9c4 3 6 8 5 15l3 4-3 1-1-2h-8l-1 2-3-1 3-4c-1-7 1-12 5-15zM20 15a2 2 0 1 0 .01 0z', prijs: 60 },
-    kompas: { naam: 'Kompas', d: sterPad(20, 22, 12, 3, 4), prijs: 60 }
+    kompas: { naam: 'Kompas', d: sterPad(20, 22, 12, 3, 4), prijs: 60 },
+    kroonster: { naam: 'Drie sterren', d: sterPad(13, 22, 5, 2, 5) + sterPad(20, 17, 6, 2.4, 5) + sterPad(27, 22, 5, 2, 5), prijs: 80 },
+    leeuw: { naam: 'Leeuwenkop', d: sterPad(20, 22, 12, 9, 14) + 'M20 15.5a6.5 6.5 0 1 1-.01 0zM17 21a1.2 1.2 0 1 0 .01 0zM23 21a1.2 1.2 0 1 0 .01 0zM18 25h4l-2 2z', prijs: 100 },
+    adelaar: { naam: 'Adelaar', d: 'M20 13c2 0 3 1.5 3 3l7-3-2 5 4-1-5 6 2 1-6 3-2 6h-2l-2-6-6-3 2-1-5-6 4 1-2-5 7 3c0-1.5 1-3 3-3z', prijs: 100 },
+    schild2: { naam: 'Kasteel', d: 'M11 31V18h3v-3h3v3h2v-5h2v5h2v-3h3v3h3v13h-6v-5a2 2 0 0 0-4 0v5z', prijs: 80 },
+    bliksem2: { naam: 'Dubbele bliksem', d: 'M17 10l-5 10h4l-2 10 7-12h-4l3-8zM27 12l-4 8h3l-2 8 6-10h-3l2-6z', prijs: 80 },
+    voetbal: { naam: 'Voetbal', d: 'M20 11a11 11 0 1 0 .01 0zM20 15l4 3-1.5 4.6h-5L16 18zM12.5 19.5l2.5 1.2.8 4.6-2.7 2.4a8.5 8.5 0 0 1-1.6-6.7zM27.5 19.5a8.5 8.5 0 0 1 .5 3.5 8.5 8.5 0 0 1-1.6 4.7l-2.7-2.4.8-4.6zM17 26.8h6l2 2.9a8.5 8.5 0 0 1-10 0z', prijs: 60 }
   };
   /* een ster met n punten (buitenstraal r1, binnenstraal r2), als pad */
   function sterPad(cx, cy, r1, r2, n){
@@ -266,7 +280,7 @@
   /* wat een onderdeel kost, aan de sleutel in club.bezit: p: patroon, h: hals, v: logovorm, l: vulling, s: symbool, b: sponsor */
   function uiterlijkPrijs(k){
     var s = String(k || ''), x = s.slice(2);
-    return s[0] === 'p' ? patroonPrijs(x) : s[0] === 'h' ? halsPrijs(x) : s[0] === 'v' ? vormPrijs(x) : s[0] === 'l' ? vulPrijs(x) : s[0] === 's' ? symboolPrijs(x) : s === 'b:sponsor' ? SPONSORPRIJS : 0;
+    return s[0] === 'p' ? patroonPrijs(x) : s[0] === 'h' ? halsPrijs(x) : s[0] === 'n' ? nrStijlPrijs(x) : s === 'a:band' ? BANDPRIJS : s[0] === 'v' ? vormPrijs(x) : s[0] === 'l' ? vulPrijs(x) : s[0] === 's' ? symboolPrijs(x) : s === 'b:sponsor' ? SPONSORPRIJS : 0;
   }
   function lettersOk(l){ l = String(l || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return l; }
   function helderheid(k){ var x = parseInt(String(k).slice(1), 16); return (((x >> 16) & 255) * 0.299 + ((x >> 8) & 255) * 0.587 + (x & 255) * 0.114) / 255; }
@@ -276,7 +290,8 @@
     var k1 = kleurOk(x.k1) ? x.k1 : (basis.k1 || '#F26749'), k2 = kleurOk(x.k2) ? x.k2 : (basis.k2 || '#FBF6F1');
     var kraag = kleurOk(x.kraag) ? x.kraag : k2;
     return { k1: k1, k2: k2, patroon: patroonOk(x.patroon || basis.patroon), mouw: kleurOk(x.mouw) ? x.mouw : k1, kraag: kraag, boord: kleurOk(x.boord) ? x.boord : kraag,
-      hals: halsOk(x.hals || basis.hals), broek: kleurOk(x.broek) ? x.broek : (basis.broek || '#FBF6F1'), sok: kleurOk(x.sok) ? x.sok : k1 };
+      hals: halsOk(x.hals || basis.hals), broek: kleurOk(x.broek) ? x.broek : (basis.broek || '#FBF6F1'), sok: kleurOk(x.sok) ? x.sok : k1,
+      sokband: kleurOk(x.sokband) ? x.sokband : k2, nrStijl: nrStijlOk(x.nrStijl), band: !!x.band, bandKleur: kleurOk(x.bandKleur) ? x.bandKleur : '#F2D649' };
   }
   /* alle tenues van een club, ook voor een club van voor de tenues (alleen k1, k2 en patroon) */
   function tenues(c){
@@ -315,29 +330,56 @@
   }
   /* een tenue als svg: alleen het shirt (viewBox 120 x 130) of het hele tenue met broek en sokken (120 x 215).
      De mouwen zijn eigen vlakken die schuin aansluiten op de schouder, zodat het patroon van het lijf er
-     netjes tegenaan loopt; de boordjes zitten aan het eind van de mouw. opties: heel, nr, label, sponsor. */
+     netjes tegenaan loopt. Schaduw aan de zijkanten, een paar zachte plooien en een glans geven het stof
+     diepte. opties: heel, achter (de rug met naam en nummer), nr, label, sponsor, rug { naam, nr }. */
   var MOUW_L = 'M38 10 20 18 4 42 22 54 31 43 32 22z', MOUW_R = 'M82 10 100 18 116 42 98 54 89 43 88 22z';
+  var NRFONT = { blok: 'Poppins,Arial Black,sans-serif', rond: 'Trebuchet MS,Verdana,sans-serif', college: 'Georgia,Times New Roman,serif' };
+  function nummerSvg(tekst, x, y, grootte, tn, kleur, extra){
+    var st = tn.nrStijl, rand = kleur === '#14224C' ? '#FBF6F1' : '#14224C';
+    if (st === 'college') return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="' + NRFONT.college + '" font-weight="700" font-size="' + grootte + '" fill="' + kleur + '" stroke="' + tn.k2 + '" stroke-width="' + (grootte / 9).toFixed(1) + '" paint-order="stroke" stroke-linejoin="round"' + (extra || '') + '>' + tekst + '</text>';
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="' + NRFONT[st] + '" font-weight="' + (st === 'rond' ? 700 : 800) + '" font-size="' + grootte + '" fill="' + kleur + '" stroke="' + rand + '" stroke-width="' + (st === 'rond' ? 0.6 : grootte / 14).toFixed(1) + '" paint-order="stroke"' + (extra || '') + '>' + tekst + '</text>';
+  }
   function tenueSvg(tn, maat, opties){
     opties = opties || {}; tn = tenue(tn);
-    var id = 'cbs' + (++teller), heel = !!opties.heel, hoog = heel ? 215 : 130;
+    var id = 'cbs' + (++teller), heel = !!opties.heel, achter = !!opties.achter, hoog = heel ? 215 : 130;
     var body = 'M38 10 20 18 4 42l18 12 8-10v76h60V44l8 10 18-12-16-24-18-8c-2 9-11 14-22 14S40 19 38 10z';
-    var nrKleur = helderheid(tn.patroon === 'helft' || tn.patroon === 'verloop' ? tn.k2 : tn.k1) > 0.55 ? '#14224C' : '#FBF6F1';
-    var s = '<svg viewBox="0 0 120 ' + hoog + '" width="' + maat + '" height="' + Math.round(maat * hoog / 120) + '"' + (opties.label ? ' role="img" aria-label="' + opties.label + '"' : ' aria-hidden="true"') + '><defs><clipPath id="' + id + '"><path d="' + body + '"/></clipPath></defs>';
+    var licht = tn.patroon === 'helft' || tn.patroon === 'verloop' ? tn.k2 : tn.k1, nrKleur = helderheid(licht) > 0.55 ? '#14224C' : '#FBF6F1';
+    var s = '<svg viewBox="0 0 120 ' + hoog + '" width="' + maat + '" height="' + Math.round(maat * hoog / 120) + '"' + (opties.label ? ' role="img" aria-label="' + opties.label + '"' : ' aria-hidden="true"') + '><defs><clipPath id="' + id + '"><path d="' + body + '"/></clipPath>' +
+      '<linearGradient id="' + id + 's" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0B1029" stop-opacity=".28"/><stop offset=".3" stop-color="#0B1029" stop-opacity="0"/><stop offset=".72" stop-color="#0B1029" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".32"/></linearGradient>' +
+      '<radialGradient id="' + id + 'g" cx=".38" cy=".22" r=".55"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".34"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" x2="1"><stop offset="0" stop-color="#0B1029" stop-opacity=".22"/><stop offset=".5" stop-color="#0B1029" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".25"/></linearGradient></defs>';
     if (heel){
-      s += '<path d="M36 170h18v38H36zM66 170h18v38H66z" fill="' + tn.sok + '" stroke="#14224C" stroke-width="2.5"/><path d="M36 176h18v5H36zM66 176h18v5H66z" fill="' + tn.k2 + '"/>' +
-        '<path d="M30 126h60l5 40H66l-6-16-6 16H25z" fill="' + tn.broek + '" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
+      /* sokken met twee banden, een broek met een bies aan de zijkant */
+      s += '<path d="M36 170h18v38H36zM66 170h18v38H66z" fill="' + tn.sok + '"/><path d="M36 175h18v4H36zM66 175h18v4H66zM36 182h18v2H36zM66 182h18v2H66z" fill="' + tn.sokband + '"/>' +
+        '<path d="M36 170h18v38H36zM66 170h18v38H66z" fill="url(#' + id + 'b)"/><path d="M36 170h18v38H36zM66 170h18v38H66z" fill="none" stroke="#14224C" stroke-width="2.5"/>' +
+        '<path d="M30 126h60l5 40H66l-6-16-6 16H25z" fill="' + tn.broek + '"/><path d="M31.5 128 27 164M88.5 128l4.5 36" stroke="' + tn.k2 + '" stroke-width="3" opacity=".9"/>' +
+        '<path d="M30 126h60l5 40H66l-6-16-6 16H25z" fill="url(#' + id + 'b)"/><path d="M30 126h60l5 40H66l-6-16-6 16H25z" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
     }
     s += '<path d="' + body + '" fill="' + tn.k1 + '"/><g clip-path="url(#' + id + ')">' + patroonSvg(tn.patroon, tn.k2, id) +
       '<path d="' + MOUW_L + MOUW_R + '" fill="' + tn.mouw + '"/>' +
-      '<path d="M4 42 22 54M116 42 98 54" stroke="' + tn.boord + '" stroke-width="7"/>' +
-      '<path d="M38 10 32 22 31 43M82 10 88 22 89 43" fill="none" stroke="#14224C" stroke-width="1.2" opacity=".35"/></g>';
-    if (tn.hals === 'v') s += '<path d="M39 11 60 34 81 11" fill="none" stroke="' + tn.kraag + '" stroke-width="5.5" stroke-linejoin="round"/>';
-    else if (tn.hals === 'polo') s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/><path d="M37 8 33 21l15-2zM83 8l4 13-15-2z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/><path d="M60 24v14" stroke="' + tn.kraag + '" stroke-width="3"/>';
+      '<path d="M4 42 22 54M116 42 98 54" stroke="' + tn.boord + '" stroke-width="7"/>';
+    /* de aanvoerdersband om de linkermouw (voor: rechts in beeld, achter: links) */
+    if (tn.band) s += '<path d="' + (achter ? 'M13 33l13 8-3.5 5.5-13-8z' : 'M107 33l-13 8 3.5 5.5 13-8z') + '" fill="' + tn.bandKleur + '" stroke="#14224C" stroke-width="1"/><text x="' + (achter ? 17.5 : 102.5) + '" y="43" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="6" fill="#14224C" transform="rotate(' + (achter ? 32 : -32) + ' ' + (achter ? 17.5 : 102.5) + ' 41)">C</text>';
+    /* naden, plooien, schaduw en glans */
+    s += '<path d="M38 10 32 22 31 43M82 10 88 22 89 43" fill="none" stroke="#14224C" stroke-width="1.2" opacity=".35"/>' +
+      '<path d="M44 66c5 9 5 22 1 34M77 60c-5 10-4 24 2 36M58 104c1 5 1 10 0 16" fill="none" stroke="#0B1029" stroke-width="2.2" stroke-linecap="round" opacity=".13"/>' +
+      '<path d="M46 66c5 9 5 21 1 33M79 61c-4 10-3 23 2 34" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity=".12"/>' +
+      '<path d="M0 0h120v130H0z" fill="url(#' + id + 's)"/><path d="M0 0h120v130H0z" fill="url(#' + id + 'g)"/></g>';
+    /* de hals: achter alleen een smalle boord */
+    if (achter) s += '<path d="M38 10c2 4 11 7 22 7s20-3 22-7" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/>';
+    else if (tn.hals === 'v') s += '<path d="M39 11 60 34 81 11" fill="none" stroke="' + tn.kraag + '" stroke-width="5.5" stroke-linejoin="round"/>';
+    else if (tn.hals === 'polo') s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="5"/><path d="M37 8 33 21l15-2zM83 8l4 13-15-2z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/><path d="M60 24v14" stroke="' + tn.kraag + '" stroke-width="3"/><circle cx="60" cy="30" r="1.2" fill="#14224C"/><circle cx="60" cy="35" r="1.2" fill="#14224C"/>';
     else s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="6"/>';
     s += '<path d="' + body + '" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
-    var sp = sponsorOk(opties.sponsor);
-    if (sp) s += '<text x="60" y="' + (opties.nr ? 62 : 72) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="10"' + (sp.length > 8 ? ' textLength="58" lengthAdjust="spacingAndGlyphs"' : '') + ' fill="' + nrKleur + '" stroke="' + (nrKleur === '#14224C' ? 'none' : '#14224C') + '" stroke-width=".5">' + sp.toUpperCase().replace(/&/g, '&amp;') + '</text>';
-    if (opties.nr) s += '<text x="60" y="' + (sp ? 102 : 98) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (sp ? 26 : 30) + '" fill="' + nrKleur + '" stroke="' + (nrKleur === '#14224C' ? 'none' : '#14224C') + '" stroke-width="1">' + opties.nr + '</text>';
+    if (achter){
+      var rug = opties.rug || {}, nr = opties.nr || rug.nr || 10, rn = String(rug.naam || '').replace(/&/g, '&amp;').replace(/</g, '');
+      if (rn) s += nummerSvg(rn, 60, 42, rn.length > 7 ? 9 : 11, tn, nrKleur, rn.length > 5 ? ' textLength="' + Math.min(60, rn.length * 7.5) + '" lengthAdjust="spacingAndGlyphs"' : '');
+      s += nummerSvg(nr, 60, rn ? 96 : 92, 44, tn, nrKleur);
+    } else {
+      var sp = sponsorOk(opties.sponsor);
+      if (sp) s += '<text x="60" y="' + (opties.nr ? 62 : 72) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="10"' + (sp.length > 8 ? ' textLength="58" lengthAdjust="spacingAndGlyphs"' : '') + ' fill="' + nrKleur + '" stroke="' + (nrKleur === '#14224C' ? '#FBF6F1' : '#14224C') + '" stroke-width=".9" paint-order="stroke">' + sp.toUpperCase().replace(/&/g, '&amp;') + '</text>';
+      if (opties.nr) s += nummerSvg(opties.nr, 60, sp ? 100 : 96, sp ? 24 : 28, tn, nrKleur);
+    }
     return s + '</svg>';
   }
   /* het oude aanroepen: alleen het shirt */
@@ -350,9 +392,12 @@
       dl.vul === 'band' ? '<path d="M0 29h40v6H0z" fill="' + rand + '"/>' : '';
     var l = lettersOk(letters), binnen = l ? '<text x="20" y="' + (l.length > 2 ? 26.5 : 28) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (l.length > 2 ? 11 : l.length > 1 ? 14 : 18) + '" fill="' + teken + '"' + (vul ? ' stroke="#14224C" stroke-width=".6"' : '') + '>' + l + '</text>' :
       '<path d="' + LOGOS[logoOk(logo)].d + '" fill="' + teken + '" fill-rule="evenodd"' + (vul ? ' stroke="#14224C" stroke-width=".6"' : '') + '/>';
-    return '<svg viewBox="0 0 40 46" width="' + maat + '" height="' + Math.round(maat * 46 / 40) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' +
-      (vul ? '<defs><clipPath id="' + id + '"><path d="' + v[3] + '"/></clipPath></defs>' : '') +
+    return '<svg viewBox="-1 -1 42 49" width="' + maat + '" height="' + Math.round(maat * 49 / 42) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' +
+      '<defs><clipPath id="' + id + '"><path d="' + v[3] + '"/></clipPath><linearGradient id="' + id + 'g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".32"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".22"/></linearGradient></defs>' +
+      '<path d="' + v[3] + '" fill="#0B1029" opacity=".35" transform="translate(0 1.6)"/>' +
       '<path d="' + v[3] + '" fill="' + k1 + '"/>' + (vul ? '<g clip-path="url(#' + id + ')">' + vul + '</g>' : '') +
+      '<path d="' + v[3] + '" fill="url(#' + id + 'g)"/>' +
+      '<path d="' + v[3] + '" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1" transform="translate(20 23) scale(.88) translate(-20 -23)"/>' +
       (dl.vul === 'rand' ? '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="1.6" transform="translate(20 23) scale(.8) translate(-20 -23)"/>' : '') +
       '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' + binnen + '</svg>';
   }
@@ -360,7 +405,7 @@
   g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
     naamVoor: naamVoor, kiesNaam: kiesNaam, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
-    HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
+    nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
     hash: hash, rng: rng, dagVan: dagVan, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -192,7 +192,7 @@ const isBouw = wat => wat === "complex" || wat === "stadion";
 /* wat in de wedstrijd telt, voor de liga */
 function uiterlijk(tm){
   const tn = C.tenues(tm);
-  return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "" };
+  return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
 }
 function snap(tm){
   zorgElf(tm);
@@ -401,13 +401,16 @@ export class Clubbaas extends DurableObject {
       const sponsor = o.sponsor === undefined ? (tm.sponsor || "") : C.sponsorOk(o.sponsor);
       if (sponsor && (sponsor.length < 2 || vies(sponsor))) return json({ fout: "kies een andere sponsor" }, 400);
       const logo = o.logo ? C.logoOk(o.logo) : tm.logo;
+      /* de rug: naam en nummer op de achterkant van de shirts */
+      const rug = o.rug === undefined ? C.rugOk(tm.rug) : C.rugOk(o.rug);
+      if (rug.naam && vies(rug.naam)) return json({ fout: "kies een andere rugnaam" }, 400);
       let stadionNaam = o.stadionNaam === undefined ? (tm.stadionNaam || "") : String(o.stadionNaam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 28);
       if (stadionNaam && (stadionNaam.length < 3 || vies(stadionNaam))) return json({ fout: "kies een andere naam voor je stadion" }, 400);
       /* extra patronen, halzen, logovormen, vullingen, symbolen en de sponsor koop je een keer;
          daarna mag je ze altijd gebruiken (club.bezit, de prijs per sleutel in C.uiterlijkPrijs) */
       tm.bezit = tm.bezit || [];
       const nodig = [], wil = k => { if (C.uiterlijkPrijs(k) && tm.bezit.indexOf(k) < 0 && nodig.indexOf(k) < 0) nodig.push(k); };
-      ["thuis", "uit", "keeper"].forEach(k => { wil("p:" + nieuw[k].patroon); wil("h:" + nieuw[k].hals); });
+      ["thuis", "uit", "keeper"].forEach(k => { wil("p:" + nieuw[k].patroon); wil("h:" + nieuw[k].hals); wil("n:" + nieuw[k].nrStijl); if (nieuw[k].band) wil("a:band"); });
       const dl = C.vormDelen(vorm);
       wil("v:" + dl.vorm); wil("l:" + dl.vul);
       if (!letters) wil("s:" + logo);
@@ -416,7 +419,7 @@ export class Clubbaas extends DurableObject {
       if (tm.munten < kosten) return json({ fout: "niet genoeg munten" }, 409);
       tm.munten -= kosten; tm.bezit = tm.bezit.concat(nodig);
       tm.tenues = nieuw; tm.k1 = nieuw.thuis.k1; tm.k2 = nieuw.thuis.k2; tm.patroon = nieuw.thuis.patroon;
-      tm.logo = logo; tm.vorm = vorm; tm.letters = letters; tm.stadionNaam = stadionNaam; tm.sponsor = sponsor;
+      tm.logo = logo; tm.vorm = vorm; tm.letters = letters; tm.stadionNaam = stadionNaam; tm.sponsor = sponsor; tm.rug = rug;
       await this.bewaarClub(true);
       return json({ club: this.publiek(), kosten });
     }
@@ -1055,7 +1058,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/antwoord" && req.method === "POST") return post("/antwoord", { token: o.token, keuze: o.keuze, job: o.job });
   if (p === "/opstelling" && req.method === "POST") return post("/opstelling", { formatie: o.formatie, basis: o.basis, tactiek: o.tactiek });
-  if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor });
+  if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor, rug: o.rug });
   if (p === "/markt" && req.method === "GET") return club.fetch("https://club/markt");
   if (p === "/koop" && req.method === "POST") return post("/koop", { id: o.id });
   if (p === "/verkoop" && req.method === "POST") return post("/verkoop", { id: o.id });
