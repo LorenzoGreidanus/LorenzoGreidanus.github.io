@@ -40,18 +40,33 @@
     });
     return uit.sort(function(a, b){ return a - b; });
   }
-  /* de eerstvolgende wedstrijd na t, en de wedstrijd daarna */
-  function volgendeWedstrijd(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
+  /* schoolvakanties zonder competitie en Klassenbeker: [eerste dag, eerste dag erna] in Nederlandse tijd.
+     In de kerstvakantie speelt iedereen op de gewone speeldagen de Kerstbeker. */
+  var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst']];
+  function vakantieVan(t){ var d = dagVan(t); return VAKANTIES.filter(function(v){ return d >= v[0] && d < v[1]; })[0] || null; }
+  function volgendeRuw(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
+  /* de eerstvolgende wedstrijd na t (niet in een vakantie), en de wedstrijd daarna */
+  function volgendeWedstrijd(t){ var x = t; for (var i = 0; i < 40; i++){ x = volgendeRuw(x); if (!vakantieVan(x)) return x; } return x; }
+  /* de speeldagen van de Kerstbeker: de gewone speeldagen in de vakantie */
+  function kerstDagen(v){
+    var uit = [], x = Date.parse(v[0] + 'T00:00:00Z') - 2 * DAG;
+    for (var i = 0; i < 30; i++){ x = volgendeRuw(x); if (dagVan(x) >= v[1]) break; if (dagVan(x) >= v[0]) uit.push(x); }
+    return uit;
+  }
+  function volgendeKerst(t){ var x = t; for (var i = 0; i < 80; i++){ x = volgendeRuw(x); var v = vakantieVan(x); if (v && v[2] === 'kerst') return x; } return null; }
+  function kerstNetGeweest(t){ return speeldagenRond(t).some(function(x){ var v = vakantieVan(x); return x <= t + 60000 && x > t - 3 * UUR && v && v[2] === 'kerst'; }); }
   function daarna(t){ return volgendeWedstrijd(volgendeWedstrijd(t) + 60000); }
   function volgendeBeker(t){
     var x = speeldagenRond(t, BEKERDAG).filter(function(y){ return y > t; })[0];
-    for (var i = 0; i < 4 && !bekerWeek(x); i++) x = speeldagenRond(x + 60000, BEKERDAG).filter(function(y){ return y > x; })[0];
+    for (var i = 0; i < 12 && (!bekerWeek(x) || vakantieVan(x)); i++) x = speeldagenRond(x + 60000, BEKERDAG).filter(function(y){ return y > x; })[0];
     return x;
   }
   /* is er rond t een bekerronde geweest (een vrijdag in een bekerweek)? */
-  function bekerNetGeweest(t){ return speeldagenRond(t, BEKERDAG).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && bekerWeek(x); }); }
+  function bekerNetGeweest(t){ return speeldagenRond(t, BEKERDAG).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && bekerWeek(x) && !vakantieVan(x); }); }
+  /* de Supercup: de eerste vrijdag om 12.00 (niet in een vakantie) na t */
+  function volgendeVrijdag(t){ var x = t; for (var i = 0; i < 12; i++){ x = speeldagenRond(x, BEKERDAG).filter(function(y){ return y > x; })[0]; if (!vakantieVan(x)) return x; } return x; }
   /* is er rond t een speelmoment geweest (voor het alarm: hoogstens drie uur geleden)? */
-  function netGeweest(t, lijst){ return speeldagenRond(t, lijst).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR; }); }
+  function netGeweest(t, lijst){ return speeldagenRond(t, lijst).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && (lijst || !vakantieVan(x)); }); }
   /* de naam van een bekerronde, naar het aantal clubs dat nog meedoet */
   function bekerRonde(clubs){ return clubs <= 2 ? 'finale' : clubs <= 4 ? 'halve finale' : clubs <= 8 ? 'kwartfinale' : clubs <= 16 ? 'achtste finale' : clubs <= 32 ? 'zestiende finale' : 'eerste ronde'; }
 
@@ -62,6 +77,8 @@
     rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     dagMax: 300,                        /* munten per dag uit vragen */
+    dagMinimum: 150,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
+    inhaalDagen: 14,                    /* hoogstens zoveel dagen terug */
     perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
     versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
@@ -86,6 +103,11 @@
     /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
     bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
     bekerWinst: 500,
+    /* de Kerstbeker: munten per poulewedstrijd, en voor de winnaar */
+    kerstMunten: function(u, goals){ return (u === 'w' ? 60 : u === 'g' ? 35 : 20) + 10 * goals; },
+    kerstWinst: 750,
+    /* de Supercup: kampioen van divisie 1 tegen de bekerwinnaar */
+    superWinst: 300, superVerlies: 100,
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
        die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
     kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 3,
@@ -93,9 +115,13 @@
     /* de scout: een rapport over de volgende tegenstander, en wat een beter scoutniveau kost (index = niveau) */
     scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen, en halverwege een speeldag */
-    marktPerDag: 3,                     /* zoveel nieuwe spelers per dag zolang de markt open is */
-    marktMidden: 8,                     /* zoveel nieuwe spelers als de markt halverwege opengaat */
-    marktMax: 30,                       /* daarboven gaan de oudste spelers van de markt */
+    /* de grootte van de markt groeit mee met het aantal clubs in de divisie */
+    marktStart: function(clubs){ return Math.max(16, 2 * clubs); },          /* aan het begin van het seizoen, en de markt vult elke dag aan tot hier */
+    marktPerDag: function(clubs){ return Math.max(3, Math.ceil(clubs / 2)); }, /* zoveel nieuwe spelers per dag zolang de markt open is */
+    marktMidden: function(clubs){ return Math.max(8, clubs); },              /* zoveel nieuwe spelers als de markt halverwege opengaat */
+    marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
+    /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 21.00 uur */
+    veilPerDag: 2, veilStart: 0.6, veilStap: 10, veilEindUur: 21,
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
   var TRAINING = [
@@ -417,6 +443,11 @@
       '<path d="M37 8 31 23 53 25 42 15zM83 8 89 23 67 25 78 15z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/>';
     else s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="6"/>';
     s += '<path d="' + body + '" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
+    var sterren = Math.min(5, opties.sterren || 0);
+    if (sterren && !achter) for (var si = 0; si < sterren; si++){
+      var sx = 60 + (si - (sterren - 1) / 2) * 9, sy = tn.hals === 'v' ? 41 : 33;
+      s += '<path transform="translate(' + sx.toFixed(1) + ' ' + sy + ') scale(.62)" d="M0 -6.5L1.53 -2.1L6.18 -2.01L2.47 .8L3.82 5.26L0 2.6L-3.82 5.26L-2.47 .8L-6.18 -2.01L-1.53 -2.1z" fill="#D4A93A" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/>';
+    }
     if (achter){
       var rug = opties.rug || {}, nr = opties.nr || rug.nr || 10, rn = String(rug.naam || '').replace(/&/g, '&amp;').replace(/</g, '');
       if (rn) s += nummerSvg(rn, 60, 42, rn.length > 7 ? 9 : 11, tn, nrKleur, rn.length > 5 ? ' textLength="' + Math.min(60, rn.length * 7.5) + '" lengthAdjust="spacingAndGlyphs"' : '');
@@ -453,6 +484,6 @@
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
-    hash: hash, rng: rng, dagVan: dagVan, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, VAKANTIES: VAKANTIES, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;
