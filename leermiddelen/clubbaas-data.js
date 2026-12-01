@@ -77,7 +77,13 @@
     rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     dagMax: 300,                        /* munten per dag uit vragen */
-    dagMinimum: 150,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
+    dagMinimum: 150,
+    /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
+    derbyBonus: 100, derbyGelijk: 40, rivaalWachten: 7,
+    /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
+    voorspelGoed: 10, voorspelAlles: 40,
+    /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
+    jeugdPerSeizoen: 2, jeugdGroeiPer: 2,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
     inhaalDagen: 14,                    /* hoogstens zoveel dagen terug */
     perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
     versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
