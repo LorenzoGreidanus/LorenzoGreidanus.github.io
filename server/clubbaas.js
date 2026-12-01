@@ -365,6 +365,11 @@ export function schrijfOverzicht(div, ronde, uitslagen, stand, topscorer, zaad){
   if (onder && stand.length > 4) tekst.push("Onderaan staat " + onder.naam + " met " + onder.p + (onder.p === 1 ? " punt" : " punten") + ". " + kies(r, ["Daar moet snel iets gebeuren.", "Het seizoen is nog lang.", "Tijd voor een goede training."]));
   return { soort: "overzicht", kop, intro, tekst };
 }
+/* eenmalige munten van de beheerder voor een club: een keer per club, alleen voor een club die zo heette
+   voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
+const GIFTEN = [
+  { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" }
+];
 function kopVan(c){ return { naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
 /* spelers van voor de echte posities hebben alleen een linie: geef ze een positie, de beste eerst */
 const ROLPATROON = { KEE: ["K"], VER: ["CV", "LA", "RA", "CV", "CV", "LA", "RA"], MID: ["CM", "VM", "AM", "CM", "AM", "VM", "CM"], AAN: ["SP", "LB", "RB", "SP", "LB", "RB"] };
@@ -418,6 +423,13 @@ export class Clubbaas extends DurableObject {
       tm.nieuws.unshift({ t: j.eind, s: "klaar", wat: j.wat, naar: j.naar });
       return false;
     });
+    for (const g of GIFTEN){
+      tm.giften = tm.giften || [];
+      if (tm.giften.indexOf(g.id) >= 0 || C.dagVan(nu) > g.tot) continue;
+      if (String(tm.naam || "").trim().toLowerCase() !== g.naam || (tm.naamT && tm.naamT > g.voor)) continue;
+      tm.giften.push(g.id); tm.munten += g.munten; iets = true;
+      tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });
+    }
     /* een dag niet (of weinig) gespeeld: de dag erna aanvullen tot de helft van wat je per dag kunt verdienen,
        zodat je niet ver achterraakt. tm.aanvulTot is de laatste dag die al is afgerekend. */
     const vandaag = C.dagVan(nu), gisteren = C.dagVan(nu - 864e5);
