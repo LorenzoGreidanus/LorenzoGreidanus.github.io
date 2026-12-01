@@ -1748,7 +1748,7 @@ export class Clubbaas extends DurableObject {
       const div = +o.div || 1, d = lg.divs[div], nu = Date.now();
       const uit = { div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, ronde: lg.ronde, rondes: this.rondes(), volgende: C.volgendeWedstrijd(nu), open: this.marktOpen(), venster: this.venster(), clubs: [], tegen: null, laatste: null };
       if (d){
-        const deel = await this.deelnemers(div), mijn = deel.findIndex(x => x.id === o.id);
+        const deel = await this.deelnemers(div), mijn = deel.findIndex(x => x.id === o.id); this.standDeel = deel;
         deel.forEach((x, i) => {
           const s = (x.bot ? (d.botSt || {})[x.id] : d.st[x.id]) || this.stand0();
           uit.clubs.push(Object.assign({ status: x.bot ? "" : this.statusVan(x.id), jij: i === mijn, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot }, s));
@@ -1800,7 +1800,7 @@ export class Clubbaas extends DurableObject {
         uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 12);
         /* voorspellingen: de wedstrijden van de volgende ronde en wat jij koos */
         {
-          const deel2 = await this.deelnemers(div), per2 = {}; deel2.forEach(x => { per2[x.id] = x; });
+          const deel2 = this.standDeel || await this.deelnemers(div), per2 = {}; this.standDeel = null; deel2.forEach(x => { per2[x.id] = x; });
           const volgende = d.rest ? this.plan(d.rest)[0] || [] : [], v = (await this.ctx.storage.get("vsp:" + div)) || {}, mijn = v.ronde === lg.ronde + 1 ? (v.k || {})[String(o.id || "")] || {} : {};
           if (lg.ronde < this.rondes()) uit.voorspel = { ronde: lg.ronde + 1, t: C.volgendeWedstrijd(nu), wedstrijden: volgende.map((w, i) => { const A = per2[w[0]], B = per2[w[1]]; return A && B ? { i, t: A.naam, u: B.naam, tk: { k1: A.k1, k2: A.k2, logo: A.logo, vorm: A.vorm, letters: A.letters }, uk: { k1: B.k1, k2: B.k2, logo: B.logo, vorm: B.vorm, letters: B.letters }, k: mijn[w[0] + "|" + w[1]] || "" } : null; }).filter(Boolean) };
         }
