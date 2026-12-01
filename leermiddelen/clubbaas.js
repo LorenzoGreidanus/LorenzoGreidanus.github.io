@@ -85,7 +85,7 @@
   function selectieFit(){ var b = club.basis.map(speler).filter(Boolean); return b.length ? Math.round(b.reduce(function(a, s){ return a + s.fit; }, 0) / b.length) : 100; }
 
   /* ---------- tabbladen ---------- */
-  var SCHERMEN = [['huis', 'Clubhuis'], ['vragen', 'Vragen'], ['opstelling', 'Opstelling'], ['wedstrijd', 'Wedstrijd'], ['stand', 'Stand'], ['beker', 'Beker'], ['transfers', 'Transfers'], ['club', 'Club en tenue']];
+  var SCHERMEN = [['huis', 'Clubhuis'], ['vragen', 'Vragen'], ['opstelling', 'Opstelling'], ['wedstrijd', 'Wedstrijd'], ['stand', 'Stand'], ['krant', 'Krant'], ['beker', 'Beker'], ['transfers', 'Transfers'], ['club', 'Club en tenue']];
   function tabs(){ $('cbTabs').innerHTML = SCHERMEN.map(function(s){ return '<button type="button" role="tab" data-s="' + s[0] + '" aria-selected="' + (scherm === s[0]) + '">' + s[1] + '</button>'; }).join(''); }
   function tabsInBeeld(sec){
     var nav = $('cbTabs'), a = nav.querySelector('[aria-selected="true"]');
@@ -97,7 +97,7 @@
     if (s !== 'wedstrijd') stopWedstrijd();
     tabs();
     SCHERMEN.forEach(function(x){ $('cb-' + x[0]).hidden = x[0] !== s; });
-    ({ huis: tekenHuis, vragen: tekenVragen, opstelling: tekenOpstelling, wedstrijd: tekenWedstrijd, stand: tekenStand, beker: tekenBeker, transfers: tekenTransfers, club: tekenClub })[s](extra);
+    ({ huis: tekenHuis, vragen: tekenVragen, opstelling: tekenOpstelling, wedstrijd: tekenWedstrijd, stand: tekenStand, krant: tekenKrant, beker: tekenBeker, transfers: tekenTransfers, club: tekenClub })[s](extra);
     tabsInBeeld('cb-' + s);
     var kop = $('cb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
   }
@@ -871,6 +871,31 @@
       '<div class="cb-kaart"><h2>Uitslagen van de laatste ronde</h2>' + laatste + '</div>' + nieuwsKaart(l) + topscorersKaart(l) + '</div>' +
       '<div class="cb-kol">' + programma(l) + oefenKaart() + '</div></div>';
   }
+  /* ---------- de krant: artikelen na elke speelronde en bekerronde ---------- */
+  var DAGLANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  function krantDatum(t){ var d = new Date(t); return DAGLANG[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()] + ' ' + d.getFullYear(); }
+  function artikelHtml(a, groot){
+    var beeld = '';
+    if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
+    var soort = a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : 'Nieuws';
+    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + '"><span class="kr-soort">' + soort + '</span><h3>' + esc(a.kop) + '</h3>' + beeld +
+      '<p class="kr-intro">' + esc(a.intro) + '</p>' + (a.tekst || []).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
+      (a.wed ? '<button type="button" class="kr-kijk" data-kijk="' + esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') +
+      '<small class="kr-tijd">' + dagKort(a.t) + '</small></article>';
+  }
+  function tekenKrant(){
+    var l = liga || {}, sp = spoiler('competitie') || spoiler('beker');
+    if (sp){ $('cb-krant').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De krant') + '</div>'; return; }
+    var art = l.krant || [], kort = l.nieuws || [], top = (l.topscorers || []).slice(0, 5);
+    var hoofd = art[0], rest = art.slice(1);
+    $('cb-krant').innerHTML = '<div class="kr-krant"><header class="kr-kop"><p class="kr-boven"><span>Divisie ' + (l.div || 1) + '</span><span>' + krantDatum(nu()) + '</span><span>seizoen ' + (l.seizoen || 1) + ', na ronde ' + (l.ronde || 0) + '</span></p>' +
+      '<h2>De Clubbaas Courant</h2><p class="kr-motto">het laatste nieuws uit jouw divisie</p></header>' +
+      (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + rest.map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' : '') + '</div>' +
+        '<aside class="kr-zij"><section><h3>Kort nieuws</h3><ul class="kr-kort">' + kort.slice(0, 10).map(function(n){ return '<li><b>' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</b> ' + esc(n.tekst) + '</li>'; }).join('') + '</ul></section>' +
+        (top.length ? '<section><h3>Topscorers</h3><ol class="kr-top">' + top.map(function(x){ return '<li><span>' + esc(x.naam) + ' <small>' + esc(x.club) + '</small></span><b>' + x.g + '</b></li>'; }).join('') + '</ol></section>' : '') + '</aside></div>' :
+        '<p class="kr-leeg">De eerste krant verschijnt na de eerste speelronde. Dan lees je hier het verslag van de topper, een overzicht van de ronde en het bekernieuws.</p>') +
+      '</div>';
+  }
   /* het nieuws uit de divisie, als een sportkrant */
   var NIEUWSSOORT = { uitslag: 'Uitslag', stunt: 'Stunt', hattrick: 'Hattrick', rood: 'Rood', transfer: 'Transfer', legende: 'Legende', koploper: 'Koploper', beker: 'Beker' };
   function nieuwsLijst(lijst, max){
@@ -878,7 +903,7 @@
   }
   function nieuwsKaart(l){
     var n = l.nieuws || [];
-    return '<div class="cb-kaart"><div class="cb-rij"><h2>Divisienieuws</h2><span class="cb-klein">divisie ' + (l.div || 1) + '</span></div>' + (n.length ? nieuwsLijst(n, 12) : '<p class="cb-klein" style="margin:0">Nog geen nieuws. Na de volgende speelronde staat hier wat er gebeurde in je divisie.</p>') + '</div>';
+    return '<div class="cb-kaart"><div class="cb-rij"><h2>Divisienieuws</h2><button type="button" class="cb-link" data-naar="krant">lees de krant</button></div>' + (n.length ? nieuwsLijst(n, 12) : '<p class="cb-klein" style="margin:0">Nog geen nieuws. Na de volgende speelronde staat hier wat er gebeurde in je divisie.</p>') + '</div>';
   }
   function topscorersKaart(l){
     var t = l.topscorers || [];

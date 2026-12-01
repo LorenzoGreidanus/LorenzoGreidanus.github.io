@@ -242,6 +242,28 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:#83A5F2}butt
 .cb-markt{display:grid;gap:6px}
 .cb-mrij{display:grid;grid-template-columns:34px minmax(0,1.5fr) 52px minmax(0,1fr) 80px 130px;gap:10px;align-items:center;background:rgba(251,246,241,.05);border-radius:12px;padding:7px 10px;font-size:.82rem}
 .cb-muur{gap:12px}
+/* de krant: een vel papier in de donkere app */
+.kr-krant{background:#FBF6F1;color:#14224C;border-radius:16px;padding:22px 26px 26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.kr-kop{display:block;text-align:center;border-bottom:3px double #14224C;padding-bottom:10px;margin-bottom:18px}
+.kr-boven{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(20,34,76,.35);font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.kr-kop h2{margin:0;font-size:clamp(1.8rem,4.6vw,3.1rem);font-weight:600;letter-spacing:-.01em;line-height:1.05;color:#14224C}
+.kr-motto{margin:4px 0 0;font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}
+.kr-blad{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px}
+.kr-links{display:grid;gap:22px;align-content:start}
+.kr-art{display:grid;gap:8px;align-content:start}.kr-art h3{margin:0;font-size:1.15rem;font-weight:600;line-height:1.2;color:#14224C}.kr-krant h2,.kr-krant h3{color:#14224C}.kr-art p{margin:0;font-size:.9rem;line-height:1.6;color:#2A3766}
+.kr-hoofd{padding-bottom:20px;border-bottom:1px solid rgba(20,34,76,.3)}.kr-hoofd h3{font-size:clamp(1.5rem,3.2vw,2.2rem);line-height:1.1}.kr-hoofd .kr-intro{font-size:1.02rem}
+.kr-intro{font-weight:600;color:#14224C!important}
+.kr-soort{justify-self:start;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#FBF6F1;background:#204ECF;border-radius:4px;padding:2px 7px}
+.kr-uitslag{display:flex;align-items:center;gap:14px;padding:6px 0}.kr-uitslag b{font-size:1.5rem;font-weight:600;color:#14224C;font-variant-numeric:tabular-nums}.kr-hoofd .kr-uitslag b{font-size:2.1rem}
+.kr-kijk{justify-self:start;font:inherit;font-size:.82rem;font-weight:600;color:#204ECF;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.kr-tijd{font-size:.7rem;color:#5A6488}
+.kr-kolommen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px 26px}.kr-kolommen .kr-art{padding-top:12px;border-top:2px solid #14224C}
+.kr-zij{display:grid;gap:20px;align-content:start;border-left:1px solid rgba(20,34,76,.3);padding-left:22px}.kr-zij h3{color:#14224C;margin:0 0 8px;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding-bottom:4px;border-bottom:2px solid #14224C}
+.kr-kort{list-style:none;margin:0;padding:0;display:grid;gap:9px}.kr-kort li{font-size:.82rem;line-height:1.45;color:#2A3766}.kr-kort b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:#F26749}
+.kr-top{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:kr}.kr-top li{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;counter-increment:kr}.kr-top li span::before{content:counter(kr) ". ";font-weight:600}.kr-top small{display:block;color:#5A6488;font-size:.72rem;padding-left:16px}
+.kr-leeg{margin:0;text-align:center;color:#2A3766}
+@media(max-width:900px){.kr-blad{grid-template-columns:1fr}.kr-zij{border-left:0;padding-left:0;border-top:3px double #14224C;padding-top:16px}}
+@media(max-width:520px){.kr-krant{padding:16px 16px 20px;border-radius:12px}.kr-boven{justify-content:center}}
 .cb-kast{border-color:rgba(212,169,58,.5)}.cb-trofeeen{display:flex;flex-wrap:wrap;gap:10px}.cb-trofee{margin:0;display:grid;justify-items:center;gap:2px;min-width:64px}.cb-trofee figcaption{font-size:.68rem;color:var(--zacht);text-align:center}
 .cb-kerstkaart{border-color:rgba(242,103,73,.55)}.cb-kerst,.cb-super{margin-bottom:16px}
 .cb-poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0 14px}.cb-poule{border:1px solid rgba(131,165,242,.25);border-radius:12px;padding:10px 12px}.cb-poule.mijn{border-color:#F26749}.cb-poule h3{margin:0 0 6px;font-size:.95rem}
@@ -322,6 +344,7 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:#83A5F2}butt
       <section id="cb-opstelling" aria-label="Opstelling" hidden></section>
       <section id="cb-wedstrijd" aria-label="Wedstrijd" hidden></section>
       <section id="cb-stand" aria-label="Stand" hidden></section>
+      <section id="cb-krant" aria-label="Krant" hidden></section>
       <section id="cb-beker" aria-label="Klassenbeker" hidden></section>
       <section id="cb-transfers" aria-label="Transfers" hidden></section>
       <section id="cb-club" aria-label="Club" hidden></section>
