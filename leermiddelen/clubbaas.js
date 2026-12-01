@@ -1303,7 +1303,7 @@
     if (sp){ $('cb-stand').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De stand') + '</div>'; return; }
     var tabel = '<table class="cb-tabel"><thead><tr><th>Plek</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r cb-wgv" title="gewonnen">W</th><th class="r cb-wgv" title="gelijk">G</th><th class="r cb-wgv" title="verloren">V</th><th class="r" title="doelpunten voor en tegen">Doelsaldo</th><th class="r">Punten</th></tr></thead><tbody>' + st.map(function(x, i){
       var zone = i === 0 && (l.div || 1) === 1 ? ' kampioen' : i < R.promotie && l.div > 1 ? ' op' : i >= st.length - R.promotie && l.div < l.divisies ? ' neer' : '';
-      return '<tr class="' + (x.jij ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td>' + C.logoSvg(x.logo, x.k1, x.k2, 18, '', x.vorm, x.letters) + esc(x.naam) + (x.bot ? ' <small class="cb-klein">(vult aan)</small>' : '') + (club.rivaal && !x.bot && x.naam === club.rivaal.naam ? ' <b class="cb-derbyteken">rivaal</b>' : '') + '</td><td class="r">' + (x.w + x.g + x.v) + '</td><td class="r cb-wgv">' + x.w + '</td><td class="r cb-wgv">' + x.g + '</td><td class="r cb-wgv">' + x.v + '</td><td class="r">' + x.dv + '-' + x.dt + '</td><td class="r"><b>' + x.p + '</b></td></tr>';
+      return '<tr class="' + (x.jij ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td>' + C.logoSvg(x.logo, x.k1, x.k2, 18, '', x.vorm, x.letters) + (x.bot ? '' : '<i class="cb-status ' + (x.jij ? 'online' : esc(x.status || 'weg')) + '" title="' + (x.jij || x.status === 'online' ? 'nu online' : x.status === 'recent' ? 'het afgelopen uur online' : 'langer dan een uur weg') + '"></i>') + esc(x.naam) + (x.bot ? ' <small class="cb-klein">(vult aan)</small>' : '') + (club.rivaal && !x.bot && x.naam === club.rivaal.naam ? ' <b class="cb-derbyteken">rivaal</b>' : '') + '</td><td class="r">' + (x.w + x.g + x.v) + '</td><td class="r cb-wgv">' + x.w + '</td><td class="r cb-wgv">' + x.g + '</td><td class="r cb-wgv">' + x.v + '</td><td class="r">' + x.dv + '-' + x.dt + '</td><td class="r"><b>' + x.p + '</b></td></tr>';
     }).join('') + '</tbody></table>';
     /* de legenda: wat de gekleurde streep voor de plek betekent */
     var leg = [];
@@ -1311,6 +1311,7 @@
     if (l.div > 1) leg.push(['op', 'De beste ' + R.promotie + ' gaan naar divisie ' + (l.div - 1)]);
     if (l.div < l.divisies) leg.push(['neer', 'De laatste ' + R.promotie + ' gaan naar divisie ' + (l.div + 1)]);
     if ((l.divisies || 1) <= 1) leg.push(['geen', 'Er is nu een divisie, dus niemand promoveert of degradeert. Bij meer dan ' + R.maxDivisie + ' clubs komt er een tweede divisie bij.']);
+    tabel += '<p class="cb-statusuitleg"><span><i class="cb-status online"></i>nu online</span><span><i class="cb-status recent"></i>het afgelopen uur online</span><span><i class="cb-status weg"></i>langer dan een uur weg</span></p>';
     tabel += '<ul class="cb-legenda">' + leg.map(function(x){ return '<li><i class="' + x[0] + '"></i>' + x[1] + '</li>'; }).join('') + '</ul>';
     var laatste = l.laatste ? '<ul class="cb-uitslagen">' + l.laatste.wedstrijden.map(function(a){ return '<li><button type="button" data-kijk="' + esc(l.laatste.dag) + '|' + l.laatste.div + '|' + a.m + '"><span>' + esc(a.t) + '</span><b>' + a.s[0] + ' - ' + a.s[1] + '</b><span>' + esc(a.u) + '</span></button></li>'; }).join('') + '</ul><p class="cb-klein">Klik een wedstrijd om hem terug te kijken.</p>' : '<p class="cb-klein">Na de eerste speelronde zie je hier de uitslagen.</p>';
     $('cb-stand').innerHTML = '<div class="cb-standscherm"><div class="cb-kol"><div class="cb-kaart"><h2>Divisie ' + (l.div || 1) + ' · seizoen ' + (l.seizoen || 1) + ', na ' + (l.ronde || 0) + ' van ' + rondes() + ' speelrondes</h2>' + tabel +
@@ -1717,5 +1718,6 @@
     var klaar = club.jobs.some(function(j){ return j.eind <= t; }) || (volgendeOphalen && t > volgendeOphalen);
     if (klaar && scherm !== 'vragen' && scherm !== 'wedstrijd' && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; laad().then(function(){ laad.bezig = false; }); }
   }, 1000);
+  setInterval(function(){ if (club && document.visibilityState === 'visible') api('/hier', {}); }, 60000);
   laad();
 })();

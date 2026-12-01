@@ -753,6 +753,10 @@ export class Clubbaas extends DurableObject {
       try { liga = await this.naarLiga("stand", { div: tm.div, id: tm.id }); } catch (e){ liga = null; }
       return json({ club: this.publiek(), liga });
     }
+    if (p === "/hier"){
+      if (tm.div) try { await this.naarLiga("hier", { id: tm.id }); } catch (e){}
+      return json({ ok: true });
+    }
     if (p === "/rivaal"){
       const nu = Date.now();
       if (tm.rivaal && nu - (tm.rivaal.sinds || 0) < R.rivaalWachten * 864e5) return json({ fout: "je kunt pas na " + R.rivaalWachten + " dagen een andere rivaal kiezen" }, 409);
@@ -914,6 +918,18 @@ export class Clubbaas extends DurableObject {
     const sp = { id: "m" + willekeur(7), naam: k.naam, rol: k.rol, pos: C.ROLLEN[k.rol][1], kw, prijs: C.waarde(kw), club: r() < 0.3 ? "" : C.BOTCLUBS[Math.floor(r() * C.BOTCLUBS.length)] };
     if (dag) sp.dag = dag;
     return sp;
+  }
+  /* online: groen als de club de laatste 3 minuten Clubbaas open had, oranje binnen een uur, rood langer */
+  async zieGezien(id){
+    if (!id) return;
+    if (!this.gz) this.gz = (await this.ctx.storage.get("gz")) || {};
+    const nu = Date.now(); this.gz[id] = nu;
+    if (nu - (this.gzBewaard || 0) > 60000){ this.gzBewaard = nu; await this.ctx.storage.put("gz", this.gz); }
+  }
+  statusVan(id){
+    const t = (this.gz || {})[id], nu = Date.now();
+    if (!t) return "weg";
+    return nu - t < 3 * 60000 ? "online" : nu - t < 3600000 ? "recent" : "weg";
   }
   clubsIn(div){ const d = this.lg.divs[div]; return d ? d.clubs.length : 8; }
   /* ---------- veilingen: per divisie, veil:<div> = { dag, lijst: [{ id, naam, rol, pos, kw, start, bod, door, doorNaam, eind, klaar }] }.
@@ -1660,14 +1676,16 @@ export class Clubbaas extends DurableObject {
       return json({ ok: true });
     }
     if (p === "/venster") return json(this.venster());
+    if (p === "/hier"){ await this.zieGezien(String(o.id || "")); return json({ ok: true }); }
     if (p === "/stand"){
+      if (o.id) await this.zieGezien(String(o.id));
       const div = +o.div || 1, d = lg.divs[div], nu = Date.now();
       const uit = { div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, ronde: lg.ronde, rondes: this.rondes(), volgende: C.volgendeWedstrijd(nu), open: this.marktOpen(), venster: this.venster(), clubs: [], tegen: null, laatste: null };
       if (d){
         const deel = await this.deelnemers(div), mijn = deel.findIndex(x => x.id === o.id);
         deel.forEach((x, i) => {
           const s = (x.bot ? (d.botSt || {})[x.id] : d.st[x.id]) || this.stand0();
-          uit.clubs.push(Object.assign({ jij: i === mijn, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot }, s));
+          uit.clubs.push(Object.assign({ status: x.bot ? "" : this.statusVan(x.id), jij: i === mijn, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot }, s));
         });
         uit.clubs.sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv);
         /* de tegenstander in speelronde r (of vrij) */
@@ -1991,6 +2009,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/verkoop" && req.method === "POST") return post("/verkoop", { id: o.id });
   if (p === "/bod" && req.method === "POST") return post("/bod", { ja: !!o.ja });
   if (p === "/rivaal" && req.method === "POST") return post("/rivaal", { plek: o.plek });
+  if (p === "/hier" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-hier", 400, 60)) return json({ ok: true });
+    return post("/hier");
+  }
   if (p === "/voorspel" && req.method === "POST"){
     if (!await hulp.magDoor("cb-voorspel", 400, 60)) return json({ fout: "even wachten" }, 429);
     return post("/voorspel", { i: o.i, k: o.k });
