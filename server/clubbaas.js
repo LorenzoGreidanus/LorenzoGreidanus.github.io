@@ -113,7 +113,7 @@ function kiesGewogen(r, lijst, gewicht){
   return lijst.length - 1;
 }
 export function speelWedstrijd(A, B, zaad, thuisVoordeel){
-  const r = C.rng(zaad), kant = [opzet(A, thuisVoordeel || 0), opzet(B, 0, true)];
+  const r = C.rng(zaad), kant = [opzet(A, thuisVoordeel || 0), opzet(B, 0, true)], beginTk = kant.map(z => Object.assign({}, z.tk));
   const score = [0, 0], schoten = [0, 0], opDoel = [0, 0], bezit = [0, 0], momenten = [];
   const gespeeld = [{}, {}], kaarten = [{}, {}];
   kant.forEach((z, k) => z.elf.forEach(s => { gespeeld[k][s.id] = 1; }));
@@ -148,8 +148,8 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel){
     /* plan B na een uur: achter, dan alles naar voren; voor, dan de bus parkeren */
     if (m === 60) kant.forEach((z, k) => {
       const plan = z.tk.planB, voor = score[k] - score[1 - k];
-      if ((plan === "aanvallen" || plan === "beide") && voor < 0){ z.tk.stijl = "aanvallend"; z.tk.tempo = "snel"; herreken(z); momenten.push({ m, s: "tactiek", k, tekst: namen[k] + " staat achter en gaat vol in de aanval." }); }
-      else if ((plan === "verdedigen" || plan === "beide") && voor > 0){ z.tk.stijl = "verdedigend"; z.tk.linie = "diep"; herreken(z); momenten.push({ m, s: "tactiek", k, tekst: namen[k] + " staat voor en trekt zich terug om de voorsprong vast te houden." }); }
+      if ((plan === "aanvallen" || plan === "beide") && voor < 0){ z.tk.stijl = "aanvallend"; z.tk.tempo = "snel"; herreken(z); momenten.push({ m, s: "tactiek", k, tk: Object.assign({}, z.tk), tekst: namen[k] + " staat achter en gaat vol in de aanval." }); }
+      else if ((plan === "verdedigen" || plan === "beide") && voor > 0){ z.tk.stijl = "verdedigend"; z.tk.linie = "diep"; herreken(z); momenten.push({ m, s: "tactiek", k, tk: Object.assign({}, z.tk), tekst: namen[k] + " staat voor en trekt zich terug om de voorsprong vast te houden." }); }
     });
     /* een overtreding met een kaart: verdedigers en middenvelders het vaakst, wie hoog druk zet vaker, wie al geel heeft
        speelt voorzichtiger, en een aanvoerder houdt de boel rustiger. Twee keer geel is rood. */
@@ -219,7 +219,7 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel){
   const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * ({ rustig: 0.85, normaal: 1, snel: 1.15 }[z.tk.tempo]) * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
   return {
     score, schoten, opDoel, bezit: [Math.round(bezit[0] / tot * 100), 100 - Math.round(bezit[0] / tot * 100)], momenten,
-    formatie: [A.formatie, B.formatie],
+    formatie: [A.formatie, B.formatie], tactiek: beginTk,
     elf: [A, B].map(c => c.elf.map((s, i) => ({ naam: s.naam, pos: (C.plekken(c.formatie)[i] || {}).pos || s.pos }))),
     invallers: kant.map(z => Object.keys(gespeeld[kant.indexOf(z)]).length - 11),
     gespeeld, kaarten, moeKost
