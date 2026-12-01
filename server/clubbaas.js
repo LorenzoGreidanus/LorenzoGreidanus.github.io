@@ -1072,9 +1072,12 @@ export class Clubbaas extends DurableObject {
      (de krant kwam er pas na die ronde bij). Schrijft uit de bewaarde wedstrijden. */
   async krantTerug(div){
     const lg = this.lg, d = lg.divs[div];
-    if (!d || !lg.dagen.length || (d.krantTerug && d.krantTerug >= 1)) return;
-    d.krantTerug = 1; this.vies = true;
-    if (((await this.ctx.storage.get("krant:" + div)) || []).length) return;
+    if (!d || !lg.dagen.length || (d.krantTerug && d.krantTerug >= 2)) return;
+    const eerder = d.krantTerug === 1;
+    d.krantTerug = 2; this.vies = true;
+    const bestaand = (await this.ctx.storage.get("krant:" + div)) || [];
+    /* alleen opnieuw als er nog maar een editie (een speeldag) in staat */
+    if (bestaand.length && !(eerder && bestaand.every(a => a.dag && a.dag === bestaand[0].dag))) return;
     /* de laatste speeldag waarop deze divisie echt speelde */
     let dag = "", ov = null;
     for (let i = lg.dagen.length - 1; i >= 0 && !ov; i--){ const x = await this.ctx.storage.get("uit:" + lg.dagen[i] + ":" + div); if (x && x.wedstrijden && x.wedstrijden.length){ dag = lg.dagen[i]; ov = x; } }
@@ -1086,8 +1089,8 @@ export class Clubbaas extends DurableObject {
     }
     if (!verslagen.length) return;
     const deel = await this.deelnemers(div), punt = c => ((c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0()).p;
-    const stand = deel.slice().sort((x, y) => punt(y) - punt(x)).map(c => ({ naam: c.naam, p: punt(c) }));
-    const plek = {}; deel.slice().sort((x, y) => punt(y) - punt(x)).forEach((c, i) => { plek[c.id] = i + 1; });
+    const stand = deel.slice().sort(this.standSort(d)).map(c => ({ naam: c.naam, p: punt(c) }));
+    const plek = {}; deel.slice().sort(this.standSort(d)).forEach((c, i) => { plek[c.id] = i + 1; });
     const echt = verslagen.filter(v => !v.A.bot || !v.B.bot), kandidaat = (echt.length ? echt : verslagen).slice().sort((x, y) => ((plek[x.A.id] || 9) + (plek[x.B.id] || 9)) - ((plek[y.A.id] || 9) + (plek[y.B.id] || 9)));
     const art = [];
     { const v = kandidaat[0]; art.push(Object.assign(schrijfVerslag(v.A, v.B, v.sim, { plek }, C.hash(dag + ":krant:" + div)), { wed: { dag, div, m: v.mi } })); }
@@ -1095,7 +1098,8 @@ export class Clubbaas extends DurableObject {
     if (druk && druk.sim.score[0] + druk.sim.score[1] >= 5) art.push(Object.assign(schrijfVerslag(druk.A, druk.B, druk.sim, { plek }, C.hash(dag + ":krant2:" + div)), { wed: { dag, div, m: druk.mi } }));
     const sc = await this.ctx.storage.get("sc:" + div), top = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g)[0] : null;
     art.push(schrijfOverzicht(div, ov.ronde, ov.wedstrijden, stand, top, C.hash(dag + ":overzicht:" + div)));
-    await this.krant(div, art.map(a => Object.assign({ ronde: ov.ronde, dag }, a)));
+    if (bestaand.length) await this.ctx.storage.delete("krant:" + div);
+    await this.krant(div, art.map(a => Object.assign({ ronde: ov.ronde, dag, terug: true }, a)));
   }
   async krantOveral(artikel){ for (const k of Object.keys(this.lg.divs)) if (this.lg.divs[k].clubs.length) await this.krant(+k, [artikel]); }
   async krant(div, artikelen){
@@ -1456,6 +1460,10 @@ export class Clubbaas extends DurableObject {
     return uit;
   }
   stand0(){ return { p: 0, w: 0, g: 0, v: 0, dv: 0, dt: 0 }; }
+  standSort(d){
+    const st = c => (c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0();
+    return (x, y) => { const a = st(x), b = st(y); return b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv; };
+  }
   async ligaFetch(p, o, url){
     const lg = await this.laadLiga();
     if (p === "/inschrijven"){
@@ -1817,8 +1825,8 @@ export class Clubbaas extends DurableObject {
       }
       /* de stand voor deze ronde: wie staat waar (voor een stunt in het nieuws) */
       const plekVoor = {}, punt = c => ((c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0()).p;
-      deel.slice().sort((x, y) => punt(y) - punt(x)).forEach((c, i) => { plekVoor[c.id] = i + 1; });
-      const koploperVoor = deel.slice().sort((x, y) => punt(y) - punt(x))[0], verslagen = [];
+      deel.slice().sort(this.standSort(d)).forEach((c, i) => { plekVoor[c.id] = i + 1; });
+      const koploperVoor = deel.slice().sort(this.standSort(d))[0], verslagen = [];
       /* de speler van de week: een nieuwe week, dan eerst de winnaar van de vorige */
       const weekNu = weekVan(C.dagVan(nu)), svwSl = "svw:" + div;
       let svw = (await this.ctx.storage.get(svwSl)) || { week: weekNu, spelers: {} };
@@ -1895,7 +1903,7 @@ export class Clubbaas extends DurableObject {
         await this.ctx.storage.delete("vsp:" + div);
       }
       /* een nieuwe koploper */
-      const koploperNa = deel.slice().sort((x, y) => punt(y) - punt(x) || 0)[0];
+      const koploperNa = deel.slice().sort(this.standSort(d))[0];
       if (koploperNa && koploperVoor && koploperNa.id !== koploperVoor.id) await this.nieuws(div, "koploper", koploperNa.naam + " is de nieuwe koploper van divisie " + div + ".");
       /* de krant: het verslag van de topper (de wedstrijd tussen de hoogst geplaatste echte clubs) en het rondeoverzicht */
       try {
@@ -1906,7 +1914,7 @@ export class Clubbaas extends DurableObject {
         /* een tweede verslag als er ergens anders veel gebeurde */
         const druk = verslagen.filter(v => v !== kandidaat[0] && (!v.A.bot || !v.B.bot)).sort((x, y) => (y.sim.score[0] + y.sim.score[1]) - (x.sim.score[0] + x.sim.score[1]))[0];
         if (druk && druk.sim.score[0] + druk.sim.score[1] >= 5) art.push(Object.assign(schrijfVerslag(druk.A, druk.B, druk.sim, { plek: plekVoor }, C.hash(dag + ":krant2:" + div)), { wed: { dag, div, m: druk.mi }, ids: [druk.A.id, druk.B.id] }));
-        const stand = deel.slice().sort((x, y) => punt(y) - punt(x)).map(c => ({ naam: c.naam, p: punt(c) }));
+        const stand = deel.slice().sort(this.standSort(d)).map(c => ({ naam: c.naam, p: punt(c) }));
         if (stand[0] && koploperVoor && koploperNa && koploperNa.id !== koploperVoor.id) stand[0].nieuw = true;
         const sc = await this.ctx.storage.get("sc:" + div), top = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g)[0] : null;
         art.push(schrijfOverzicht(div, lg.ronde + 1, overzicht, stand, top, C.hash(dag + ":overzicht:" + div)));
