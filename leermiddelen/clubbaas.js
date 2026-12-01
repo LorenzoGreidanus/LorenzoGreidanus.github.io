@@ -807,13 +807,17 @@
     $('cb-wedstrijd').innerHTML = '<div class="cb-wed"><section class="cb-kaart">' +
       '<div class="cb-rij"><h2>' + (w.oefen ? 'Oefenwedstrijd' : w.beker ? 'Klassenbeker, ' + esc(w.rondeNaam) : w.vrij ? 'Vriendschappelijk, vrij in ronde ' + w.ronde : 'Speelronde ' + w.ronde) + ' · ' + esc(w.thuis.naam) + ' tegen ' + esc(w.uit.naam) + '</h2><span class="cb-klein">gespeeld ' + tijdTekst(w.gespeeld) + '</span></div>' +
       '<div class="cb-bord"><div><b>' + esc(w.thuis.naam) + '</b>' + logo(w.thuis, 34) + '</div><div class="cb-score"><b id="cbScore">0 - 0</b><span id="cbMinuut">aftrap</span></div><div>' + logo(w.uit, 34) + '<b>' + esc(w.uit.naam) + '</b></div></div>' +
+      (function(){
+        var mk = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1;
+        return '<div class="cb-wiewie">' + [0, 1].map(function(k){ return '<span class="' + (mk < 0 ? '' : k === mk ? 'eigen' : 'ander') + '"><i style="--ring:' + ring[k] + '"></i>' + (k === mk ? 'Jouw spelers: ' : '') + esc(ploeg[k].naam) + '</span>'; }).join('') + '</div>';
+      })() +
       '<div class="cb-tkbalk"><span id="cbTk0"></span><span id="cbTk1"></span></div>' +
       '<div class="cb-stadion cb-3dst niv' + Math.max(1, Math.min(5, w.thuis.stadion || 1)) + (staand() ? ' staand' : '') + '" id="cbStadion" style="--t1:' + w.thuis.k1 + ';--t2:' + (w.thuis.k2 || '#FBF6F1') + ';--rij:' + (22 + 5 * Math.min(5, w.thuis.stadion || 1)) + 'px">' +
         '<canvas class="cb-doek" id="cbDoek" aria-hidden="true"></canvas>' +
         '<div class="cb-scorebord" aria-hidden="true"><span>' + esc(w.thuis.naam) + '</span><b id="cbScorebord">0 - 0</b><span>' + esc(w.uit.naam) + '</span></div>' +
         '<span class="cb-stadionnaam">' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span>' +
       '<i class="cb-mast lb"></i><i class="cb-mast rb"></i><i class="cb-mast lo"></i><i class="cb-mast ro"></i>' +
-      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<div id="cbMannen"></div>' +
+      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld" style="transform:rotateX(' + kantelNu() + 'deg)"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<div id="cbMannen"></div>' +
         '<i class="cb-spoor" id="cbSpoor0"></i><i class="cb-spoor" id="cbSpoor1"></i><i class="cb-spoor" id="cbSpoor2"></i><i class="cb-spoor" id="cbSpoor3"></i>' +
         '<i class="cb-balschaduw" id="cbBalSchaduw"></i><i class="cb-bal" id="cbBal"></i><span class="cb-naamkaart" id="cbNaamkaart" hidden></span><div id="cbVonken"></div></div><span class="cb-herhaal" id="cbHerhaal" hidden>Herhaling</span><p class="cb-roep" id="cbRoep" hidden></p></div>' +
       '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button><button type="button" class="cb-knop cb-rand cb-smal" id="cbSnel" aria-pressed="false">2×</button>' +
@@ -972,6 +976,7 @@
   }
   window.CBSTADION = function(n){ if (wed) tekenStadion(n, wed.thuis.k1, wed.thuis.k2 || '#FBF6F1'); };
   var KANTEL = 32;
+  function kantelNu(){ KANTEL = staand() ? 18 : 32; return KANTEL; }
   function startSpeler(w, ring, ploeg, opEind){
     var sim = w.sim, pl = [C.plekken(sim.formatie[0]), C.plekken(sim.formatie[1])];
     /* de tactiek van een ploeg op tijdstip t: het begin, en plan B vanaf zijn moment (een lijstje, opnieuw als de tijden veranderen) */
@@ -984,7 +989,7 @@
     }
     var namen = [sim.elf[0].map(function(x){ return x.naam; }), sim.elf[1].map(function(x){ return x.naam; })];
     var st = { t: 0, snel: 1, kansen: false, speelt: true, laatst: 0, raf: 0, regels: -1, opEind: opEind || null, verstop: !!opEind, gezienTot: -1, vis: {}, snap: true, dtv: 0 };
-    var RECHT = ' rotateX(-' + KANTEL + 'deg)';
+    var RECHT = ' translateZ(' + (staand() ? 12 : 15) + 'px) rotateX(-' + KANTEL + 'deg)', BALRECHT = ' translateZ(6px) rotateX(-' + KANTEL + 'deg)';
     function zaadje(m, n){ var h = C.hash(w.dag + ':' + w.div + ':' + m + ':' + n); return (h % 1000) / 1000; }
     speler2 = st;
     var segs = [];
@@ -1021,7 +1026,8 @@
     tijden();
     /* de spelers: 22 gezichtjes */
     var html = '';
-    [0, 1].forEach(function(k){ namen[k].forEach(function(n, i){ html += '<span class="cb-man" id="cbM' + k + '_' + i + '" style="--ring:' + ring[k] + '">' + (window.AVATAR ? AVATAR.svg(n, 30) : '') + '</span>'; }); });
+    var mijnKant = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1;
+    [0, 1].forEach(function(k){ namen[k].forEach(function(n, i){ html += '<span class="cb-man' + (mijnKant < 0 ? '' : k === mijnKant ? ' eigen' : ' ander') + '" id="cbM' + k + '_' + i + '" style="--ring:' + ring[k] + '">' + (window.AVATAR ? AVATAR.svg(n, 30) : '') + '</span>'; }); });
     $('cbMannen').innerHTML = html;
     var veld = $('cbWedVeld'), bal = $('cbBal'), schaduw = $('cbBalSchaduw'), sporen = [0, 1, 2, 3].map(function(n){ return $('cbSpoor' + n); }), mannen = [[], []];
     st.gevierd = {};
@@ -1231,10 +1237,10 @@
       balPos = glad('bal', balPos, s.soort === 'kans' ? (f < 0.18 ? 7 : 40) : s.soort === 'pen' ? 30 : s.soort === 'opbouw' ? 14 : 6);
       /* de bal: hoog in de lucht groter, met een schaduw op het gras en een spoortje erachter */
       var hoog = ((s.soort === 'kans' || s.soort === 'opbouw') && balPos.h) || 0;
-      bal.style.transform = tr(balPos) + ' translateZ(' + (hoog * 34).toFixed(1) + 'px)' + RECHT + ' scale(' + (1 + hoog * 0.3).toFixed(2) + ')';
+      bal.style.transform = tr(balPos) + ' translateZ(' + (hoog * 34).toFixed(1) + 'px)' + BALRECHT + ' scale(' + (1 + hoog * 0.3).toFixed(2) + ')';
       schaduw.style.transform = tr(balPos) + ' scale(' + (1 - hoog * 0.35).toFixed(2) + ')'; schaduw.style.opacity = (0.55 - hoog * 0.3).toFixed(2);
       st.spoor = s.soort === 'kans' && f < 0.8 ? [{ p: balPos, h: hoog }].concat((st.spoor || []).slice(0, 7)) : [];
-      sporen.forEach(function(el, n){ var q = st.spoor[2 * n + 2]; el.style.opacity = q ? (0.45 - n * 0.1).toFixed(2) : '0'; if (q) el.style.transform = tr(q.p) + ' translateZ(' + (q.h * 34).toFixed(1) + 'px)' + RECHT; });
+      sporen.forEach(function(el, n){ var q = st.spoor[2 * n + 2]; el.style.opacity = q ? (0.45 - n * 0.1).toFixed(2) : '0'; if (q) el.style.transform = tr(q.p) + ' translateZ(' + (q.h * 34).toFixed(1) + 'px)' + BALRECHT; });
       /* een naamkaartje boven de schutter, vlak voor het schot */
       var nk = $('cbNaamkaart');
       if (s.soort === 'kans' && f > 0.25 && f < 0.78){ var pk = mannen[s.mom.k][s.mom.sp]; nk.hidden = false; nk.textContent = naamOp(s.mom.k, s.mom.sp, t); nk.style.transform = pk.style.transform + ' translate(-50%, -34px)'; }

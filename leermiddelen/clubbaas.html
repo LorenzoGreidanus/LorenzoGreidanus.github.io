@@ -109,7 +109,15 @@
 .cb-bord>div{display:flex;align-items:center;gap:10px;min-width:0}.cb-bord>div:first-child{justify-content:flex-end;text-align:right}.cb-bord>div b{font-size:1rem;overflow-wrap:anywhere}
 .cb-score{display:flex;flex-direction:column;align-items:center;background:#0B1029;border-radius:12px;padding:4px 20px}.cb-score b{font-size:2rem;line-height:1.1;letter-spacing:2px;font-variant-numeric:tabular-nums}.cb-score span{font-size:.78rem;color:#EA9836;font-weight:600}
 .cb-man{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;will-change:transform;box-shadow:0 0 0 3px var(--ring)}
-.cb-man svg{display:block}.cb-man.bal{z-index:2;box-shadow:0 0 0 3px var(--ring),0 0 0 5px #FBF6F1}
+.cb-man svg{display:block}.cb-man.bal{z-index:2;box-shadow:0 0 0 3px var(--ring),0 0 0 5px #F2D649}
+/* jouw spelers vallen op: een dikke ring in je clubkleur met een witte rand en een pijltje erboven; de tegenstander is iets stiller */
+.cb-man.eigen{box-shadow:0 0 0 3.5px var(--ring),0 0 0 5.5px #FBF6F1,0 0 12px 3px var(--ring)}
+.cb-man.eigen::after{content:"";position:absolute;left:50%;top:-11px;margin-left:-5px;border:5px solid transparent;border-top:6px solid #FBF6F1;filter:drop-shadow(0 1px 1px rgba(11,16,41,.6))}
+.cb-man.eigen.bal{box-shadow:0 0 0 3.5px var(--ring),0 0 0 5.5px #FBF6F1,0 0 0 8px #F2D649}
+.cb-man.ander{box-shadow:0 0 0 2.5px var(--ring);filter:saturate(.85)}
+.cb-man.ander.bal{box-shadow:0 0 0 2.5px var(--ring),0 0 0 5px #F2D649}
+.cb-wiewie{display:flex;justify-content:space-between;gap:10px;margin:4px 0 2px;font-size:.76rem;color:var(--zacht)}.cb-wiewie span{display:flex;align-items:center;gap:7px}
+.cb-wiewie i{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2.5px var(--ring);background:#0B1029}.cb-wiewie .eigen{color:#FBF6F1;font-weight:600}.cb-wiewie .eigen i{box-shadow:0 0 0 3px var(--ring),0 0 0 5px #FBF6F1}
 .cb-bal{position:absolute;left:0;top:0;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 2px #14224C,0 2px 6px rgba(0,0,0,.4);z-index:3;will-change:transform}
 .cb-roep{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;padding:6px 16px;border-radius:999px;background:#0B1029;border:1.5px solid #EA9836;font-weight:700;font-size:.95rem;white-space:nowrap}
 .cb-roep.goal{background:#EA9836;color:#14224C;font-size:1.2rem;box-shadow:0 0 30px rgba(234,152,54,.7)}
@@ -305,7 +313,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-tijdlijn i.mk-kaart{width:6px;height:9px;border-radius:1.5px}.cb-tijdlijn i.mk-geel{background:#F2D649}.cb-tijdlijn i.mk-rood{background:#F26749}
 .cb-tijdlijn i.mk-kans{width:5px;height:5px;border-radius:50%;opacity:.6;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.cb-stadion.juich .cb-tribunes i{animation:none}}
-@media(max-width:720px){.cb-stadion{--pt:calc(var(--rij) / 2 + 12px);--pz:calc(var(--rij) / 2)}}
+@media(max-width:720px){.cb-stadion{--pt:calc(var(--rij) / 2 + 12px);--pz:calc(var(--rij) / 2)}.cb-stadion.cb-3dst{--pt:calc(var(--rij) * 1.7 + 12px);--pz:calc(var(--rij) * .55);padding-bottom:calc(var(--rij) * .6)}}
 /* de kleedkamer: links het voorbeeld (blijft staan bij scrollen), rechts tabjes */
 .cb-kast{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
 .cb-paspop{position:sticky;top:70px}.cb-pop{position:relative;display:grid;place-items:center;padding:16px 0 6px;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,rgba(131,165,242,.22),transparent 65%),rgba(251,246,241,.04)}
