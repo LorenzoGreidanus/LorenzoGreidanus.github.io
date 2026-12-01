@@ -354,6 +354,23 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:#83A5F2}butt
 .cb-markt{display:grid;gap:6px}
 .cb-mrij{display:grid;grid-template-columns:34px minmax(0,1.5fr) 52px minmax(0,1fr) 80px 130px;gap:10px;align-items:center;background:rgba(251,246,241,.05);border-radius:12px;padding:7px 10px;font-size:.82rem}
 .cb-muur{gap:12px}
+/* prestaties */
+.cb-medailles{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.cb-medailles li{display:grid;justify-items:center;gap:3px;text-align:center;padding:6px 4px;border-radius:10px;background:rgba(251,246,241,.04)}
+.cb-medailles b{font-size:.68rem;font-weight:600;line-height:1.2}.cb-medailles small{font-size:.6rem;color:var(--stil);line-height:1.25}
+.cb-medaille{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font:700 .72rem Poppins,sans-serif;letter-spacing:-.02em}
+.cb-medailles .ja .cb-medaille{background:radial-gradient(circle at 35% 30%,#F5D77A,#D4A93A 60%,#9C7A1F);color:#14224C;box-shadow:0 0 0 2px #FBF6F1,0 0 12px rgba(212,169,58,.55)}
+.cb-medailles .nee .cb-medaille{background:rgba(251,246,241,.08);color:rgba(251,246,241,.35);box-shadow:inset 0 0 0 1.5px rgba(251,246,241,.18)}
+.cb-medailles .nee b{color:var(--zacht)}
+/* geschiedenis */
+.cb-gs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.cb-gs li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(251,246,241,.05);font-size:.78rem;color:var(--zacht)}
+.cb-gs li b{color:#FBF6F1;font-size:.84rem}.cb-gs li.nu{box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.6)}.cb-gs .cb-gs-prijs{color:#D4A93A;font-weight:600}
+/* het bord: groot en zonder clubzaken */
+.cb-bordmodus .cb-tabs,.cb-bordmodus #cbBalk{display:none}
+.cb-bordkop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px}.cb-bordkop h1{margin:0;font-size:clamp(1.6rem,3vw,2.6rem);color:#FBF6F1}
+.cb-bord-div{color:#E3E8F7;font-weight:600}.cb-bord-div select{margin-left:6px;min-height:34px;border-radius:8px;background:#0F1838;color:#FBF6F1;border:1px solid rgba(131,165,242,.4);font:inherit;padding:0 8px}
+.cb-bordvolgende{margin:0 0 12px;color:#E3E8F7}.cb-bordwacht{max-width:640px}
+.cb-bordmodus .cb-wed{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
 .cb-status{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px 0 2px;vertical-align:1px;box-shadow:0 0 0 2px rgba(11,16,41,.6)}
 .cb-status.online{background:#3DBE6B;box-shadow:0 0 0 2px rgba(11,16,41,.6),0 0 6px #3DBE6B}.cb-status.recent{background:#EA9836}.cb-status.weg{background:#F26749}
 .cb-statusuitleg{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0;font-size:.74rem;color:var(--zacht)}
@@ -403,6 +420,7 @@ html.cb-lot-open{overflow:hidden}
 .kr-kop{display:block;text-align:center;border-bottom:3px double #14224C;padding-bottom:10px;margin-bottom:18px}
 .kr-boven{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(20,34,76,.35);font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .kr-kop h2{margin:0;font-size:clamp(1.8rem,4.6vw,3.1rem);font-weight:600;letter-spacing:-.01em;line-height:1.05;color:#14224C}
+.cb-kol>a.cb-live,.cb-live{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;padding:10px 14px;border-radius:14px;background:#14224C;border:1.5px solid rgba(242,103,73,.6);color:#FBF6F1;font-size:.8rem;font-weight:600;text-decoration:none}.cb-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#F26749;box-shadow:0 0 0 3px rgba(242,103,73,.35)}.cb-kol>a.cb-live:hover{background:#204ECF;color:#FBF6F1}
 .kr-motto{margin:4px 0 0;font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}
 .kr-blad{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px}
 .kr-links{display:grid;gap:22px;align-content:start}
