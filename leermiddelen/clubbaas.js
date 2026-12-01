@@ -338,7 +338,7 @@
     if (sp){ $('cb-beker').innerHTML = '<div style="max-width:640px">' + muur(sp, 'Het bekerschema') + '</div>'; return; }
     var extra = (liga && liga.supercup ? superHtml(liga.supercup) : '') + (liga && liga.kerst ? kerstHtml(liga.kerst) : kerstAankondiging());
     if (liga && liga.kerst && liga.kerst.loting && liga.kerst.loting.length && !liga.kerst.ko.length){ var gezienLot = null; try { gezienLot = localStorage.getItem('cb-loting-' + liga.kerst.v); } catch (e){} if (!gezienLot) setTimeout(function(){ if (scherm === 'beker') startLoting(liga.kerst); }, 400); }
-    if (!b){ $('cb-beker').innerHTML = extra + '<div class="cb-kaart" style="max-width:640px"><h2>' + bekerIcoon(22) + ' Klassenbeker</h2><p class="cb-klein">De Klassenbeker begint zodra er minstens twee clubs zijn. Alle clubs uit alle divisies spelen tegen elkaar, om de week op vrijdag om 12.00 een ronde. Wie verliest, ligt eruit.</p></div>'; return; }
+    if (!b){ $('cb-beker').innerHTML = extra + '<div class="cb-kaart" style="max-width:640px"><h2>' + bekerIcoon(22) + ' Klassenbeker</h2><p class="cb-klein">De Klassenbeker begint zodra er minstens twee clubs zijn. Alle clubs uit alle divisies spelen tegen elkaar, elke vrijdag om 12.00 een ronde. Wie verliest, ligt eruit.</p></div>'; return; }
     var kolommen = b.rondes.map(function(r){
       return '<div class="cb-bk-ronde"><h3>' + esc(r.naam.charAt(0).toUpperCase() + r.naam.slice(1)) + '</h3><div class="cb-bk-lijst">' + r.wedstrijden.map(function(w){
         /* vrij in deze ronde: een smalle regel */
@@ -351,7 +351,7 @@
       var aantal = Math.max(1, Math.pow(2, (b.nog.length - 1 - i)));
       return '<div class="cb-bk-ronde later"><h3>' + esc(n.charAt(0).toUpperCase() + n.slice(1)) + '</h3><div class="cb-bk-lijst">' + Array.apply(null, Array(aantal)).map(function(){ return '<div class="cb-bk-wed leeg"><div class="cb-bk-club leeg"><span>nog niet bekend</span></div><div class="cb-bk-club leeg"><span>&nbsp;</span></div></div>'; }).join('') + '</div></div>';
     })).join('');
-    $('cb-beker').innerHTML = extra + '<div class="cb-kaart"><div class="cb-rij"><h2>' + bekerIcoon(22) + ' Klassenbeker ' + b.nr + '</h2><span class="cb-klein">om de week op vrijdag om 12.00</span></div>' +
+    $('cb-beker').innerHTML = extra + '<div class="cb-kaart"><div class="cb-rij"><h2>' + bekerIcoon(22) + ' Klassenbeker ' + b.nr + '</h2><span class="cb-klein">elke vrijdag om 12.00</span></div>' +
       '<p class="cb-bk-status">' + bekerStatus(b) + '</p>' +
       '<div class="cb-bk-schema">' + kolommen + '</div>' +
       '<p class="cb-klein">Alle clubs uit alle divisies doen mee. Wie verliest, ligt eruit; bij een gelijkspel volgen strafschoppen. Elke bekerwedstrijd levert munten op, meer naarmate je verder komt, en de winnaar krijgt er ' + R.bekerWinst + ' bij en een beker in het clubhuis. Bekerwedstrijden maken je spelers moe, net als een competitiewedstrijd. Klik een uitslag om hem terug te kijken.</p></div>';
@@ -967,9 +967,16 @@
     var l = liga || {}, st = l.clubs || [], sp = spoiler('competitie');
     if (sp){ $('cb-stand').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De stand') + '</div>'; return; }
     var tabel = '<table class="cb-tabel"><thead><tr><th>Plek</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r cb-wgv" title="gewonnen">W</th><th class="r cb-wgv" title="gelijk">G</th><th class="r cb-wgv" title="verloren">V</th><th class="r" title="doelpunten voor en tegen">Doelsaldo</th><th class="r">Punten</th></tr></thead><tbody>' + st.map(function(x, i){
-      var zone = i < R.promotie && l.div > 1 ? ' op' : i >= st.length - R.promotie && l.div < l.divisies ? ' neer' : '';
+      var zone = i === 0 && (l.div || 1) === 1 ? ' kampioen' : i < R.promotie && l.div > 1 ? ' op' : i >= st.length - R.promotie && l.div < l.divisies ? ' neer' : '';
       return '<tr class="' + (x.jij ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td>' + C.logoSvg(x.logo, x.k1, x.k2, 18, '', x.vorm, x.letters) + esc(x.naam) + (x.bot ? ' <small class="cb-klein">(vult aan)</small>' : '') + '</td><td class="r">' + (x.w + x.g + x.v) + '</td><td class="r cb-wgv">' + x.w + '</td><td class="r cb-wgv">' + x.g + '</td><td class="r cb-wgv">' + x.v + '</td><td class="r">' + x.dv + '-' + x.dt + '</td><td class="r"><b>' + x.p + '</b></td></tr>';
     }).join('') + '</tbody></table>';
+    /* de legenda: wat de gekleurde streep voor de plek betekent */
+    var leg = [];
+    if ((l.div || 1) === 1) leg.push(['kampioen', 'Kampioen: speelt de Supercup en krijgt een prijs in de prijzenkast']);
+    if (l.div > 1) leg.push(['op', 'De beste ' + R.promotie + ' gaan naar divisie ' + (l.div - 1)]);
+    if (l.div < l.divisies) leg.push(['neer', 'De laatste ' + R.promotie + ' gaan naar divisie ' + (l.div + 1)]);
+    if ((l.divisies || 1) <= 1) leg.push(['geen', 'Er is nu een divisie, dus niemand promoveert of degradeert. Bij meer dan ' + R.maxDivisie + ' clubs komt er een tweede divisie bij.']);
+    tabel += '<ul class="cb-legenda">' + leg.map(function(x){ return '<li><i class="' + x[0] + '"></i>' + x[1] + '</li>'; }).join('') + '</ul>';
     var laatste = l.laatste ? '<ul class="cb-uitslagen">' + l.laatste.wedstrijden.map(function(a){ return '<li><button type="button" data-kijk="' + esc(l.laatste.dag) + '|' + l.laatste.div + '|' + a.m + '"><span>' + esc(a.t) + '</span><b>' + a.s[0] + ' - ' + a.s[1] + '</b><span>' + esc(a.u) + '</span></button></li>'; }).join('') + '</ul><p class="cb-klein">Klik een wedstrijd om hem terug te kijken.</p>' : '<p class="cb-klein">Na de eerste speelronde zie je hier de uitslagen.</p>';
     $('cb-stand').innerHTML = '<div class="cb-standscherm"><div class="cb-kol"><div class="cb-kaart"><h2>Divisie ' + (l.div || 1) + ' · seizoen ' + (l.seizoen || 1) + ', na ' + (l.ronde || 0) + ' van ' + rondes() + ' speelrondes</h2>' + tabel +
       '<p class="cb-klein">Een divisie heeft 8 tot ' + R.maxDivisie + ' clubs. Clubs met "vult aan" zijn computerclubs, zodat er altijd minstens acht spelen. Bij een oneven aantal is elke ronde een club vrij; die speelt vriendschappelijk. Winst is 3 punten, gelijk 1. De beste ' + R.promotie + ' gaan na het seizoen een divisie omhoog, de laatste ' + R.promotie + ' een omlaag.</p></div>' +

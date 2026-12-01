@@ -29,9 +29,9 @@
   function dagVan(t){ return new Date(t + verschil(t)).toISOString().slice(0, 10); }
   /* de speeldagen: [dag van de week (ma = 0), uur, minuut] */
   var SPEELDAGEN = [[1, 12, 0], [3, 12, 0], [5, 12, 0]];
-  /* de Klassenbeker: om de week op vrijdag om 12.00 een bekerronde, de eerste op vrijdag 11 december 2026 */
-  var BEKERDAG = [[4, 12, 0]], BEKERSTART = Date.UTC(2026, 11, 11, 11, 0, 0);
-  function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0 && w % 2 === 0; }
+  /* de Klassenbeker: elke vrijdag om 12.00 een bekerronde, de eerste op vrijdag 4 december 2026 (zo is hij voor de kerstvakantie klaar) */
+  var BEKERDAG = [[4, 12, 0]], BEKERSTART = Date.UTC(2026, 11, 4, 11, 0, 0);
+  function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0; }
   function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
