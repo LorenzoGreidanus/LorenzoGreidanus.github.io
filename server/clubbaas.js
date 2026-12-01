@@ -1212,10 +1212,18 @@ export class Clubbaas extends DurableObject {
       for (const w of ronde) rij.push({ a: await kop(w.a), b: await kop(w.b), s: w.s || null, p: w.p || null, door: w.door ? (w.door === w.a ? "a" : "b") : null, walk: !!w.walk, dag: w.dag || "", m: w.m });
       ko.push({ naam: C.bekerRonde(ronde.length * 2), wedstrijden: rij });
     }
+    /* de loting zoals hij ging: pot voor pot, in de volgorde waarin de clubs uit de pot kwamen */
+    const loting = [], G = k.groepen.length;
+    for (let p = 0; ; p++){
+      const inPot = [];
+      for (let i = 0; i < G; i++){ const g = k.groepen[p % 2 ? G - 1 - i : i]; if (g.ids[p]) inPot.push({ pot: p + 1, groep: g.naam, club: await kop(g.ids[p]) }); }
+      if (!inPot.length) break;
+      loting.push.apply(loting, inPot);
+    }
     const koStappen = Math.log2(k.q), nog = [];
     for (let i = ko.length; i < koStappen; i++) nog.push({ naam: C.bekerRonde(k.q / Math.pow(2, i)), t: k.dagen[k.dagen.length - koStappen + i] });
     const volgende = k.klaar ? null : C.volgendeKerst(Date.now());
-    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, groepen, ko, nog, klaar: k.klaar, winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
+    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, groepen, ko, nog, loting, klaar: k.klaar, winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
   }
   /* ---------- de Supercup: aan het begin van een seizoen de kampioen tegen de bekerwinnaar ---------- */
   async superSpelen(nu, test){
@@ -1623,7 +1631,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/speel"){ await this.spelen(Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
     if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
     if (p === "/veilklaar"){ const div = +o.div || 1, v = await this.laadVeil(div); v.lijst.forEach(x => { if (!x.klaar) x.eind = Date.now() - 1000; }); await this.ctx.storage.put("veil:" + div, v); await this.sluitVeilingen(div); return json({ ok: true }); }
-    if (p === "/kerst"){ if (o.opnieuw) delete lg.kerst; await this.kerstSpelen(Date.now(), true); return json({ ok: true, kerst: lg.kerst }); }
+    if (p === "/kerst"){ if (o.loot){ delete lg.kerst; await this.zorgKerst(Date.now(), true); await this.bewaarLiga(); return json({ ok: true }); } if (o.weg){ delete lg.kerst; await this.bewaarLiga(); return json({ ok: true }); } if (o.opnieuw) delete lg.kerst; await this.kerstSpelen(Date.now(), true); return json({ ok: true, kerst: lg.kerst }); }
     if (p === "/super"){ if (o.maak){ this.maakSupercup(Date.now()); await this.bewaarLiga(); } else await this.superSpelen(Date.now(), true); return json({ ok: true, supercup: lg.supercup }); }
     return json({ fout: "onbekend" }, 404);
   }

@@ -242,6 +242,38 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:#83A5F2}butt
 .cb-markt{display:grid;gap:6px}
 .cb-mrij{display:grid;grid-template-columns:34px minmax(0,1.5fr) 52px minmax(0,1fr) 80px 130px;gap:10px;align-items:center;background:rgba(251,246,241,.05);border-radius:12px;padding:7px 10px;font-size:.82rem}
 .cb-muur{gap:12px}
+/* de loting */
+html.cb-lot-open{overflow:hidden}
+.cb-lot{position:fixed;inset:0;z-index:1000;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:18px 24px;background:radial-gradient(ellipse at 50% 38%,#24357A 0%,#14224C 45%,#0B1029 100%);color:#FBF6F1;overflow:auto}
+.cb-lot::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(131,165,242,.18),transparent 38%),repeating-conic-gradient(from 0deg at 50% -10%,rgba(251,246,241,.035) 0 4deg,transparent 4deg 12deg)}
+.cb-lot-kop{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.cb-lot-kop h2{margin:0;font-size:clamp(1.4rem,3vw,2.2rem);display:flex;align-items:center;gap:10px}
+.cb-lot .cb-rand{color:#FBF6F1;border-color:rgba(251,246,241,.5);background:transparent}.cb-lot .cb-rand[aria-pressed="true"]{background:#FBF6F1;color:#14224C}.cb-lot .cb-rand:disabled{opacity:.45}
+.cb-lot-sub{margin:0;font-family:Caveat,cursive;font-size:1.3rem;color:#F26749}.cb-lot-knoppen{display:flex;gap:8px;flex-wrap:wrap}
+.cb-lot-podium{position:relative;display:grid;grid-template-columns:170px minmax(220px,1fr) minmax(0,1.3fr);gap:22px;align-items:center;min-height:0}
+.cb-lot-potten{display:grid;gap:12px}.cb-lot-pot{display:grid;gap:4px;justify-items:center;opacity:.6;transition:opacity .3s,transform .3s}.cb-lot-pot.aan{opacity:1;transform:scale(1.06)}.cb-lot-pot span{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#83A5F2}
+.cb-lot-bol{width:140px;min-height:58px;padding:10px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:center;border-radius:50% 50% 40% 40%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,rgba(251,246,241,.28),rgba(131,165,242,.08) 60%);box-shadow:inset 0 0 0 2px rgba(251,246,241,.35),0 8px 24px rgba(0,0,0,.35)}
+.cb-lot-pot.aan .cb-lot-bol{box-shadow:inset 0 0 0 2px #F26749,0 0 28px rgba(242,103,73,.45)}
+.cb-lot-balletje{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FBF6F1,#D9DEEB 55%,#9AA3BF);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cb-lot-pot.aan .cb-lot-balletje{animation:cbLotSchud .5s ease-in-out infinite alternate}.cb-lot-pot.aan .cb-lot-balletje:nth-child(2n){animation-delay:-.25s}
+@keyframes cbLotSchud{from{transform:translate(-1px,1px)}to{transform:translate(1px,-2px)}}
+.cb-lot-midden{display:grid;place-items:center;min-height:240px}.cb-lot-spot{width:min(260px,100%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(251,246,241,.14),transparent 70%)}
+.cb-lot-uitleg{margin:0;padding:0 18px;text-align:center;font-size:.9rem;line-height:1.5;color:#E3E8F7}
+.cb-lot-groepen{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-content:center}
+.cb-lot-groep{background:rgba(11,16,41,.55);border:1px solid rgba(131,165,242,.3);border-radius:12px;padding:8px 10px;display:grid;gap:5px}.cb-lot-groep h3{margin:0 0 2px;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:#83A5F2}
+.cb-lot-plek{display:flex;align-items:center;gap:7px;min-height:30px;padding:3px 8px;border-radius:8px;background:rgba(251,246,241,.05);font-size:.8rem}.cb-lot-plek span{width:12px;color:rgba(251,246,241,.4);font-size:.7rem}
+.cb-lot-plek b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-lot-plek.vol{background:rgba(251,246,241,.1)}.cb-lot-plek.jij{background:rgba(242,103,73,.3);box-shadow:inset 0 0 0 1.5px #F26749}
+.cb-lot-kaart{position:fixed;left:0;top:0;width:190px;height:190px;z-index:1001;perspective:700px;pointer-events:none}
+.cb-lot-voor,.cb-lot-achter{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.cb-lot-voor{background:radial-gradient(circle at 35% 30%,#FFFFFF,#D9DEEB 55%,#8C95B3);box-shadow:0 14px 34px rgba(0,0,0,.5)}.cb-lot-voor i{position:absolute;left:8%;right:8%;top:48%;height:4%;background:rgba(20,34,76,.25);border-radius:2px}
+.cb-lot-achter{transform:rotateY(180deg);display:grid;place-content:center;justify-items:center;gap:6px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 30%,#FBF6F1,#FCDED6);color:#14224C;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 4px #EA9836}
+.cb-lot-achter b{font-size:1rem;line-height:1.15}.cb-lot-achter small{font-size:.7rem;font-weight:600;color:#F26749;text-transform:uppercase;letter-spacing:.08em}
+.cb-lot-kaart.open .cb-lot-voor{transform:rotateY(-180deg)}.cb-lot-kaart.open .cb-lot-achter{transform:rotateY(0)}
+.cb-lot-kaart.jij .cb-lot-achter{box-shadow:0 0 0 4px #F26749,0 0 50px rgba(242,103,73,.8)}
+.cb-lot-regel{position:relative;margin:0;text-align:center;font-family:Caveat,cursive;font-size:1.5rem;color:#FCDED6;min-height:1.6em}
+@media(max-width:900px){.cb-lot{padding:14px 16px}.cb-lot-podium{grid-template-columns:1fr;gap:12px}.cb-lot-potten{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}.cb-lot-bol{width:100%;min-height:44px}.cb-lot-midden{min-height:210px}.cb-lot-groepen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.cb-lot-voor,.cb-lot-achter{transition:none}.cb-lot-pot.aan .cb-lot-balletje{animation:none}}
+.cb-pr-beker{display:grid;place-items:center}.cb-pr-naam{display:flex;flex-direction:column;min-width:0}.cb-pr-naam b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-bekerprog .tegen small{font-size:.68rem}
+.cb-kp-plan{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.cb-kp-plan li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;font-size:.86rem;color:#E3E8F7}.cb-kp-plan b{color:#F26749}
 /* de krant: een vel papier in de donkere app */
 .kr-krant{background:#FBF6F1;color:#14224C;border-radius:16px;padding:22px 26px 26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .kr-kop{display:block;text-align:center;border-bottom:3px double #14224C;padding-bottom:10px;margin-bottom:18px}
