@@ -109,9 +109,11 @@
     /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
     bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
     bekerWinst: 500,
+    /* de nummers twee en drie: de verliezer van de finale, en de winnaar van de troostfinale (de verliezers van de halve finale) */
+    bekerZilver: 250, bekerBrons: 125,
     /* de Kerstbeker: munten per poulewedstrijd, en voor de winnaar */
     kerstMunten: function(u, goals){ return (u === 'w' ? 60 : u === 'g' ? 35 : 20) + 10 * goals; },
-    kerstWinst: 750,
+    kerstWinst: 750, kerstZilver: 375, kerstBrons: 190,
     /* de Supercup: kampioen van divisie 1 tegen de bekerwinnaar */
     superWinst: 300, superVerlies: 100,
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat

@@ -347,6 +347,9 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:#83A5F2}butt
 .cb-bk-club.jij{background:rgba(242,103,73,.18)}.cb-bk-club.leeg{grid-template-columns:1fr;color:var(--stil);font-size:.76rem}
 .cb-bk-score{font-weight:700;font-variant-numeric:tabular-nums}.cb-bk-score small{font-weight:500;color:var(--zacht);margin-left:4px}
 .cb-bk-wanneer{font-size:.7rem;color:var(--zacht);padding:2px 6px}
+.cb-bk-lijst:has(.cb-bk-troost){justify-content:center}.cb-bk-troost{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cb-bk-troostkop{margin:0;white-space:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#D79A6A;font-weight:600}
+.cb-trofee figcaption small{display:block;font-size:.68rem;color:var(--zacht)}
 .cb-bekerkaart{border-color:rgba(234,152,54,.45)}.cb-prijzen{display:flex;align-items:center;gap:4px;margin:0}.cb-prijzen span{font-size:.8rem;color:var(--zacht);margin-left:6px}
 @media(max-width:720px){.cb-bk-schema{grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}.cb-bk-lijst{gap:6px}}
 @media(max-width:720px){.cb-programma li{grid-template-columns:18px 64px minmax(0,1fr) auto;gap:8px;padding:5px 8px}.cb-programma li.niet{grid-template-columns:18px minmax(0,1fr)}.cb-pr-aftel,.cb-programma .tegen small{display:none}}
@@ -451,7 +454,7 @@ html.cb-lot-open{overflow:hidden}
 .kr-leeg{margin:0;text-align:center;color:#2A3766}
 @media(max-width:900px){.kr-blad{grid-template-columns:1fr}.kr-zij{border-left:0;padding-left:0;border-top:3px double #14224C;padding-top:16px}}
 @media(max-width:520px){.kr-krant{padding:16px 16px 20px;border-radius:12px}.kr-boven{justify-content:center}}
-.cb-kast{border-color:rgba(212,169,58,.5)}.cb-trofeeen{display:flex;flex-wrap:wrap;gap:10px}.cb-trofee{margin:0;display:grid;justify-items:center;gap:2px;min-width:64px}.cb-trofee figcaption{font-size:.68rem;color:var(--zacht);text-align:center}
+.cb-prijskast{border-color:rgba(212,169,58,.5)}.cb-trofeeen{display:flex;flex-wrap:wrap;gap:10px}.cb-trofee{margin:0;display:grid;justify-items:center;gap:2px;min-width:64px}.cb-trofee figcaption{font-size:.68rem;color:var(--zacht);text-align:center}
 .cb-kerstkaart{border-color:rgba(242,103,73,.55)}.cb-kerst,.cb-super{margin-bottom:16px}
 .cb-poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0 14px}.cb-poule{border:1px solid rgba(131,165,242,.25);border-radius:12px;padding:10px 12px}.cb-poule.mijn{border-color:#F26749}.cb-poule h3{margin:0 0 6px;font-size:.95rem}
 .cb-poule .cb-tabel td,.cb-poule .cb-tabel th{padding:4px 6px;font-size:.78rem}.cb-poule .cb-tabel svg{vertical-align:-3px;margin-right:4px}
