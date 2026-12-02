@@ -621,7 +621,7 @@
   function vakInfo(){ return (club && club.vakken) || { geblokt: [], week: [], bonus: 0, nodig: R.weekVakken, weekBonus: R.weekBonus }; }
   function geblokt(v){ return vakInfo().geblokt.indexOf(v) >= 0; }
   function vakNaam(v){ return (VAKKEN.filter(function(x){ return x[0] === v; })[0] || [v, v])[1]; }
-  function vakWaarschuwing(v){ return geblokt(v) ? '<p class="cb-waarschuw">Met ' + esc(vakNaam(v)) + ' verdiende je gisteren munten. Vandaag levert dit vak geen munten op, wel gaat je training of bouw sneller. Kies een ander vak.</p>' : ''; }
+  function vakWaarschuwing(v){ return geblokt(v) ? '<p class="cb-waarschuw">Met ' + esc(vakNaam(v)) + ' verdiende je gisteren de meeste munten. Vandaag levert dit vak geen munten op, wel gaat je training of bouw sneller. Kies een ander vak.</p>' : ''; }
   function weekKaart(){
     var i = vakInfo(), n = i.week.length, nodig = i.nodig || R.weekVakken;
     return '<div class="cb-kaart cb-week' + (i.bonus ? ' gehaald' : '') + '"><div class="cb-rij"><h3>Weekbonus</h3><b>' + (i.bonus ? '+' + i.bonus + ' gehaald' : Math.min(n, nodig) + ' van ' + nodig + ' vakken') + '</b></div>' +
@@ -670,7 +670,7 @@
       if (j.club){ club = j.club; tekenBalk(); }
       if (j.weekBonus) melding('Weekbonus gehaald: +' + j.weekBonus + ' munten! Je hebt deze week ' + R.weekVakken + ' vakken geoefend.');
       $('cbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
-      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren al)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
+      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren de meeste munten)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
       $('cbUitleg').innerHTML = '<div class="cb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="cb-knop cb-room" id="cbVolgende">Volgende vraag</button></div>';
       $('cbVolgende').addEventListener('click', function(){ tekenVragen('stil'); });
       $('cbVolgende').focus({ preventScroll: true });

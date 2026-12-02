@@ -259,7 +259,7 @@
   function vakInfo(){ return (team && team.vakken) || { geblokt: [], week: [], bonus: 0, nodig: R.weekVakken, weekBonus: R.weekBonus }; }
   function geblokt(v){ return vakInfo().geblokt.indexOf(v) >= 0; }
   function vakNaam(v){ return (VAKKEN.filter(function(x){ return x[0] === v; })[0] || [v, v])[1]; }
-  function vakWaarschuwing(v){ return geblokt(v) ? '<p class="tb-waarschuw">Met ' + esc(vakNaam(v)) + ' verdiende je gisteren munten. Vandaag levert dit vak geen munten op, wel gaat je upgrade sneller. Kies een ander vak.</p>' : ''; }
+  function vakWaarschuwing(v){ return geblokt(v) ? '<p class="tb-waarschuw">Met ' + esc(vakNaam(v)) + ' verdiende je gisteren de meeste munten. Vandaag levert dit vak geen munten op, wel gaat je upgrade sneller. Kies een ander vak.</p>' : ''; }
   function weekKaart(){
     var i = vakInfo(), n = i.week.length, nodig = i.nodig || R.weekVakken;
     return '<div class="tb-kaart tb-week' + (i.bonus ? ' gehaald' : '') + '"><div class="tb-rij"><h3>Weekbonus</h3><b>' + (i.bonus ? '+' + i.bonus + ' gehaald' : Math.min(n, nodig) + ' van ' + nodig + ' vakken') + '</b></div>' +
@@ -309,7 +309,7 @@
       if (j.team){ team = j.team; tekenBalk(); }
       if (j.weekBonus) melding('Weekbonus gehaald: +' + j.weekBonus + ' munten! Je hebt deze week ' + R.weekVakken + ' vakken geoefend.');
       $('tbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
-      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren al)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
+      var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren de meeste munten)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
       $('tbUitleg').innerHTML = '<div class="tb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="tb-knop tb-room" id="tbVolgende">Volgende vraag</button></div>';
       $('tbVolgende').addEventListener('click', function(){ tekenVragen('stil'); });
       $('tbVolgende').focus({ preventScroll: true });

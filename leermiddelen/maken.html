@@ -1239,6 +1239,7 @@ body.bewerkstand .wrap{width:min(100% - 28px,1360px)}
     } else if (soort === 'items') importVragen(tekst, naam, vak, trek);
   }
   /* #import=items: w is dan een json-lijst met kant-en-klare vragen in de vorm van maken.html.
+     Ook invulschema's: { vorm:'schema', soort:'dhte', bron:'3,45 + 2,3', onth, vraag }.
      Een vraag met svg krijgt die figuur als plaatje, net als een figuur uit het opdrachtenboek. */
   function importVragen(tekst, naam, vak, trek){
     var lijst = []; try { lijst = JSON.parse(tekst); } catch (e){ return; }
@@ -1247,6 +1248,13 @@ body.bewerkstand .wrap{width:min(100% - 28px,1360px)}
     plaatjesCode = ''; vulOef({ naam:naam, vak:vak, modus:'toets', items:[] }); open('oefening');
     melding($('uitSiteMelding'), 'De vragen klaarmaken…');
     Promise.all(lijst.map(function(x){
+      /* een invulschema: de site maakt het schema opnieuw uit de som of het getal (bron) */
+      if (x.vorm === 'schema' && window.SCHEMA){
+        var so = SCHEMA.SOORTEN.some(function(s){ return s.id === x.soort; }) ? x.soort : 'dhte', bron = String(x.bron || ''), tu = x.tussen !== false;
+        var b = SCHEMA.bouw(so, bron, { onth: !!x.onth, tussen: tu });
+        if (!b.fout) return Promise.resolve({ vorm:'schema', soort:so, bron:bron, onth:!!x.onth, tussen:tu, alles:!!x.alles, kop:b.kop, rijen:b.rijen, lijn:b.lijn,
+          vraag:String(x.vraag || b.vraag || ''), uitleg:String(x.uitleg || ''), punten:Math.max(1, Math.min(10, Number(x.punten) || 2)) });
+      }
       var it = { vorm:x.vorm === 'mk' ? 'mk' : 'open', vraag:String(x.vraag || ''), uitleg:String(x.uitleg || ''), punten:Math.max(1, Math.min(10, Number(x.punten) || 1)) };
       if (it.vorm === 'mk'){ it.goed = String(x.goed || ''); it.fout = (x.fout || []).map(String); } else it.antwoorden = (x.antwoorden || []).map(String).slice(0, 8);
       if (!x.svg || !window.KIEZER || !KIEZER.plaatje) return Promise.resolve(it);

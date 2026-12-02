@@ -666,7 +666,7 @@ export class Clubbaas extends DurableObject {
       const vandaag = C.dagVan(Date.now());
       if (tm.dag.d !== vandaag) tm.dag = { d: vandaag, m: 0 };
       let munten = 0, sneller = 0, bonus = 0;
-      /* met het vak van gisteren verdien je vandaag geen munten; wel gaat je training of bouw sneller */
+      /* met je hoofdvak van gisteren verdien je vandaag geen munten; wel gaat je training of bouw sneller */
       const mag = magMunten(tm, v.vak, vandaag);
       if (goed){
         munten = mag ? Math.max(0, Math.min(R.perGoed[v.n] || 10, R.dagMax - tm.dag.m)) : 0;
