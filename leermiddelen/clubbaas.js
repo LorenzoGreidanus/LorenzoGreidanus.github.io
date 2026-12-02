@@ -216,6 +216,94 @@
     }
     return s + '</svg>';
   }
+  /* het trainingscomplex, isometrisch zoals het stadion. Elk niveau bouwt erbij:
+     1 een veld en een kleedkamercontainer, 2 een tweede veld en een clubgebouw, 3 een krachthal en licht,
+     4 een derde veld, een hek en een analysekamer, 5 een tweede verdieping met glas, vlag en lichtmasten.
+     Op velden waar getraind wordt, staan spelers; tijdens de bouw staan er een kraan en de omtrek van wat erbij komt. */
+  function complexSvg(n, c, bezig, bouwt){
+    var t1 = (c && c.k1) || '#F26749', t2 = (c && c.k2) || '#FBF6F1';
+    n = Math.max(1, Math.min(5, n || 1)); bezig = bezig || 0;
+    function p(x, y, z){ return (136 + (x - y) * 1.36).toFixed(1) + ',' + (66 + (x + y) * 0.68 - (z || 0) * 1.3).toFixed(1); }
+    function xy(x, y, z){ return p(x, y, z).split(',').map(Number); }
+    function vlak(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
+    function lijn(a, b, kleur, dik, extra){ var A = xy(a[0], a[1], a[2]), B = xy(b[0], b[1], b[2]); return '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="' + kleur + '" stroke-width="' + (dik || 1) + '" stroke-linecap="round"' + (extra || '') + '/>'; }
+    /* een blok: achterkant valt weg, je ziet de bovenkant, de voorkant (y = y1) en de rechterkant (x = x1) */
+    function blok(x0, y0, x1, y1, h, kl){
+      kl = kl || {};
+      return vlak([[x0, y1, 0], [x1, y1, 0], [x1, y1, h], [x0, y1, h]], kl.voor || '#1B2452') +
+        vlak([[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], kl.zij || '#141B3E') +
+        vlak([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], kl.dak || '#2A3572');
+    }
+    /* ramen op de voorkant of de zijkant */
+    function ramenVoor(x0, x1, y, z0, z1, aantal, kleur){ var s = '', w = (x1 - x0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x0 + i * w + w * 0.2, y, z0], [x0 + i * w + w * 0.8, y, z0], [x0 + i * w + w * 0.8, y, z1], [x0 + i * w + w * 0.2, y, z1]], kleur || '#83A5F2', ' opacity=".75"'); return s; }
+    function ramenZij(y0, y1, x, z0, z1, aantal, kleur){ var s = '', w = (y1 - y0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x, y0 + i * w + w * 0.2, z0], [x, y0 + i * w + w * 0.8, z0], [x, y0 + i * w + w * 0.8, z1], [x, y0 + i * w + w * 0.2, z1]], kleur || '#83A5F2', ' opacity=".6"'); return s; }
+    /* een trainingsveld met maaibanen, lijnen, doeltjes en (als er getraind wordt) spelers en pionnen */
+    function veld(x0, y0, x1, y1, actief, licht){
+      var s = vlak([[x0 - 2, y0 - 2, 0], [x1 + 2, y0 - 2, 0], [x1 + 2, y1 + 2, 0], [x0 - 2, y1 + 2, 0]], '#1A44B8');
+      var b = 6, w = (x1 - x0) / b;
+      for (var i = 0; i < b; i++) s += vlak([[x0 + i * w, y0, 0], [x0 + i * w + w, y0, 0], [x0 + i * w + w, y1, 0], [x0 + i * w, y1, 0]], i % 2 ? '#1F4CC8' : '#2353D6');
+      var wit = 'rgba(238,242,255,.85)', mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hy = (y1 - y0) * 0.2;
+      s += lijn([x0, y0, 0], [x1, y0, 0], wit) + lijn([x1, y0, 0], [x1, y1, 0], wit) + lijn([x1, y1, 0], [x0, y1, 0], wit) + lijn([x0, y1, 0], [x0, y0, 0], wit) + lijn([mx, y0, 0], [mx, y1, 0], wit);
+      var cirkel = []; for (var a = 0; a <= 20; a++) cirkel.push(p(mx + Math.cos(a / 20 * Math.PI * 2) * 4, my + Math.sin(a / 20 * Math.PI * 2) * 4, 0));
+      s += '<polyline points="' + cirkel.join(' ') + '" fill="none" stroke="' + wit + '" stroke-width="1"/>';
+      [x0, x1].forEach(function(gx){ s += lijn([gx, my - 3, 0], [gx, my - 3, 3], '#FBF6F1', 1.2) + lijn([gx, my + 3, 0], [gx, my + 3, 3], '#FBF6F1', 1.2) + lijn([gx, my - 3, 3], [gx, my + 3, 3], '#FBF6F1', 1.2); });
+      if (licht) [[x0 - 2, y0 - 2], [x1 + 2, y0 - 2], [x1 + 2, y1 + 2], [x0 - 2, y1 + 2]].forEach(function(m){
+        s += lijn([m[0], m[1], 0], [m[0], m[1], 22], '#A9B4D6', 1.1);
+        var q = xy(m[0], m[1], 23); s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6" fill="#FBF6F1" opacity=".14"/><rect x="' + (q[0] - 3.5) + '" y="' + (q[1] - 2) + '" width="7" height="3.5" rx="1" fill="#FBF6F1"/>';
+      });
+      if (actief){
+        /* pionnen in een slalom en spelers in de clubkleur */
+        for (var k = 0; k < 5; k++){ var c2 = xy(x0 + (x1 - x0) * (0.18 + k * 0.08), my + (k % 2 ? hy : -hy) * 0.6, 0); s += '<polygon points="' + c2[0] + ',' + (c2[1] - 3) + ' ' + (c2[0] - 1.4) + ',' + c2[1] + ' ' + (c2[0] + 1.4) + ',' + c2[1] + '" fill="#EA9836"/>'; }
+        [[0.3, 0.3], [0.42, 0.62], [0.6, 0.4], [0.7, 0.7], [0.8, 0.28], [0.55, 0.8]].forEach(function(q, j){
+          var m = xy(x0 + (x1 - x0) * q[0], y0 + (y1 - y0) * q[1], 0);
+          s += '<g class="cb-traint" style="animation-delay:' + (j * 0.17).toFixed(2) + 's"><ellipse cx="' + m[0] + '" cy="' + m[1] + '" rx="2.4" ry="1.1" fill="#0B1029" opacity=".45"/><rect x="' + (m[0] - 1.5) + '" y="' + (m[1] - 6) + '" width="3" height="5" rx="1.2" fill="' + (j % 3 ? t1 : t2) + '"/><circle cx="' + m[0] + '" cy="' + (m[1] - 7.4) + '" r="1.6" fill="#FBF6F1"/></g>';
+        });
+        var bal = xy(mx + 3, my + 2, 0); s += '<circle cx="' + bal[0] + '" cy="' + (bal[1] - 1) + '" r="1.3" fill="#FBF6F1"/>';
+      }
+      return s;
+    }
+    function boom(x, y){ var a = xy(x, y, 0), b = xy(x, y, 9); return '<ellipse cx="' + a[0] + '" cy="' + a[1] + '" rx="4" ry="2" fill="#0B1029" opacity=".4"/>' + lijn([x, y, 0], [x, y, 5], '#3A2A1E', 1.4) + '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="5" fill="#2A3572"/><circle cx="' + (b[0] - 1.5) + '" cy="' + (b[1] - 1.5) + '" r="2.6" fill="#3B4A92"/>'; }
+    function omtrek(x0, y0, x1, y1, h){ var pts = [[x0, y1, 0], [x1, y1, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h], [x0, y1, h]]; return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="rgba(234,152,54,.10)" stroke="#EA9836" stroke-width="1" stroke-dasharray="3 2"/>'; }
+    function kraan(x, y){
+      var s = lijn([x, y, 0], [x, y, 34], '#EA9836', 2) + lijn([x - 6, y, 34], [x + 22, y, 34], '#EA9836', 1.6) + lijn([x, y, 38], [x + 22, y, 34], '#EA9836', 0.8) + lijn([x, y, 38], [x - 6, y, 34], '#EA9836', 0.8);
+      s += lijn([x + 16, y, 34], [x + 16, y, 22], '#A9B4D6', 0.7) + vlak([[x - 6, y - 1, 33], [x - 2, y - 1, 33], [x - 2, y + 1, 31], [x - 6, y + 1, 31]], '#1B2452');
+      return s;
+    }
+    /* wat het volgende niveau erbij bouwt: de plek van de omtrek tijdens de bouw */
+    var VOLGENDE = { 2: [0, 44, 30, 62, 12], 3: [36, 42, 52, 70, 15], 4: [60, 40, 108, 72, 2], 5: [0, 44, 30, 62, 22] };
+    var s = '<svg viewBox="0 0 320 214" role="img" aria-label="Je trainingscomplex, niveau ' + n + '">';
+    /* de grond met paden */
+    s += vlak([[-12, -12, 0], [116, -12, 0], [116, 80, 0], [-12, 80, 0]], 'rgba(251,246,241,.05)');
+    s += vlak([[52, -10, 0], [58, -10, 0], [58, 78, 0], [52, 78, 0]], 'rgba(251,246,241,.07)') + vlak([[-10, 36, 0], [114, 36, 0], [114, 40, 0], [-10, 40, 0]], 'rgba(251,246,241,.07)');
+    /* de velden: achteraan eerst */
+    s += veld(0, 0, 48, 32, bezig >= 1, n >= 3);
+    if (n >= 2) s += veld(62, 0, 106, 32, bezig >= 2, n >= 3);
+    else s += vlak([[62, 0, 0], [106, 0, 0], [106, 32, 0], [62, 32, 0]], 'rgba(251,246,241,.06)');
+    /* niveau 4: een hek om het complex (achterkant) */
+    if (n >= 4){ var hek = 'rgba(169,180,214,.55)'; for (var hx = -10; hx <= 114; hx += 6) s += lijn([hx, -12, 0], [hx, -12, 5], hek, 0.7); s += lijn([-12, -12, 5], [116, -12, 5], hek, 0.8); for (var hy2 = -12; hy2 <= 78; hy2 += 6) s += lijn([-12, hy2, 0], [-12, hy2, 5], hek, 0.7); s += lijn([-12, -12, 5], [-12, 80, 5], hek, 0.8); }
+    if (n >= 4) s += veld(62, 44, 106, 72, bezig >= 3, n >= 5);
+    /* het clubgebouw: eerst een container, vanaf 2 een gebouw, op 5 met een glazen verdieping en een vlag */
+    if (n === 1) s += blok(2, 46, 18, 56, 7, { voor: t1, zij: '#141B3E', dak: '#2A3572' }) + vlak([[6, 56, 0], [10, 56, 0], [10, 56, 5], [6, 56, 5]], '#0B1029');
+    else {
+      s += blok(0, 44, 30, 62, 12) + ramenVoor(2, 22, 62, 4, 9, 4) + vlak([[24, 62, 0], [28, 62, 0], [28, 62, 8], [24, 62, 8]], '#0B1029') + ramenZij(46, 60, 30, 4, 9, 3);
+      s += vlak([[0, 62, 10.5], [30, 62, 10.5], [30, 62, 12], [0, 62, 12]], t1);
+      if (n >= 5){
+        s += blok(2, 46, 28, 60, 22, { voor: '#2B3B7E', zij: '#1E2A63', dak: '#E3E8F7' });
+        s += ramenVoor(3, 27, 60, 13, 20, 1, '#B9CCF7') + ramenZij(47, 59, 28, 13, 20, 1, '#B9CCF7');
+        s += vlak([[2, 60, 20], [28, 60, 20], [28, 60, 22], [2, 60, 22]], t1);
+        var vl = xy(4, 48, 22); s += lijn([4, 48, 22], [4, 48, 38], '#A9B4D6', 1) + '<polygon points="' + vl[0] + ',' + (vl[1] - 20) + ' ' + (vl[0] + 12) + ',' + (vl[1] - 17) + ' ' + vl[0] + ',' + (vl[1] - 14) + '" fill="' + t1 + '"/>';
+      }
+    }
+    /* niveau 3: de krachthal, met een lichte dakrand */
+    if (n >= 3){ s += blok(36, 42, 52, 70, 15, { dak: '#3A4A8E' }) + ramenZij(44, 68, 52, 6, 12, 4) + ramenVoor(38, 50, 70, 6, 12, 2); s += vlak([[36, 70, 13.5], [52, 70, 13.5], [52, 70, 15], [36, 70, 15]], t2, ' opacity=".9"'); }
+    /* niveau 4: een analysekamer met een schotel */
+    if (n >= 4){ s += blok(-10, 66, 8, 78, 8, { dak: '#2A3572' }) + ramenVoor(-8, 6, 78, 3, 6, 3); var sc = xy(-2, 72, 8); s += '<ellipse cx="' + sc[0] + '" cy="' + (sc[1] - 4) + '" rx="3.5" ry="2" fill="#E3E8F7"/>' + lijn([-2, 72, 8], [-2, 72, 10], '#A9B4D6', 1); }
+    /* bomen langs de rand */
+    [[112, 2], [112, 22], [-8, 2], [-8, 20], [20, 74]].forEach(function(b){ s += boom(b[0], b[1]); });
+    if (bouwt && VOLGENDE[n + 1]){ var v = VOLGENDE[n + 1]; s += omtrek(v[0], v[1], v[2], v[3], v[4]) + kraan(v[2] + 4, v[1] - 2); }
+    return s + '</svg>';
+  }
+  window.CBCOMPLEX = function(n, bezig, bouwt){ return complexSvg(n, club, bezig, bouwt); };
   /* geen spoilers: een eigen wedstrijd die je nog niet hebt gekeken, verraadt nergens de uitslag */
   var GEZIEN = null;
   try { GEZIEN = JSON.parse(localStorage.getItem('cb-gezien') || 'null'); } catch (e){ GEZIEN = null; }
@@ -635,7 +723,7 @@
       '<section class="cb-kol" aria-label="Stadion en complex">' +
         '<div class="cb-kaart"><div class="cb-rij"><h3>' + (t.stadionNaam ? esc(t.stadionNaam) : 'Stadion') + '</h3><span class="cb-klein">niveau ' + t.stadion + '</span></div><div class="cb-stadionplaat">' + stadionSvg(t.stadion, t) + '</div>' +
           '<b>' + munt(R.plaatsen(t.stadion)) + ' plaatsen</b><span class="cb-klein">Meer fans geven je elftal thuis een duwtje, en elke thuiswedstrijd levert ' + R.recette(t.stadion) + ' munten extra op.' + (t.stadion < R.stadionMax ? ' Niveau ' + (t.stadion + 1) + ': ' + R.tribune(t.stadion + 1) + ', ' + R.recette(t.stadion + 1) + ' munten per thuiswedstrijd. Binnen een seizoen terugverdiend.' : '') + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>' +
-        '<div class="cb-kaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + '</span></div><div class="cb-jobs">' + jobs + '</div>' +
+        '<div class="cb-kaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + '</span></div><div class="cb-stadionplaat">' + complexSvg(t.complex, t, tjobs.length, !!(bjob && bjob.wat === 'complex')) + '</div><div class="cb-jobs">' + jobs + '</div>' +
           '<p class="cb-klein">Niveau ' + Math.min(R.complexMax, t.complex + 1) + ' tilt de training tot niveau ' + R.maxTraining(Math.min(R.complexMax, t.complex + 1)) + (R.trainingen(t.complex + 1) > velden ? ' en geeft een trainingsveld erbij' : '') + '.</p>' + upgradeKnop('complex', t.complex) + '</div>' +
         (nieuws ? '<div class="cb-kaart"><h3>Nieuws</h3><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') +
         prestatieKaart() + geschiedenisKaart() +
