@@ -918,7 +918,7 @@ export class Clubbaas extends DurableObject {
     const tm = this.tm;
     if (!x || (tm.oefen && tm.oefen.sleutel === x.sleutel)) return false;
     tm.oefen = x;
-    tm.nieuws.unshift({ t: x.t, s: "oefen", tegen: x.tegen, voor: x.voor, tegenGoals: x.tegenGoals, u: x.u }); tm.nieuws = tm.nieuws.slice(0, 12);
+    tm.nieuws.unshift({ t: x.t, s: "oefen", sl: x.sleutel, tegen: x.tegen, voor: x.voor, tegenGoals: x.tegenGoals, u: x.u }); tm.nieuws = tm.nieuws.slice(0, 12);
     return true;
   }
   publiek(){
