@@ -479,17 +479,18 @@
       '<p class="cb-klein">Alle clubs uit alle divisies doen mee. Wie verliest, ligt eruit; bij een gelijkspel volgen strafschoppen. Elke bekerwedstrijd levert munten op, meer naarmate je verder komt, en de winnaar krijgt er ' + R.bekerWinst + ' bij en een beker in het clubhuis. De verliezers van de halve finale spelen tegelijk met de finale de troostfinale om de derde plek. Nummer twee krijgt er ' + R.bekerZilver + ' munten bij, nummer drie ' + R.bekerBrons + ', en allebei een prijs in de prijzenkast. Bekerwedstrijden maken je spelers moe, net als een competitiewedstrijd. Klik een uitslag om hem terug te kijken.</p></div>';
   }
   function oefenKaart(){
-    var o = club.oefen && club.oefen.d === C.dagVan(nu()) ? club.oefen : null, tegen = ((liga && liga.clubs) || []).filter(function(x){ return !x.jij && x.plek != null; });
+    var o = club.oefen && club.oefen.d === C.dagVan(nu()) ? club.oefen : null, over = Math.max(0, R.oefenPerDag - (o ? o.n || 1 : 0)), tegen = ((liga && liga.clubs) || []).filter(function(x){ return !x.jij && x.plek != null; });
     var info = (liga && liga.oefen) || {}, uitn = info.uitnodigingen || [], vz = info.verzoek;
     var kop = '<div class="cb-rij"><h3>Oefenwedstrijd</h3><span class="cb-klein">gratis</span></div>';
     /* uitnodigingen van klasgenoten */
-    var binnen = !o && uitn.length ? '<div class="cb-uitn">' + uitn.map(function(u){ return '<div class="cb-uitn-rij">' + C.logoSvg(u.logo, u.k1, u.k2, 26, '', u.vorm, u.letters) + '<span><b>' + esc(u.naam) + '</b> wil een oefenwedstrijd tegen je spelen.</span>' +
+    var binnen = over && uitn.length ? '<div class="cb-uitn">' + uitn.map(function(u){ return '<div class="cb-uitn-rij">' + C.logoSvg(u.logo, u.k1, u.k2, 26, '', u.vorm, u.letters) + '<span><b>' + esc(u.naam) + '</b> wil een oefenwedstrijd tegen je spelen.</span>' +
       '<div class="cb-uitn-knoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-oefenja="' + esc(u.code) + '">Accepteren</button><button type="button" class="cb-knop cb-rand cb-smal" data-oefennee="' + esc(u.code) + '">Nee, bedankt</button></div></div>'; }).join('') + '</div>' : '';
-    var wacht = !o && vz ? '<p class="cb-klein cb-uitn-wacht">' + (vz.status === 'nee' ? esc(vz.naam) + ' heeft je uitnodiging afgewezen. Nodig een andere club uit.' : 'Je hebt ' + esc(vz.naam) + ' uitgenodigd. Zodra die accepteert, wordt de wedstrijd gespeeld; je ziet hem dan hier en bij Wedstrijd.') + '</p>' : '';
-    if (o) return '<div class="cb-kaart cb-oefen">' + kop + '<p class="cb-klein" style="margin:0">Vandaag ' + (o.u === 'w' ? 'gewonnen' : o.u === 'g' ? 'gelijk gespeeld' : 'verloren') + ' van ' + esc(o.tegen) + ': <b style="color:var(--ink)">' + o.voor + '-' + o.tegenGoals + '</b>. Morgen kun je weer een oefenwedstrijd spelen.</p>' +
-      '<button type="button" class="cb-knop cb-rand" data-kijk="oefen">Terugkijken</button></div>';
+    var wacht = over && vz ? '<p class="cb-klein cb-uitn-wacht">' + (vz.status === 'nee' ? esc(vz.naam) + ' heeft je uitnodiging afgewezen. Nodig een andere club uit.' : 'Je hebt ' + esc(vz.naam) + ' uitgenodigd. Zodra die accepteert, wordt de wedstrijd gespeeld; je ziet hem dan hier en bij Wedstrijd.') + '</p>' : '';
+    var uitslag = o ? '<p class="cb-klein" style="margin:0">' + 'Vandaag ' + (o.u === 'w' ? 'gewonnen van ' : o.u === 'g' ? 'gelijkgespeeld tegen ' : 'verloren van ') + esc(o.tegen) + ': <b style="color:var(--ink)">' + o.voor + '-' + o.tegenGoals + '</b>. ' +
+      (over ? 'Je kunt vandaag nog ' + over + ' oefenwedstrijd' + (over > 1 ? 'en' : '') + ' spelen.' : 'Morgen kun je weer oefenwedstrijden spelen.') + '</p><button type="button" class="cb-knop cb-rand" data-kijk="oefen">Terugkijken</button>' : '';
+    if (!over) return '<div class="cb-kaart cb-oefen">' + kop + uitslag + '</div>';
     if (!tegen.length) return '';
-    return '<div class="cb-kaart cb-oefen">' + kop + binnen + wacht + '<p class="cb-klein" style="margin:0">Een keer per dag tegen een club uit je divisie. Kost geen fitheid en telt niet mee. Een klasgenoot moet je uitnodiging eerst accepteren.</p>' +
+    return '<div class="cb-kaart cb-oefen">' + kop + uitslag + binnen + wacht + '<p class="cb-klein" style="margin:0">' + (o ? '' : 'Twee keer per dag tegen een club uit je divisie. ') + ' Kost geen fitheid en telt niet mee. Een klasgenoot moet je uitnodiging eerst accepteren.</p>' +
       '<label class="cb-veld"><span>Tegen wie</span><select id="cbOefenTegen">' + tegen.map(function(x){ return '<option value="' + x.plek + '" data-bot="' + (x.bot ? 1 : 0) + '"' + (vz && vz.status === 'wacht' && vz.naam === x.naam ? ' selected' : '') + '>' + esc(x.naam) + (x.bot ? ' (computerclub)' : '') + '</option>'; }).join('') + '</select></label>' +
       '<button type="button" class="cb-knop cb-oker" id="cbOefen">' + (tegen[0] && tegen[0].bot ? 'Speel de oefenwedstrijd' : 'Uitnodigen') + '</button></div>';
   }

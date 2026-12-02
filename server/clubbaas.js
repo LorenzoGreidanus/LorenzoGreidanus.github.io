@@ -742,7 +742,7 @@ export class Clubbaas extends DurableObject {
       return json({ club: this.publiek(), kosten });
     }
     if (p === "/markt"){ const m = await this.naarLiga("markt", { div: tm.div || 1, id: tm.id }); return json({ spelers: m.spelers || [], veilingen: m.veilingen || [] }); }
-    /* Een oefenwedstrijd: gratis, een keer per dag, niemand wordt moe en hij telt niet mee. Tegen een
+    /* Een oefenwedstrijd: gratis, twee keer per dag (R.oefenPerDag), niemand wordt moe en hij telt niet mee. Tegen een
        computerclub speel je meteen; een klasgenoot krijgt een uitnodiging en moet eerst accepteren.
        De liga houdt bij wie vandaag al gespeeld heeft en bewaart de wedstrijd. */
     if (p === "/oefen" || p === "/oefen-ja" || p === "/oefen-nee"){
@@ -1128,10 +1128,12 @@ export class Clubbaas extends DurableObject {
     delete sim.gespeeld;
     await this.ctx.storage.put("owed:" + sleutel, { oefen: true, dag: "oefen-" + vandaag, div: 0, ronde: 0, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), sim });
     /* oefenwedstrijden van eerdere dagen en hun herhalingen opruimen */
-    for (const id of Object.keys(lg.oefen)) if (lg.oefen[id].d !== vandaag){ await this.ctx.storage.delete("owed:" + lg.oefen[id].sleutel); delete lg.oefen[id]; }
+    for (const id of Object.keys(lg.oefen)) if (lg.oefen[id].d !== vandaag){ for (const k of [lg.oefen[id].sleutel].concat(lg.oefen[id].eerder || [])) await this.ctx.storage.delete("owed:" + k); delete lg.oefen[id]; }
     Object.keys(lg.verzoek).forEach(k => { if (lg.verzoek[k].d !== vandaag || k === A.id || k === B.id) delete lg.verzoek[k]; });
     Object.keys(lg.uitn).forEach(k => { lg.uitn[k] = lg.uitn[k].filter(x => x.d === vandaag && x.van !== A.id && x.van !== B.id); if (!lg.uitn[k].length || k === A.id || k === B.id) delete lg.uitn[k]; });
-    const s = sim.score, uit = (z) => ({ d: vandaag, t: nu, sleutel, tegen: (z ? A : B).naam, voor: s[z], tegenGoals: s[1 - z], u: s[z] > s[1 - z] ? "w" : s[z] === s[1 - z] ? "g" : "v", thuis: !z });
+    /* n: de hoeveelste oefenwedstrijd vandaag; eerder: de sleutels van de eerdere, om morgen op te ruimen */
+    const vorig = id => lg.oefen[id] && lg.oefen[id].d === vandaag ? lg.oefen[id] : null;
+    const s = sim.score, uit = (z) => { const v = vorig((z ? B : A).id); return { d: vandaag, t: nu, sleutel, tegen: (z ? A : B).naam, voor: s[z], tegenGoals: s[1 - z], u: s[z] > s[1 - z] ? "w" : s[z] === s[1 - z] ? "g" : "v", thuis: !z, n: v ? (v.n || 1) + 1 : 1, eerder: v ? (v.eerder || []).concat(v.sleutel) : [] }; };
     lg.oefen[A.id] = uit(0);
     if (!B.bot) lg.oefen[B.id] = uit(1);
     await this.bewaarLiga();
@@ -1747,7 +1749,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/oefen" || p === "/oefen-ja" || p === "/oefen-nee" || p === "/oefen-wed"){
       const nu = Date.now(), vandaag = C.dagVan(nu);
       lg.oefen = lg.oefen || {}; lg.uitn = lg.uitn || {}; lg.verzoek = lg.verzoek || {};
-      const al = id => lg.oefen[id] && lg.oefen[id].d === vandaag;
+      const al = id => lg.oefen[id] && lg.oefen[id].d === vandaag && (lg.oefen[id].n || 1) >= R.oefenPerDag;
       const intrekken = van => { Object.keys(lg.uitn).forEach(k => { lg.uitn[k] = lg.uitn[k].filter(x => x.van !== van && x.d === vandaag); if (!lg.uitn[k].length) delete lg.uitn[k]; }); };
       if (p === "/oefen-wed"){
         const x = lg.oefen[String(o.id || "")];
@@ -1757,11 +1759,11 @@ export class Clubbaas extends DurableObject {
       if (p === "/oefen"){
         const A = o.snap, div = +o.div || 1;
         if (!A || !A.elf || !lg.divs[div]) return json({ fout: "je club zit nog niet in een divisie" });
-        if (al(A.id)) return json({ fout: "je hebt vandaag al een oefenwedstrijd gespeeld; morgen kan het weer" });
+        if (al(A.id)) return json({ fout: "je hebt vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld; morgen kan het weer" });
         const deel = await this.deelnemers(div), B = deel[+o.plek];
         if (!B || B.id === A.id) return json({ fout: "kies een andere tegenstander" });
         if (B.bot) return json({ gespeeld: await this.speelOefen(A, B, nu) });
-        if (al(B.id)) return json({ fout: B.naam + " heeft vandaag al een oefenwedstrijd gespeeld" });
+        if (al(B.id)) return json({ fout: B.naam + " heeft vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld" });
         /* een klasgenoot: een uitnodiging; een nieuwe vervangt je vorige */
         intrekken(A.id);
         (lg.uitn[B.id] = lg.uitn[B.id] || []).push({ code: willekeur(8), van: A.id, naam: A.naam, k1: A.k1, k2: A.k2, logo: A.logo, vorm: A.vorm, letters: A.letters, d: vandaag });
@@ -1778,8 +1780,8 @@ export class Clubbaas extends DurableObject {
         return json({ ok: true });
       }
       /* geaccepteerd: de uitnodiger speelt thuis */
-      if (al(id)) return json({ fout: "je hebt vandaag al een oefenwedstrijd gespeeld" });
-      if (al(u.van)){ await this.bewaarLiga(); return json({ fout: u.naam + " heeft vandaag al een andere oefenwedstrijd gespeeld" }); }
+      if (al(id)) return json({ fout: "je hebt vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld" });
+      if (al(u.van)){ await this.bewaarLiga(); return json({ fout: u.naam + " heeft vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld" }); }
       const A = await this.ctx.storage.get("snap:" + u.van), B = o.snap;
       if (!A || !B || !B.elf){ await this.bewaarLiga(); return json({ fout: "deze club speelt niet meer mee" }); }
       return json({ gespeeld: (await this.speelOefen(A, B, nu))[1] });

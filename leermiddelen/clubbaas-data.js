@@ -79,7 +79,7 @@
     dagMax: 300,                        /* munten per dag uit vragen */
     dagMinimum: 150,
     /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
-    derbyBonus: 100, derbyGelijk: 40, rivaalWachten: 7,
+    derbyBonus: 100, derbyGelijk: 40, rivaalWachten: 7, oefenPerDag: 2,
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
     voorspelGoed: 10, voorspelAlles: 40,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
