@@ -1469,11 +1469,142 @@
   /* ---------- de krant: artikelen na elke speelronde en bekerronde ---------- */
   var DAGLANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
   function krantDatum(t){ var d = new Date(t); return DAGLANG[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()] + ' ' + d.getFullYear(); }
+
+  /* ---------- beeld in de krant: getekende persfoto's, het doelpunt als filmpje, het scorebord en de beker ---------- */
+  var krantNr = 0;
+  function rustig(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function krantKleur(a, k){ var c = a.clubs && a.clubs[k]; return c ? [c.k1 || '#204ECF', c.k2 || '#FBF6F1'] : ['#D4A93A', '#FBF6F1']; }
+  function gezichtSvg(naam, x, y, r, ring, stemming){
+    return '<g transform="translate(' + x + ' ' + y + ')"><circle r="' + (r + r * 0.12) + '" fill="' + ring + '"/><circle r="' + r + '" fill="#FBF6F1"/>' +
+      '<g transform="scale(' + (r / 50).toFixed(3) + ')">' + (window.AVATAR && AVATAR.inhoud ? AVATAR.inhoud(naam, '', stemming || '') : '') + '</g></g>';
+  }
+  /* de persfoto: avond in het stadion, de tribune in clubkleuren, flitsers, en de held die juicht */
+  function persFoto(a){
+    var f = a.foto || (a.soort === 'svw' ? { naam: String(a.kop || '').replace(/ is de speler van de week$/, ''), svw: true } : null);
+    if (!f || !f.naam) return '';
+    var id = 'krf' + (++krantNr), kl = f.svw ? ['#D4A93A', '#14224C'] : krantKleur(a, f.k || 0), r = C.rng(C.hash('foto:' + f.naam + ':' + (a.id || a.t))), x, y, rij, g = '';
+    /* de tribune: rijen supporters als stipjes, achteraan donkerder */
+    for (rij = 0; rij < 6; rij++){
+      y = 22 + rij * 15;
+      for (x = 6 + (rij % 2) * 5; x < 320; x += 10){
+        var c = r() < 0.5 ? kl[0] : r() < 0.7 ? kl[1] : '#83A5F2';
+        g += '<circle cx="' + (x + r() * 3).toFixed(1) + '" cy="' + (y + r() * 3).toFixed(1) + '" r="' + (3.6 + rij * 0.35).toFixed(1) + '" fill="' + c + '" opacity="' + (0.3 + rij * 0.1).toFixed(2) + '"/>';
+      }
+    }
+    var flits = ''; for (var i = 0; i < 7; i++){ x = 12 + r() * 296; y = 20 + r() * 70; var m = 2 + r() * 3; flits += '<path d="M' + x.toFixed(1) + ' ' + (y - m * 2).toFixed(1) + 'L' + (x + m * 0.4).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y + m * 2).toFixed(1) + 'L' + (x - m * 0.4).toFixed(1) + ' ' + y.toFixed(1) + 'ZM' + (x - m * 2).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y - m * 0.4).toFixed(1) + 'L' + (x + m * 2).toFixed(1) + ' ' + y.toFixed(1) + 'L' + x.toFixed(1) + ' ' + (y + m * 0.4).toFixed(1) + 'Z" fill="#FBF6F1"/>'; }
+    var snip = ''; for (i = 0; i < 30; i++){ x = 40 + r() * 240; y = 8 + r() * 150; snip += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (3 + r() * 3).toFixed(1) + '" height="' + (1.6 + r() * 1.4).toFixed(1) + '" rx=".6" fill="' + [kl[0], kl[1], '#EA9836', '#FBF6F1'][i % 4] + '" transform="rotate(' + Math.round(r() * 180) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }
+    var banen = ''; for (i = 0; i < 8; i++) banen += '<rect x="' + (i * 40) + '" y="150" width="40" height="50" fill="' + (i % 2 ? '#1E4BC9' : '#2353D6') + '"/>';
+    var svg = '<svg viewBox="0 0 320 200" role="img" aria-label="' + esc(f.bij || f.naam) + '">' +
+      '<defs><linearGradient id="' + id + 'l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1029"/><stop offset="1" stop-color="#14224C"/></linearGradient>' +
+      '<radialGradient id="' + id + 'g" cx="50%" cy="56%" r="45%"><stop offset="0" stop-color="#FBF6F1" stop-opacity=".34"/><stop offset="1" stop-color="#FBF6F1" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + 'm" cx="0" cy="0" r="1"><stop offset="0" stop-color="#FBF6F1" stop-opacity=".55"/><stop offset="1" stop-color="#FBF6F1" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#' + id + 'l)"/>' + g + flits + banen +
+      '<rect y="146" width="320" height="5" fill="' + kl[0] + '"/>' +
+      '<ellipse cx="18" cy="6" rx="80" ry="60" fill="url(#' + id + 'm)"/><ellipse cx="302" cy="6" rx="80" ry="60" fill="url(#' + id + 'm)"/>' +
+      '<rect width="320" height="200" fill="url(#' + id + 'g)"/>' + snip +
+      gezichtSvg(f.naam, 160, 112, 50, kl[0], 'blij') +
+      (f.svw ? '<path d="M160 44l5.3 10.7 11.8 1.7-8.5 8.3 2 11.7-10.6-5.6-10.6 5.6 2-11.7-8.5-8.3 11.8-1.7z" fill="#D4A93A" stroke="#14224C" stroke-width="1.5"/>' : '') +
+      '</svg>';
+    return '<figure class="kr-foto">' + svg + '<figcaption>' + esc(f.bij || f.naam) + ' <i>Foto: Clubbaas Courant</i></figcaption></figure>';
+  }
+  /* het filmpje: het beslissende doelpunt op het veld, de bal volgt de echte weg uit de wedstrijd */
+  function doelFilm(a){
+    var f = a.film; if (!f || !f.pad || f.pad.length < 2) return '';
+    var kl = krantKleur(a, f.k), stil = rustig(), D = '5.2s';
+    var p = f.pad.map(function(q){ return [(q[0] * 1.05).toFixed(1), (q[1] * 0.68).toFixed(1)]; });
+    var d = 'M' + p.map(function(q){ return q.join(' '); }).join('L'), eind = p[p.length - 1], schot = p[p.length - 2];
+    var anim = function(attr, waarden, tijden){ return stil ? '' : '<animate attributeName="' + attr + '" values="' + waarden + '" keyTimes="' + tijden + '" dur="' + D + '" repeatCount="indefinite"/>'; };
+    var spoor = '<path d="' + d + '" fill="none" stroke="#FBF6F1" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round" opacity=".75" pathLength="1" stroke-dasharray="1"' + (stil ? '' : ' stroke-dashoffset="1"') + '>' + anim('stroke-dashoffset', '1;0;0', '0;.55;1') + '</path>';
+    var stippen = p.slice(0, -1).map(function(q){ return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r=".8" fill="#FBF6F1" opacity=".8"/>'; }).join('');
+    var wie = '';
+    if (f.asNaam) wie += '<g' + (stil ? '' : ' opacity="0"') + '>' + gezichtSvg(f.asNaam, +p[0][0], +p[0][1] - 6.5, 4.6, kl[0], '') + anim('opacity', '0;1;1;0', '0;.06;.95;1') + '</g>';
+    wie += '<g' + (stil ? '' : ' opacity="0"') + '>' + gezichtSvg(f.naam, +schot[0], +schot[1] - 6.5, 4.6, kl[0], f.s === 'goal' ? 'blij' : '') + anim('opacity', '0;0;1;1;0', '0;.3;.36;.95;1') + '</g>';
+    var bal = stil ? '<circle cx="' + eind[0] + '" cy="' + eind[1] + '" r="1.25" fill="#FBF6F1" stroke="#0B1029" stroke-width=".35"/>' :
+      '<circle r="1.25" fill="#FBF6F1" stroke="#0B1029" stroke-width=".35"><animateMotion path="' + d + '" keyPoints="0;1;1" keyTimes="0;.55;1" calcMode="linear" dur="' + D + '" repeatCount="indefinite"/></circle>';
+    var roep = f.s === 'goal' ? 'GOAL!' : 'GERED!';
+    var tekst = '<text x="52.5" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#FBF6F1" stroke="' + (f.s === 'goal' ? kl[0] : '#14224C') + '" stroke-width="1.6" paint-order="stroke" letter-spacing=".5"' + (stil ? '' : ' opacity="0"') + '>' + roep + anim('opacity', '0;0;1;1;0', '0;.55;.6;.92;1') + '</text>';
+    var wat = f.s === 'goal' ? (f.sh === 'pen' ? 'strafschop' : f.sh === 'vrij' ? 'vrije trap' : f.sh === 'hoek' ? 'na een hoekschop' : '') : 'redding';
+    var onder = f.m + "' &middot; " + esc(f.naam) + (f.s === 'goal' ? ' (' + f.stand[0] + '-' + f.stand[1] + ')' : ' schiet, de keeper redt') + (f.asNaam && f.s === 'goal' ? ', pass van ' + esc(f.asNaam) : '') + (wat && f.s === 'goal' ? ', ' + wat : '');
+    return '<figure class="kr-film"><div class="kr-filmvak">' + veldLijnen(false) +
+      '<svg class="kr-filmlaag" viewBox="0 0 105 68" aria-hidden="true">' + spoor + stippen + wie + bal + tekst + '</svg>' +
+      '<span class="kr-filmlabel">' + (f.s !== 'goal' ? 'De redding van de wedstrijd' : a.score && a.score[0] === a.score[1] ? 'Het laatste doelpunt' : 'Het beslissende doelpunt') + '</span></div>' +
+      '<figcaption>' + onder + '</figcaption></figure>';
+  }
+  /* het scorebord bij het rondeoverzicht */
+  function scoreBord(a){
+    var b = a.bord; if (!b || !b.length) return '';
+    var kort = function(t){ t = String(t || ''); return t.length > 15 ? t.slice(0, 14) + '.' : t; }, rij = 22, H = 46 + b.length * rij, g = '';
+    b.forEach(function(w, i){
+      var y = 52 + i * rij;
+      g += '<text x="20" y="' + y + '" fill="#FBF6F1">' + esc(kort(w.t)) + '</text><text x="160" y="' + y + '" text-anchor="middle" fill="#EA9836" font-weight="700">' + w.s[0] + ' - ' + w.s[1] + '</text><text x="300" y="' + y + '" text-anchor="end" fill="#FBF6F1">' + esc(kort(w.u)) + '</text>';
+    });
+    return '<figure class="kr-foto kr-bord"><svg viewBox="0 0 320 ' + H + '" role="img" aria-label="Scorebord van speelronde ' + (a.ronde || '') + '">' +
+      '<rect width="320" height="' + H + '" rx="10" fill="#0B1029"/><rect x="4" y="4" width="312" height="' + (H - 8) + '" rx="7" fill="none" stroke="#2A3766" stroke-width="2"/>' +
+      '<text x="160" y="26" text-anchor="middle" fill="#EA9836" font-size="12" font-weight="700" letter-spacing="3">SPEELRONDE ' + (a.ronde || '') + '</text>' +
+      '<g font-family="ui-monospace,Consolas,monospace" font-size="12.5">' + g + '</g></svg></figure>';
+  }
+  /* de beker: een glanzende trofee op een sokkel in het licht van een spot, met de naam van de winnaar of de ronde */
+  function bekerBeeld(a){
+    var naam = a.beker || (/Kerstbeker/.test(a.kop || '') ? 'Kerstbeker' : 'Klassenbeker'), plaat = a.winnaar || a.rondeNaam || '', kerst = naam === 'Kerstbeker', wint = !!a.winnaar;
+    var r = C.rng(C.hash('beker:' + (a.id || a.t))), id = 'krb' + (++krantNr), i, x, y, n;
+    var ster = function(cx, cy, m, kl){ return '<path d="M' + cx + ' ' + (cy - m) + 'Q' + cx + ' ' + cy + ' ' + (cx + m) + ' ' + cy + 'Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy + m) + 'Q' + cx + ' ' + cy + ' ' + (cx - m) + ' ' + cy + 'Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy - m) + 'Z" fill="' + (kl || '#FFF8DC') + '"/>'; };
+    var achter = '';
+    /* sneeuw bij de Kerstbeker, sterretjes in de lucht bij de Klassenbeker */
+    for (i = 0; i < (kerst ? 46 : 22); i++){ x = r() * 320; y = r() * 170; achter += kerst ? '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (0.7 + r() * 1.6).toFixed(1) + '" fill="#FBF6F1" opacity="' + (0.35 + r() * 0.5).toFixed(2) + '"/>' : '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (0.5 + r() * 0.9).toFixed(1) + '" fill="#83A5F2" opacity="' + (0.3 + r() * 0.5).toFixed(2) + '"/>'; }
+    var snip = '';
+    if (wint) for (i = 0; i < 44; i++){ x = 10 + r() * 300; y = 4 + r() * 180; n = (3 + r() * 4).toFixed(1); snip += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + n + '" height="' + (n * 0.45).toFixed(1) + '" rx=".6" fill="' + ['#F26749', '#EA9836', '#83A5F2', '#FBF6F1', '#F6DC8A'][i % 5] + '" transform="rotate(' + Math.round(r() * 180) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }
+    var goud = 'url(#' + id + 'g)', kort = function(t, m){ t = String(t || ''); return t.length > m ? t.slice(0, m - 1) + '.' : t; };
+    var lint = wint ? '<path d="M113 96l11 3-4 46-6-7-7 6z" fill="#F26749"/><path d="M113 96l11 3-1 12-11-3z" fill="#0B1029" opacity=".18"/>' +
+      '<path d="M207 96l-11 3 4 46 6-7 7 6z" fill="#204ECF"/><path d="M207 96l-11 3 1 12 11-3z" fill="#0B1029" opacity=".18"/>' : '';
+    var strik = kerst ? '<path d="M160 128c-10-8-20-6-18 0c2 6 12 4 18 0zM160 128c10-8 20-6 18 0c-2 6-12 4-18 0z" fill="#F26749"/><path d="M158 128l-6 14 5-2 3 4zM162 128l6 14-5-2-3 4z" fill="#D9472F"/><circle cx="160" cy="128" r="3" fill="#D9472F"/>' : '';
+    return '<figure class="kr-foto"><svg viewBox="0 0 320 200" role="img" aria-label="De ' + esc(naam) + (plaat ? ', ' + esc(plaat) : '') + '">' +
+      '<defs>' +
+        '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A560F"/><stop offset=".22" stop-color="#C8952E"/><stop offset=".4" stop-color="#FFF1BE"/><stop offset=".52" stop-color="#F2CF6E"/><stop offset=".78" stop-color="#B9852A"/><stop offset="1" stop-color="#6B4A0C"/></linearGradient>' +
+        '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4C8"/><stop offset="1" stop-color="#C8952E"/></linearGradient>' +
+        '<radialGradient id="' + id + 'b" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#5A400C"/><stop offset="1" stop-color="#2E2006"/></radialGradient>' +
+        '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3766"/><stop offset="1" stop-color="#0B1029"/></linearGradient>' +
+        '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6F1" stop-opacity=".24"/><stop offset="1" stop-color="#FBF6F1" stop-opacity="0"/></linearGradient>' +
+        '<radialGradient id="' + id + 'l" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="' + (kerst ? '#2A3766' : '#204ECF') + '"/><stop offset="1" stop-color="#0B1029"/></radialGradient>' +
+        '<radialGradient id="' + id + 'h" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F6DC8A" stop-opacity=".45"/><stop offset="1" stop-color="#F6DC8A" stop-opacity="0"/></radialGradient>' +
+        '<clipPath id="' + id + 'k"><path d="M104 40C104 92 128 116 160 118C192 116 216 92 216 40Z"/></clipPath>' +
+      '</defs>' +
+      '<rect width="320" height="200" fill="url(#' + id + 'l)"/>' + achter +
+      /* de spot van boven en de lichtvlek op de vloer */
+      '<path d="M132 0H188L262 200H58Z" fill="url(#' + id + 's)"/>' +
+      '<ellipse cx="160" cy="186" rx="128" ry="12" fill="#FBF6F1" opacity=".08"/>' +
+      '<circle cx="160" cy="78" r="78" fill="url(#' + id + 'h)"/>' + snip + lint +
+      /* de oren */
+      '<g fill="none" stroke-linecap="round"><path d="M108 50C74 46 70 96 120 100" stroke="#6B4A0C" stroke-width="10"/><path d="M108 50C74 46 70 96 120 100" stroke="' + goud + '" stroke-width="7"/><path d="M104 54C84 54 80 84 108 94" stroke="#FFF1BE" stroke-width="1.6" opacity=".7"/>' +
+        '<path d="M212 50C246 46 250 96 200 100" stroke="#6B4A0C" stroke-width="10"/><path d="M212 50C246 46 250 96 200 100" stroke="' + goud + '" stroke-width="7"/></g>' +
+      /* de kelk met een gegraveerde band en een ster */
+      '<path d="M104 40C104 92 128 116 160 118C192 116 216 92 216 40Z" fill="' + goud + '" stroke="#6B4A0C" stroke-width="1.2"/>' +
+      '<g clip-path="url(#' + id + 'k)"><rect x="96" y="58" width="128" height="9" fill="#8A6414" opacity=".55"/><rect x="96" y="58" width="128" height="1.4" fill="#FFF1BE" opacity=".6"/><rect x="96" y="66" width="128" height="1" fill="#FFF1BE" opacity=".35"/></g>' +
+      '<path d="M160 76l4.4 8.9 9.8 1.4-7.1 6.9 1.7 9.8-8.8-4.6-8.8 4.6 1.7-9.8-7.1-6.9 9.8-1.4z" fill="#C8952E" stroke="#7A560F" stroke-width="1"/><path d="M160 79l3.2 6.6" stroke="#FFF1BE" stroke-width="1" opacity=".7"/>' +
+      '<path d="M118 48C120 78 132 100 150 112" stroke="#FFFBEA" stroke-width="4.5" fill="none" opacity=".55" stroke-linecap="round"/><path d="M128 46C129 60 133 72 139 82" stroke="#FFFBEA" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>' +
+      /* de rand van boven */
+      '<ellipse cx="160" cy="40" rx="56" ry="9" fill="url(#' + id + 'r)" stroke="#7A560F" stroke-width="1"/><ellipse cx="160" cy="41" rx="49" ry="6" fill="url(#' + id + 'b)"/>' +
+      /* steel, knoop en voet */
+      '<path d="M150 116H170L166 138H154Z" fill="' + goud + '" stroke="#6B4A0C" stroke-width="1"/>' +
+      '<ellipse cx="160" cy="127" rx="12" ry="4.2" fill="' + goud + '" stroke="#6B4A0C" stroke-width="1"/>' + strik +
+      '<path d="M136 138H184L196 152H124Z" fill="' + goud + '" stroke="#6B4A0C" stroke-width="1"/><rect x="122" y="151" width="76" height="4" rx="1.5" fill="url(#' + id + 'r)" stroke="#6B4A0C" stroke-width=".8"/>' +
+      /* de sokkel met het naambordje */
+      '<rect x="98" y="155" width="124" height="34" rx="3" fill="url(#' + id + 'p)" stroke="#0B1029" stroke-width="1"/><rect x="98" y="155" width="124" height="1.5" fill="#F2CF6E" opacity=".7"/>' +
+      '<rect x="107" y="160" width="106" height="24" rx="2" fill="' + goud + '" stroke="#6B4A0C" stroke-width=".8"/>' +
+      '<text x="160" y="170" text-anchor="middle" fill="#14224C" font-size="8.5" font-weight="800" letter-spacing="1.2">' + esc(naam.toUpperCase()) + '</text>' +
+      (plaat ? '<text x="160" y="180" text-anchor="middle" fill="#14224C" font-size="7.5" font-weight="600">' + esc(kort(plaat, 24)) + '</text>' : '') +
+      /* glinsters */
+      ster(122, 46, 6) + ster(208, 37, 4.5) + ster(182, 104, 3.5) + (wint ? ster(70, 40, 5, '#F6DC8A') + ster(252, 58, 6, '#F6DC8A') + ster(240, 128, 4, '#FBF6F1') : '') +
+      '</svg></figure>';
+  }
   function artikelHtml(a, groot){
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
     var soort = a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : a.soort === 'svw' ? 'Speler van de week' : 'Nieuws';
-    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + '"><span class="kr-soort">' + soort + '</span><h3>' + esc(a.kop) + '</h3>' + beeld +
+    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'beker' ? bekerBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
+    /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
+    if (!groot && !foto && a.film) foto = doelFilm(a);
+    var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
+    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + '"><span class="kr-soort">' + soort + '</span><h3>' + esc(a.kop) + '</h3>' + beeld + media +
       '<p class="kr-intro">' + esc(a.intro) + '</p>' + (a.tekst || []).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
       (a.wed ? '<button type="button" class="kr-kijk" data-kijk="' + esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') +
       '<small class="kr-tijd">' + dagKort(a.t) + '</small></article>';
@@ -1650,17 +1781,19 @@
     if (e.target.id === 'cbMarktSort'){ marktSort = e.target.value; ls('cb-marktsort', marktSort); tekenTransfers(); }
     if (e.target.id === 'cbMarktBetaal'){ marktBetaal = e.target.checked; ls('cb-marktbetaal', marktBetaal ? '1' : '0'); tekenTransfers(); }
   });
+  /* het uur waarop de lopende veilingen sluiten (meestal 16.00, eerder als de transfermarkt eerder dichtgaat) */
+  function veilUur(){ var e = veilLijst.filter(function(v){ return !v.klaar && v.eind && !v.verlengd; }).map(function(v){ return v.eind; }).sort(function(a, b){ return a - b; })[0]; if (!e) return R.veilEindUur + '.00'; var d = new Date(e); return d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); }
   function veilKaart(){
     if (!veilLijst.length) return '';
     var t = club, rijen = veilLijst.map(function(v){
       var kop = gezicht(v.naam, 34, v.pos) + '<div><b>' + esc(v.naam) + '</b><small>' + rolTag(v) + ' · kwaliteit ' + v.kw + ' · waard ' + munt(C.waarde(v.kw)) + '</small></div>';
       if (v.klaar) return '<div class="cb-veil klaar">' + kop + '<p class="cb-klein">' + (v.doorNaam ? (v.jij ? 'Jij hebt hem gekocht' : 'Verkocht aan ' + esc(v.doorNaam)) + ' voor ' + munt(v.bod) + ' munten.' : 'Geen bod: hij staat nu op de markt.') + '</p></div>';
       var stand = v.bod ? (v.jij ? '<b class="cb-hoogst">Jij biedt het hoogst: ' + munt(v.bod) + '</b>' : 'Hoogste bod <b>' + munt(v.bod) + '</b> van ' + esc(v.doorNaam)) : 'Startbod <b>' + munt(v.start) + '</b>, nog niemand';
-      return '<div class="cb-veil">' + kop + '<p class="cb-veilstand">' + stand + '<span class="cb-klein">nog <b data-eind="' + v.eind + '">' + duur(v.eind - nu()) + '</b></span></p>' +
+      return '<div class="cb-veil">' + kop + '<p class="cb-veilstand">' + stand + '<span class="cb-klein">' + (v.verlengd ? '<i class="cb-verlengd" title="Er kwam een bod in de laatste minuten">verlengd</i> ' : '') + 'nog <b data-eind="' + v.eind + '">' + duur(v.eind - nu()) + '</b></span></p>' +
         (v.jij ? '' : '<div class="cb-veilbod"><label class="sronly" for="cbBod_' + v.id + '">Jouw bod</label><input type="number" inputmode="numeric" id="cbBod_' + v.id + '" min="' + v.minimum + '" step="10" value="' + v.minimum + '"><button type="button" class="cb-knop cb-oker" data-bied="' + v.id + '"' + (t.munten < v.minimum ? ' disabled' : '') + '>' + (t.munten < v.minimum ? 'Te weinig munten' : 'Bieden') + '</button></div>') + '</div>';
     }).join('');
-    return '<section class="cb-kaart cb-veilingen"><div class="cb-rij"><h2>Veiling</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">het hoogste bod om ' + R.veilEindUur + '.00 uur wint</span></div>' + rijen +
-      '<p class="cb-klein" style="margin:0">Je bod gaat meteen van je munten af. Biedt een andere club meer, dan krijg je je munten terug. Wint niemand een veiling, dan komt de speler op de gewone markt.</p></section>';
+    return '<section class="cb-kaart cb-veilingen"><div class="cb-rij"><h2>Veiling</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">het hoogste bod om ' + veilUur() + ' uur wint</span></div>' + rijen +
+      '<p class="cb-klein" style="margin:0">Je bod gaat meteen van je munten af. Biedt een andere club meer, dan krijg je je munten terug. Komt er een bod in de laatste ' + R.veilVerleng + ' minuten, dan loopt de veiling nog ' + R.veilVerleng + ' minuten door. Zo heeft iedereen tijd om terug te bieden. Wint niemand een veiling, dan komt de speler op de gewone markt.</p></section>';
   }
   function tekenTransfers(){
     var open = liga && liga.open, t = club, vn = (liga && liga.venster) || { tot: R.transferTot, weer: 'seizoen' }, vandaag = C.dagVan(Date.now());
@@ -1679,6 +1812,7 @@
         '<button type="button" class="cb-knop cb-rand cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + (!open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '') + '">Verkopen · ' + munt(Math.round(s.waarde * R.verkoop / 10) * 10) + '</button></div>';
     }).join('');
     $('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart() + '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
+      (open && vn.dicht && vn.dicht > nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + duur(vn.dicht - nu()) + '</b><small>' + dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-marktopties"><label>Sorteer op <select id="cbMarktSort">' + [['nieuw', 'nieuw eerst'], ['kw', 'kwaliteit (hoog eerst)'], ['prijs', 'prijs (laag eerst)'], ['waarde', 'meeste kwaliteit per munt']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === marktSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label></div>' : '') + markt + '</section></div>' +
@@ -1905,9 +2039,23 @@
       if (!ls('cb-rondleiding')) setTimeout(rondleiding, 600);
     });
   }
+  var veilHaal = false, veilGehaald = 0;
   setInterval(function(){
     if (!club) return;
     var t = nu();
+    /* slotfase van een veiling: elke 10 seconden de stand ophalen, zodat je een bod en een verlenging meteen ziet */
+    if (scherm === 'transfers' && !veilHaal && document.visibilityState === 'visible' && t - veilGehaald > 10000 && veilLijst.some(function(v){ return !v.klaar && v.eind - t < 15 * 60000 && v.eind - t > -60000; })){
+      veilHaal = true; veilGehaald = t;
+      api('/markt').then(function(j){
+        veilHaal = false;
+        var nieuw = j.veilingen || [], sleutel = function(l){ return l.map(function(v){ return v.id + v.bod + v.eind + v.klaar + v.doorNaam; }).join(); };
+        if (sleutel(nieuw) === sleutel(veilLijst) || scherm !== 'transfers') return;
+        /* wat je al hebt ingetypt, blijft staan */
+        var getypt = {}; veilLijst.forEach(function(v){ var el = $('cbBod_' + v.id); if (el && document.activeElement === el) getypt[v.id] = el.value; });
+        veilLijst = nieuw; marktLijst = j.spelers || marktLijst; tekenTransfers();
+        Object.keys(getypt).forEach(function(id){ var el = $('cbBod_' + id); if (el){ el.value = getypt[id]; el.focus(); } });
+      }, function(){ veilHaal = false; });
+    }
     document.querySelectorAll('[data-eind]').forEach(function(el){ el.textContent = duur(+el.getAttribute('data-eind') - t); });
     var a = $('cbAftel'); if (a && liga) a.textContent = duur(liga.volgende - t);
     var jt = $('cbJobTijd'), jb = club.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt && jb) jt.textContent = duur(jb.eind - t);

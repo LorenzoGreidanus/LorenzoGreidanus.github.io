@@ -133,6 +133,7 @@
     marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     veilPerDag: 2, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
+    veilVerleng: 5,                     /* een bod in de laatste 5 minuten zet de klok weer op 5 minuten: niemand wint met een bod op de laatste seconde */
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
   var TRAINING = [
