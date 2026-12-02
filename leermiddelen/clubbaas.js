@@ -2508,7 +2508,7 @@
     pl.forEach(function(p, i){ var s = speler(club.basis[i]), x = per[p.pos]; if (s && (!x.zwak || s.kw < x.zwak.kw)) x.zwak = s; });
     return per;
   }
-  function fitStreep(f, klein){ return '<span class="cb-fitbalk' + (klein ? ' klein' : '') + '" role="img" aria-label="fit ' + f + ' procent"><i style="width:' + Math.max(4, Math.min(100, f)) + '%;background:' + fitKleur(f) + '"></i></span>'; }
+  function fitStreep(f, klein){ return '<span class="cb-fitstreep' + (klein ? ' klein' : '') + '" role="img" aria-label="fit ' + f + ' procent"><i style="width:' + Math.max(4, Math.min(100, f)) + '%;background:' + fitKleur(f) + '"></i></span>'; }
   /* een speler van de markt naast je eigen selectie gelegd */
   function vergelijk(s, per){
     var l = linie(s), x = per[l];
