@@ -764,17 +764,20 @@
     var plekken = pl.map(function(p, i){
       var s = speler(opst.basis[i]); if (!s) return '';
       var past = C.pasBij(rol(s), p.rol), fout = past < 0.9 || !!s.geschorst, kies = gekozen && gekozen.veld && gekozen.i === i;
-      return '<button type="button" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + ', fit ' + s.fit + ' procent">' +
-        gezicht(s.naam, rechtop ? 32 : 40, p.pos) + '<span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span><small>' + (s.geschorst ? 'geschorst' : fout ? 'geen ' + LINIE[p.pos] : linie(s) + ' · ' + s.kw + ' · fit ' + s.fit + '→' + fitAftrap(s) + '%') + '</small></button>';
+      return '<button type="button" draggable="true" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" title="' + esc(s.naam) + ': ' + linie(s) + ', kwaliteit ' + s.kw + ', fit ' + s.fit + '% nu en ' + fitAftrap(s) + '% bij de aftrap" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + ', fit ' + s.fit + ' procent">' +
+        gezicht(s.naam, rechtop ? 32 : 40, p.pos) + '<span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (s.geschorst || fout ? '<small>' + (s.geschorst ? 'geschorst' : 'geen ' + LINIE[p.pos]) + '</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
     }).join('');
     var bank = club.spelers.filter(function(s){ return opst.basis.indexOf(s.id) < 0; }).sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){
       var kies = gekozen && !gekozen.veld && gekozen.id === s.id;
-      return '<button type="button" class="cb-bankrij' + (kies ? ' kies' : '') + '" data-bank="' + s.id + '" aria-pressed="' + !!kies + '">' + gezicht(s.naam, 26, s.pos) + '<b>' + esc(s.naam) + kaartjes(s) + '</b><small>' + (s.geschorst ? 'geschorst · ' : '') + rolTag(s) + ' · ' + s.kw + ' · fit nu ' + s.fit + '%, bij de aftrap ' + fitAftrap(s) + '%</small></button>';
+      return '<button type="button" draggable="true" class="cb-bankrij cb-bankspeler' + (kies ? ' kies' : '') + '" data-bank="' + s.id + '" aria-pressed="' + !!kies + '" title="fit ' + s.fit + '% nu, ' + fitAftrap(s) + '% bij de aftrap">' + gezicht(s.naam, 30, s.pos) + '<span class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small>' + (s.geschorst ? 'geschorst · ' : '') + rolTag(s) + ' · ' + s.kw + ' · ' + fitAftrap(s) + '%</small>' + fitStreep(fitAftrap(s), true) + '</span></button>';
     }).join('');
     var moe = opst.basis.map(speler).filter(function(s){ return s && fitAftrap(s) < 70; }), verkeerd = pl.filter(function(p, i){ var s = speler(opst.basis[i]); return s && linie(s) !== p.pos; }).length;
     var geschorst = opst.basis.map(speler).filter(function(s){ return s && s.geschorst; });
-    var advies = geschorst.length ? 'Je assistent zegt: ' + geschorst.map(function(s){ return s.naam; }).join(' en ') + (geschorst.length === 1 ? ' is' : ' zijn') + ' geschorst en speelt de volgende competitiewedstrijd niet. Zet iemand anders neer, anders kies ik zelf een vervanger.' : moe.length ? 'Je assistent zegt: ' + moe.map(function(s){ return s.naam + ' (' + fitAftrap(s) + '% bij de aftrap)'; }).join(', ') + (moe.length === 1 ? ' is' : ' zijn') + ' dan nog moe. Een moe speler speelt slechter; zet een frisse speler van de bank erin.' :
-      verkeerd ? 'Je assistent zegt: ' + verkeerd + (verkeerd === 1 ? ' speler staat' : ' spelers staan') + ' niet op hun eigen positie. Dat kost kracht.' : 'Je assistent zegt: iedereen is fit en staat op zijn plek.';
+    var gemMoe = moe.length ? Math.round(moe.reduce(function(a, s){ return a + fitAftrap(s); }, 0) / moe.length) : 0;
+    var advies = geschorst.length ? [geschorst.map(function(s){ return s.naam; }).join(' en ') + (geschorst.length === 1 ? ' is' : ' zijn') + ' geschorst voor de volgende competitiewedstrijd.', 'geschorst', 'Zet een vervanger neer'] :
+      moe.length ? [(moe.length === 1 ? moe[0].naam + ' is moe (' + gemMoe + '% bij de aftrap).' : moe.length + ' basisspelers zijn moe (' + gemMoe + '% bij de aftrap).') + ' Zet frisse spelers in.', 'moe', 'Wissel de moeste'] :
+      verkeerd ? [verkeerd + (verkeerd === 1 ? ' speler staat' : ' spelers staan') + ' niet op de eigen plek. Dat kost kracht.', 'beste', 'Beste elf kiezen'] : ['Iedereen is fit en staat op de goede plek.', '', ''];
+    var adviesHtml = '<div class="cb-advies2' + (advies[1] ? ' let' : '') + '"><b>Je assistent</b><span>' + esc(advies[0]) + '</span>' + (advies[1] ? '<button type="button" class="cb-knop cb-oker cb-smal" data-advies="' + advies[1] + '">' + advies[2] + '</button>' : '') + '</div>';
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
@@ -793,15 +796,58 @@
     var samenvatting = ['stijl', 'via', 'druk', 'linie', 'tempo'].map(function(k){ return (C.TACTIEK[k].keuzes.filter(function(x){ return x[0] === set[k]; })[0] || [0, ''])[1]; }).join(' · ');
     $('cb-opstelling').innerHTML = '<div class="cb-opst"><section class="cb-kaart"><div class="cb-rij"><h2>Opstelling' + (tg && !tg.vrij ? ' tegen ' + esc(tg.naam) : '') + '</h2><span class="cb-hand" id="cbOpgeslagen">' + (bewaarTimer ? 'even opslaan...' : 'opgeslagen') + '</span></div>' +
       '<div class="cb-rij"><div class="cb-seg" role="group" aria-label="Formatie">' + Object.keys(C.FORMATIES).map(function(f){ return '<button type="button" data-form="' + f + '" aria-pressed="' + (f === opst.formatie) + '">' + f + '</button>'; }).join('') + '</div>' +
-      '<span class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + ' Klik een speler en dan een andere plek of iemand van de bank om te wisselen.</span></div>' +
-      '<div class="cb-veldvak' + (rechtop ? ' staand' : '') + '" id="cbVeld">' + veldLijnen(rechtop) + plekken + '<span class="cb-hand" style="position:absolute;right:12px;top:8px;color:#FCDED6">' + (rechtop ? 'we spelen naar boven' : 'we spelen naar rechts') + '</span></div></section>' +
+      '<span class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + ' Klik of sleep een speler naar een andere plek of naar de bank om te wisselen.</span></div>' + adviesHtml +
+      '<div class="cb-veldvak' + (rechtop ? ' staand' : '') + '" id="cbVeld">' + veldLijnen(rechtop) + plekken + '<span class="cb-hand" style="position:absolute;right:12px;top:8px;color:#FCDED6">' + (rechtop ? 'we spelen naar boven' : 'we spelen naar rechts') + '</span></div>' +
+      '<div class="cb-bankvak"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bankgrid">' + bank + '</div></div></section>' +
       '<aside class="cb-kol">' + scoutKaart(tg) +
       '<div class="cb-kaart cb-tactiekkaart"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div><p class="cb-samenvatting">' + esc(samenvatting) + '</p>' +
         '<div class="cb-kasttabs" role="tablist" aria-label="Onderdeel van je tactiek">' + TTABS.map(function(x){ return '<button type="button" role="tab" data-ttab="' + x[0] + '" aria-selected="' + (opstTab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="cb-kastvak">' + tabInhoud + '</div></div>' +
-      '<div class="cb-kaart"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bank">' + bank + '</div></div>' +
-      '<div class="cb-kaart cb-advies">' + esc(advies) + '</div></aside></div>';
+        '<div class="cb-kastvak">' + tabInhoud + '</div></div></aside></div>';
   }
+  function beste(){ opst.basis = C.besteElf(club.spelers.map(function(s){ return { id: s.id, pos: s.pos, rol: s.rol, kw: s.kw, fit: s.fit, fitT: nu(), geschorst: s.geschorst }; }), opst.formatie, nu()); return ''; }
+  /* de assistent wisselt: geschorste spelers eruit, of de moeste basisspeler voor een frissere van de bank */
+  function assistentWissel(wat){
+    var pl = C.plekken(opst.formatie), uit = [];
+    function vervanger(i, eis){
+      var p = pl[i];
+      return club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && !c.geschorst && fitAftrap(c) >= eis && C.pasBij(rol(c), p.rol) >= 0.9; })
+        .sort(function(a, b){ return b.kw * (0.4 + 0.6 * fitAftrap(b) / 100) - a.kw * (0.4 + 0.6 * fitAftrap(a) / 100); })[0];
+    }
+    var volgorde = opst.basis.map(function(id, i){ return i; }).filter(function(i){ var s = speler(opst.basis[i]); return s && (wat === 'geschorst' ? s.geschorst : fitAftrap(s) < 70); })
+      .sort(function(a, b){ return fitAftrap(speler(opst.basis[a])) - fitAftrap(speler(opst.basis[b])); });
+    for (var k = 0; k < volgorde.length; k++){
+      var i = volgorde[k], s = speler(opst.basis[i]), c = vervanger(i, wat === 'geschorst' ? 0 : fitAftrap(s) + 10);
+      if (!c) continue;
+      opst.basis[i] = c.id; uit.push(s.naam + ' eruit, ' + c.naam + ' erin');
+      if (wat === 'moe') break;
+    }
+    return uit.length ? uit.join('; ') + '.' : '';
+  }
+  /* slepen: een speler naar een andere plek of naar de bank (klikken kan ook) */
+  var sleep = null;
+  function plekVan(el){ return el.hasAttribute('data-plek') ? { veld: true, i: +el.getAttribute('data-plek') } : { veld: false, id: el.getAttribute('data-bank') }; }
+  $('cb-opstelling').addEventListener('dragstart', function(e){
+    var el = e.target.closest && e.target.closest('[data-plek],[data-bank]'); if (!el) return;
+    sleep = plekVan(el); gekozen = null; el.classList.add('sleept');
+    try { e.dataTransfer.setData('text/plain', el.getAttribute('data-plek') || el.getAttribute('data-bank')); e.dataTransfer.effectAllowed = 'move'; } catch (x){}
+  });
+  $('cb-opstelling').addEventListener('dragover', function(e){
+    var el = sleep && e.target.closest('[data-plek],[data-bank]'); if (!el) return;
+    var d = plekVan(el); if (!sleep.veld && !d.veld) return;
+    e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (x){}
+    [].forEach.call($('cb-opstelling').querySelectorAll('.doel'), function(x){ if (x !== el) x.classList.remove('doel'); }); el.classList.add('doel');
+  });
+  $('cb-opstelling').addEventListener('dragend', function(){ sleep = null; [].forEach.call($('cb-opstelling').querySelectorAll('.doel,.sleept'), function(x){ x.classList.remove('doel', 'sleept'); }); });
+  $('cb-opstelling').addEventListener('drop', function(e){
+    var el = sleep && e.target.closest('[data-plek],[data-bank]'); if (!el) return;
+    e.preventDefault();
+    var a = sleep, b = plekVan(el); sleep = null;
+    if (a.veld && b.veld){ if (a.i === b.i) return tekenOpstelling(); var x = opst.basis[b.i]; opst.basis[b.i] = opst.basis[a.i]; opst.basis[a.i] = x; }
+    else if (a.veld) opst.basis[a.i] = b.id;
+    else if (b.veld) opst.basis[b.i] = a.id;
+    else return tekenOpstelling();
+    tekenOpstelling(); bewaarOpstelling(); focusNa('#cbVeld');
+  });
   /* wat je in de opstelling kiest: ook een aparte tactiek voor uitwedstrijden, specialisten en de training van de week */
   function nieuweOpst(bewerk){
     return { formatie: club.formatie, basis: club.basis.slice(), tactiek: C.tactiek(club.tactiek), tactiekUit: club.tactiekUit ? C.tactiek(club.tactiekUit) : null,
@@ -869,6 +915,11 @@
     else if (e.target.closest('[data-ttab]')){ opstTab = e.target.closest('[data-ttab]').getAttribute('data-ttab'); tekenOpstelling(); focusNa('[data-ttab="' + opstTab + '"]'); return; }
     else if (e.target.closest('[data-bewerk]')){ opst.bewerk = e.target.closest('[data-bewerk]').getAttribute('data-bewerk'); tekenOpstelling(); focusNa('[data-bewerk="' + opst.bewerk + '"]'); return; }
     else if (e.target.closest('[data-focus]')){ opst.focus = e.target.closest('[data-focus]').getAttribute('data-focus'); tekenOpstelling(); bewaarOpstelling(); focusNa('[data-focus="' + opst.focus + '"]'); return; }
+    else if (e.target.closest('[data-advies]')){
+      var wat = e.target.closest('[data-advies]').getAttribute('data-advies'), r = wat === 'beste' ? beste() : assistentWissel(wat);
+      if (r) melding(r); else if (wat !== 'beste'){ melding('Er zit niemand op de bank die frisser is voor die plek.'); return; }
+      gekozen = null;
+    }
     else if (e.target.closest('#cbBeste')){ opst.basis = C.besteElf(club.spelers.map(function(s){ return { id: s.id, pos: s.pos, rol: s.rol, kw: s.kw, fit: s.fit, fitT: nu(), geschorst: s.geschorst }; }), opst.formatie, nu()); gekozen = null; }
     else if (p){
       var i = +p.getAttribute('data-plek');
@@ -2201,36 +2252,98 @@
       var kop = gezicht(v.naam, 34, v.pos) + '<div><b>' + esc(v.naam) + '</b><small>' + rolTag(v) + ' · kwaliteit ' + v.kw + ' · waard ' + munt(C.waarde(v.kw)) + '</small></div>';
       if (v.klaar) return '<div class="cb-veil klaar">' + kop + '<p class="cb-klein">' + (v.doorNaam ? (v.jij ? 'Jij hebt hem gekocht' : 'Verkocht aan ' + esc(v.doorNaam)) + ' voor ' + munt(v.bod) + ' munten.' : 'Geen bod: hij staat nu op de markt.') + '</p></div>';
       var stand = v.bod ? (v.jij ? '<b class="cb-hoogst">Jij biedt het hoogst: ' + munt(v.bod) + '</b>' : 'Hoogste bod <b>' + munt(v.bod) + '</b> van ' + esc(v.doorNaam)) : 'Startbod <b>' + munt(v.start) + '</b>, nog niemand';
-      return '<div class="cb-veil">' + kop + '<p class="cb-veilstand">' + stand + '<span class="cb-klein">' + (v.verlengd ? '<i class="cb-verlengd" title="Er kwam een bod in de laatste minuten">verlengd</i> ' : '') + 'nog <b data-eind="' + v.eind + '">' + duur(v.eind - nu()) + '</b></span></p>' +
+      return '<div class="cb-veil">' + kop + '<p class="cb-veilstand"><span>' + stand + '</span><span class="cb-klein">' + (v.verlengd ? '<i class="cb-verlengd" title="Er kwam een bod in de laatste minuten">verlengd</i> ' : '') + 'nog <b data-eind="' + v.eind + '">' + duur(v.eind - nu()) + '</b></span></p>' +
         (v.jij ? '' : '<div class="cb-veilbod"><label class="sronly" for="cbBod_' + v.id + '">Jouw bod</label><input type="number" inputmode="numeric" id="cbBod_' + v.id + '" min="' + v.minimum + '" step="10" value="' + v.minimum + '"><button type="button" class="cb-knop cb-oker" data-bied="' + v.id + '"' + (t.munten < v.minimum ? ' disabled' : '') + '>' + (t.munten < v.minimum ? 'Te weinig munten' : 'Bieden') + '</button></div>') + '</div>';
     }).join('');
     return '<section class="cb-kaart cb-veilingen"><div class="cb-rij"><h2>Veiling</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">het hoogste bod om ' + veilUur() + ' uur wint</span></div>' + rijen +
       '<p class="cb-klein" style="margin:0">Je bod gaat meteen van je munten af. Biedt een andere club meer, dan krijg je je munten terug. Komt er een bod in de laatste ' + R.veilVerleng + ' minuten, dan loopt de veiling nog ' + R.veilVerleng + ' minuten door. Zo heeft iedereen tijd om terug te bieden. Wint niemand een veiling, dan komt de speler op de gewone markt.</p></section>';
   }
+  /* hoe je selectie er per linie voor staat: aantal, de beste en de zwakste basisspeler, en hoeveel plekken de formatie heeft */
+  function plaatsenNu(){ return club.spelers.length; }
+  function achternaam(n){ return String(n).split(' ').slice(1).join(' ') || n; }
+  function perLinie(){
+    var pl = C.plekken(club.formatie), per = {};
+    ['KEE', 'VER', 'MID', 'AAN'].forEach(function(l){ per[l] = { n: 0, beste: null, zwak: null, plekken: pl.filter(function(p){ return p.pos === l; }).length }; });
+    club.spelers.forEach(function(s){ var x = per[linie(s)]; x.n++; if (!x.beste || s.kw > x.beste.kw) x.beste = s; });
+    pl.forEach(function(p, i){ var s = speler(club.basis[i]), x = per[p.pos]; if (s && (!x.zwak || s.kw < x.zwak.kw)) x.zwak = s; });
+    return per;
+  }
+  function fitStreep(f, klein){ return '<span class="cb-fitbalk' + (klein ? ' klein' : '') + '" role="img" aria-label="fit ' + f + ' procent"><i style="width:' + Math.max(4, Math.min(100, f)) + '%;background:' + fitKleur(f) + '"></i></span>'; }
+  /* een speler van de markt naast je eigen selectie gelegd */
+  function vergelijk(s, per){
+    var l = linie(s), x = per[l];
+    if (!x.n) return '<span class="cb-vgl beter">je hebt geen ' + LINIE[l] + '</span>';
+    if (x.zwak && s.kw > x.zwak.kw) return '<span class="cb-vgl beter">wordt basisspeler: +' + (s.kw - x.zwak.kw) + ' op ' + esc(achternaam(x.zwak.naam)) + '</span>';
+    var d = s.kw - x.beste.kw;
+    return '<span class="cb-vgl">' + (d > 0 ? '+' + d + ' op je beste ' + LINIE[l] : d === 0 ? 'even goed als je beste ' + LINIE[l] : d + ' onder je beste ' + LINIE[l]) + '</span>';
+  }
+  function nodigKaart(per){
+    return '<div class="cb-nodig" role="group" aria-label="Waar heb je spelers nodig">' + ['KEE', 'VER', 'MID', 'AAN'].map(function(l){
+      var x = per[l], wil = x.plekken + 1, kort = x.n < wil, filt = [['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']].filter(function(f){ return f[0] === l; })[0][1];
+      return '<button type="button" class="cb-nodigvak' + (kort ? ' kort' : '') + '" data-mf="' + l + '" aria-pressed="' + (marktFilter === l) + '"><span>' + filt + '</span><b>' + x.n + '</b>' +
+        '<small>' + (x.beste ? 'beste ' + x.beste.kw : 'nog niemand') + (x.zwak ? ' · zwakste basis ' + x.zwak.kw : '') + '</small><em>' + (kort ? (x.n < x.plekken ? 'te weinig voor je formatie' : 'geen reserve') : 'genoeg') + '</em></button>';
+    }).join('') + '</div>';
+  }
+  var zeker = null;
+  function verkoopPrijs(s){ return Math.round(s.waarde * R.verkoop / 10) * 10; }
+  function marktRij(s, per, vandaag){
+    var t = club, te = t.munten < s.prijs, vol = plaatsenNu() >= R.selectieMax, gevolgd = (t.volg || []).some(function(v){ return v.id === s.id; });
+    var actie = vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + munt(s.prijs - t.munten) + ' munten nodig</span>' :
+      '<span class="cb-koopknoppen"><button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '">' + (s.club ? 'Kopen' : 'Contract geven') + '</button></span>';
+    var ster = '<button type="button" class="cb-ster" data-volg="' + s.id + '" aria-pressed="' + gevolgd + '" title="' + (gevolgd ? 'Van je volglijst halen' : 'Op je volglijst zetten') + '" aria-label="' + esc(s.naam) + (gevolgd ? ' van je volglijst halen' : ' volgen') + '">' + (gevolgd ? '★' : '☆') + '</button>';
+    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + munt(s.prijs) + '</b>' + actie + ster + '</div>';
+  }
+  /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
+  function selectieRij(s, per, open){
+    var t = club, basis = t.basis.indexOf(s.id) >= 0, x = per[linie(s)];
+    var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(y){ return y.pos === 'KEE'; }).length <= 1, kan = open && t.spelers.length > R.selectieMin && !laatsteKee;
+    var waarom = !open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '';
+    var tip = '';
+    if (s.jeugd && s.kw < s.pot) tip = '<p class="cb-tip houden">Talent: hij groeit nog tot ' + s.pot + '. Houden loont.</p>';
+    else if (!basis && !s.legende && x.beste && x.beste.id !== s.id && s.kw <= x.beste.kw - 6 && x.n > x.plekken + 1) tip = '<p class="cb-tip">Tip: verkopen. Hij zit op de bank en is ' + (x.beste.kw - s.kw) + ' zwakker dan je beste ' + LINIE[linie(s)] + '.</p>';
+    var z = zeker && zeker.id === s.id && zeker.t > nu();
+    return '<div class="cb-selrij' + (basis ? ' basis' : '') + '">' + gezicht(s.naam, 26, s.pos) + '<div class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small><i class="cb-rolchip' + (basis ? ' basis' : '') + '">' + (basis ? 'basis' : 'bank') + '</i>' + rolTag(s) + ' · ' + s.kw + (s.jeugd ? ' · talent' : '') + '</small>' + fitStreep(s.fit, true) + '</div>' +
+      '<div class="cb-selknop"><button type="button" class="cb-knop ' + (z ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + waarom + '">' + (z ? 'Zeker? +' + munt(verkoopPrijs(s)) : 'Verkopen · ' + munt(verkoopPrijs(s))) + '</button>' +
+      '</div>' + tip + '</div>';
+  }
+  function volgKaart(open){
+    var l = club.volg || [];
+    if (!l.length) return '<div class="cb-kaart cb-volgkaart"><h3>Volglijst</h3><p class="cb-klein" style="margin:0">Zet een ster bij een speler op de markt. Dan zie je hier of hij nog te koop is.</p></div>';
+    return '<div class="cb-kaart cb-volgkaart"><div class="cb-rij"><h3>Volglijst</h3><span class="cb-klein">' + l.length + ' van ' + R.volgMax + '</span></div><div class="cb-bank">' + l.map(function(v){
+      var m = (marktLijst || []).filter(function(s){ return s.id === v.id; })[0];
+      var stand = !open ? 'de markt is dicht' : !marktLijst ? '...' : m ? 'te koop voor <b>' + munt(m.prijs) + '</b>' + (m.prijs < v.prijs ? ' (was ' + munt(v.prijs) + ')' : '') : 'niet meer te koop';
+      return '<div class="cb-selrij' + (open && marktLijst && !m ? ' weg' : '') + '">' + gezicht(v.naam, 26, v.pos) + '<div class="cb-selinfo"><b>' + esc(v.naam) + '</b><small>' + rolTag(v) + ' · ' + v.kw + ' · ' + stand + '</small></div>' +
+        '<div class="cb-selknop">' + (m && club.munten >= m.prijs && plaatsenNu() < R.selectieMax ? '<button type="button" class="cb-knop cb-oker cb-smal" data-koop="' + m.id + '">Kopen</button>' : '') + '<button type="button" class="cb-link" data-volg="' + v.id + '">weghalen</button></div></div>';
+    }).join('') + '</div></div>';
+  }
   function tekenTransfers(){
-    var open = liga && liga.open, t = club, vn = (liga && liga.venster) || { tot: R.transferTot, weer: 'seizoen' }, vandaag = C.dagVan(Date.now());
-    var bod = t.bod ? '<div class="cb-kaart cb-bod"><h3>Bod op ' + esc(t.bod.naam) + '</h3><p class="cb-klein" style="margin:0">' + esc(t.bod.club) + ' biedt ' + munt(t.bod.prijs) + ' munten. Dat is meer dan de waarde van ' + munt((speler(t.bod.id) || {}).waarde || 0) + '.</p><div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-bod="0">Weigeren</button><button type="button" class="cb-knop cb-oker" data-bod="1">Verkopen</button></div></div>' : '';
+    var open = liga && liga.open, t = club, vn = (liga && liga.venster) || { tot: R.transferTot, weer: 'seizoen' }, vandaag = C.dagVan(Date.now()), per = perLinie();
+    var bod = t.bod ? '<div class="cb-kaart cb-bod"><h3>Bod op ' + esc(t.bod.naam) + '</h3><p class="cb-klein" style="margin:0">' + esc(t.bod.club) + ' biedt ' + munt(t.bod.prijs) + ' munten. Hij is ' + munt((speler(t.bod.id) || {}).waarde || 0) + ' waard.</p>' +
+      '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-bod="0">Weigeren</button><button type="button" class="cb-knop cb-oker" data-bod="1">Verkopen voor ' + munt(t.bod.prijs) + '</button></div></div>' : '';
     var filters = [['alles', 'Alles'], ['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']];
     var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij een speeldag open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + R.transferTot + '.') + '</p>' :
       !marktLijst ? '<p class="cb-klein">De markt wordt geladen...</p>' :
-      '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span></div>' + marktSorteer(marktLijst, vandaag).map(function(s){
-        var te = t.munten < s.prijs, vol = t.spelers.length >= R.selectieMax;
-        return '<div class="cb-mrij">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? esc(s.club) : 'vrije speler') + '</small></div><b>' + rolTag(s) + '</b><span class="cb-weg">' + s.kw + '</span><b>' + munt(s.prijs) + '</b>' +
-          '<button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '"' + (te || vol ? ' disabled' : '') + '>' + (vol ? 'Selectie vol' : te ? 'Te duur' : s.club ? 'Kopen' : 'Contract geven') + '</button></div>';
-      }).join('') + '</div>';
-    var eigen = t.spelers.slice().sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){
-      var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(x){ return x.pos === 'KEE'; }).length <= 1, kan = open && t.spelers.length > R.selectieMin && !laatsteKee;
-      return '<div class="cb-bankrij" style="cursor:default">' + gezicht(s.naam, 26, s.pos) + '<span><b style="display:block">' + esc(s.naam) + '</b><small>' + rolTag(s) + ' · ' + s.kw + '</small></span>' +
-        '<button type="button" class="cb-knop cb-rand cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + (!open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '') + '">Verkopen · ' + munt(Math.round(s.waarde * R.verkoop / 10) * 10) + '</button></div>';
+      '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span><span></span></div>' + marktSorteer(marktLijst, vandaag).map(function(s){ return marktRij(s, per, vandaag); }).join('') + '</div>';
+    var groepen = [['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']].map(function(g){
+      var l = t.spelers.filter(function(s){ return linie(s) === g[0]; }).sort(function(a, b){ return (t.basis.indexOf(b.id) >= 0) - (t.basis.indexOf(a.id) >= 0) || b.kw - a.kw; });
+      return '<div class="cb-selgroep"><h4>' + g[1] + ' <span>' + l.length + '</span></h4>' + (l.length ? l.map(function(s){ return selectieRij(s, per, open); }).join('') : '<p class="cb-klein">Niemand. Kijk op de markt.</p>') + '</div>';
     }).join('');
-    $('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart() + '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
+    var weg = '';
+    $('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart() +
+      '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' +
+      '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (open && vn.dicht && vn.dicht > nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + duur(vn.dicht - nu()) + '</b><small>' + dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-marktopties"><label>Sorteer op <select id="cbMarktSort">' + [['nieuw', 'nieuw eerst'], ['kw', 'kwaliteit (hoog eerst)'], ['prijs', 'prijs (laag eerst)'], ['waarde', 'meeste kwaliteit per munt']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === marktSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label></div>' : '') + markt + '</section></div>' +
-      '<aside class="cb-kol">' + legendeKaart(true) + bod + '<div class="cb-kaart"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + t.spelers.length + ' van ' + R.selectieMax + ' spelers</span></div><div class="cb-bank">' + eigen + '</div>' +
+      '<aside class="cb-kol">' + bod + volgKaart(open) + legendeKaart(true) + '<div class="cb-kaart"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + plaatsenNu() + ' van ' + R.selectieMax + ' plekken</span></div>' + groepen + weg +
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div></aside></div>';
     if (!marktLijst) api('/markt').then(function(j){ marktLijst = j.spelers || []; veilLijst = j.veilingen || []; if (scherm === 'transfers') tekenTransfers(); });
+  }
+  function naTransfer(j, tekst){
+    if (j.club){ club = j.club; opst = null; marktLijst = null; tekenBalk(); if (tekst) melding(tekst); }
+    else melding(j.fout || 'Dat lukte niet.');
+    tekenTransfers();
   }
   $('cb-transfers').addEventListener('click', function(e){
     var bi = e.target.closest('[data-bied]');
@@ -2245,13 +2358,29 @@
       return;
     }
     var f = e.target.closest('[data-mf]'), k = e.target.closest('[data-koop]'), v = e.target.closest('[data-verkoop]'), b = e.target.closest('[data-bod]');
-    if (f){ marktFilter = f.getAttribute('data-mf'); tekenTransfers(); return; }
-    var verzoek = k ? api('/koop', { id: k.getAttribute('data-koop') }) : v ? api('/verkoop', { id: v.getAttribute('data-verkoop') }) : b ? api('/bod', { ja: b.getAttribute('data-bod') === '1' }) : null;
+    var st = e.target.closest('[data-volg]');
+    if (f){ marktFilter = f.getAttribute('data-mf'); tekenTransfers(); var m = $('cb-transfers').querySelector('.cb-markt'); if (m && f.classList.contains('cb-nodigvak')) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (st){
+      var sid = st.getAttribute('data-volg'), aan = st.getAttribute('aria-pressed') !== 'true' && !st.classList.contains('cb-link'), sp = (marktLijst || []).filter(function(x){ return x.id === sid; })[0] || (club.volg || []).filter(function(x){ return x.id === sid; })[0];
+      if (aan && (club.volg || []).length >= R.volgMax){ melding('Je volglijst is vol: haal eerst iemand weg.'); return; }
+      st.disabled = true;
+      api('/volg', { speler: sp ? { id: sp.id, naam: sp.naam, pos: sp.pos, kw: sp.kw, prijs: sp.prijs } : { id: sid }, aan: aan }).then(function(j){ if (j.club){ club = j.club; melding(aan ? (sp ? sp.naam : 'Hij') + ' staat op je volglijst.' : 'Van je volglijst gehaald.'); } else melding(j.fout || 'Dat lukte niet.'); tekenTransfers(); });
+      return;
+    }
+    if (v){
+      var vid2 = v.getAttribute('data-verkoop'), vs = speler(vid2);
+      /* eerst bevestigen: de eerste klik vraagt het, de tweede verkoopt */
+      if (!(zeker && zeker.id === vid2 && zeker.t > nu())){ zeker = { id: vid2, t: nu() + 5000 }; tekenTransfers(); var z2 = $('cb-transfers').querySelector('[data-verkoop="' + vid2 + '"]'); if (z2) z2.focus(); setTimeout(function(){ if (zeker && zeker.id === vid2 && zeker.t <= nu() + 50){ zeker = null; if (scherm === 'transfers') tekenTransfers(); } }, 5100); return; }
+      zeker = null; v.disabled = true;
+      api('/verkoop', { id: vid2 }).then(function(j){ naTransfer(j, j.club ? 'Verkocht: ' + (vs ? vs.naam + ' voor ' + munt(verkoopPrijs(vs)) + ' munten.' : '') : ''); });
+      return;
+    }
+    var verzoek = k ? api('/koop', { id: k.getAttribute('data-koop') }) : b ? api('/bod', { ja: b.getAttribute('data-bod') === '1' }) : null;
     if (!verzoek) return;
-    (k || v || b).disabled = true;
+    (k || b).disabled = true;
     verzoek.then(function(j){
-      if (j.club){ club = j.club; opst = null; marktLijst = null; tekenBalk(); melding(k ? 'Gekocht! Je nieuwe speler staat in je selectie.' : v || (b && b.getAttribute('data-bod') === '1') ? 'Verkocht.' : 'Bod geweigerd.'); tekenTransfers(); }
-      else { melding(j.fout || 'Dat lukte niet.'); if (k) marktLijst = null; tekenTransfers(); }
+      if (!j.club && k) marktLijst = null;
+      naTransfer(j, j.club ? (k ? 'Gekocht! Je nieuwe speler staat in je selectie.' : b.getAttribute('data-bod') === '1' ? 'Verkocht.' : 'Bod geweigerd.') : '');
     });
   });
 
