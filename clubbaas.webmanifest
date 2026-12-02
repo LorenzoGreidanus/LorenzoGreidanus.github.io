@@ -1,0 +1,19 @@
+{
+  "id": "/clubbaas",
+  "name": "Clubbaas",
+  "short_name": "Clubbaas",
+  "description": "Word de baas van je eigen voetbalclub. Beantwoord vragen, verdien munten, train je elftal en speel drie keer per week tegen je klasgenoten.",
+  "lang": "nl",
+  "start_url": "/leermiddelen/clubbaas.html?bron=app",
+  "scope": "/leermiddelen/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14224C",
+  "theme_color": "#14224C",
+  "categories": ["education", "games", "sports"],
+  "icons": [
+    { "src": "/clubbaas-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/clubbaas-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/clubbaas-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -486,7 +486,7 @@
     var binnen = !o && uitn.length ? '<div class="cb-uitn">' + uitn.map(function(u){ return '<div class="cb-uitn-rij">' + C.logoSvg(u.logo, u.k1, u.k2, 26, '', u.vorm, u.letters) + '<span><b>' + esc(u.naam) + '</b> wil een oefenwedstrijd tegen je spelen.</span>' +
       '<div class="cb-uitn-knoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-oefenja="' + esc(u.code) + '">Accepteren</button><button type="button" class="cb-knop cb-rand cb-smal" data-oefennee="' + esc(u.code) + '">Nee, bedankt</button></div></div>'; }).join('') + '</div>' : '';
     var wacht = !o && vz ? '<p class="cb-klein cb-uitn-wacht">' + (vz.status === 'nee' ? esc(vz.naam) + ' heeft je uitnodiging afgewezen. Nodig een andere club uit.' : 'Je hebt ' + esc(vz.naam) + ' uitgenodigd. Zodra die accepteert, wordt de wedstrijd gespeeld; je ziet hem dan hier en bij Wedstrijd.') + '</p>' : '';
-    if (o) return '<div class="cb-kaart cb-oefen">' + kop + '<p class="cb-klein" style="margin:0">Vandaag ' + (o.u === 'w' ? 'gewonnen' : o.u === 'g' ? 'gelijk gespeeld' : 'verloren') + ' van ' + esc(o.tegen) + ': <b style="color:#FBF6F1">' + o.voor + '-' + o.tegenGoals + '</b>. Morgen kun je weer een oefenwedstrijd spelen.</p>' +
+    if (o) return '<div class="cb-kaart cb-oefen">' + kop + '<p class="cb-klein" style="margin:0">Vandaag ' + (o.u === 'w' ? 'gewonnen' : o.u === 'g' ? 'gelijk gespeeld' : 'verloren') + ' van ' + esc(o.tegen) + ': <b style="color:var(--ink)">' + o.voor + '-' + o.tegenGoals + '</b>. Morgen kun je weer een oefenwedstrijd spelen.</p>' +
       '<button type="button" class="cb-knop cb-rand" data-kijk="oefen">Terugkijken</button></div>';
     if (!tegen.length) return '';
     return '<div class="cb-kaart cb-oefen">' + kop + binnen + wacht + '<p class="cb-klein" style="margin:0">Een keer per dag tegen een club uit je divisie. Kost geen fitheid en telt niet mee. Een klasgenoot moet je uitnodiging eerst accepteren.</p>' +
@@ -536,6 +536,26 @@
     api('/rivaal', { plek: +$('cbRivaalSel').value }).then(function(j){ if (j.club){ club = j.club; melding('Je aartsrivaal is ' + club.rivaal.naam + '. Op naar de derby!'); tekenHuis(); } else { melding(j.fout || 'Dat lukte niet.'); ok.disabled = false; } });
   });
   /* wat kun je nu het beste doen? hoogstens drie dingen, het belangrijkste eerst */
+  /* ---------- Clubbaas als app: op het beginscherm van je telefoon of laptop ---------- */
+  var appVraag = null;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); appVraag = e; if (scherm === 'huis' && !document.querySelector('.cb-appkaart')) naar('huis', 'stil'); });
+  window.addEventListener('appinstalled', function(){ appVraag = null; ls('cb-app', 'ja'); var k = document.querySelector('.cb-appkaart'); if (k) k.remove(); });
+  function alsApp(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function isIos(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function appKaart(){
+    if (bordModus || alsApp() || ls('cb-app') === 'ja' || nu() - Number(ls('cb-app-weg') || 0) < 14 * 864e5) return '';
+    if (!appVraag && !isIos()) return '';
+    return '<div class="cb-kaart cb-appkaart"><div class="cb-rij"><div class="cb-appkop"><img src="/clubbaas-192.png" alt=""><h3>Clubbaas als app</h3></div><button type="button" class="cb-link" data-appweg="1">niet nu</button></div>' +
+      '<p class="cb-klein" style="margin:0">Zet Clubbaas op je beginscherm. Dan open je je club met één tik.</p>' +
+      (appVraag ? '<button type="button" class="cb-knop cb-oker" data-app="1">Installeren</button>' : '<p class="cb-klein" style="margin:0">Tik in Safari op <b>Delen</b> en kies <b>Zet op beginscherm</b>.</p>') + '</div>';
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest('[data-app]') && appVraag){
+      var v = appVraag; appVraag = null;
+      v.prompt(); v.userChoice.then(function(k){ if (k && k.outcome === 'accepted') ls('cb-app', 'ja'); naar(scherm, 'stil'); }).catch(function(){});
+    }
+    if (e.target.closest('[data-appweg]')){ ls('cb-app-weg', String(nu())); var k = document.querySelector('.cb-appkaart'); if (k) k.remove(); }
+  });
   function watNu(){
     var l = liga || {}, uit = [], z = basisZorgen(), sp = spoiler('competitie') || spoiler('beker');
     if (z.geschorst.length) uit.push(['In je basis staat een geschorste speler: ' + esc(z.geschorst[0].naam) + '.', 'Beste elf kiezen', 'data-huisbeste="1"']);
@@ -601,14 +621,14 @@
     if (bjob) jobs += jobHtml(bjob, 'Bouw');
     var nieuws = (t.nieuws || []).slice(0, 4).map(nieuwsRegel).join(''), sp = spoiler('competitie');
     if (sp) ministand = '<div class="cb-kaart"><div class="cb-rij"><h3>Divisie ' + (t.div || 1) + '</h3></div><p class="cb-klein" style="margin:0">De stand zie je als je je laatste wedstrijd hebt gekeken. <button type="button" class="cb-link" data-kijk="' + esc(wedSleutel(sp)) + '">Nu kijken</button></p></div>';
-    $('cb-huis').innerHTML = '<h2 class="sronly">Clubhuis</h2><div class="cb-huis">' +
+    $('cb-huis').innerHTML = '<h2 class="sronly">Clubhuis</h2>' + appKaart() + '<div class="cb-huis">' +
       '<section class="cb-kol" aria-label="Volgende wedstrijd">' + watNu() + kerstKaart + superKaart + wedstrijd + rivaalKaart + legendeKaart(false) + bekerKaart() + prijzenkast() + oefenKaart() + ministand + '</section>' +
       '<section class="cb-kol cb-midden" aria-label="Selectie en training">' +
         '<div class="cb-kaart"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + t.spelers.length + ' spelers · blauwe rand: in de basis</span><button type="button" class="cb-knop cb-rand cb-smal" data-huisbeste="1">Beste elf</button></div><div class="cb-selectie">' + sel + '</div></div>' +
         '<div class="cb-kaart"><div class="cb-rij"><h3>Training</h3><span class="cb-klein">geldt voor het hele elftal</span></div><div class="cb-train">' + training + '</div></div></section>' +
       '<section class="cb-kol" aria-label="Stadion en complex">' +
         '<div class="cb-kaart"><div class="cb-rij"><h3>' + (t.stadionNaam ? esc(t.stadionNaam) : 'Stadion') + '</h3><span class="cb-klein">niveau ' + t.stadion + '</span></div><div class="cb-stadionplaat">' + stadionSvg(t.stadion, t) + '</div>' +
-          '<b>' + munt(R.plaatsen(t.stadion)) + ' plaatsen</b><span class="cb-klein">Meer fans geven je elftal thuis een duwtje, en elke thuiswedstrijd levert ' + (20 * t.stadion) + ' munten extra op.' + (t.stadion < R.stadionMax ? ' Niveau ' + (t.stadion + 1) + ': ' + R.tribune(t.stadion + 1) + '.' : '') + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>' +
+          '<b>' + munt(R.plaatsen(t.stadion)) + ' plaatsen</b><span class="cb-klein">Meer fans geven je elftal thuis een duwtje, en elke thuiswedstrijd levert ' + R.recette(t.stadion) + ' munten extra op.' + (t.stadion < R.stadionMax ? ' Niveau ' + (t.stadion + 1) + ': ' + R.tribune(t.stadion + 1) + ', ' + R.recette(t.stadion + 1) + ' munten per thuiswedstrijd. Binnen een seizoen terugverdiend.' : '') + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>' +
         '<div class="cb-kaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + '</span></div><div class="cb-jobs">' + jobs + '</div>' +
           '<p class="cb-klein">Niveau ' + Math.min(R.complexMax, t.complex + 1) + ' tilt de training tot niveau ' + R.maxTraining(Math.min(R.complexMax, t.complex + 1)) + (R.trainingen(t.complex + 1) > velden ? ' en geeft een trainingsveld erbij' : '') + '.</p>' + upgradeKnop('complex', t.complex) + '</div>' +
         (nieuws ? '<div class="cb-kaart"><h3>Nieuws</h3><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') +
@@ -752,12 +772,12 @@
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
-      return '<div class="cb-veld"><span style="font-weight:600;color:#FBF6F1;font-size:.88rem">' + g.naam + '</span><div class="cb-seg ' + (g.keuzes.length === 4 ? 'cb-vier' : 'cb-drie') + '">' + g.keuzes.map(function(x){ return '<button type="button" data-tk="' + k + '" data-w="' + x[0] + '" aria-pressed="' + (x[0] === nu2) + '">' + x[1] + '</button>'; }).join('') + '</div><span class="cb-klein">' + uitleg + '</span></div>';
+      return '<div class="cb-veld"><span style="font-weight:600;color:var(--ink);font-size:.88rem">' + g.naam + '</span><div class="cb-seg ' + (g.keuzes.length === 4 ? 'cb-vier' : 'cb-drie') + '">' + g.keuzes.map(function(x){ return '<button type="button" data-tk="' + k + '" data-w="' + x[0] + '" aria-pressed="' + (x[0] === nu2) + '">' + x[1] + '</button>'; }).join('') + '</div><span class="cb-klein">' + uitleg + '</span></div>';
     }).join(''); }
     var thuisUit = '<div class="cb-veld cb-thuisuit"><label class="cb-vink"><input type="checkbox" id="cbApartUit"' + (opst.tactiekUit ? ' checked' : '') + '> Een aparte tactiek voor uitwedstrijden</label>' +
         (opst.tactiekUit ? '<div class="cb-seg" role="group" aria-label="Welke tactiek bewerk je"><button type="button" data-bewerk="thuis" aria-pressed="' + (opst.bewerk !== 'uit') + '">Thuis</button><button type="button" data-bewerk="uit" aria-pressed="' + (opst.bewerk === 'uit') + '">Uit</button></div>' : '') + '</div>';
     var geheim = '<label class="cb-vink"><input type="checkbox" id="cbGeheim"' + (opst.geheim ? ' checked' : '') + '> Houd je tactiek geheim</label><span class="cb-klein">Scouts van andere clubs vergissen zich dan vaker over jou, maar je spelers worden iets moeier.</span>';
-    function kiesSpec(k, naam, uitleg){ return '<label class="cb-veld"><span style="font-weight:600;color:#FBF6F1;font-size:.88rem">' + naam + '</span><select data-spec="' + k + '"><option value="">De trainer kiest</option>' +
+    function kiesSpec(k, naam, uitleg){ return '<label class="cb-veld"><span style="font-weight:600;color:var(--ink);font-size:.88rem">' + naam + '</span><select data-spec="' + k + '"><option value="">De trainer kiest</option>' +
       club.spelers.slice().sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){ return '<option value="' + s.id + '"' + (opst.specialisten[k] === s.id ? ' selected' : '') + '>' + esc(s.naam) + ' (' + linie(s) + ', ' + s.kw + ')</option>'; }).join('') + '</select><span class="cb-klein">' + uitleg + '</span></label>'; }
     var specialisten = kiesSpec('aanvoerder', 'Aanvoerder', 'Op het veld: iets meer rust en kracht, en minder kaarten.') + kiesSpec('strafschop', 'Strafschopnemer', 'Neemt de strafschoppen, ook als eerste in een serie.') + kiesSpec('spelhervatting', 'Vrije trappen en hoekschoppen', 'Een goede nemer maakt spelhervattingen gevaarlijker.');
     var focus = '<div class="cb-seg cb-vier">' + [['', 'Geen'], ['aanval', 'Aanvallen'], ['verdediging', 'Verdedigen'], ['spelhervattingen', 'Spelhervattingen']].map(function(x){ return '<button type="button" data-focus="' + x[0] + '" aria-pressed="' + ((opst.focus || '') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -795,15 +815,15 @@
         return '<li><span>' + naam + '</span>' + (x ? '<b>' + esc(x.label || x.w) + '</b><small class="' + (x.zeker ? 'zeker' : '') + '">' + (x.zeker ? 'zeker' : 'waarschijnlijk') + '</small>' : '<b class="onbekend">onbekend</b><small></small>') + '</li>';
       }).join('');
       html += '<ul class="cb-rapport">' + rijen + '</ul>' +
-        (r.gevaar ? '<p class="cb-klein" style="margin:0">Gevaarlijkste speler: <b style="color:#FBF6F1">' + esc(r.gevaar) + '</b>.</p>' : '') +
-        (r.fit != null ? '<p class="cb-klein" style="margin:0">Hun basiself is ongeveer <b style="color:#FBF6F1">' + r.fit + '%</b> fit.</p>' : '') +
+        (r.gevaar ? '<p class="cb-klein" style="margin:0">Gevaarlijkste speler: <b style="color:var(--ink)">' + esc(r.gevaar) + '</b>.</p>' : '') +
+        (r.fit != null ? '<p class="cb-klein" style="margin:0">Hun basiself is ongeveer <b style="color:var(--ink)">' + r.fit + '%</b> fit.</p>' : '') +
         (r.geheim ? '<p class="cb-klein" style="margin:0">Let op: zij houden hun tactiek geheim, het rapport is minder zeker.</p>' : '') +
         '<p class="cb-tipregel">' + tegenTip(tg) + '</p>';
     } else {
       html += '<p class="cb-klein" style="margin:0">Wat gaat ' + esc(tg.naam) + ' spelen? Stuur een scout voor een rapport. Hij ziet nooit alles en kan zich vergissen; een betere scout ziet meer en vergist zich minder.</p>' +
         '<button type="button" class="cb-knop cb-oker cb-smal" id="cbScout"' + (club.munten < R.scoutPrijs ? ' disabled' : '') + '>Scout sturen · ' + R.scoutPrijs + ' munten</button>';
     }
-    html += '<p class="cb-klein" style="margin:0">Hun formatie in de laatste wedstrijd: <b style="color:#FBF6F1">' + esc(tg.formatie || 'onbekend') + '</b>.' +
+    html += '<p class="cb-klein" style="margin:0">Hun formatie in de laatste wedstrijd: <b style="color:var(--ink)">' + esc(tg.formatie || 'onbekend') + '</b>.' +
       (tg.laatste ? ' <button type="button" class="cb-link" data-kijk="' + esc(tg.laatste.dag) + '|' + tg.laatste.div + '|' + tg.laatste.m + '">Hun laatste wedstrijd terugkijken</button>' : '') + '</p>' +
       (volgendePrijs ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbScoutNiveau"' + (club.munten < volgendePrijs ? ' disabled' : '') + '>Betere scout (niveau ' + (L + 1) + ') · ' + munt(volgendePrijs) + '</button>' : '');
     return html + '</div>';
@@ -1725,7 +1745,7 @@
     if (x.tab === 'logo') return '<div class="cb-veld"><span>Vorm</span><div class="cb-patronen vier">' + C.LOGOVORMEN.map(function(v){ return tegel('data-lg="vorm" data-w="' + v[0] + '"', x.vorm === v[0], C.logoSvg(x.logo, k1, k2, 32, '', v[0] + (x.vul !== 'effen' ? ':' + x.vul : ''), lt), v[1], v[2], 'v:' + v[0]); }).join('') + '</div></div>' +
       '<div class="cb-veld"><span>Vulling</span><div class="cb-patronen vijf">' + C.LOGOVULLING.map(function(v){ return tegel('data-lg="vul" data-w="' + v[0] + '"', x.vul === v[0], C.logoSvg(x.logo, k1, k2, 32, '', x.vorm + ':' + v[0], lt), v[1], v[2], 'l:' + v[0]); }).join('') + '</div></div>' +
       '<div class="cb-veld"><span>Symbool of letters</span><div class="cb-logos">' + Object.keys(C.LOGOS).map(function(l){ var pr = C.symboolPrijs(l), te = pr && !heeft('s:' + l); return '<button type="button" data-lg="logo" data-w="' + l + '" aria-pressed="' + (x.symbool === 'symbool' && l === x.logo) + '" aria-label="' + C.LOGOS[l].naam + (te ? ', ' + pr + ' munten' : '') + '" title="' + C.LOGOS[l].naam + (te ? ' · ' + pr + ' munten' : '') + '">' + C.logoSvg(l, k1, k2, 30, '', 'rond') + (te ? '<i class="cb-prijsje">' + pr + '</i>' : '') + '</button>'; }).join('') +
-        '<button type="button" data-lg="letters" data-w="1" aria-pressed="' + (x.symbool === 'letters') + '" aria-label="Letters" title="Letters"><b style="color:#FBF6F1;font-size:.8rem">ABC</b></button></div></div>' +
+        '<button type="button" data-lg="letters" data-w="1" aria-pressed="' + (x.symbool === 'letters') + '" aria-label="Letters" title="Letters"><b style="color:var(--ink);font-size:.8rem">ABC</b></button></div></div>' +
       (x.symbool === 'letters' ? '<label class="cb-veld"><span>Letters (hoogstens drie)</span><input id="cbLetters" maxlength="3" autocomplete="off" value="' + esc(x.letters) + '" placeholder="bijvoorbeeld FCV"></label>' : '');
     var kanNaam = (club.naamKan || 0) <= nu();
     return '<div class="cb-veld"><span>Naam van je club</span><div class="cb-naamrij"><input id="cbClubNaam" maxlength="24" autocomplete="off" value="' + esc(club.naam) + '"' + (kanNaam ? '' : ' disabled') + '>' +

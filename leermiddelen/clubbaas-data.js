@@ -91,7 +91,10 @@
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 250,
     /* munten na een wedstrijd: winst, gelijk of verlies, plus per goal, plus de kaartverkoop thuis */
-    wedstrijdMunten: function(u, goals, thuis, stadion){ return ({ w: 120, g: 70, v: 40 })[u] + 10 * goals + (thuis ? 20 * stadion : 0); },
+    wedstrijdMunten: function(u, goals, thuis, stadion){ return ({ w: 120, g: 70, v: 40 })[u] + 10 * goals + (thuis ? REGELS.recette(stadion) : 0); },
+    /* extra munten per thuiswedstrijd in de competitie, per stadionniveau. Elke stap verdient zich in een seizoen
+       (15 thuiswedstrijden) terug: de stap kost 300 * (n - 1) en levert 20 * (n - 1) per thuiswedstrijd meer op. */
+    recette: function(n){ return [0, 20, 40, 80, 140, 220][Math.max(1, Math.min(5, n || 1))]; },
     /* het trainingscomplex: tot welk niveau je kunt trainen en hoeveel trainingen tegelijk */
     maxTraining: function(complex){ return Math.min(10, 1 + 2 * complex); },
     trainingen: function(complex){ return complex >= 4 ? 3 : complex >= 2 ? 2 : 1; },
