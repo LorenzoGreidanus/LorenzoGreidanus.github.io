@@ -102,6 +102,8 @@
     /* het trainingscomplex: tot welk niveau je kunt trainen en hoeveel trainingen tegelijk */
     maxTraining: function(complex){ return Math.min(10, 1 + 2 * complex); },
     trainingen: function(complex){ return complex >= 4 ? 3 : complex >= 2 ? 2 : 1; },
+    /* hoeveel spelers je selectie mag hebben: groeit met het trainingscomplex (20 tot 28) */
+    selectieMax: function(complex){ return 18 + 2 * Math.max(1, Math.min(5, complex || 1)); },
     complexMax: 5, stadionMax: 5,
     training: function(n){ return { munten: 60 * (n - 1), tijd: (n - 1) * 30 * 60000 }; },
     complex: function(n){ return { munten: 400 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
@@ -112,7 +114,7 @@
     /* fitheid: herstel per uur, en wat een wedstrijd kost (naar het druk zetten) */
     herstel: 0.45,                      /* tussen twee speeldagen (48 of 72 uur) komt er 22 of 32 bij */
     moe: { laag: 14, midden: 22, hoog: 32 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
-    selectieMin: 14, selectieMax: 20,
+    selectieMin: 14,
     /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
     bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
     bekerWinst: 500,

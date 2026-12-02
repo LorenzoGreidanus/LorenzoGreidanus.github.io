@@ -626,7 +626,7 @@ export class Clubbaas extends DurableObject {
           if (tm.seizoen && tm.jeugdSeizoen !== tm.seizoen){
             const bezet = {}; tm.spelers.forEach(s => { bezet[s.naam] = 1; });
             const nieuw = [];
-            for (let i = 0; i < R.jeugdPerSeizoen && tm.spelers.length < R.selectieMax; i++){ const t2 = maakTalent(tm.id + ":jeugd:" + tm.seizoen + ":" + i, bezet); bezet[t2.naam] = 1; tm.spelers.push(t2); nieuw.push(t2.naam); }
+            for (let i = 0; i < R.jeugdPerSeizoen && tm.spelers.length < R.selectieMax(tm.complex); i++){ const t2 = maakTalent(tm.id + ":jeugd:" + tm.seizoen + ":" + i, bezet); bezet[t2.naam] = 1; tm.spelers.push(t2); nieuw.push(t2.naam); }
             tm.jeugdSeizoen = tm.seizoen; veranderd = true;
             if (nieuw.length) tm.nieuws.unshift({ t: Date.now(), s: "jeugd", namen: nieuw });
           }
@@ -640,7 +640,7 @@ export class Clubbaas extends DurableObject {
             if (x.s === "overboden"){ tm.munten += x.bedrag || 0; delete tm.biedt[x.veiling]; tm.nieuws.unshift({ t: Date.now(), s: "overboden", naam: x.naam, door: x.door, bedrag: x.bedrag }); }
             if (x.s === "gewonnen"){
               delete tm.biedt[x.veiling];
-              if (tm.spelers.length >= R.selectieMax){
+              if (tm.spelers.length >= R.selectieMax(tm.complex)){
                 tm.munten += x.bedrag || 0;
                 try { await this.naarLiga("verkocht", { id: tm.id, div: tm.div || 1, markt: false, club: tm.naam, speler: x.speler }); } catch (e){}
                 tm.nieuws.unshift({ t: Date.now(), s: "veilvol", naam: x.speler.naam, bedrag: x.bedrag });
@@ -862,7 +862,7 @@ export class Clubbaas extends DurableObject {
     }
     /* de legende van vandaag kopen: ook buiten de transferperiode */
     if (p === "/legende"){
-      if (tm.spelers.length >= R.selectieMax) return json({ fout: "je selectie is vol: verkoop eerst iemand" }, 409);
+      if (tm.spelers.length >= R.selectieMax(tm.complex)) return json({ fout: "je selectie is vol: verkoop eerst iemand of bouw je trainingscomplex uit" }, 409);
       const k = await this.naarLiga("legende-koop", { id: tm.id, club: tm.naam, speler: String(o.id || ""), munten: tm.munten });
       if (!k.speler) return json({ fout: k.fout || "dat lukte niet" }, 409);
       const sp = k.speler;
@@ -898,7 +898,7 @@ export class Clubbaas extends DurableObject {
       const bedrag = Math.floor(+o.bedrag || 0);
       if (!(bedrag > 0)) return json({ fout: "kies een bedrag" }, 400);
       if (bedrag > tm.munten) return json({ fout: "zoveel munten heb je niet" }, 409);
-      if (tm.spelers.length + Object.keys(tm.biedt || {}).length >= R.selectieMax) return json({ fout: "je selectie is (bijna) vol: verkoop eerst iemand" }, 409);
+      if (tm.spelers.length + Object.keys(tm.biedt || {}).length >= R.selectieMax(tm.complex)) return json({ fout: "je selectie is (bijna) vol: verkoop eerst iemand of bouw je trainingscomplex uit" }, 409);
       /* eerst de munten vastzetten, dan bieden; lukt het niet, dan krijg je ze terug */
       tm.munten -= bedrag; await this.bewaarClub(false);
       let r = null;
@@ -925,7 +925,7 @@ export class Clubbaas extends DurableObject {
       if (!v.open) return json({ fout: v.weer === "midden" ? "de transfermarkt is dicht tot halverwege het seizoen" : "de transfermarkt is dicht tot het volgende seizoen" }, 409);
       if (v.seizoen !== tm.seizoen){ tm.seizoen = v.seizoen; tm.gekocht = []; }
       if (p === "/koop"){
-        if (tm.spelers.length >= R.selectieMax) return json({ fout: "je selectie is vol: verkoop eerst iemand" }, 409);
+        if (tm.spelers.length >= R.selectieMax(tm.complex)) return json({ fout: "je selectie is vol: verkoop eerst iemand of bouw je trainingscomplex uit" }, 409);
         /* de markt is van de hele divisie: de liga kijkt of de speler er nog is en geeft hem aan jou */
         const k = await this.naarLiga("koop", { id: tm.id, club: tm.naam, div: tm.div || 1, speler: String(o.id || ""), munten: tm.munten });
         if (!k.speler) return json({ fout: k.fout || "deze speler is er niet meer" }, 409);
@@ -974,7 +974,7 @@ export class Clubbaas extends DurableObject {
       if (x.s === "overboden"){ tm.munten += x.bedrag || 0; delete tm.biedt[x.veiling]; tm.nieuws.unshift({ t: Date.now(), s: "overboden", naam: x.naam, door: x.door, bedrag: x.bedrag }); }
       else if (x.s === "gewonnen"){
         delete tm.biedt[x.veiling];
-        if (tm.spelers.length >= R.selectieMax){
+        if (tm.spelers.length >= R.selectieMax(tm.complex)){
           tm.munten += x.bedrag || 0;
           try { await this.naarLiga("verkocht", { id: tm.id, div: tm.div || 1, markt: false, club: tm.naam, speler: x.speler }); } catch (e){}
           tm.nieuws.unshift({ t: Date.now(), s: "veilvol", naam: x.speler.naam, bedrag: x.bedrag });
