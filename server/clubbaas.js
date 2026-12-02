@@ -1039,7 +1039,12 @@ export class Clubbaas extends DurableObject {
     if (eind - nu < 3 * 3600000) eind += 864e5;
     return eind;
   }
-  async laadVeil(div){ return (await this.ctx.storage.get("veil:" + div)) || { dag: "", lijst: [] }; }
+  async laadVeil(div){
+    const v = (await this.ctx.storage.get("veil:" + div)) || { dag: "", lijst: [] };
+    /* v516: veilingen eindigen om 16.00 in plaats van 21.00; een lopende veiling van 21.00 schuift mee, zolang 16.00 nog niet voorbij is */
+    (v.lijst || []).forEach(x => { if (!x.klaar && x.eind && new Date(x.eind + C.verschil(x.eind)).getUTCHours() === 21 && x.eind - 5 * 3600000 > Date.now()) x.eind -= 5 * 3600000; });
+    return v;
+  }
   async nieuweVeilingen(div, gem, vandaag){
     const v = await this.laadVeil(div);
     if (v.dag === vandaag) return;

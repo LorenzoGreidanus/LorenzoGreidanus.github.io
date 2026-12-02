@@ -131,8 +131,8 @@
     marktPerDag: function(clubs){ return Math.max(3, Math.ceil(clubs / 2)); }, /* zoveel nieuwe spelers per dag zolang de markt open is */
     marktMidden: function(clubs){ return Math.max(8, clubs); },              /* zoveel nieuwe spelers als de markt halverwege opengaat */
     marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
-    /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 21.00 uur */
-    veilPerDag: 2, veilStart: 0.6, veilStap: 10, veilEindUur: 21,
+    /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
+    veilPerDag: 2, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
     verkoop: 0.8                        /* verkopen levert 80% van de waarde op */
   };
   var TRAINING = [
