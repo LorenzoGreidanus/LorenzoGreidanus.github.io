@@ -945,8 +945,9 @@
   function toonWedstrijd(){
     var w = wed, sim = w.sim, ploeg = [w.thuis, w.uit];
     /* de ring van een ploeg: zijn eerste kleur, tenzij die wegvalt op het blauwe veld of op de kleur van de thuisploeg */
-    function zichtbaar(k){ return ['#204ECF', '#14224C', '#1A1C24'].every(function(x){ return verschilKleur(k, x) >= 150; }); }
-    function ringVan(c, niet){ var kies = (niet ? [c.uitK1, c.uitK2] : []).concat([c.k1, c.k2, '#FBF6F1', '#EA9836']).filter(function(k){ return k && zichtbaar(k) && (!niet || verschilKleur(k, niet) >= 120); }); return kies[0] || '#FBF6F1'; }
+    function zichtbaar(k){ return ['#204ECF', '#14224C', '#1A1C24', '#163A9E'].every(function(x){ return verschilKleur(k, x) >= 170; }) && verschilKleur(k, '#F2D649') >= 90; }
+    /* de uitploeg: eerst zijn eigen kleur, botst die met de thuisploeg dan het uittenue, anders een vaste kleur die wel afsteekt */
+    function ringVan(c, niet){ var kies = (niet ? [c.k1, c.uitK1, c.uitK2, c.k2] : [c.k1, c.k2]).concat(['#FBF6F1', '#F26749', '#EA9836', '#83A5F2']).filter(function(k){ return k && /^#[0-9a-fA-F]{6}$/.test(k) && zichtbaar(k); }); if (!niet) return kies[0] || '#FBF6F1'; var goed = kies.filter(function(k){ return verschilKleur(k, niet) >= 200; }); return goed[0] || kies.sort(function(p, q){ return verschilKleur(q, niet) - verschilKleur(p, niet); })[0]; }
     var r0 = ringVan(w.thuis), ring = [r0, ringVan(w.uit, r0)];
     var andere = liga && liga.laatste && liga.laatste.dag === w.dag ? liga.laatste.wedstrijden : [];
     var eerder = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'oefen' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); });
@@ -959,16 +960,18 @@
         return '<div class="cb-wiewie">' + [0, 1].map(function(k){ return '<span class="' + (mk < 0 ? '' : k === mk ? 'eigen' : 'ander') + '"><i style="--ring:' + ring[k] + '"></i>' + (k === mk ? 'Jouw spelers: ' : '') + esc(ploeg[k].naam) + '</span>'; }).join('') + '</div>';
       })() +
       '<div class="cb-tkbalk"><span id="cbTk0"></span><span id="cbTk1"></span></div>' +
-      '<div class="cb-stadion cb-3dst niv' + Math.max(1, Math.min(5, w.thuis.stadion || 1)) + (staand() ? ' staand' : '') + '" id="cbStadion" style="--t1:' + w.thuis.k1 + ';--t2:' + (w.thuis.k2 || '#FBF6F1') + ';--rij:' + (22 + 5 * Math.min(5, w.thuis.stadion || 1)) + 'px">' +
+      '<div class="cb-lens' + (staand() ? ' staand' : '') + '" id="cbLens"><div class="cb-stadion cb-3dst niv' + Math.max(1, Math.min(5, w.thuis.stadion || 1)) + (staand() ? ' staand' : '') + '" id="cbStadion" style="--t1:' + w.thuis.k1 + ';--t2:' + (w.thuis.k2 || '#FBF6F1') + ';--rij:' + (22 + 5 * Math.min(5, w.thuis.stadion || 1)) + 'px">' +
         '<canvas class="cb-doek" id="cbDoek" aria-hidden="true"></canvas>' +
         '<div class="cb-scorebord" aria-hidden="true"><span>' + esc(w.thuis.naam) + '</span><b id="cbScorebord">0 - 0</b><span>' + esc(w.uit.naam) + '</span></div>' +
         '<span class="cb-stadionnaam">' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span>' +
       '<i class="cb-mast lb"></i><i class="cb-mast rb"></i><i class="cb-mast lo"></i><i class="cb-mast ro"></i>' +
-      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld" style="transform:rotateX(' + kantelNu() + 'deg)"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<div id="cbMannen"></div>' +
+      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld" style="transform:rotateX(' + kantelNu() + 'deg)"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<svg class="cb-passlijn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g id="cbLinG"></g><line id="cbPassL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/></svg><div id="cbMannen"></div>' +
         '<i class="cb-spoor" id="cbSpoor0"></i><i class="cb-spoor" id="cbSpoor1"></i><i class="cb-spoor" id="cbSpoor2"></i><i class="cb-spoor" id="cbSpoor3"></i>' +
-        '<i class="cb-balschaduw" id="cbBalSchaduw"></i><i class="cb-bal" id="cbBal"></i><span class="cb-naamkaart" id="cbNaamkaart" hidden></span><div id="cbVonken"></div></div><span class="cb-herhaal" id="cbHerhaal" hidden>Herhaling</span><p class="cb-roep" id="cbRoep" hidden></p></div>' +
-      '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button><button type="button" class="cb-knop cb-rand cb-smal" id="cbSnel" aria-pressed="false">2×</button>' +
+        '<i class="cb-balschaduw" id="cbBalSchaduw"></i><i class="cb-bal" id="cbBal"></i><span class="cb-naamkaart" id="cbNaamkaart" hidden></span><i class="cb-net" id="cbNet"></i><div id="cbVonken"></div></div></div><span class="cb-herhaal" id="cbHerhaal" hidden>Herhaling</span><p class="cb-roep" id="cbRoep" hidden></p></div>' +
+      '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button><button type="button" class="cb-knop cb-rand cb-smal" id="cbSnel">Snelheid 1×</button>' +
       '<button type="button" class="cb-knop cb-rand cb-smal" id="cbKansen" aria-pressed="false">Alleen de kansen</button>' +
+      '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLinies" aria-pressed="false">Linies</button>' +
+      '<button type="button" class="cb-knop cb-rand cb-smal" id="cbGeluid" aria-pressed="false">Geluid uit</button>' +
       '<label class="cb-tijdlijn"><span class="sronly">Waar in de wedstrijd</span><input type="range" min="0" max="1000" value="0" id="cbSchuif"><span id="cbStreepjes"></span></label>' +
       '<button type="button" class="cb-knop cb-rand cb-smal" id="cbEind">Naar het eindsignaal</button></div></section>' +
       '<aside class="cb-kol"><div class="cb-kaart"><h3>Verslag</h3><ol class="cb-verslag" id="cbVerslag" aria-live="polite"></ol></div>' +
@@ -1135,7 +1138,8 @@
       return tk;
     }
     var namen = [sim.elf[0].map(function(x){ return x.naam; }), sim.elf[1].map(function(x){ return x.naam; })];
-    var st = { t: 0, snel: 1, kansen: false, speelt: true, laatst: 0, raf: 0, regels: -1, opEind: opEind || null, verstop: !!opEind, gezienTot: -1, vis: {}, snap: true, dtv: 0 };
+    var st = { t: 0, snel: 1, kansen: false, speelt: true, laatst: 0, raf: 0, regels: -1, opEind: opEind || null, verstop: !!opEind, gezienTot: -1, vis: {}, snap: true, dtv: 0, klank: {}, linies: false };
+    var stil = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     var RECHT = ' translateZ(' + (staand() ? 12 : 15) + 'px) rotateX(-' + KANTEL + 'deg)', BALRECHT = ' translateZ(6px) rotateX(-' + KANTEL + 'deg)';
     function zaadje(m, n){ var h = C.hash(w.dag + ':' + w.div + ':' + m + ':' + n); return (h % 1000) / 1000; }
     speler2 = st;
@@ -1144,23 +1148,61 @@
       segs.push({ m: m, soort: 'rust0', duur: 0.9 });
       sim.momenten.filter(function(x){ return x.m === m; }).forEach(function(x){
         if (x.s !== 'wissel' && x.s !== 'tactiek' && x.s !== 'geel' && x.s !== 'rood' && !x.sh && x.pad && x.pad.length) segs.push({ m: m, soort: 'opbouw', voor: x, duur: ({ snel: 1.9, normaal: 2.6, rustig: 3.3 })[tkBegin[x.k].tempo] || 2.6, keten: keten(x) });
-        segs.push({ m: m, soort: x.s === 'wissel' || x.s === 'tactiek' ? 'wissel' : x.s === 'geel' || x.s === 'rood' ? 'kaart' : 'kans', mom: x, duur: x.s === 'wissel' || x.s === 'geel' ? 1.8 : x.s === 'tactiek' ? 2.4 : x.s === 'rood' ? 2.6 : 4.2 });
-        if (x.s === 'goal') segs.push({ m: m, soort: 'herhaal', mom: x, duur: 3.4 });
+        segs.push({ m: m, soort: x.s === 'wissel' || x.s === 'tactiek' ? 'wissel' : x.s === 'geel' || x.s === 'rood' ? 'kaart' : 'kans', mom: x, duur: x.s === 'wissel' ? 1.8 : x.s === 'geel' ? 2.5 : x.s === 'tactiek' ? 2.4 : x.s === 'rood' ? 3 : 4.2 });
+        if (x.s === 'goal'){ segs.push({ m: m, soort: 'herhaal', mom: x, duur: 3.4 }); segs.push({ m: m, soort: 'aftrap', mom: x, duur: 2.2 }); }
+        else if (x.s === 'redding' || x.s === 'naast') segs.push({ m: m, soort: 'na', mom: x, duur: 1.8 });
       });
       if (m === 45) segs.push({ m: 45, soort: 'rust', duur: 1.6 });
     }
     segs.push({ m: 90, soort: 'eind', duur: 2.5 });
     (function(){
-      var vorig = -1, ontv = -1, veld = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-      segs.forEach(function(s){
-        if (s.soort === 'kans'){ vorig = 1 - s.mom.k; /* na een goal aftrap, anders een uittrap of de keeper heeft hem */ ontv = s.mom.s === 'goal' ? 6 : 0; return; }
+      var vorig = -1, ontv = -1, veld = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], gewonnen = -1, reeks = 0;
+      segs.forEach(function(s, ix){
+        if (s.soort === 'kans'){ reeks = 0; vorig = 1 - s.mom.k; /* na een goal aftrap, anders een uittrap of de keeper heeft hem */ ontv = s.mom.s === 'goal' ? 6 : 0; gewonnen = -1; return; }
+        if (s.soort === 'opbouw'){
+          var kx = s.voor.k, pv = segs[ix - 1], k0b = s.keten[0]; reeks = 0;
+          /* de laatste pass voor de opbouw gaat naar wie de opbouw begint: geen sprong van de bal */
+          if (pv && pv.soort === 'rust0' && !pv.verlies && pv.bez === kx){ if (pv.c != null){ if (pv.b !== k0b) pv.c = k0b; } else if (pv.a !== k0b) pv.b = k0b; }
+          /* had de andere ploeg de bal: eerst de balverovering, dan snel vooruit (een counter) */
+          if (vorig === 1 - kx && ontv >= 0 && !s.voor.sh){ s.counter = { steal: true, van: ontv > 0 ? ontv : 6 }; s.duur = 2.6; }
+          else if (gewonnen === kx){ s.counter = { steal: false }; s.duur = 1.9; }
+          /* na een counter gaat ook de kans zelf sneller */
+          if (s.counter && segs[ix + 1] && segs[ix + 1].soort === 'kans'){ segs[ix + 1].counter = true; segs[ix + 1].duur = 3.5; }
+          vorig = kx; ontv = s.keten[2]; gewonnen = -1; return;
+        }
+        if (s.soort === 'na' || s.soort === 'aftrap'){
+          /* na een redding gooit de keeper uit naar een verdediger, na naast een doelschop naar het middenveld, na een goal de aftrap */
+          var kd = 1 - s.mom.k, wil = s.soort === 'aftrap' ? 'AAN' : s.mom.s === 'redding' ? 'VER' : 'MID', kand = [], mid = [];
+          for (var jn = 1; jn < 11; jn++){ if (pl[kd][jn].pos === wil) kand.push(jn); if (pl[kd][jn].pos === 'MID') mid.push(jn); }
+          if (!kand.length) kand = veld.slice();
+          s.kee = keeperVan(kd); s.naar = kand[Math.floor(zaadje(s.m, 7) * kand.length)];
+          if (s.soort === 'aftrap'){ mid = mid.filter(function(j){ return j !== s.naar; }); s.mid = mid.length ? mid[Math.floor(zaadje(s.m, 8) * mid.length)] : (s.naar === 5 ? 6 : 5); ontv = s.mid; }
+          else ontv = s.naar;
+          vorig = kd; gewonnen = -1; reeks = 0; return;
+        }
         if (s.soort !== 'rust0') return;
         var bez = zaadje(s.m, 0) * 100 < sim.bezit[0] ? 0 : 1;
         /* de bal blijft vaker bij dezelfde ploeg: verspringt alleen als het toeval het ook echt wil */
         if (vorig >= 0 && bez !== vorig && zaadje(s.m, 3) < 0.55) bez = vorig;
-        var a = bez === vorig && ontv >= 0 ? ontv : veld[Math.floor(zaadje(s.m, 1) * 10)], b = veld[Math.floor(zaadje(s.m, 2) * 10)];
-        if (a === b) b = a === 10 ? 9 : a + 1;
-        s.bez = bez; s.a = a; s.b = b; vorig = bez; ontv = b;
+        if (vorig >= 0 && bez !== vorig && ontv >= 0){
+          /* balverlies: de pass van de ploeg met de bal wordt onderschept door wie het dichtst bij staat */
+          var b0 = veld[Math.floor(zaadje(s.m, 2) * 10)]; if (b0 === ontv) b0 = ontv === 10 ? 9 : ontv + 1;
+          var mb = lerp(basis(vorig, ontv), basis(vorig, b0), 0.5), best = 1, bd = 1e9;
+          for (var j = 1; j < 11; j++){ var q = basis(bez, j), dq = Math.hypot(q.x - mb.x, q.y - mb.y); if (dq < bd){ bd = dq; best = j; } }
+          reeks = 0; s.verlies = { k: vorig, i: ontv, b: b0 }; s.duur = 1.7; s.bez = bez; s.a = best; s.b = best; vorig = bez; ontv = best; gewonnen = bez;
+          return;
+        }
+        var a = bez === vorig && ontv >= 0 ? ontv : veld[Math.floor(zaadje(s.m, 1) * 10)], ri0 = bez ? -1 : 1;
+        reeks = bez === vorig ? reeks + 1 : 0;
+        /* balbezit in reeksen: liefst naar voren of opzij, en soms twee passes achter elkaar */
+        var vooruit = veld.filter(function(j){ return j !== a && ri0 * (basis(bez, j).x - basis(bez, a).x) > -6; });
+        if (!vooruit.length) vooruit = veld.filter(function(j){ return j !== a; });
+        var b = vooruit[Math.floor(zaadje(s.m, 2) * vooruit.length)];
+        s.bez = bez; s.a = a; s.b = b; s.reeks = reeks; vorig = bez; ontv = b; gewonnen = -1;
+        if (zaadje(s.m, 4) < 0.45){
+          var verder = veld.filter(function(j){ return j !== a && j !== b && ri0 * (basis(bez, j).x - basis(bez, b).x) > -6; });
+          if (verder.length){ s.c = verder[Math.floor(zaadje(s.m, 5) * verder.length)]; s.duur = 1.4; ontv = s.c; }
+        }
       });
     })();
     /* strafschoppen na een gelijkspel in de beker */
@@ -1193,7 +1235,7 @@
     streepjes();
     /* wanneer wie met rood van het veld gaat (halverwege het kaartmoment) */
     var rood = [{}, {}];
-    segs.forEach(function(s){ if (s.mom && s.mom.s === 'rood') rood[s.mom.k][s.mom.sp] = s.start + s.d * 0.6; });
+    segs.forEach(function(s){ if (s.mom && s.mom.s === 'rood') rood[s.mom.k][s.mom.sp] = s.start + s.d * 0.88; });
     function keten(x){
       var k = x.k, ri = k ? -1 : 1, veld = [];
       for (var i = 1; i < 11; i++) if (pl[k][i].pos !== 'KEE') veld.push(i);
@@ -1203,6 +1245,7 @@
       var i0 = achter[h % achter.length], i1 = midden.filter(function(i){ return i !== i0; })[(h >> 3) % Math.max(1, midden.length - 1)];
       return [i0, i1 == null ? veld[4] : i1, eind];
     }
+    function keeperVan(k){ for (var i = 0; i < 11; i++) if (pl[k][i].pos === 'KEE') return i; return 0; }
     function basis(k, i){ var p = pl[k][i]; return k ? { x: 100 - p.x, y: 100 - p.y } : { x: p.x, y: p.y }; }
     function plaats(k, i, anker, bezit, tijd){
       var b = basis(k, i), kee = pl[k][i].pos === 'KEE', dx = (anker.x - 50) * (kee ? 0.1 : 0.2), dy = (anker.y - 50) * (kee ? 0.08 : 0.12);
@@ -1250,7 +1293,7 @@
       return '';
     }
     function verslag(t){
-      var klaar = segs.filter(function(s){ return s.soort !== 'herhaal' && (s.mom || s.soort === 'rust' || s.soort === 'eind' || s.soort === 'pen' || s.soort === 'pens') && s.start + s.d * 0.8 <= t; });
+      var klaar = segs.filter(function(s){ return s.soort !== 'herhaal' && s.soort !== 'na' && s.soort !== 'aftrap' && (s.mom || s.soort === 'rust' || s.soort === 'eind' || s.soort === 'pen' || s.soort === 'pens') && s.start + s.d * 0.8 <= t; });
       if (klaar.length === st.regels) return;
       st.regels = klaar.length;
       var score = function(){ var g = sim.momenten.filter(function(x){ return x.s === 'goal'; }), s2 = [0, 0]; klaar.forEach(function(s){ if (s.mom && s.mom.s === 'goal') s2 = s.mom.stand; }); return s2; };
@@ -1285,48 +1328,157 @@
       var W = veld.clientWidth, H = veld.clientHeight, op = veld.classList.contains('staand');
       /* rechtop: de thuisploeg speelt naar boven */
       function tr(p){ return op ? 'translate(' + (p.y / 100 * W).toFixed(1) + 'px,' + ((100 - p.x) / 100 * H).toFixed(1) + 'px)' : 'translate(' + (p.x / 100 * W).toFixed(1) + 'px,' + (p.y / 100 * H).toFixed(1) + 'px)'; }
+      var fasen = null, roepSoort = '', bp = st.balVorig || { x: 50, y: 50 }, stuk = null, duik = null, glij = null, valt = null, aftrap = false, juichers = [], drukkers = [];
+      var fase = function(a, b){ return Math.max(0, Math.min(1, (f - a) / (b - a))); };
+      var zacht = function(u){ return u * u * (3 - 2 * u); };
       if (s.soort === 'rust0'){
-        bezit = s.bez; var a = s.a, b = s.b, rich = bezit ? -1 : 1;
-        anker = lerp(basis(bezit, a), basis(bezit, b), f);
-        var pa = plaats(bezit, a, anker, bezit, t), pb = plaats(bezit, b, anker, bezit, t), fd = Math.min(1, f / 0.5);
-        var dribbel = { x: pa.x + rich * 7 * fd, y: pa.y + (pb.y - pa.y) * 0.12 * fd }, vang = { x: pb.x + rich * 5 * Math.min(1, f * 1.5), y: pb.y + (pa.y - pb.y) * 0.08 };
-        balPos = f < 0.5 ? { x: dribbel.x + rich * 1.2, y: dribbel.y + 0.6 } : lerp({ x: dribbel.x + rich * 1.2, y: dribbel.y }, vang, (f - 0.5) / 0.5);
-        bk = f < 0.5 ? a : b;
-        acties.push([bezit, a, f < 0.5 ? dribbel : lerp(dribbel, { x: dribbel.x + rich * 3, y: dribbel.y }, (f - 0.5) / 0.5), 1], [bezit, b, vang, 1]);
+        bezit = s.bez; var rich = bezit ? -1 : 1;
+        if (s.verlies){
+          /* balverlies: de pass gaat naar een ploeggenoot, maar een tegenstander stapt ertussen */
+          var vk = s.verlies.k, vi = s.verlies.i, vb = s.verlies.b, ik = s.a, rv = vk ? -1 : 1;
+          anker = bp;
+          var qa = plaats(vk, vi, anker, vk, t), qb = plaats(vk, vb, anker, vk, t), mid = lerp(qa, qb, 0.5);
+          acties.push([vk, vi, { x: qa.x + rv * 4 * Math.min(1, f / 0.3), y: qa.y }, 1]);
+          acties.push([vk, vb, lerp(qb, mid, 0.25), 1]);
+          acties.push([bezit, ik, f < 0.48 ? mid : { x: mid.x + rich * 10 * (f - 0.48), y: mid.y }, Math.min(1, 0.4 + f * 1.6)]);
+          fasen = [{ a: 0, b: 0.3, wie: [vk, vi] }, { a: 0.3, b: 0.48, van: [vk, vi], naar: [bezit, ik] }, { a: 0.48, b: 1.01, wie: [bezit, ik] }];
+          if (f > 0.42){ roep = 'Onderschept!'; roepSoort = 'balwissel'; }
+        } else {
+          var a = s.a, b = s.b, cc = s.c, drift = rich * Math.min(15, (s.reeks || 0) * 3);
+          /* hoe langer een ploeg de bal heeft, hoe verder het blok opschuift */
+          anker = cc != null ? (f < 0.5 ? lerp(basis(bezit, a), basis(bezit, b), f * 2) : lerp(basis(bezit, b), basis(bezit, cc), (f - 0.5) * 2)) : lerp(basis(bezit, a), basis(bezit, b), f);
+          anker = { x: anker.x + drift, y: anker.y };
+          var pa = plaats(bezit, a, anker, bezit, t), pb = plaats(bezit, b, anker, bezit, t);
+          if (cc != null){
+            var pc = plaats(bezit, cc, anker, bezit, t);
+            acties.push([bezit, a, { x: pa.x + rich * 5 * Math.min(1, f / 0.28), y: pa.y }, 1], [bezit, b, { x: pb.x + rich * 4 * Math.min(1, f * 2), y: pb.y }, 1], [bezit, cc, { x: pc.x + rich * 4 * fase(0.4, 1), y: pc.y }, 1]);
+            fasen = [{ a: 0, b: 0.28, wie: [bezit, a] }, { a: 0.28, b: 0.48, van: [bezit, a], naar: [bezit, b] }, { a: 0.48, b: 0.64, wie: [bezit, b] }, { a: 0.64, b: 0.84, van: [bezit, b], naar: [bezit, cc] }, { a: 0.84, b: 1.01, wie: [bezit, cc] }];
+          } else {
+            acties.push([bezit, a, { x: pa.x + rich * 6 * Math.min(1, f / 0.45), y: pa.y }, 1], [bezit, b, { x: pb.x + rich * 4 * Math.min(1, f * 1.4), y: pb.y }, 1]);
+            fasen = [{ a: 0, b: 0.45, wie: [bezit, a] }, { a: 0.45, b: 0.78, van: [bezit, a], naar: [bezit, b] }, { a: 0.78, b: 1.01, wie: [bezit, b] }];
+          }
+        }
       } else if (s.soort === 'opbouw'){
         var mv = s.voor, kk = mv.k, rk = kk ? -1 : 1, kt = s.keten;
-        bezit = kk;
+        bezit = kk; anker = bp;
+        if (s.counter && s.counter.steal){
+          /* de counter: eerst de balverovering op de man met de bal, dan in een paar tikken vooruit */
+          var ok2 = 1 - kk, hi = s.counter.van, Pc = { x: mv.pad[0][0], y: mv.pad[0][1] };
+          bezit = f < 0.2 ? ok2 : kk;
+          var ph0 = plaats(ok2, hi, anker, ok2, t), ph = { x: 50 - rk * 26, y: Math.max(24, Math.min(76, ph0.y)) }, C1 = { x: ph.x + rk * 20, y: ph.y + (Pc.y - ph.y) * 0.4 };
+          anker = f < 0.3 ? ph : lerp(ph, Pc, fase(0.3, 1));
+          acties.push([ok2, hi, f < 0.2 ? { x: ph.x - rk * 2 * fase(0, 0.2), y: ph.y } : { x: ph.x - rk * 2 - rk * 3 * fase(0.2, 0.5), y: ph.y }, 1]);
+          /* de meelopers: de twee voorste spelers die niet in de keten zitten, de diepte in */
+          var vrij = []; for (var jv = 1; jv < 11; jv++) if (kt.indexOf(jv) < 0 && pl[kk][jv].pos !== 'KEE') vrij.push(jv);
+          vrij.sort(function(p1, p2){ return rk * (basis(kk, p2).x - basis(kk, p1).x); });
+          vrij.slice(0, 2).forEach(function(jv, nv){ var ry = Pc.y < 50 ? 1 : -1; acties.push([kk, jv, { x: 50 + rk * (10 + nv * 9), y: 50 + ry * (nv ? -24 : 18) }, zacht(fase(0.2, 0.95)) * 0.9]); });
+          acties.push([kk, kt[1], f < 0.2 ? ph : f < 0.45 ? lerp(ph, C1, fase(0.24, 0.45)) : lerp(C1, { x: C1.x + rk * 5, y: C1.y }, fase(0.45, 1)), Math.min(1, 0.35 + f * 3.5)]);
+          var D2c = plaats(kk, kt[2], { x: 50 + rk * 12, y: 50 }, kk, t);
+          acties.push([kk, kt[2], lerp(D2c, Pc, zacht(fase(0.25, 0.66))), 1]);
+          fasen = [{ a: 0, b: 0.18, wie: [ok2, hi] }, { a: 0.18, b: 0.24, van: [ok2, hi], naar: [kk, kt[1]] }, { a: 0.24, b: 0.45, wie: [kk, kt[1]] },
+            { a: 0.45, b: 0.66, van: [kk, kt[1]], naar: [kk, kt[2]], lang: Math.hypot(Pc.x - C1.x, Pc.y - C1.y) > 28 }, { a: 0.66, b: 1.01, wie: [kk, kt[2]] }];
+          if (f < 0.32){ roep = 'Balverovering!'; roepSoort = 'balwissel'; } else if (f < 0.95){ roep = 'Counter!'; roepSoort = 'counter'; }
+        } else {
         var P0 = plaats(kk, kt[0], { x: 50 - rk * 15, y: 50 }, kk, t), P1 = plaats(kk, kt[1], { x: 50, y: 50 }, kk, t), P2 = { x: mv.pad[0][0], y: mv.pad[0][1] };
         var tkA = tkOp(kk, t), via = tkA.via, zij = P2.y < 50 ? -1 : 1;
         var D0b = { x: P0.x + rk * 5, y: P0.y + (P1.y - P0.y) * 0.1 }, D1 = { x: P1.x + rk * 2, y: P1.y }, D1b = { x: P1.x + rk * 9, y: P1.y + (P2.y - P1.y) * 0.3 }, D2 = { x: P2.x - rk * 7, y: P2.y + (P2.y < 50 ? -4 : 4) };
         if (via === 'vleugels'){ D1 = { x: P1.x + rk * 4, y: 50 + zij * 36 }; D1b = { x: P1.x + rk * 14, y: 50 + zij * 40 }; D2 = { x: P2.x - rk * 9, y: 50 + zij * 42 }; }
         else if (via === 'midden'){ D1 = { x: P1.x + rk * 3, y: 50 + (P1.y - 50) * 0.3 }; D1b = { x: P1.x + rk * 11, y: 50 + (P2.y - 50) * 0.2 }; D2 = { x: P2.x - rk * 6, y: 50 + (P2.y - 50) * 0.5 }; }
-        var fase = function(a, b){ return Math.max(0, Math.min(1, (f - a) / (b - a))); };
-        if (via === 'lang'){
-          /* de lange bal: de verdediger slaat hem in een keer over het middenveld */
-          if (f < 0.3){ balPos = lerp(P0, D0b, fase(0, 0.3)); bk = kt[0]; }
-          else if (f < 0.72){ var fl = fase(0.3, 0.72); balPos = lerp(D0b, D2, fl); balPos.h = Math.sin(Math.PI * fl) * 0.9; bk = -1; }
-          else { balPos = lerp(D2, P2, fase(0.72, 1)); bk = kt[2]; }
+          if (via === 'lang') fasen = [{ a: 0, b: 0.3, wie: [kk, kt[0]] }, { a: 0.3, b: 0.72, van: [kk, kt[0]], naar: [kk, kt[2]], lang: true }, { a: 0.72, b: 1.01, wie: [kk, kt[2]] }];
+          else fasen = [{ a: 0, b: 0.22, wie: [kk, kt[0]] }, { a: 0.22, b: 0.38, van: [kk, kt[0]], naar: [kk, kt[1]] }, { a: 0.38, b: 0.6, wie: [kk, kt[1]] }, { a: 0.6, b: 0.78, van: [kk, kt[1]], naar: [kk, kt[2]] }, { a: 0.78, b: 1.01, wie: [kk, kt[2]] }];
+          acties.push([kk, kt[0], f < 0.22 ? lerp(P0, D0b, fase(0, 0.22)) : lerp(D0b, { x: D0b.x + rk * 4, y: D0b.y }, fase(0.22, 1)), 1]);
+          acties.push([kk, kt[1], f < 0.38 ? lerp(P1, D1, zacht(fase(0.05, 0.38))) : f < 0.6 ? lerp(D1, D1b, fase(0.38, 0.6)) : lerp(D1b, { x: D1b.x + rk * 6, y: D1b.y }, fase(0.6, 1)), 1]);
+          acties.push([kk, kt[2], f < 0.72 ? D2 : lerp(D2, P2, zacht(fase(0.72, 1))), Math.min(1, f * 1.6)]);
+          if (s.counter && f < 0.9){ roep = 'Counter!'; roepSoort = 'counter'; }
         }
-        else if (f < 0.22){ balPos = lerp(P0, D0b, fase(0, 0.22)); bk = kt[0]; }
-        else if (f < 0.38){ balPos = lerp(D0b, D1, fase(0.22, 0.38)); bk = -1; }
-        else if (f < 0.6){ balPos = lerp(D1, D1b, fase(0.38, 0.6)); bk = kt[1]; }
-        else if (f < 0.78){ balPos = lerp(D1b, D2, fase(0.6, 0.78)); bk = -1; }
-        else { balPos = lerp(D2, P2, fase(0.78, 1)); bk = kt[2]; }
-        balPos = { x: balPos.x + (bk >= 0 ? rk * 1.2 : 0), y: balPos.y + (bk >= 0 ? 0.6 : 0), h: balPos.h || 0 };
-        anker = balPos;
-        acties.push([kk, kt[0], f < 0.22 ? lerp(P0, D0b, fase(0, 0.22)) : lerp(D0b, { x: D0b.x + rk * 4, y: D0b.y }, fase(0.22, 1)), 1]);
-        acties.push([kk, kt[1], f < 0.38 ? lerp(P1, D1, fase(0.1, 0.38)) : f < 0.6 ? lerp(D1, D1b, fase(0.38, 0.6)) : lerp(D1b, { x: D1b.x + rk * 6, y: D1b.y }, fase(0.6, 1)), 1]);
-        acties.push([kk, kt[2], f < 0.78 ? lerp(D2, D2, 1) : lerp(D2, P2, fase(0.78, 1)), Math.min(1, f * 1.6)]);
-        if (f > 0.55) roep = '';
       } else if (s.soort === 'kans'){
         var mo = s.mom, fb = Math.min(1, f / 0.75);
-        bezit = mo.k; balPos = langs(mo.pad, fb); anker = balPos; sp = mo.sp; as = mo.as;
+        bezit = mo.k; sp = mo.sp; as = mo.as; anker = langs(mo.pad, fb);
+        if (mo.sh){
+          /* een spelhervatting: eerst staat iedereen klaar, dan de bal erin */
+          var pd2 = mo.pad, n2 = pd2.length, rs = mo.k ? -1 : 1, dX = mo.k ? 0 : 100, B0 = { x: pd2[0][0], y: pd2[0][1] }, E2 = { x: pd2[n2 - 1][0], y: pd2[n2 - 1][1] };
+          var dxm = (dX - B0.x) * 1.05, dym = (50 - B0.y) * 0.68, dl = Math.hypot(dxm, dym) || 1, rx = dxm / dl / 1.05, ry = dym / dl / 0.68;
+          anker = { x: dX - rs * 22, y: 50 };
+          stuk = { soort: mo.sh, B0: B0, rs: rs, dX: dX, rx: rx, ry: ry, nem: -1 };
+          if (mo.sh === 'hoek'){
+            var S2 = { x: pd2[n2 - 2][0], y: pd2[n2 - 2][1] }, nem = -1, nd = 1e9;
+            for (var jh = 1; jh < 11; jh++){ if (jh === sp || pl[mo.k][jh].pos === 'KEE' || (rood[mo.k][jh] != null && t > rood[mo.k][jh])) continue; var bh = basis(mo.k, jh), dh = Math.hypot(bh.x - B0.x, bh.y - B0.y); if (dh < nd){ nd = dh; nem = jh; } }
+            stuk.nem = nem;
+            var wacht0 = { x: dX - rs * 17, y: 50 + (B0.y < 50 ? 9 : -9) };
+            acties.push([mo.k, nem, { x: B0.x - rs * 0.6, y: B0.y + (B0.y < 50 ? -1.6 : 1.6) }, 1]);
+            acties.push([mo.k, sp, f < 0.3 ? wacht0 : lerp(wacht0, { x: S2.x - rs * 1.3, y: S2.y - 0.7 }, zacht(fase(0.3, 0.6))), 1]);
+            fasen = [{ a: 0, b: 0.36, rust: B0 }, { a: 0.36, b: 0.6, van: [mo.k, nem], naar: [mo.k, sp], lang: true }, { a: 0.6, b: 0.62, wie: [mo.k, sp] }, { a: 0.62, b: 0.75, schot: true, van: S2, naar: E2 }, { a: 0.75, b: 1.01, rust: E2 }];
+          } else {
+            /* vrije trap of strafschop: de nemer neemt een aanloop en schiet zelf */
+            var los = mo.sh === 'pen' ? 0.6 : 0.5, aan0 = { x: B0.x - rx * 5, y: B0.y - ry * 5 };
+            acties.push([mo.k, sp, f < los - 0.14 ? aan0 : lerp(aan0, { x: B0.x - rs * 1.3, y: B0.y - 0.7 }, zacht(fase(los - 0.14, los))), 1]);
+            fasen = [{ a: 0, b: los, rust: B0 }, { a: los, b: 0.75, schot: true, van: B0, naar: E2 }, { a: 0.75, b: 1.01, rust: E2 }];
+          }
+        }
+        if (!mo.sh && mo.pad.length >= 3){
+          /* de aanval: de aangever neemt de bal mee, speelt de schutter in, die schiet */
+          var pd = mo.pad, n = pd.length, rr = mo.k ? -1 : 1, A0 = { x: pd[0][0], y: pd[0][1] }, A1 = { x: pd[1][0], y: pd[1][1] }, S = { x: pd[n - 2][0], y: pd[n - 2][1] }, E = { x: pd[n - 1][0], y: pd[n - 1][1] };
+          var terug = function(q){ return { x: q.x - rr * 1.3, y: q.y - 0.7 }; }, Sv = { x: S.x, y: S.y };
+          if (as >= 0 && as !== sp){
+            var c1 = s.counter ? 0.26 : 0.34, c2 = s.counter ? 0.54 : 0.6;
+            acties.push([mo.k, as, terug(f < c1 ? lerp(A0, A1, zacht(fase(0, c1))) : A1), 1]);
+            acties.push([mo.k, sp, terug(S), zacht(fase(0, c2))]);
+            fasen = [{ a: 0, b: c1, wie: [mo.k, as] }, { a: c1, b: c2, van: [mo.k, as], naar: [mo.k, sp] }, { a: c2, b: 0.62, wie: [mo.k, sp] }];
+          } else {
+            acties.push([mo.k, sp, terug(lerp(A0, S, zacht(fase(0, 0.6)))), 1]);
+            fasen = [{ a: 0, b: 0.62, wie: [mo.k, sp] }];
+          }
+          fasen.push({ a: 0.62, b: 0.75, schot: true, van: Sv, naar: E }, { a: 0.75, b: 1.01, rust: E });
+        } else if (!mo.sh) balPos = langs(mo.pad, fb);
         if (f >= 0.75){ roep = mo.s === 'goal' ? 'GOAL! ' + naamOp(mo.k, mo.sp, t) : mo.s === 'redding' ? 'Redding!' : 'Naast!'; roepGoal = mo.s === 'goal'; }
-        else if (fb > 0.55) roep = naamOp(mo.k, mo.sp, t) + ' schiet!';
+        else if (fb > 0.8) roep = naamOp(mo.k, mo.sp, t) + ' schiet!';
         else if (mo.sh && fb < 0.3) roep = mo.sh === 'pen' ? 'Strafschop!' : mo.sh === 'hoek' ? 'Hoekschop' : 'Vrije trap';
+        else if (s.counter && fb < 0.7){ roep = 'Counter!'; roepSoort = 'counter'; }
+      } else if (s.soort === 'na'){
+        var mn = s.mom, kd2 = 1 - mn.k, kp = s.kee, En = { x: mn.pad[mn.pad.length - 1][0], y: mn.pad[mn.pad.length - 1][1] };
+        bezit = kd2; anker = { x: kd2 ? 74 : 26, y: 50 };
+        var ontP = plaats(kd2, s.naar, anker, kd2, t);
+        acties.push([kd2, s.naar, ontP, 1]);
+        if (mn.s === 'redding'){
+          /* de keeper heeft hem: opstaan, naar de rand van de zestien en uitgooien */
+          var Ein = { x: kd2 ? Math.min(98, Math.max(90, En.x)) : Math.max(2, Math.min(10, En.x)), y: En.y }, Rand = { x: kd2 ? 86 : 14, y: 50 + (En.y - 50) * 0.5 };
+          acties.push([kd2, kp, f < 0.3 ? Ein : lerp(Ein, Rand, zacht(fase(0.3, 0.55))), 1]);
+          fasen = [{ a: 0, b: 0.56, wie: [kd2, kp] }, { a: 0.56, b: 0.8, van: [kd2, kp], naar: [kd2, s.naar] }, { a: 0.8, b: 1.01, wie: [kd2, s.naar] }];
+          roep = f < 0.45 ? 'Klemvast' : 'Uitworp';
+          if (f < 0.25) duik = [kd2, kp, En.y < 50];
+        } else {
+          /* naast: de bal is uit, de keeper legt hem op de hoek van de doelgebied en trapt ver uit */
+          var plek = { x: kd2 ? 94.8 : 5.2, y: En.y < 50 ? 40 : 60 }, achter = { x: plek.x + (kd2 ? 1.6 : -1.6), y: plek.y + 0.7 };
+          var lijnK = { x: kd2 ? 97 : 3, y: 50 };
+          acties.push([kd2, kp, lerp(lijnK, achter, zacht(fase(0.12, 0.5))), 1]);
+          fasen = [{ a: 0, b: 0.16, rust: En }, { a: 0.16, b: 0.48, rol: [En, plek] }, { a: 0.48, b: 0.62, rust: plek }, { a: 0.62, b: 0.88, van: [kd2, kp], naar: [kd2, s.naar], lang: true }, { a: 0.88, b: 1.01, wie: [kd2, s.naar] }];
+          roep = 'Doelschop';
+        }
+      } else if (s.soort === 'aftrap'){
+        /* na een goal: iedereen terug naar de eigen helft, de bal naar de middenstip, en dan de aftrap */
+        var ka2 = 1 - s.mom.k, ra2 = ka2 ? -1 : 1, Enet = { x: s.mom.pad[s.mom.pad.length - 1][0], y: s.mom.pad[s.mom.pad.length - 1][1] };
+        bezit = -1; anker = { x: 50, y: 50 }; aftrap = true;
+        acties.push([ka2, s.naar, { x: 50 - ra2 * 1.3, y: 49.3 }, 1]);
+        acties.push([ka2, s.mid, { x: 50 - ra2 * 9, y: 50 + (s.mid % 2 ? 8 : -8) }, 1]);
+        fasen = [{ a: 0, b: 0.5, rol: [Enet, { x: 50, y: 50 }] }, { a: 0.5, b: 0.8, rust: { x: 50, y: 50 } }, { a: 0.8, b: 0.94, van: [ka2, s.naar], naar: [ka2, s.mid] }, { a: 0.94, b: 1.01, wie: [ka2, s.mid] }];
+        roep = f < 0.72 ? 'Terug naar de middenstip' : 'Aftrap';
       } else if (s.soort === 'wissel'){ roep = s.mom.s === 'tactiek' ? s.mom.tekst : 'Wissel: ' + s.mom.in + ' erin voor ' + s.mom.uit; }
-      else if (s.soort === 'kaart'){ roep = (s.mom.s === 'rood' ? (s.mom.tweede ? 'Tweede geel: rood voor ' : 'Rood voor ') : 'Geel voor ') + s.mom.naam; kaartKleur = s.mom.s; }
+      else if (s.soort === 'kaart'){
+        /* eerst de overtreding: een sliding op wie de bal heeft, het fluitsignaal, dan de kaart */
+        var dk = s.mom.k, di = s.mom.sp, vk2 = 1 - dk, rv2 = vk2 ? -1 : 1, Bd = basis(dk, di), sl = 1, sd = 1e9;
+        for (var jk = 1; jk < 11; jk++){ if (rood[vk2][jk] != null && t > rood[vk2][jk]) continue; var bv = basis(vk2, jk), dv = Math.hypot(bv.x - Bd.x, bv.y - Bd.y); if (dv < sd){ sd = dv; sl = jk; } }
+        bezit = vk2; anker = lerp(Bd, basis(vk2, sl), 0.5);
+        var Pv = plaats(vk2, sl, anker, vk2, s.start), Pd = plaats(dk, di, anker, vk2, s.start);
+        var Vv = { x: Pv.x + rv2 * 5 * Math.min(1, f / 0.3), y: Pv.y }, Cp = { x: Pv.x + rv2 * 5, y: Pv.y };
+        acties.push([vk2, sl, Vv, 1]);
+        var zyd = Cp.y < 50 ? 7 : -7;
+        acties.push([dk, di, f < 0.3 ? lerp(Pd, { x: Cp.x - rv2 * 1.5, y: Cp.y + zyd }, zacht(fase(0.05, 0.3))) : { x: Cp.x - rv2 * 1.5 + rv2 * 3 * zacht(fase(0.3, 0.5)), y: Cp.y + zyd }, 1]);
+        fasen = [{ a: 0, b: 0.3, wie: [vk2, sl] }, { a: 0.3, b: 0.45, rol: [{ x: Cp.x + rv2 * 1.3, y: Cp.y + 0.7 }, { x: Cp.x + rv2 * 4, y: Cp.y + 1.5 }] }, { a: 0.45, b: 1.01, rust: { x: Cp.x + rv2 * 4, y: Cp.y + 1.5 } }];
+        if (f > 0.16 && f < 0.5) glij = [dk, di];
+        if (f > 0.3 && f < 0.78) valt = [vk2, sl];
+        if (f >= 0.3 && f < 0.46){ roep = 'Overtreding!'; roepSoort = 'balwissel'; }
+        else if (f >= 0.46){ roep = (s.mom.s === 'rood' ? (s.mom.tweede ? 'Tweede geel: rood voor ' : 'Rood voor ') : 'Geel voor ') + s.mom.naam; kaartKleur = s.mom.s; }
+      }
       else if (s.soort === 'rust'){ roep = 'Rust'; }
       else if (s.soort === 'eind'){ roep = sim.pens ? 'Gelijk: strafschoppen!' : 'Einde wedstrijd'; }
       else if (s.soort === 'pen'){
@@ -1338,61 +1490,187 @@
       var posn = [[], []], weg = function(k, i){ return rood[k][i] != null && t > rood[k][i]; };
       for (var k0 = 0; k0 < 2; k0++) for (var j0 = 0; j0 < 11; j0++){
         var p0 = plaats(k0, j0, anker, bezit, t);
-        if (s.soort === 'kans' && k0 === s.mom.k){
-          var pad = s.mom.pad, fb2 = Math.min(1, f / 0.75);
-          if (j0 === sp) p0 = lerp(p0, { x: pad[pad.length - 2][0], y: pad[pad.length - 2][1] }, Math.min(1, fb2 * 1.6));
-          else if (j0 === as) p0 = lerp(p0, { x: pad[1][0], y: pad[1][1] }, Math.min(1, fb2 * 2.5) * (1 - Math.max(0, fb2 - 0.6)));
+        if (s.soort === 'kans' && k0 !== s.mom.k && pl[k0][j0].pos === 'KEE'){
+          p0 = s.mom.sh ? { x: k0 ? 98 : 2, y: 50 } : { x: k0 ? Math.min(97, Math.max(90, anker.x)) : Math.max(3, Math.min(10, anker.x)), y: 40 + (anker.y - 50) * 0.25 + 10 };
+          /* de keeper duikt naar de bal: bij een redding pakt hij hem, bij een goal is hij te laat */
+          var Ek = s.mom.pad[s.mom.pad.length - 1];
+          if (s.mom.s !== 'naast' && f > 0.6){ p0 = lerp(p0, { x: k0 ? Math.min(98, Math.max(90, Ek[0])) : Math.max(2, Math.min(10, Ek[0])), y: Ek[1] }, (s.mom.s === 'redding' ? 1 : 0.55) * zacht(Math.min(1, (f - 0.6) / 0.14))); if (f > 0.64) duik = [k0, j0, Ek[1] < 50]; }
         }
-        if (s.soort === 'kans' && k0 !== s.mom.k && pl[k0][j0].pos === 'KEE') p0 = { x: k0 ? Math.min(97, Math.max(90, balPos.x)) : Math.max(3, Math.min(10, balPos.x)), y: 40 + (balPos.y - 50) * 0.25 + 10 };
+        if (aftrap) p0 = { x: k0 ? Math.max(53, p0.x) : Math.min(47, p0.x), y: p0.y };
         posn[k0][j0] = p0;
       }
       /* een kans: twee aanvallers breken door naar de zestien, aan weerszijden van de bal */
-      if (s.soort === 'kans'){
+      if (s.soort === 'kans' && !s.mom.sh){
         var ka = s.mom.k, ri = ka ? -1 : 1, doelX = ka ? 3 : 97, fbr = Math.min(1, f / 0.75);
         var lopers = [];
         for (var j1 = 1; j1 < 11; j1++) if (j1 !== sp && j1 !== as && pl[ka][j1].pos !== 'KEE' && !weg(ka, j1)) lopers.push(j1);
         lopers.sort(function(p1, p2){ return ri * (basis(ka, p2).x - basis(ka, p1).x); });
         lopers.slice(0, 2).forEach(function(j2, n){
-          var kant = (balPos.y < 50 ? 1 : -1) * (n ? -1 : 1), doelPlek = { x: doelX - ri * (11 + n * 7), y: 50 + kant * (12 + n * 6) };
+          var kant = (anker.y < 50 ? 1 : -1) * (n ? -1 : 1), doelPlek = { x: doelX - ri * (11 + n * 7), y: 50 + kant * (12 + n * 6) };
           var sterk = Math.min(1, fbr * 1.5) * (1 - Math.max(0, f - 0.82) * 2.5);
           acties.push([ka, j2, lerp(posn[ka][j2], doelPlek, Math.max(0, sterk)), 1]);
         });
       }
+      if (stuk){
+        /* iedereen op zijn plek bij de spelhervatting */
+        var kA = s.mom.k, kV = 1 - kA, rsx = stuk.rs, dXx = stuk.dX, aanv = [], verd = [];
+        var dichtBij = function(k){ return function(p1, p2){ return Math.abs(basis(k, p1).x - dXx) - Math.abs(basis(k, p2).x - dXx); }; };
+        for (var js = 1; js < 11; js++){
+          if (js !== sp && js !== stuk.nem && pl[kA][js].pos !== 'KEE' && !(rood[kA][js] != null && t > rood[kA][js])) aanv.push(js);
+          if (pl[kV][js].pos !== 'KEE' && !(rood[kV][js] != null && t > rood[kV][js])) verd.push(js);
+        }
+        aanv.sort(dichtBij(kA)); verd.sort(dichtBij(kA));
+        if (stuk.soort === 'pen'){
+          /* strafschop: iedereen buiten de zestien, de keeper op de lijn */
+          var alle = aanv.map(function(j){ return [kA, j]; }).concat(verd.map(function(j){ return [kV, j]; })).slice(0, 12);
+          alle.forEach(function(x, n){ posn[x[0]][x[1]] = { x: dXx - rsx * (21.5 + (n % 2) * 3.5), y: 22 + n * (56 / Math.max(1, alle.length - 1)) }; });
+        } else if (stuk.soort === 'hoek'){
+          var vakA = [[7, 36], [12, 46], [7.5, 60], [15.5, 64]], vakV = [[4.5, 40], [5.5, 51], [4.5, 62], [10, 33], [10.5, 55], [14.5, 44]];
+          aanv.slice(0, 4).forEach(function(j, n){ posn[kA][j] = { x: dXx - rsx * vakA[n][0], y: vakA[n][1] }; });
+          verd.slice(0, 6).forEach(function(j, n){ posn[kV][j] = { x: dXx - rsx * vakV[n][0], y: vakV[n][1] }; });
+        } else {
+          /* vrije trap: een muurtje op 9,15 meter, aanvallers en hun bewakers in de zestien */
+          var Wm = { x: stuk.B0.x + stuk.rx * 9.15, y: stuk.B0.y + stuk.ry * 9.15 }, px = -stuk.ry * 0.68 / 1.05, py = stuk.rx * 1.05 / 0.68, pl2 = Math.hypot(px, py) || 1;
+          verd.slice(0, 4).forEach(function(j, n){ posn[kV][j] = { x: Wm.x + px / pl2 * (n - 1.5) * 3.2, y: Wm.y + py / pl2 * (n - 1.5) * 3.2 }; });
+          aanv.slice(0, 3).forEach(function(j, n){ var q = { x: dXx - rsx * (10 + n * 2), y: 36 + n * 14 }; posn[kA][j] = q; var w2 = verd[4 + n]; if (w2 != null) posn[kV][w2] = { x: q.x + rsx * 2, y: q.y + 2 }; });
+        }
+      }
+      /* een goal: de maker rent naar de hoekvlag, zijn ploeggenoten springen erachteraan */
+      if (s.soort === 'kans' && s.mom.s === 'goal' && f > 0.78){
+        var kj = s.mom.k, rj = kj ? -1 : 1, pdj = s.mom.pad, Sj = { x: pdj[pdj.length - 2][0], y: pdj[pdj.length - 2][1] }, Hj = { x: (kj ? 0 : 100) - rj * 5, y: Sj.y < 50 ? 9 : 91 };
+        var Mj = lerp(Sj, Hj, zacht(fase(0.78, 0.94)));
+        acties.push([kj, sp, Mj, 1]); juichers.push([kj, sp]);
+        var mee = []; for (var jj = 1; jj < 11; jj++) if (jj !== sp && pl[kj][jj].pos !== 'KEE' && !(rood[kj][jj] != null && t > rood[kj][jj])) mee.push(jj);
+        mee.sort(function(p1, p2){ return Math.hypot(posn[kj][p1].x - Sj.x, posn[kj][p1].y - Sj.y) - Math.hypot(posn[kj][p2].x - Sj.x, posn[kj][p2].y - Sj.y); });
+        mee.slice(0, 4).forEach(function(jj, n){ acties.push([kj, jj, { x: Mj.x - rj * (3 + (n % 2) * 3), y: Mj.y + (n - 1.5) * 4 }, zacht(fase(0.8, 0.97)) * 0.92]); juichers.push([kj, jj]); });
+      }
       acties.forEach(function(x){ posn[x[0]][x[1]] = lerp(posn[x[0]][x[1]], x[2], x[3]); });
       /* de verdedigers: de dichtstbijzijnde zet druk op de bal, de tweede dekt af */
-      if (bezit === 0 || bezit === 1){
+      if ((bezit === 0 || bezit === 1) && !stuk && s.soort !== 'na' && s.soort !== 'kaart'){
         var kv = 1 - bezit, eigen = kv ? 1 : -1, dichtst = [];
+        var balPos0 = balPos; balPos = fasen || s.soort === 'opbouw' ? bp : balPos;
         for (var j3 = 0; j3 < 11; j3++) if (pl[kv][j3].pos !== 'KEE' && !weg(kv, j3)) dichtst.push([j3, Math.hypot(posn[kv][j3].x - balPos.x, posn[kv][j3].y - balPos.y)]);
         dichtst.sort(function(p1, p2){ return p1[1] - p2[1]; });
         var tkV = tkOp(kv, t), opEigen = kv ? balPos.x > 50 : balPos.x < 50;
         var kracht = tkV.druk === 'hoog' ? 1 : tkV.druk === 'laag' ? (opEigen ? 0.8 : 0.15) : (opEigen ? 0.9 : 0.55);
         if (dichtst[0]) posn[kv][dichtst[0][0]] = lerp(posn[kv][dichtst[0][0]], { x: balPos.x + eigen * 2.5, y: balPos.y + 1.2 }, 0.8 * kracht);
         if (dichtst[1]) posn[kv][dichtst[1][0]] = lerp(posn[kv][dichtst[1][0]], tkV.druk === 'hoog' ? { x: balPos.x + eigen * 4, y: balPos.y + (balPos.y < 50 ? 5 : -5) } : { x: balPos.x + eigen * 9, y: balPos.y + (balPos.y < 50 ? 7 : -7) }, (tkV.druk === 'hoog' ? 0.7 : 0.45) * kracht);
-        if (dichtst[2] && tkV.druk === 'hoog') posn[kv][dichtst[2][0]] = lerp(posn[kv][dichtst[2][0]], { x: balPos.x + eigen * 5, y: balPos.y + (balPos.y < 50 ? -6 : 6) }, 0.55);
+        if (dichtst[2] && tkV.druk === 'hoog') posn[kv][dichtst[2][0]] = lerp(posn[kv][dichtst[2][0]], { x: balPos.x + eigen * 5, y: balPos.y + (balPos.y < 50 ? -6 : 6) }, 0.75);
+        /* zichtbaar wie er druk zet: bij hoge druk altijd drie, met de linies aan ook bij de andere ploeg */
+        if (tkV.druk === 'hoog' || st.linies) dichtst.slice(0, tkV.druk === 'hoog' ? 3 : 1).forEach(function(x){ drukkers.push(kv + '_' + x[0]); });
+        balPos = balPos0;
       }
+      var sm = [[], []];
       for (var k = 0; k < 2; k++) for (var i2 = 0; i2 < 11; i2++){
         var p = posn[k][i2];
         var el = mannen[k][i2];
-        p = glad('m' + k + '_' + i2, p, s.soort === 'kans' && (i2 === sp || i2 === as) && k === s.mom.k ? 10 : acties.some(function(x){ return x[0] === k && x[1] === i2; }) ? 8 : 4.5);
+        p = glad('m' + k + '_' + i2, p, aftrap ? 2.6 : s.soort === 'kans' && (i2 === sp || i2 === as) && k === s.mom.k ? 10 : acties.some(function(x){ return x[0] === k && x[1] === i2; }) ? 8 : 4.5);
+        sm[k][i2] = p;
         el.style.transform = tr(p) + RECHT;
         /* met rood van het veld: na de kaart verdwijnt het gezichtje */
         el.style.opacity = rood[k][i2] != null && t > rood[k][i2] ? '0' : '';
-        var heeft = (k === bezit) && (((s.soort === 'rust0' || s.soort === 'opbouw') && i2 === bk) || (s.soort === 'kans' && ((f < 0.3 && i2 === as) || (f >= 0.3 && f < 0.6 && i2 === sp))));
-        el.classList.toggle('bal', heeft);
       }
-      /* de bal glijdt naar het begin van een kans en vliegt daarna strak over zijn pad */
-      balPos = glad('bal', balPos, s.soort === 'kans' ? (f < 0.18 ? 7 : 40) : s.soort === 'pen' ? 30 : s.soort === 'opbouw' ? 14 : 6);
+      /* de bal: bij een speler aan de voet, of onderweg van de ene speler naar de andere (snel weg, rustig aankomen) */
+      var voet = function(k, i){ var q = sm[k][i], r2 = k ? -1 : 1; return { x: q.x + r2 * 1.3, y: q.y + 0.7 }; };
+      var houder = null, ontvanger = null, lijn = null;
+      if (fasen){
+        var fz = fasen[fasen.length - 1];
+        for (var z = 0; z < fasen.length; z++) if (f < fasen[z].b){ fz = fasen[z]; break; }
+        var u = Math.max(0, Math.min(1, (f - fz.a) / (fz.b - fz.a)));
+        if (fz.wie){ balPos = voet(fz.wie[0], fz.wie[1]); balPos.h = 0; houder = fz.wie; }
+        else if (fz.rust){ balPos = { x: fz.rust.x, y: fz.rust.y, h: 0 }; }
+        else if (fz.rol){ balPos = lerp(fz.rol[0], fz.rol[1], zacht(u)); balPos.h = 0; }
+        else if (fz.schot){
+          var Ls = Math.hypot(fz.naar.x - fz.van.x, fz.naar.y - fz.van.y);
+          balPos = lerp(fz.van, fz.naar, 1 - Math.pow(1 - u, 1.6)); balPos.h = Math.sin(Math.PI * u) * Math.min(1, Ls / 55) * 0.55;
+        } else {
+          var Av = voet(fz.van[0], fz.van[1]), Bv = voet(fz.naar[0], fz.naar[1]), Lp = Math.hypot(Bv.x - Av.x, Bv.y - Av.y);
+          balPos = lerp(Av, Bv, 1 - Math.pow(1 - u, 2.2));
+          balPos.h = fz.lang ? Math.sin(Math.PI * u) * 0.9 : Lp > 22 ? Math.sin(Math.PI * u) * 0.25 : 0;
+          ontvanger = fz.naar; lijn = [balPos, Bv, u];
+        }
+      }
+      for (var k4 = 0; k4 < 2; k4++) for (var i4 = 0; i4 < 11; i4++){
+        var heeft = fasen ? !!(houder && houder[0] === k4 && houder[1] === i4) : (k4 === bezit) && (((s.soort === 'rust0' || s.soort === 'opbouw') && i4 === bk) || (s.soort === 'kans' && ((f < 0.3 && i4 === as) || (f >= 0.3 && f < 0.6 && i4 === sp))));
+        mannen[k4][i4].classList.toggle('bal', heeft);
+        mannen[k4][i4].classList.toggle('krijgt', !!(ontvanger && ontvanger[0] === k4 && ontvanger[1] === i4));
+        var isDuik = !!(duik && duik[0] === k4 && duik[1] === i4);
+        mannen[k4][i4].classList.toggle('duikt', isDuik); mannen[k4][i4].classList.toggle('dl', isDuik && duik[2]);
+        mannen[k4][i4].classList.toggle('glijdt', !!(glij && glij[0] === k4 && glij[1] === i4));
+        mannen[k4][i4].classList.toggle('valt', !!(valt && valt[0] === k4 && valt[1] === i4));
+        mannen[k4][i4].classList.toggle('juicht', juichers.some(function(x){ return x[0] === k4 && x[1] === i4; }));
+        mannen[k4][i4].classList.toggle('drukt', drukkers.indexOf(k4 + '_' + i4) >= 0);
+      }
+      /* de passlijn: een stippellijn over het gras van de bal naar wie hem krijgt */
+      var pll = $('cbPassL');
+      if (pll){
+        if (lijn && !herhaal){ var v1 = op ? [lijn[0].y, 100 - lijn[0].x] : [lijn[0].x, lijn[0].y], v2 = op ? [lijn[1].y, 100 - lijn[1].x] : [lijn[1].x, lijn[1].y];
+          pll.setAttribute('x1', v1[0].toFixed(2)); pll.setAttribute('y1', v1[1].toFixed(2)); pll.setAttribute('x2', v2[0].toFixed(2)); pll.setAttribute('y2', v2[1].toFixed(2)); pll.style.opacity = (0.85 * (1 - lijn[2] * 0.7)).toFixed(2); }
+        else pll.style.opacity = '0';
+      }
+      /* de linies: per ploeg een lijn door elke rij spelers */
+      var linG = $('cbLinG');
+      if (linG){
+        var linH = '';
+        if (st.linies) [0, 1].forEach(function(k){
+          var rijen = {};
+          for (var il = 0; il < 11; il++){ if (pl[k][il].pos === 'KEE' || (rood[k][il] != null && t > rood[k][il])) continue; var sl2 = pl[k][il].pos + Math.round(pl[k][il].x / 12); (rijen[sl2] = rijen[sl2] || []).push(sm[k][il]); }
+          Object.keys(rijen).forEach(function(r2){ var ps = rijen[r2]; if (ps.length < 2) return; ps.sort(function(p1, p2){ return p1.y - p2.y; }); linH += '<polyline points="' + ps.map(function(q){ return op ? q.y.toFixed(1) + ',' + (100 - q.x).toFixed(1) : q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' ') + '" stroke="' + ring[k] + '" vector-effect="non-scaling-stroke"/>'; });
+        });
+        if (st.linH !== linH){ st.linH = linH; linG.innerHTML = linH; }
+      }
+      balPos = glad('bal', balPos, fasen ? (s.soort === 'kans' && f >= 0.6 ? 60 : 24) : s.soort === 'kans' ? (f < 0.18 ? 7 : 40) : s.soort === 'pen' ? 30 : 6);
+      st.balVorig = { x: balPos.x, y: balPos.y };
       /* de bal: hoog in de lucht groter, met een schaduw op het gras en een spoortje erachter */
-      var hoog = ((s.soort === 'kans' || s.soort === 'opbouw') && balPos.h) || 0;
+      var hoog = balPos.h || 0;
       bal.style.transform = tr(balPos) + ' translateZ(' + (hoog * 34).toFixed(1) + 'px)' + BALRECHT + ' scale(' + (1 + hoog * 0.3).toFixed(2) + ')';
       schaduw.style.transform = tr(balPos) + ' scale(' + (1 - hoog * 0.35).toFixed(2) + ')'; schaduw.style.opacity = (0.55 - hoog * 0.3).toFixed(2);
-      st.spoor = s.soort === 'kans' && f < 0.8 ? [{ p: balPos, h: hoog }].concat((st.spoor || []).slice(0, 7)) : [];
+      st.spoor = (s.soort === 'kans' && f < 0.8) || hoog > 0.15 ? [{ p: balPos, h: hoog }].concat((st.spoor || []).slice(0, 7)) : [];
       sporen.forEach(function(el, n){ var q = st.spoor[2 * n + 2]; el.style.opacity = q ? (0.45 - n * 0.1).toFixed(2) : '0'; if (q) el.style.transform = tr(q.p) + ' translateZ(' + (q.h * 34).toFixed(1) + 'px)' + BALRECHT; });
       /* een naamkaartje boven de schutter, vlak voor het schot */
       var nk = $('cbNaamkaart');
-      if (s.soort === 'kans' && f > 0.25 && f < 0.78){ var pk = mannen[s.mom.k][s.mom.sp]; nk.hidden = false; nk.textContent = naamOp(s.mom.k, s.mom.sp, t); nk.style.transform = pk.style.transform + ' translate(-50%, -34px)'; }
+      var toon = null;
+      if (s.soort === 'kans' && !s.mom.sh) toon = f < 0.75 ? ontvanger || houder : null;
+      else if (s.soort === 'kans' && f > 0.25 && f < 0.78) toon = [s.mom.k, s.mom.sp];
+      else if (s.soort === 'opbouw' || (s.soort === 'rust0' && s.verlies) || s.soort === 'na') toon = ontvanger || houder;
+      else if (s.soort === 'kaart' && f >= 0.3) toon = [s.mom.k, s.mom.sp];
+      if (toon && !(rood[toon[0]][toon[1]] != null && t > rood[toon[0]][toon[1]])){ var pk = mannen[toon[0]][toon[1]]; nk.hidden = false; var nm = naamOp(toon[0], toon[1], t); if (nk.textContent !== nm) nk.textContent = nm; nk.classList.toggle('krijgt', toon === ontvanger); nk.style.transform = pk.style.transform + ' translate(-50%, -34px)'; }
       else nk.hidden = true;
       $('cbHerhaal').hidden = !herhaal;
+      /* het net bolt op bij een goal */
+      var net = $('cbNet'), bolt = s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.745;
+      if (net && bolt !== net.classList.contains('bol')){
+        if (bolt){
+          var rechts = !s.mom.k;
+          if (op){ net.style.cssText = 'left:44.6%;width:10.8%;height:1.9%;top:' + (rechts ? '0' : '98.1%') + ';transform-origin:50% ' + (rechts ? '100%' : '0'); }
+          else net.style.cssText = 'top:44.6%;height:10.8%;width:1.9%;left:' + (rechts ? '98.1%' : '0') + ';transform-origin:' + (rechts ? '0' : '100%') + ' 50%';
+        }
+        net.classList.toggle('bol', bolt);
+      }
+      /* de camera: bij een kans iets dichterbij, bij de herhaling van een goal nog dichterbij */
+      if (!stil){
+        var cam = st.cam || (st.cam = { z: 1, x: 0, y: 0 }), stad = $('cbStadion'), lens = $('cbLens');
+        var zDoel = herhaal ? 1.6 : s.soort === 'kans' ? 1 + 0.24 * zacht(fase(0.3, 0.6)) : s.soort === 'kaart' ? 1 + 0.18 * zacht(Math.min(fase(0.05, 0.3), 1 - fase(0.8, 1))) : s.soort === 'na' ? 1.24 - 0.24 * zacht(fase(0.4, 1)) : 1;
+        if (stad && lens){
+          var lr = lens.getBoundingClientRect(), brr = bal.getBoundingClientRect();
+          var qx = cam.x + (brr.left + brr.width / 2 - lr.left - stad.offsetLeft - cam.x) / cam.z, qy = cam.y + (brr.top + brr.height / 2 - lr.top - stad.offsetTop - cam.y) / cam.z;
+          if (st.snap || !st.camKlaar){ cam.z = zDoel; cam.x = qx; cam.y = qy; st.camKlaar = true; }
+          else { var kz = 1 - Math.exp(-st.dtv * 2.2), kf = 1 - Math.exp(-st.dtv * 3.5); cam.z += (zDoel - cam.z) * kz; cam.x += (qx - cam.x) * kf; cam.y += (qy - cam.y) * kf; }
+          if (cam.z < 1.003){ if (stad.style.transform) stad.style.transform = ''; }
+          else { stad.style.transformOrigin = cam.x.toFixed(1) + 'px ' + cam.y.toFixed(1) + 'px'; stad.style.transform = 'scale(' + cam.z.toFixed(4) + ')'; }
+        }
+      }
+      /* geluid: fluitje, trap, gejuich en oooh, een keer per moment */
+      if (st.geluid && st.speelt && window.GELUID){
+        var klank = function(naam, sl){ if (st.klank[sl]) return; st.klank[sl] = 1; GELUID.speel(naam); };
+        if (segNr === 0) klank('fluit', 'begin');
+        if (s.soort === 'kans' && !herhaal){ if (f >= 0.62) klank('trap', segNr + 't'); if (f >= 0.76) klank(s.mom.s === 'goal' ? 'juich' : 'oooh', segNr + 'u'); }
+        if (s.soort === 'kaart' && f >= 0.3) klank('fluit', segNr + 'f');
+        if (s.soort === 'aftrap' && f >= 0.78) klank('fluit', segNr + 'f');
+        if (s.soort === 'rust' || s.soort === 'eind') klank('fluitlang', segNr + 'f');
+        if (s.soort === 'pen'){ if (f >= 0.5) klank('trap', segNr + 't'); if (f >= 0.6) klank(s.pen.raak ? 'juich' : 'oooh', segNr + 'u'); }
+        if (s.soort === 'pens') klank('juich', segNr + 'u');
+      }
       /* goal: het publiek springt en er spatten vonken in de kleur van de ploeg (een keer per goal) */
       var juich = s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.75;
       $('cbStadion').classList.toggle('juich', juich);
@@ -1407,7 +1685,7 @@
       var tkTekst = function(k){ var x = tkOp(k, t), d = []; d.push(sim.formatie[k]); d.push(x.via === 'vleugels' ? 'via de vleugels' : x.via === 'lang' ? 'lange ballen' : 'door het midden'); d.push(x.druk === 'hoog' ? 'hoge druk' : x.druk === 'laag' ? 'lage druk' : 'gewone druk'); d.push(x.linie === 'hoog' ? 'hoge linie' : x.linie === 'diep' ? 'diepe linie' : 'linie midden'); if (x.stijl !== 'gebalanceerd') d.push(x.stijl); if (x.breedte !== 'normaal') d.push(x.breedte); if (x.tempo !== 'normaal') d.push('tempo ' + x.tempo); return d.join(' · '); };
       var tk0 = tkTekst(0), tk1 = tkTekst(1);
       if (st.tk0 !== tk0){ st.tk0 = tk0; $('cbTk0').textContent = tk0; } if (st.tk1 !== tk1){ st.tk1 = tk1; $('cbTk1').textContent = tk1; }
-      var r = $('cbRoep'); r.hidden = !roep; r.textContent = roep; r.classList.toggle('goal', roepGoal); r.classList.toggle('geel', kaartKleur === 'geel'); r.classList.toggle('rood', kaartKleur === 'rood');
+      var r = $('cbRoep'); r.hidden = !roep; r.textContent = roep; r.classList.toggle('goal', roepGoal); r.classList.toggle('counter', roepSoort === 'counter'); r.classList.toggle('balwissel', roepSoort === 'balwissel'); r.classList.toggle('geel', kaartKleur === 'geel'); r.classList.toggle('rood', kaartKleur === 'rood');
       $('cbMinuut').textContent = s.soort === 'rust' ? 'rust' : s.soort === 'eind' ? 'einde' : s.soort === 'pen' || s.soort === 'pens' ? 'strafschoppen ' + (s.soort === 'pens' ? s.stand : f >= 0.6 ? s.stand : [s.stand[0] - (s.pen.raak && !s.pen.k ? 1 : 0), s.stand[1] - (s.pen.raak && s.pen.k ? 1 : 0)]).join('-') : s.m + 'e minuut';
       var sch = $('cbSchuif'); if (document.activeElement !== sch) sch.value = Math.round(t / st.totaal * 1000);
       verslag(t);
@@ -1427,18 +1705,31 @@
       st.raf = requestAnimationFrame(stap);
     }
     $('cbPauze').onclick = function(){
-      if (st.t >= st.totaal){ st.t = 0; st.regels = -1; st.speelt = true; st.snap = true; }
+      if (st.t >= st.totaal){ st.t = 0; st.regels = -1; st.speelt = true; st.snap = true; st.klank = {}; st.gevierd = {}; }
       else st.speelt = !st.speelt;
       this.textContent = st.speelt ? 'Pauze' : 'Verder';
     };
-    $('cbSnel').onclick = function(){ st.snel = st.snel === 1 ? 2 : 1; this.setAttribute('aria-pressed', st.snel === 2); };
+    /* snelheid: 1x, 2x en 0,5x om een actie rustig te bekijken */
+    $('cbSnel').onclick = function(){ var r = [1, 2, 0.5]; st.snel = r[(r.indexOf(st.snel) + 1) % r.length]; this.textContent = 'Snelheid ' + (st.snel === 0.5 ? '0,5' : st.snel) + '×'; };
+    $('cbLinies').onclick = function(){ st.linies = !st.linies; this.setAttribute('aria-pressed', st.linies); };
+    var gk = $('cbGeluid');
+    function zetGk(){ gk.setAttribute('aria-pressed', !!st.geluid); gk.textContent = st.geluid ? 'Geluid aan' : 'Geluid uit'; }
+    if (!window.GELUID) gk.hidden = true;
+    try { st.geluid = !!window.GELUID && localStorage.getItem('cb-geluid') === 'aan' && GELUID.aan(); } catch (e){ st.geluid = false; }
+    zetGk();
+    gk.onclick = function(){
+      st.geluid = !st.geluid;
+      try { localStorage.setItem('cb-geluid', st.geluid ? 'aan' : 'uit'); } catch (e){}
+      if (st.geluid && window.GELUID){ if (!GELUID.aan()) GELUID.zetAan(true); setTimeout(function(){ GELUID.speel('fluit'); }, 60); }
+      zetGk();
+    };
     $('cbKansen').onclick = function(){
       var s = segs.filter(function(x){ return st.t < x.start + x.d; })[0] || segs[segs.length - 1], f = (st.t - s.start) / Math.max(0.001, s.d);
       st.kansen = !st.kansen; this.setAttribute('aria-pressed', st.kansen); tijden(); st.t = s.start + f * s.d; st.regels = -1;
       streepjes();
     };
-    $('cbEind').onclick = function(){ st.t = st.totaal; st.regels = -1; st.snap = true; };
-    $('cbSchuif').oninput = function(){ st.t = +this.value / 1000 * st.totaal; st.regels = -1; st.gevierd = {}; st.snap = true; };
+    $('cbEind').onclick = function(){ st.t = st.totaal; st.regels = -1; st.snap = true; st.klank = {}; };
+    $('cbSchuif').oninput = function(){ st.t = +this.value / 1000 * st.totaal; st.regels = -1; st.gevierd = {}; st.snap = true; st.klank = {}; };
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ st.kansen = true; tijden(); $('cbKansen').setAttribute('aria-pressed', 'true'); }
     st.segs = segs; window.CBWED = st;
     st.raf = requestAnimationFrame(stap);

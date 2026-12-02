@@ -684,6 +684,48 @@
     return el;
   }
 
+  /* ---------- Clubbaas: de herhaling van een wedstrijd ---------- */
+
+  // Fluitje van de scheidsrechter: een hoge toon met de triller van het balletje.
+  def('fluit', 250, function(s){
+    s.toon({ f: 2950, duur: 0.34, vol: 0.09, aanzet: 0.01, houd: 0.22, vib: { f: 42, diepte: 160, vorm: 'square' } });
+    s.ruis({ duur: 0.34, vol: 0.035, type: 'bandpass', f: 3000, q: 3, aanzet: 0.01, houd: 0.22 });
+  });
+
+  // Rust of eindsignaal: twee korte en een lange.
+  def('fluitlang', 1500, function(s){
+    var stoten = [[0, 0.2], [0.3, 0.2], [0.6, 0.85]];
+    for (var i = 0; i < stoten.length; i++){
+      s.toon({ f: 2950, t: stoten[i][0], duur: stoten[i][1], vol: 0.09, aanzet: 0.01, houd: stoten[i][1] * 0.7, vib: { f: 42, diepte: 160, vorm: 'square' } });
+      s.ruis({ t: stoten[i][0], duur: stoten[i][1], vol: 0.03, type: 'bandpass', f: 3000, q: 3, aanzet: 0.01, houd: stoten[i][1] * 0.7 });
+    }
+  });
+
+  // Gejuich: het publiek zwelt aan en ebt weg.
+  def('juich', 1500, function(s){
+    s.ruis({ duur: 2.6, vol: 0.3, type: 'bandpass', f: 700, naar: 1100, glij: 0.5, q: 0.6, aanzet: 0.25, houd: 0.9 });
+    s.ruis({ duur: 2.2, vol: 0.1, type: 'highpass', f: 2500, aanzet: 0.2, houd: 0.7 });
+    for (var i = 0; i < 6; i++){
+      s.toon({ vorm: 'sawtooth', f: 300 + i * 47, naar: 380 + i * 40, glij: 0.6, t: 0.05 * i, duur: 1.8, vol: 0.012, aanzet: 0.2, houd: 0.5,
+        filter: { type: 'lowpass', f: 1400 }, vib: { f: 5 + i, diepte: 9 } });
+    }
+  });
+
+  // Oooh: het publiek zucht als hij er net niet in gaat.
+  def('oooh', 1200, function(s){
+    s.ruis({ duur: 1.4, vol: 0.2, type: 'bandpass', f: 520, naar: 320, glij: 1.2, q: 1.4, aanzet: 0.18, houd: 0.3 });
+    for (var i = 0; i < 5; i++){
+      s.toon({ vorm: 'sawtooth', f: 240 + i * 31, naar: 170 + i * 22, glij: 1.2, t: 0.03 * i, duur: 1.3, vol: 0.014, aanzet: 0.2, houd: 0.3,
+        filter: { type: 'lowpass', f: 900 }, vib: { f: 4 + i, diepte: 6 } });
+    }
+  });
+
+  // Een trap tegen de bal.
+  def('trap', 80, function(s){
+    s.toon({ f: 150, naar: 60, duur: 0.1, vol: 0.2, aanzet: 0.002 });
+    s.ruis({ duur: 0.05, vol: 0.1, type: 'lowpass', f: 1800, aanzet: 0.001 });
+  });
+
   /* ---------- naar buiten ---------- */
 
   window.GELUID = {
