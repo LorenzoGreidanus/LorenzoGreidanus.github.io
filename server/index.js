@@ -469,7 +469,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -484,6 +484,16 @@ async function verdeel(req, env, ctx){
         if (!/^[A-Z]{8}$/.test(code)) return json({ fout: "een speelcode van acht letters" }, 400);
         return env.PROFIEL.get(env.PROFIEL.idFromName(code)).fetch("https://profiel/munten", { method: "POST",
           body: JSON.stringify({ aantal: opdr.aantal, reden: opdr.reden }) });
+      }
+      /* Clubbaas modereren: de divisies met hun clubs, en een club aanpassen (naam, vastzetten, teksten) */
+      if (bm[1] === "clubbaas") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-lijst", { method: "POST", body: "{}" });
+      if (bm[1] === "clubbaas-club"){
+        if (req.method !== "POST") return json({ fout: "alleen POST" }, 405);
+        let opdr; try { opdr = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
+        const id = String((opdr && opdr.id) || "");
+        if (!id || id.length > 80 || /^bot:/.test(id)) return json({ fout: "geen club" }, 400);
+        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
+        return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/beheer-zet", { method: "POST", body: JSON.stringify(zet) });
       }
       if (bm[1] === "mededeling"){
         if (req.method === "GET") return beheer().fetch("https://beheer/mededeling?alles=1");

@@ -483,6 +483,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       <li class="menukop">Hulpmiddelen</li>
       <li><a href="#leerlingen" data-tab="leerlingen"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.5"/><path d="M16 14.6a4.5 4.5 0 0 1 5 4.9"/></svg>Leerlingen</a></li>
       <li><a href="#vragen" data-tab="vragen"><svg viewBox="0 0 24 24"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h11.5v14H6a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M4.5 19.5A1.5 1.5 0 0 0 6 21h11.5v-3"/><circle cx="11" cy="10" r="2.6"/><path d="m13 12 2 2"/></svg>Vragenbank</a></li>
+      <li><a href="#clubbaas" data-tab="clubbaas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m12 8.2 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 8.2V3.5M15.4 10.7l4.6-1.5M14.1 14.7l2.8 3.9M9.9 14.7l-2.8 3.9M8.6 10.7 4 9.2"/></svg>Clubbaas</a></li>
       <li><a href="#site" data-tab="site"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6.5" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.8"/><path d="M7 7.25h.01M7 16.75h.01"/><path d="M11 7.25h6M11 16.75h6"/></svg>Site en mededeling</a></li>
     </ul>
   </nav>
@@ -703,6 +704,28 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     </div>
   </section>
 
+  <section class="pagina" id="tab-clubbaas" hidden>
+    <div class="kaart">
+      <h2>Clubbaas-divisies</h2>
+      <p class="tip">Alle clubs van leerlingen per divisie. Kies een club om de naam of teksten aan te passen. Een vastgezette naam kan de leerling zelf niet meer veranderen. De leerling ziet in het nieuws dat je iets hebt aangepast.</p>
+      <div class="knopjes" id="cbDivs" role="group" aria-label="Divisie"></div>
+      <p class="tip" id="cbStatus" role="status" aria-live="polite"></p>
+      <div id="cbLijst" style="overflow-x:auto"></div>
+    </div>
+    <div class="kaart" id="cbBewerk" hidden style="margin-top:16px">
+      <h2 id="cbBewerkKop">Club aanpassen</h2>
+      <div class="veldrij">
+        <label for="cbNaam">Clubnaam<input id="cbNaam" class="veld" maxlength="24" autocomplete="off"></label>
+        <label class="vink" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="cbVast" style="width:20px;height:20px">Naam vastzetten, de leerling kan hem niet meer veranderen</label>
+        <label for="cbStadion">Stadionnaam<input id="cbStadion" class="veld" maxlength="28" autocomplete="off" placeholder="leeg: Stadion van de club"></label>
+        <label for="cbSponsor">Sponsor op het shirt<input id="cbSponsor" class="veld" maxlength="14" autocomplete="off" placeholder="leeg: geen sponsor"></label>
+        <label for="cbLetters">Letters in het logo<input id="cbLetters" class="veld" maxlength="3" autocomplete="off" placeholder="leeg: het symbool"></label>
+        <label for="cbRug">Naam op de rug<input id="cbRug" class="veld" maxlength="12" autocomplete="off" placeholder="leeg: geen naam"></label>
+      </div>
+      <div class="rij" style="margin-top:14px"><button class="knop" id="cbBewaar" type="button">Bewaren</button><button class="knop stil" id="cbSluit" type="button">Sluiten</button></div>
+      <p class="tip" id="cbBewerkStatus" role="status" aria-live="polite"></p>
+    </div>
+  </section>
   <section class="pagina" id="tab-site" hidden>
     <div class="twee">
       <div class="kaart">
@@ -814,8 +837,8 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     b.addEventListener('click', function(){ $('muAantal').value = b.getAttribute('data-n'); $('muAantal').focus(); });
   });
   /* ---------- De onderdelen: één pagina per onderdeel, het adres onthoudt welke ---------- */
-  var TABS = ['overzicht', 'live', 'meldingen', 'tickets', 'gebruik', 'klassen', 'klassement', 'leerlingen', 'vragen', 'site'];
-  var TITELS = { overzicht:'Overzicht', live:'Nu bezig', meldingen:'Meldingen', tickets:'Tickets', gebruik:'Gebruik', klassen:'Klassen en accounts', klassement:'Klassementen', leerlingen:'Leerlingen', vragen:'Vragenbank', site:'Site en mededeling' };
+  var TABS = ['overzicht', 'live', 'meldingen', 'tickets', 'gebruik', 'klassen', 'klassement', 'leerlingen', 'vragen', 'clubbaas', 'site'];
+  var TITELS = { overzicht:'Overzicht', live:'Nu bezig', meldingen:'Meldingen', tickets:'Tickets', gebruik:'Gebruik', klassen:'Klassen en accounts', klassement:'Klassementen', leerlingen:'Leerlingen', vragen:'Vragenbank', clubbaas:'Clubbaas', site:'Site en mededeling' };
   var huidigeTab = 'overzicht';
   function kiesTab(naam, stil){
     if (TABS.indexOf(naam) < 0) naam = 'overzicht';
@@ -834,7 +857,62 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     if (naam === 'overzicht') tekenGrafiek();
     if (naam === 'live' && geladen) haalLive();
     if (naam === 'site' && geladen && !siteGemeten) meetSite();
+    if (naam === 'clubbaas' && geladen) cbHaal();
   }
+  /* ---------- Clubbaas: divisies bekijken en clubs aanpassen ---------- */
+  var cbData = null, cbDiv = 0, cbKies = null;
+  function cbTijd(t){
+    if (!t) return 'nog niet';
+    var m = Math.round((Date.now() - t) / 60000);
+    return m < 3 ? 'nu online' : m < 60 ? m + ' min geleden' : m < 1440 ? Math.round(m / 60) + ' uur geleden' : Math.round(m / 1440) + ' dagen geleden';
+  }
+  function cbHaal(){
+    $('cbStatus').textContent = 'Even laden…';
+    haal('/api/beheer/clubbaas').then(function(r){
+      if (!r.ok){ $('cbStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      cbData = r.j; $('cbStatus').textContent = 'Seizoen ' + r.j.seizoen + ', ronde ' + r.j.ronde + '. ' + r.j.divs.reduce(function(a, d){ return a + d.clubs.length; }, 0) + ' clubs van leerlingen.';
+      if (!r.j.divs.some(function(d){ return d.div === cbDiv; })) cbDiv = r.j.divs.length ? r.j.divs[0].div : 0;
+      cbTeken();
+    }).catch(function(){ $('cbStatus').textContent = 'Geen verbinding.'; });
+  }
+  function cbTeken(){
+    if (!cbData) return;
+    $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + '>Divisie ' + d.div + ' (' + d.clubs.length + ')</button>'; }).join('');
+    var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
+    if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }
+    $('cbLijst').innerHTML = '<table class="klik"><thead><tr><th>Club</th><th>Stadion</th><th>Sponsor</th><th>Letters</th><th>Rugnaam</th><th class="getal">Punten</th><th>Laatst</th></tr></thead><tbody>' +
+      d.clubs.map(function(c){
+        return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + '</span></td>' +
+          '<td>' + schoon(c.stadionNaam || '–') + '</td><td>' + schoon(c.sponsor || '–') + '</td><td>' + schoon(c.letters || '–') + '</td><td>' + schoon(c.rugnaam || '–') + '</td><td class="getal">' + c.p + '</td><td>' + cbTijd(c.gezien) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function cbOpen(id){
+    var c = null; cbData.divs.forEach(function(d){ d.clubs.forEach(function(x){ if (x.id === id) c = x; }); });
+    if (!c) return;
+    cbKies = c;
+    $('cbBewerkKop').textContent = c.naam + ' aanpassen';
+    $('cbNaam').value = c.naam; $('cbVast').checked = !!c.vast; $('cbStadion').value = c.stadionNaam; $('cbSponsor').value = c.sponsor; $('cbLetters').value = c.letters; $('cbRug').value = c.rugnaam;
+    $('cbBewerkStatus').textContent = ''; $('cbBewerk').hidden = false; $('cbBewerk').scrollIntoView({ behavior:'smooth', block:'start' }); $('cbNaam').focus({ preventScroll:true });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbdiv]'); if (b){ cbDiv = +b.getAttribute('data-cbdiv'); cbTeken(); return; }
+    var r = e.target.closest('[data-cbclub]'); if (r) cbOpen(r.getAttribute('data-cbclub'));
+  });
+  document.addEventListener('keydown', function(e){ var r = e.target.closest && e.target.closest('[data-cbclub]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); cbOpen(r.getAttribute('data-cbclub')); } });
+  $('cbSluit').addEventListener('click', function(){ $('cbBewerk').hidden = true; cbKies = null; });
+  $('cbBewaar').addEventListener('click', function(){
+    if (!cbKies) return;
+    var body = { id:cbKies.id, naam:$('cbNaam').value, vast:$('cbVast').checked, stadionNaam:$('cbStadion').value, sponsor:$('cbSponsor').value, letters:$('cbLetters').value, rugnaam:$('cbRug').value };
+    $('cbBewaar').disabled = true; $('cbBewerkStatus').textContent = 'Even wachten…';
+    haal('/api/beheer/clubbaas-club', { method:'POST', body:JSON.stringify(body) }).then(function(r){
+      if (!r.ok){ $('cbBewerkStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      var c = r.j.club;
+      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '' });
+      $('cbBewerkKop').textContent = c.naam + ' aanpassen';
+      $('cbBewerkStatus').textContent = r.j.wat.length ? 'Bewaard. De leerling ziet het meteen, en klasgenoten bij het volgende laden.' : 'Er was niets veranderd.';
+      cbTeken();
+    }).catch(function(){ $('cbBewerkStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbBewaar').disabled = false; });
+  });
   /* zonder sleutel alleen het inlogscherm; met sleutel de gekozen pagina */
   function toonPaginas(){
     var binnen = geladen || probeert;

@@ -298,7 +298,7 @@ function snap(tm){
   const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT });
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
-    ...uiterlijk(tm), elf: elf.map(kort), bank: bank.map(kort), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
+    ...uiterlijk(tm), naamVast: !!tm.naamVast, elf: elf.map(kort), bank: bank.map(kort), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
@@ -371,6 +371,12 @@ const GIFTEN = [
   { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
   { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" }
 ];
+/* clubnamen die de docent vastzet: een club in divisie div die zo heette voordat de regel erin kwam, krijgt de nieuwe
+   naam en kan die daarna niet meer veranderen (tm.naamVast). Vergelijken zonder hoofdletters, spaties en tekens; de naam mag langer zijn (Bob House FC telt ook). */
+const NAAMVAST = [
+  { naam: "bob house", div: 2, nieuw: "FC Adam", voor: 1796215449764 }
+];
+const naamSleutel = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
 /* de jeugdopleiding: verzonnen namen, nooit een echte voetballer */
 const JEUGD_VOOR = ["Daan", "Sem", "Milan", "Levi", "Luuk", "Noah", "Bram", "Jesse", "Thijs", "Finn", "Mees", "Siem", "Stijn", "Ruben", "Jayden", "Mohamed", "Yassin", "Ilias", "Rayan", "Owen", "Jens", "Teun", "Gijs", "Tobias", "Mats", "Sven", "Dex", "Jairo", "Kian", "Ravi", "Lucas", "Amir", "Omar", "Sami", "Hamza", "Joep", "Pepijn", "Floris", "Hidde", "Wout"];
 const JEUGD_ACHTER = ["de Vries", "van Dijk", "Bakker", "Visser", "Smit", "Meijer", "de Boer", "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit", "Dijkstra", "Smits", "de Graaf", "van der Meer", "Kok", "Jacobs", "Vermeulen", "van den Berg", "Kramer", "Postma", "Hoekstra", "Willems", "Koster", "El Amrani", "Yilmaz", "Benali", "Kaya", "Ouali", "Aydin", "Haddou", "Tahiri", "Mensah", "Pinas"];
@@ -458,6 +464,11 @@ export class Clubbaas extends DurableObject {
       tm.nieuws.unshift({ t: j.eind, s: "klaar", wat: j.wat, naar: j.naar });
       return false;
     });
+    for (const v of NAAMVAST){
+      if (tm.naamVast || tm.div !== v.div || naamSleutel(tm.naam).replace(/[^a-z0-9]/g, "").indexOf(v.naam.replace(/[^a-z0-9]/g, "")) !== 0 || (tm.naamT && tm.naamT > v.voor)) continue;
+      tm.nieuws.unshift({ t: nu, s: "naamvast", oud: tm.naam, naam: v.nieuw });
+      tm.naam = v.nieuw; tm.naamT = nu; tm.naamVast = true; iets = true;
+    }
     for (const g of GIFTEN){
       tm.giften = tm.giften || [];
       if (tm.giften.indexOf(g.id) >= 0 || C.dagVan(nu) > g.tot) continue;
@@ -489,6 +500,25 @@ export class Clubbaas extends DurableObject {
     if (p === "/weg") return json(await this.weg());
     if (p === "/termijn"){ if (tm && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + TERMIJN); return json({ ok: true }); }
     if (tm) await this.houdVast();
+    /* de beheerder (docent) past een club aan: naam (en vastzetten), stadionnaam, sponsor, letters, rugnaam */
+    if (p === "/beheer-zet"){
+      if (!tm) return json({ fout: "deze club bestaat niet meer" }, 404);
+      const nu = Date.now(), schoon = (s, n) => String(s || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, n), wat = [];
+      if (o.naam !== undefined){
+        const naam = schoon(o.naam, 24);
+        if (naam.length < 2) return json({ fout: "een clubnaam van minstens twee tekens" }, 400);
+        if (naam !== tm.naam){ tm.nieuws.unshift({ t: nu, s: "naamvast", oud: tm.naam, naam, vast: !!o.vast }); tm.naam = naam; tm.naamT = nu; wat.push("naam"); }
+      }
+      if (o.vast !== undefined && !!o.vast !== !!tm.naamVast){ tm.naamVast = !!o.vast; wat.push(o.vast ? "vast" : "vrij"); }
+      if (o.stadionNaam !== undefined){ const s = schoon(o.stadionNaam, 28); if (s !== (tm.stadionNaam || "")){ tm.stadionNaam = s; wat.push("stadion"); } }
+      if (o.sponsor !== undefined){ const s = C.sponsorOk(o.sponsor); if (s !== (tm.sponsor || "")){ tm.sponsor = s; wat.push("sponsor"); } }
+      if (o.letters !== undefined){ const s = C.lettersOk(o.letters); if (s !== C.lettersOk(tm.letters)){ tm.letters = s; wat.push("letters"); } }
+      if (o.rugnaam !== undefined){ const rug = C.rugOk(tm.rug), s = schoon(o.rugnaam, 12); if (s !== (rug.naam || "")){ tm.rug = C.rugOk(Object.assign({}, rug, { naam: s })); wat.push("rug"); } }
+      if (wat.some(w => w !== "naam" && w !== "vast" && w !== "vrij")) tm.nieuws.unshift({ t: nu, s: "beheer" });
+      tm.nieuws = tm.nieuws.slice(0, 12);
+      if (wat.length) await this.bewaarClub(true);
+      return json({ ok: true, wat, club: { naam: tm.naam, vast: !!tm.naamVast, ...uiterlijk(tm) } });
+    }
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
       let veranderd = this.afronden();
@@ -702,6 +732,7 @@ export class Clubbaas extends DurableObject {
     /* een andere clubnaam: een keer per maand, door het naamfilter */
     if (p === "/clubnaam"){
       const nu = Date.now(), kan = (tm.naamT || 0) + R.naamWachten * 86400000;
+      if (tm.naamVast) return json({ fout: "je docent heeft je clubnaam vastgezet" }, 409);
       if (nu < kan) return json({ fout: "je kunt je clubnaam pas weer veranderen op " + C.dagVan(kan).split("-").reverse().join("-") }, 409);
       const naam = String(o.naam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
       if (naam.length < 2 || vies(naam)) return json({ fout: "kies een andere clubnaam" }, 400);
@@ -930,7 +961,7 @@ export class Clubbaas extends DurableObject {
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, scout: tm.scout || 1,
       rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel === C.volgendeWedstrijd(nu) ? tm.scoutRapport : null, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges,
-      dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], naamKan: (tm.naamT || 0) + R.naamWachten * 86400000, nieuws: tm.nieuws.slice(0, 6), nu };
+      dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], naamVast: !!tm.naamVast, naamKan: (tm.naamT || 0) + R.naamWachten * 86400000, nieuws: tm.nieuws.slice(0, 6), nu };
   }
 
   /* de klok van de bewaartermijn: hoogstens een keer per uur opnieuw zetten */
@@ -1598,6 +1629,21 @@ export class Clubbaas extends DurableObject {
   }
   async ligaFetch(p, o, url){
     const lg = await this.laadLiga();
+    if (p === "/beheer-lijst"){
+      if (!this.gz) this.gz = (await this.ctx.storage.get("gz")) || {};
+      const divs = [];
+      for (const k of Object.keys(lg.divs).map(Number).sort((a, b) => a - b)){
+        const d = lg.divs[k], clubs = [];
+        for (const id of d.clubs){
+          const s = await this.ctx.storage.get("snap:" + id); if (!s) continue;
+          const st = d.st[id] || this.stand0();
+          clubs.push({ id, naam: s.naam, k1: s.k1, k2: s.k2, stadionNaam: s.stadionNaam || "", sponsor: s.sponsor || "", letters: s.letters || "", rugnaam: (s.rug && s.rug.naam) || "", vast: !!s.naamVast, p: st.p || 0, gezien: this.gz[id] || 0 });
+        }
+        clubs.sort((a, b) => b.p - a.p || a.naam.localeCompare(b.naam));
+        divs.push({ div: k, clubs });
+      }
+      return json({ seizoen: lg.seizoen, ronde: lg.ronde, divs });
+    }
     if (p === "/inschrijven"){
       const id = String(o.id || "");
       for (const k of Object.keys(lg.divs)) if (lg.divs[k].clubs.indexOf(id) >= 0) return json({ div: +k, dag: lg.dagen[lg.dagen.length - 1] || "", seizoen: lg.seizoen });
