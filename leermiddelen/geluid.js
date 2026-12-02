@@ -720,6 +720,14 @@
     }
   });
 
+  // De bal tegen de paal of de lat: een metalen klank.
+  def('paal', 300, function(s){
+    s.toon({ vorm: 'triangle', f: 1250, duur: 0.55, vol: 0.12, aanzet: 0.002 });
+    s.toon({ f: 3120, duur: 0.28, vol: 0.05, aanzet: 0.002 });
+    s.toon({ f: 1870, duur: 0.4, vol: 0.04, aanzet: 0.002 });
+    s.toon({ f: 180, naar: 90, duur: 0.12, vol: 0.12, aanzet: 0.002 });
+  });
+
   // Een trap tegen de bal.
   def('trap', 80, function(s){
     s.toon({ f: 150, naar: 60, duur: 0.1, vol: 0.2, aanzet: 0.002 });
