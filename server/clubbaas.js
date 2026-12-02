@@ -368,7 +368,8 @@ export function schrijfOverzicht(div, ronde, uitslagen, stand, topscorer, zaad){
 /* eenmalige munten van de beheerder voor een club: een keer per club, alleen voor een club die zo heette
    voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
 const GIFTEN = [
-  { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" }
+  { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
+  { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" }
 ];
 /* de jeugdopleiding: verzonnen namen, nooit een echte voetballer */
 const JEUGD_VOOR = ["Daan", "Sem", "Milan", "Levi", "Luuk", "Noah", "Bram", "Jesse", "Thijs", "Finn", "Mees", "Siem", "Stijn", "Ruben", "Jayden", "Mohamed", "Yassin", "Ilias", "Rayan", "Owen", "Jens", "Teun", "Gijs", "Tobias", "Mats", "Sven", "Dex", "Jairo", "Kian", "Ravi", "Lucas", "Amir", "Omar", "Sami", "Hamza", "Joep", "Pepijn", "Floris", "Hidde", "Wout"];
