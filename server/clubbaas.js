@@ -298,7 +298,7 @@ function snap(tm){
   const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT });
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
-    ...uiterlijk(tm), naamVast: !!tm.naamVast, elf: elf.map(kort), bank: bank.map(kort), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
+    ...uiterlijk(tm), naamVast: !!tm.naamVast, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
@@ -988,7 +988,7 @@ export class Clubbaas extends DurableObject {
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw), geel: s.geel || 0, geschorst: s.geschorst || 0, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, scout: tm.scout || 1,
-      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel === C.volgendeWedstrijd(nu) ? tm.scoutRapport : null, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [],
+      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel === C.volgendeWedstrijd(nu) ? tm.scoutRapport : null, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], reeks: tm.reeks || { nul: 0, ong: 0 },
       dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], naamVast: !!tm.naamVast, naamKan: (tm.naamT || 0) + R.naamWachten * 86400000, nieuws: tm.nieuws.slice(0, 6), nu };
   }
 
@@ -1925,7 +1925,7 @@ export class Clubbaas extends DurableObject {
         const deel = await this.deelnemers(div), mijn = deel.findIndex(x => x.id === o.id); this.standDeel = deel;
         deel.forEach((x, i) => {
           const s = (x.bot ? (d.botSt || {})[x.id] : d.st[x.id]) || this.stand0();
-          uit.clubs.push(Object.assign({ status: x.bot ? "" : this.statusVan(x.id), jij: i === mijn, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot }, s));
+          uit.clubs.push(Object.assign({ status: x.bot ? "" : this.statusVan(x.id), jij: i === mijn, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot, titels: x.titels || 0 }, s));
         });
         uit.clubs.sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv);
         /* de tegenstander in speelronde r (of vrij) */
