@@ -563,6 +563,10 @@ html.cb-lot-open{overflow:hidden}
   .cb-plek .cb-naam{font-size:.7rem}.cb-plek .cb-voluit{display:none}.cb-plek .cb-achter{display:inline}
 }
 .cb-achter{display:none}
+.cb-typ{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cb-typ input{flex:1 1 220px;min-height:50px;font:600 1.1rem Poppins,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid rgb(var(--op) / .25);background:var(--kaart);color:var(--ink)}
+.cb-typ input:focus{outline:3px solid #204ECF;outline-offset:2px}.cb-typ input.goed{border-color:#204ECF;background:rgba(32,78,207,.1)}.cb-typ input.fout{border-color:#F26749;background:rgba(242,103,73,.12)}.cb-typ .cb-knop{min-height:50px}.cb-typ .cb-klein{flex-basis:100%}
+.cb-hulp{margin:4px 0 8px}#cbRmPlek{max-width:340px}.cb-hulp .cb-klein{margin:6px 0}.cb-klad{margin-top:8px;padding:10px;border-radius:12px;background:rgb(var(--op) / .05)}
+.cb-wacht{text-align:center;padding:18px 6px}.cb-wacht .cb-groot{font-size:2.4rem;margin:6px 0}
 .cb-station{border-radius:10px;background:radial-gradient(ellipse at 50% 30%,#1A2452,#0E1430 75%);overflow:hidden}.cb-station svg{display:block;width:100%;height:auto}
 .cb-vitrine svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
 .cb-scoutplaat{margin:6px 0}
@@ -649,6 +653,8 @@ html.cb-lot-open{overflow:hidden}
 <script src="profiel.js"></script>
 <script src="avatar.js"></script>
 <script src="clubbaas-data.js"></script>
+<script src="schema.js"></script>
+<script src="rekenmachine.js"></script>
 <script src="geluid.js"></script>
 <script src="clubbaas.js"></script>
 </body>

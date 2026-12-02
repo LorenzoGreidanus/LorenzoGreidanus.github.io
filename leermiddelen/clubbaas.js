@@ -931,27 +931,59 @@
     var vak = ls('cb-vak') || ls('tb-vak') || 'reken', niv = +(ls('cb-niv') || ls('tb-niv') || 2);
     $('cbVraag').innerHTML = '<p class="cb-klein">Even een vraag ophalen...</p>';
     api('/vraag?vak=' + vak + '&niv=' + niv).then(function(j){
+      if (j.wacht){ if (j.club){ club = j.club; tekenBalk(); } wachtScherm(); return; }
       if (!j.token){ $('cbVraag').innerHTML = '<p>' + esc(j.fout || 'Er kwam geen vraag.') + '</p><button type="button" class="cb-knop cb-rand" id="cbOpnieuw">Opnieuw</button>'; $('cbOpnieuw').onclick = nieuweVraag; return; }
       vraag = j; toonVraag();
     });
   }
   function toonVraag(){
+    if (window.REKENMACHINE && REKENMACHINE.dicht) REKENMACHINE.dicht();
     var v = vraag, naam = (VAKKEN.filter(function(x){ return x[0] === v.vak; })[0] || [0, ''])[1];
     $('cbVraag').innerHTML = '<div class="cb-rij"><span class="cb-label">' + esc(naam) + (v.deel ? ' · ' + esc(v.deel) : '') + '</span></div>' +
       '<p class="cb-vraag">' + esc(v.v) + '</p>' + (v.svg ? '<div class="cb-vraagbeeld">' + v.svg + '</div>' : '') +
-      '<div class="cb-opties">' + v.o.map(function(o, i){ return '<button type="button" class="cb-optie" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b>' + esc(o) + '</button>'; }).join('') + '</div><div id="cbUitleg"></div>';
+      (v.open ? '<form class="cb-typ" id="cbTyp"><label class="sronly" for="cbTypIn">Jouw antwoord</label><input id="cbTypIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" enterkeyhint="done" placeholder="Typ je antwoord">' +
+        '<button type="submit" class="cb-knop cb-room">Controleer</button><span class="cb-klein">Open vraag: ' + Math.round(R.perGoed[v.n] * R.openFactor) + ' munten als het goed is. ' + (v.vak === 'ned' || v.vak === 'eng' ? 'Let op de spelling.' : 'Hoofdletters doen er niet toe.') + '</span></form>' +
+        (v.hulp === 'schema' ? '<div class="cb-hulp"><button type="button" class="cb-knop cb-rand" id="cbKlad" aria-expanded="false">Stappenplan: onder elkaar uitrekenen</button><div id="cbKladVak" hidden></div></div>'
+          : v.hulp === 'rekenmachine' ? '<div class="cb-hulp"><button type="button" class="cb-knop cb-rand" id="cbRm">Rekenmachine</button><p class="cb-klein">Bedenk eerst hoe je het uitrekent; de rekenmachine doet alleen het cijferwerk.</p><div id="cbRmPlek"></div></div>' : '')
+      : '<div class="cb-opties">' + v.o.map(function(o, i){ return '<button type="button" class="cb-optie" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b>' + esc(o) + '</button>'; }).join('') + '</div>') + '<div id="cbUitleg"></div>';
     $('cbVraag').querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click', kies); });
+    if (v.hulp === 'schema' && $('cbKlad')) $('cbKlad').addEventListener('click', function(){
+      var vak = $('cbKladVak'), aan = vak.hidden;
+      if (aan && !vak.innerHTML && window.SCHEMA){
+        var it = SCHEMA.bouw('onder', v.bron, { onth: true });
+        vak.innerHTML = it.fout ? '<p class="cb-klein">' + esc(it.fout) + '</p>' : '<div class="cb-klad"><p class="cb-klein" style="margin:0 0 6px">Kladblad: dit telt niet mee. Begin rechts, en typ daarna je uitkomst hierboven.</p>' + SCHEMA.html(Object.assign({ soort: 'onder' }, it), { modus: 'invul' }) + '</div>';
+      }
+      vak.hidden = !aan; this.setAttribute('aria-expanded', aan ? 'true' : 'false');
+    });
+    if (v.hulp === 'rekenmachine' && $('cbRm') && window.REKENMACHINE) REKENMACHINE.koppel($('cbRm'), { naar: $('cbTypIn'), binnen: $('cbRmPlek') });
+    if (v.open){ $('cbTyp').addEventListener('submit', function(e){ e.preventDefault(); if ($('cbTypIn').value.trim()) kies(null); }); setTimeout(function(){ try { $('cbTypIn').focus({ preventScroll: true }); } catch (e){} }, 30); }
+  }
+  /* na een fout even wachten: de server telt af, de pagina laat het zien */
+  var wachtKlok = 0;
+  function wachtScherm(){
+    clearInterval(wachtKlok);
+    var doel = $('cbVraag'); if (!doel) return;
+    function stap(){
+      var rest = Math.ceil(((club && club.wachtTot) || 0) - nu()) / 1000;
+      if (!$('cbWachtTijd') || rest <= 0){ clearInterval(wachtKlok); if ($('cbWachtTijd')) nieuweVraag(); return; }
+      $('cbWachtTijd').textContent = Math.ceil(rest) + ' s';
+    }
+    doel.innerHTML = '<div class="cb-wacht"><span class="cb-label">Even wachten</span><div class="cb-groot" id="cbWachtTijd"></div><p class="cb-klein">Na een fout antwoord wacht je even voor de volgende vraag, en bij meer fouten op rij langer. Gokken heeft dus geen zin: denk rustig na.</p></div>';
+    stap(); wachtKlok = setInterval(stap, 250);
   }
   function kies(e){
-    var b = e.currentTarget, k = +b.getAttribute('data-k'), v = vraag;
+    var v = vraag, k = e ? +e.currentTarget.getAttribute('data-k') : -1, tekst = v.open ? $('cbTypIn').value.trim() : undefined;
     if (v.klaar) return; v.klaar = true;
-    $('cbVraag').querySelectorAll('[data-k]').forEach(function(x){ x.disabled = true; });
-    api('/antwoord', { token: v.token, keuze: k, job: versnelJob }).then(function(j){
+    $('cbVraag').querySelectorAll('[data-k], #cbTyp input, #cbTyp button').forEach(function(x){ x.disabled = true; });
+    api('/antwoord', { token: v.token, keuze: k, tekst: tekst, job: versnelJob }).then(function(j){
+      if (v.open && $('cbTypIn')) $('cbTypIn').classList.add(j.goed ? 'goed' : 'fout');
       if (j.club){ club = j.club; tekenBalk(); }
       if (j.weekBonus) melding('Weekbonus gehaald: +' + j.weekBonus + ' munten! Je hebt deze week ' + R.weekVakken + ' vakken geoefend.');
       $('cbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
       var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren de meeste munten)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
       $('cbUitleg').innerHTML = '<div class="cb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="cb-knop cb-room" id="cbVolgende">Volgende vraag</button></div>';
+      if (v.open && j.bijna) $('cbUitleg').insertAdjacentHTML('afterbegin', '<p class="cb-klein" style="margin:0 0 6px">Bijna goed gespeld. Zo schrijf je het: <b>' + esc(j.juist) + '</b></p>');
+      if (j.wacht){ var vk = $('cbVolgende'), eind = nu() + j.wacht; vk.disabled = true; (function tel(){ var r = Math.ceil((eind - nu()) / 1000); if (!$('cbVolgende')) return; if (r <= 0){ vk.disabled = false; vk.textContent = 'Volgende vraag'; return; } vk.textContent = 'Volgende vraag over ' + r + ' s'; setTimeout(tel, 250); })(); }
       $('cbVolgende').addEventListener('click', function(){ tekenVragen('stil'); });
       $('cbVolgende').focus({ preventScroll: true });
       var jt = $('cbJobTijd'), jb = club && club.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt) jt.textContent = jb ? duur(jb.eind - nu()) : 'Klaar!';
