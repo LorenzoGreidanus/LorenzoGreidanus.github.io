@@ -906,7 +906,20 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     var r = e.target.closest('[data-cbclub]'); if (r) cbOpen(r.getAttribute('data-cbclub'));
   });
   document.addEventListener('keydown', function(e){ var r = e.target.closest && e.target.closest('[data-cbclub]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); cbOpen(r.getAttribute('data-cbclub')); } });
-  /* winkansen van de volgende speelronde in de gekozen divisie */
+  /* winkansen van de volgende speelronde in de gekozen divisie; per wedstrijd kun je een uitslag vastzetten */
+  var cbKansWed = [], cbKansDiv = 1;
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-vzet]'); if (!b) return;
+    var i = +b.getAttribute('data-vzet'), w = cbKansWed[i], inv = document.querySelector('[data-vin="' + i + '"]'); if (!w || !inv) return;
+    var u = inv.value.replace(/\s/g, '');
+    if (u && !/^\d{1,2}-\d{1,2}$/.test(u)){ $('cbKansStatus').textContent = 'Schrijf de uitslag als 3-1, thuis eerst.'; return; }
+    b.disabled = true;
+    haal('/api/beheer/clubbaas-vast', { method:'POST', body:JSON.stringify({ div:cbKansDiv, a:w.a, b:w.b, uitslag:u }) }).then(function(r){
+      if (!r.ok){ $('cbKansStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      w.vast = r.j.vast;
+      $('cbKansStatus').textContent = r.j.vast ? w.thuis + ' tegen ' + w.uit + ' eindigt in ' + r.j.vast + '.' : 'De uitslag van ' + w.thuis + ' tegen ' + w.uit + ' is weer vrij.';
+    }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ b.disabled = false; });
+  });
   $('cbKans').addEventListener('click', function(){
     var div = cbDiv || 1;
     $('cbKans').disabled = true; $('cbKansStatus').textContent = 'Divisie ' + div + ' wordt gesimuleerd…'; $('cbKansLijst').innerHTML = '';
@@ -916,8 +929,10 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       $('cbKansStatus').textContent = 'Divisie ' + j.div + ', speelronde ' + j.ronde + ' (' + d.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + '), elke wedstrijd ' + (j.wed[0] ? j.wed[0].n : 200) + ' keer.';
       if (!j.wed.length){ $('cbKansLijst').innerHTML = '<p class="tip">Geen wedstrijden gepland.</p>'; return; }
       var nm = function(n, bot){ return schoon(n) + (bot ? ' <span class="tip">(computer)</span>' : ''); }, pc = function(x){ return String(x).replace('.', ',') + '%'; };
-      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th></tr></thead><tbody>' +
-        j.wed.map(function(w){ return '<tr><td>' + nm(w.thuis, w.bot[0]) + '</td><td>' + nm(w.uit, w.bot[1]) + '</td><td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return u.u + ' (' + pc(u.p) + ')'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
+      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th><th>Uitslag vastzetten</th></tr></thead><tbody>' +
+        j.wed.map(function(w, i){ return '<tr><td>' + nm(w.thuis, w.bot[0]) + '</td><td>' + nm(w.uit, w.bot[1]) + '</td><td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return u.u + ' (' + pc(u.p) + ')'; }).join(', ') + '</td>' +
+          '<td><span style="display:inline-flex;gap:6px;align-items:center"><input class="veld" style="width:4.5em" inputmode="numeric" placeholder="3-1" aria-label="Uitslag ' + schoon(w.thuis) + ' tegen ' + schoon(w.uit) + '" data-vin="' + i + '" value="' + schoon(w.vast) + '"><button class="knop stil" type="button" data-vzet="' + i + '">Zet</button></span></td></tr>'; }).join('') + '</tbody></table>';
+      cbKansWed = j.wed; cbKansDiv = j.div;
     }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKans').disabled = false; });
   });
   $('cbSluit').addEventListener('click', function(){ $('cbBewerk').hidden = true; cbKies = null; });

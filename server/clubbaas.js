@@ -1797,11 +1797,24 @@ export class Clubbaas extends DurableObject {
           const x = speelWedstrijd(JSON.parse(ja), JSON.parse(jb), C.hash("kans:" + div + ":" + a + ":" + b + ":" + i), R.thuisVoordeel(A.stadion || 1)).score;
           tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; uit[x[0] + "-" + x[1]] = (uit[x[0] + "-" + x[1]] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
         }
-        wed.push({ thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
+        wed.push({ a, b, vast: (lg.vast || {})[div + ":" + a + ":" + b] || "", thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
           uitslagen: Object.keys(uit).sort((x, y) => uit[y] - uit[x]).slice(0, 3).map(k => ({ u: k, p: Math.round(uit[k] / N * 1000) / 10 })) });
       }
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       return json({ div, ronde: lg.ronde + 1, t, wed });
+    }
+    /* beheer: de uitslag van een wedstrijd uit de volgende speelronde vastzetten ("3-1", thuis eerst) of weghalen ("").
+       Bij het spelen zoekt de server een wedstrijdverloop met precies die uitslag (lg.vast, daarna weg). */
+    if (p === "/beheer-vast"){
+      const div = +o.div || 1, d = lg.divs[div], a = String(o.a || ""), b = String(o.b || ""), u = String(o.uitslag || "").replace(/\s/g, "");
+      if (!d) return json({ fout: "deze divisie bestaat niet" }, 404);
+      await this.zorgRest(div);
+      if (!(this.plan(d.rest)[0] || []).some(w => w[0] === a && w[1] === b)) return json({ fout: "deze wedstrijd staat niet in de volgende speelronde" }, 400);
+      if (u && !/^\d{1,2}-\d{1,2}$/.test(u)) return json({ fout: "schrijf de uitslag als 3-1 (thuis eerst)" }, 400);
+      lg.vast = lg.vast || {};
+      if (u) lg.vast[div + ":" + a + ":" + b] = u; else delete lg.vast[div + ":" + a + ":" + b];
+      await this.bewaarLiga();
+      return json({ ok: true, vast: u });
     }
     if (p === "/beheer-lijst"){
       if (!this.gz) this.gz = (await this.ctx.storage.get("gz")) || {};
@@ -2218,7 +2231,18 @@ export class Clubbaas extends DurableObject {
       const vsp = (await this.ctx.storage.get("vsp:" + div)) || {}, voorspelUit = {};
       for (let mi = 0; mi < paren.length; mi++){
         const [A, B] = paren[mi];
-        const sim = speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi), R.thuisVoordeel(A.stadion || 1));
+        let sim = speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi), R.thuisVoordeel(A.stadion || 1));
+        const vk = div + ":" + A.id + ":" + B.id, vast = lg.vast && lg.vast[vk];
+        if (vast){
+          const doel = vast.split("-").map(Number), soort = x => Math.sign(x[0] - x[1]);
+          let zelfde = soort(sim.score) === soort(doel) ? sim : null;
+          for (let p = 1; p < 4000 && !(sim.score[0] === doel[0] && sim.score[1] === doel[1]); p++){
+            sim = speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi + ":" + p), R.thuisVoordeel(A.stadion || 1));
+            if (!zelfde && soort(sim.score) === soort(doel)) zelfde = sim;
+          }
+          if (!(sim.score[0] === doel[0] && sim.score[1] === doel[1]) && zelfde) sim = zelfde;
+          delete lg.vast[vk];
+        }
         verslagen.push({ A, B, sim, mi });
         svwTel(sim, A, B);
         voorspelUit[A.id + "|" + B.id] = sim.score[0] > sim.score[1] ? "1" : sim.score[0] < sim.score[1] ? "2" : "X";
