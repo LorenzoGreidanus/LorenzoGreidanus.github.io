@@ -572,7 +572,7 @@ function maakTalent(zaad, bezet){
   const r = C.rng(C.hash(zaad)), rollen = Object.keys(C.ROLLEN);
   let naam = "";
   for (let i = 0; i < 20; i++){ naam = JEUGD_VOOR[Math.floor(r() * JEUGD_VOOR.length)] + " " + JEUGD_ACHTER[Math.floor(r() * JEUGD_ACHTER.length)]; if (!bezet[naam]) break; }
-  const rol = rollen[Math.floor(r() * rollen.length)], kw = 46 + Math.floor(r() * 7), pot = 68 + Math.floor(r() * 15);
+  const rol = rollen[Math.floor(r() * rollen.length)], kw = 46 + Math.floor(r() * 7), pot = 76 + Math.floor(r() * 9);
   return { id: "j" + willekeur(7), naam, rol, pos: C.ROLLEN[rol][1], kw, pot, jeugd: true, groei: 0, fit: 100, fitT: Date.now() };
 }
 /* prestaties: [id, naam, uitleg] */
@@ -807,6 +807,19 @@ export class Clubbaas extends DurableObject {
             veranderd = true;
           });
           if (u.div && u.div !== tm.div){ tm.div = u.div; veranderd = true; }
+          /* eenmalig: talenten groeien tot tussen 76 en 84 */
+          if (!tm.potV){ tm.spelers.forEach(s => { if (s.jeugd && (s.pot < 76 || s.pot > 84)) s.pot = 76 + C.hash(s.id + ":pot") % 9; }); tm.potV = 1; veranderd = true; }
+          /* eenmalig: de supporters uitrekenen over de competitiewedstrijden die al gespeeld zijn */
+          if (!tm.fansHer){
+            try {
+              const h = await this.naarLiga("fanshist", { id: tm.id });
+              if (h && h.ok){
+                let f = R.fansStart, vorig = f;
+                for (const x of h.lijst){ vorig = f; f = C.fansNa(f, x.u, !!(x.derby && tm.rivaal && x.derbyId === tm.rivaal.id)); }
+                tm.fans = f; tm.fansVorig = vorig; tm.fansHer = 1; veranderd = true;
+              }
+            } catch (e){}
+          }
           (u.einden || []).forEach(e => {
             const mijn = e.per && e.per[tm.id];
             tm.geschiedenis = tm.geschiedenis || [];
@@ -2511,6 +2524,12 @@ export class Clubbaas extends DurableObject {
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       uit.s = this.stempel(String(o.id || ""));
       return json(uit);
+    }
+    /* de uitslagen van een club in de bewaarde speeldagen, op volgorde (voor de supporters) */
+    if (p === "/fanshist"){
+      const id = String(o.id || ""), lijst = [];
+      for (const w of lg.dagen){ const res = await this.ctx.storage.get("res:" + w); const x = res && res[id]; if (x && !x.vrij && x.u) lijst.push({ u: x.u, derby: !!x.derby, derbyId: x.derbyId || "" }); }
+      return json({ ok: true, lijst });
     }
     if (p === "/uitslag"){
       const id = String(o.id || ""), lijst = [];
