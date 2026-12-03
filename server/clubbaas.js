@@ -385,7 +385,8 @@ export function schrijfOverzicht(div, ronde, uitslagen, stand, topscorer, zaad){
    voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
 const GIFTEN = [
   { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
-  { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" }
+  { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" },
+  { id: "g2026-12-03-girls4thewin", naam: "fc girls4thewin", munten: 250, voor: 1796298115877, tot: "2026-12-17", stil: true }
 ];
 /* clubnamen die de docent vastzet: een club in divisie div die zo heette voordat de regel erin kwam, krijgt de nieuwe
    naam en kan die daarna niet meer veranderen (tm.naamVast). Vergelijken zonder hoofdletters, spaties en tekens; de naam mag langer zijn (Bob House FC telt ook). */
@@ -490,7 +491,7 @@ export class Clubbaas extends DurableObject {
       if (tm.giften.indexOf(g.id) >= 0 || C.dagVan(nu) > g.tot) continue;
       if (String(tm.naam || "").trim().toLowerCase() !== g.naam || (tm.naamT && tm.naamT > g.voor)) continue;
       tm.giften.push(g.id); tm.munten += g.munten; iets = true;
-      tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });
+      if (!g.stil) tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });   /* stil: zonder bericht in het clubnieuws */
     }
     /* een dag niet (of weinig) gespeeld: de dag erna aanvullen tot de helft van wat je per dag kunt verdienen,
        zodat je niet ver achterraakt. tm.aanvulTot is de laatste dag die al is afgerekend. */
