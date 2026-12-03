@@ -1075,8 +1075,16 @@ export class Clubbaas extends DurableObject {
     for (const id of (d ? d.clubs : [])){ const s = await this.ctx.storage.get("snap:" + id); if (s) kws.push(s.kw); }
     return kws.length ? kws.reduce((a, x) => a + x, 0) / kws.length : 56;
   }
-  nieuweMarktSpeler(div, rol, gem, r, zaad, dag){
-    const kw = klem(Math.round(gem - 4 + r() * 18), 45, 85), k = this.geefNaam(rol, kw, "markt:" + div, zaad);
+  /* toppers: van elke positie (keeper, linksachter, ... spits) staat er minstens een speler van R.marktTop of beter op de markt */
+  vulToppers(div, m, dag){
+    const r = C.rng(C.hash("top:" + div + ":" + this.lg.seizoen + ":" + dag));
+    for (const rol of C.ROLVOLG){
+      if (m.spelers.some(s => s.rol === rol && s.kw >= R.marktTop)) continue;
+      m.spelers.push(this.nieuweMarktSpeler(div, rol, 0, r, "top:" + div + ":" + dag + ":" + rol, dag, R.marktTop + Math.floor(r() * (86 - R.marktTop))));
+    }
+  }
+  nieuweMarktSpeler(div, rol, gem, r, zaad, dag, vastKw){
+    const kw = vastKw || klem(Math.round(gem - 4 + r() * 18), 45, 85), k = this.geefNaam(rol, kw, "markt:" + div, zaad);
     const sp = { id: "m" + willekeur(7), naam: k.naam, rol: k.rol, pos: C.ROLLEN[k.rol][1], kw, prijs: C.waarde(kw), club: r() < 0.3 ? "" : C.BOTCLUBS[Math.floor(r() * C.BOTCLUBS.length)] };
     if (dag) sp.dag = dag;
     return sp;
@@ -1164,14 +1172,15 @@ export class Clubbaas extends DurableObject {
     const lg = this.lg, vandaag = C.dagVan(Date.now()); let m = await this.ctx.storage.get("markt:" + div);
     if (m && m.seizoen === lg.seizoen){
       const middenNieuw = !!lg.midden && lg.ronde === lg.midden && m.midden !== lg.midden;
-      if ((m.dag === vandaag && m.v2 && !middenNieuw) || !this.marktOpen()) return m;
+      if ((m.dag === vandaag && m.v3 && !middenNieuw) || !this.marktOpen()) return m;
       await this.laadEig();
       const gem = await this.gemKw(div), r = C.rng(C.hash("markt:" + div + ":" + lg.seizoen + ":" + vandaag)), n = this.clubsIn(div);
-      const aantal = Math.max(middenNieuw ? R.marktMidden(n) : R.marktPerDag(n), R.marktStart(n) - m.spelers.length);
+      const aantal = m.dag === vandaag && !middenNieuw ? 0 : Math.max(middenNieuw ? R.marktMidden(n) : R.marktPerDag(n), R.marktStart(n) - m.spelers.length);
       for (let i = 0; i < aantal; i++) m.spelers.push(this.nieuweMarktSpeler(div, MARKT[Math.floor(r() * MARKT.length)], gem, r, "markt:" + div + ":" + vandaag + ":" + i, vandaag));
       while (m.spelers.length > R.marktMax(n)){ const weg = m.spelers.shift(); if (this.eig[weg.naam] === "markt:" + div) delete this.eig[weg.naam]; }
+      this.vulToppers(div, m, vandaag);
       await this.nieuweVeilingen(div, gem, vandaag);
-      m.dag = vandaag; m.v2 = 1; if (lg.midden && lg.ronde === lg.midden) m.midden = lg.midden;
+      m.dag = vandaag; m.v2 = 1; m.v3 = 1; if (lg.midden && lg.ronde === lg.midden) m.midden = lg.midden;
       await this.ctx.storage.put("markt:" + div, m); await this.bewaarEig();
       return m;
     }
@@ -1179,7 +1188,8 @@ export class Clubbaas extends DurableObject {
     const gem = await this.gemKw(div), r = C.rng(C.hash("markt:" + div + ":" + lg.seizoen)), spelers = [], n = this.clubsIn(div);
     for (let i = 0; i < R.marktStart(n); i++) spelers.push(this.nieuweMarktSpeler(div, MARKT[i % MARKT.length], gem, r, "markt:" + div + ":" + lg.seizoen + ":" + i));
     if (this.marktOpen()) await this.nieuweVeilingen(div, gem, vandaag);
-    m = { seizoen: lg.seizoen, spelers, dag: vandaag, v2: 1 };
+    m = { seizoen: lg.seizoen, spelers, dag: vandaag, v2: 1, v3: 1 };
+    if (this.marktOpen()) this.vulToppers(div, m, vandaag);
     await this.ctx.storage.put("markt:" + div, m); await this.bewaarEig();
     return m;
   }
