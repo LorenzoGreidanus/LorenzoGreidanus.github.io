@@ -115,15 +115,16 @@
   }
   function naar(s, extra){
     scherm = s; ls('cb-scherm', s);
+    if (!club) return;   /* nog geen club geladen (of nog geen club gemaakt): niets te tekenen */
     if (s === 'krant') ls('cb-krant-t', String(Date.now()));
     if (s === 'transfers') ls('cb-tr-t', String(Date.now()));
     if (s === 'beker') ls('cb-bk-t', String(Date.now()));
     if (s !== 'wedstrijd') stopWedstrijd();
     tabs();
-    SCHERMEN.forEach(function(x){ $('cb-' + x[0]).hidden = x[0] !== s; });
+    SCHERMEN.forEach(function(x){ var el = $('cb-' + x[0]); if (el) el.hidden = x[0] !== s; });
     ({ huis: tekenHuis, vragen: tekenVragen, opstelling: tekenOpstelling, wedstrijd: tekenWedstrijd, stand: tekenStand, krant: tekenKrant, beker: tekenBeker, transfers: tekenTransfers, club: tekenClub })[s](extra);
     tabsInBeeld('cb-' + s);
-    var kop = $('cb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
+    var kop = $('cb-' + s) && $('cb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
   }
   $('cbTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-s]'); if (b) naar(b.getAttribute('data-s')); });
   $('cbTabs').addEventListener('keydown', function(e){
@@ -789,7 +790,7 @@
   /* wat kun je nu het beste doen? hoogstens drie dingen, het belangrijkste eerst */
   /* ---------- Clubbaas als app: op het beginscherm van je telefoon of laptop ---------- */
   var appVraag = null;
-  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); appVraag = e; if (scherm === 'huis' && !document.querySelector('.cb-appkaart')) naar('huis', 'stil'); });
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); appVraag = e; if (club && scherm === 'huis' && !document.querySelector('.cb-appkaart')) naar('huis', 'stil'); });
   window.addEventListener('appinstalled', function(){ appVraag = null; ls('cb-app', 'ja'); var k = document.querySelector('.cb-appkaart'); if (k) k.remove(); });
   function alsApp(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   function isIos(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -950,7 +951,7 @@
         '<button type="submit" class="cb-knop cb-room">Controleer</button><span class="cb-klein">Open vraag: ' + Math.round(R.perGoed[v.n] * R.openFactor) + ' munten als het goed is. ' + (v.vak === 'ned' || v.vak === 'eng' ? 'Let op de spelling.' : 'Hoofdletters doen er niet toe.') + '</span></form>' +
         (v.hulp === 'schema' ? '<div class="cb-hulp"><button type="button" class="cb-knop cb-rand" id="cbKlad" aria-expanded="false">Stappenplan: onder elkaar uitrekenen</button><div id="cbKladVak" hidden></div></div>'
           : v.hulp === 'rekenmachine' ? '<div class="cb-hulp"><button type="button" class="cb-knop cb-rand" id="cbRm">Rekenmachine</button><p class="cb-klein">Bedenk eerst hoe je het uitrekent; de rekenmachine doet alleen het cijferwerk.</p><div id="cbRmPlek"></div></div>' : '')
-      : '<div class="cb-opties">' + v.o.map(function(o, i){ return '<button type="button" class="cb-optie" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b>' + esc(o) + '</button>'; }).join('') + '</div>') + '<div id="cbUitleg"></div>';
+      : '<div class="cb-opties">' + (v.o || []).map(function(o, i){ return '<button type="button" class="cb-optie" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b>' + esc(o) + '</button>'; }).join('') + '</div>') + '<div id="cbUitleg"></div>';
     $('cbVraag').querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click', kies); });
     if (v.hulp === 'schema' && $('cbKlad')) $('cbKlad').addEventListener('click', function(){
       var vak = $('cbKladVak'), aan = vak.hidden;
