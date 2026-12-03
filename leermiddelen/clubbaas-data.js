@@ -185,7 +185,7 @@
     return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
   }
   /* de formaties: per linie hoeveel spelers (voor de motor), en per rij de plek (x) en de posities van links naar rechts */
-  var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '4-2-3-1': [4, 5, 1], '3-5-2': [3, 5, 2], '3-4-3': [3, 4, 3], '5-3-2': [5, 3, 2], '4-1-4-1': [4, 5, 1], '4-3-2-1': [4, 5, 1], '5-4-1': [5, 4, 1] };
+  var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '4-2-3-1': [4, 5, 1], '3-5-2': [3, 5, 2], '3-4-3': [3, 4, 3], '5-3-2': [5, 3, 2], '4-1-4-1': [4, 5, 1], '4-3-2-1': [4, 5, 1], '5-4-1': [5, 4, 1], '4-4-2 ruit': [4, 4, 2], '4-2-2-2': [4, 4, 2], '4-3-1-2': [4, 4, 2], '3-4-2-1': [3, 6, 1] };
   var FORMRIJEN = {
     '4-3-3': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 47, ['CM', 'VM', 'AM']], ['AAN', 70, ['LB', 'SP', 'RB']]],
     '4-4-2': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 47, ['LB', 'CM', 'VM', 'RB']], ['AAN', 70, ['SP', 'SP']]],
@@ -195,14 +195,23 @@
     '5-3-2': [['VER', 24, ['LA', 'CV', 'CV', 'CV', 'RA']], ['MID', 47, ['CM', 'VM', 'AM']], ['AAN', 70, ['SP', 'SP']]],
     '4-1-4-1': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 38, ['VM']], ['MID', 55, ['CM', 'CM', 'CM', 'CM']], ['AAN', 74, ['SP']]],
     '4-3-2-1': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 44, ['CM', 'VM', 'CM']], ['MID', 61, ['AM', 'AM']], ['AAN', 75, ['SP']]],
-    '5-4-1': [['VER', 22, ['LA', 'CV', 'CV', 'CV', 'RA']], ['MID', 45, ['CM', 'VM', 'VM', 'CM']], ['AAN', 70, ['SP']]]
+    '5-4-1': [['VER', 22, ['LA', 'CV', 'CV', 'CV', 'RA']], ['MID', 45, ['CM', 'VM', 'VM', 'CM']], ['AAN', 70, ['SP']]],
+    /* varianten: dezelfde aantallen per linie, een andere vorm */
+    '4-4-2 ruit': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 37, ['VM']], ['MID', 48, ['CM', 'CM']], ['MID', 59, ['AM']], ['AAN', 72, ['SP', 'SP']]],
+    '4-2-2-2': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 40, ['VM', 'VM']], ['MID', 56, ['LB', 'RB']], ['AAN', 72, ['SP', 'SP']]],
+    '4-3-1-2': [['VER', 24, ['LA', 'CV', 'CV', 'RA']], ['MID', 42, ['CM', 'VM', 'CM']], ['MID', 58, ['AM']], ['AAN', 72, ['SP', 'SP']]],
+    '3-4-2-1': [['VER', 24, ['CV', 'CV', 'CV']], ['MID', 44, ['LA', 'CM', 'VM', 'RA']], ['MID', 60, ['AM', 'AM']], ['AAN', 74, ['SP']]]
   };
   /* wat een formatie doet, voor de pagina */
   var FORMUITLEG = { '4-3-3': 'Aanvallend en breed: drie spitsen, een compact middenveld.', '4-4-2': 'Klassiek en in balans: twee spitsen, vier op het middenveld.',
     '4-2-3-1': 'De populairste: twee controleurs en een spelmaker achter de spits.', '3-5-2': 'Een vol middenveld met vleugelverdedigers.',
     '3-4-3': 'Veel aanvallers. Sterk tegen een zwakke ploeg, maar je staat achterin open.', '5-3-2': 'Vijf verdedigers: stevig, maar minder druk vooruit.',
     '4-1-4-1': 'Een vol middenveld: veel balbezit, minder kansen.', '4-3-2-1': 'De kerstboom: twee spelmakers achter een spits.',
-    '5-4-1': 'De bus parkeren: handig om een voorsprong vast te houden of tegen een veel sterkere club.' };
+    '5-4-1': 'De bus parkeren: handig om een voorsprong vast te houden of tegen een veel sterkere club.',
+    '4-4-2 ruit': 'Een 4-4-2 met het middenveld als ruit: een controleur, twee middenvelders en een spelmaker. Sterk door het midden, weinig breedte.',
+    '4-2-2-2': 'Het blok: twee controleurs, twee buitenspelers naar binnen en twee spitsen. Veel spelers rond de zestien.',
+    '4-3-1-2': 'Drie middenvelders, een spelmaker en twee spitsen. Compact, maar de backs moeten de breedte maken.',
+    '3-4-2-1': 'Drie verdedigers, vleugelverdedigers en twee spelmakers achter de spits.' };
   /* de plekken van een formatie, van de keeper naar voren; x van 0 (eigen doel) tot 100, y van 0 tot 100 */
   function plekken(formatie){
     var f = FORMRIJEN[formatie] ? formatie : '4-3-3', uit = [{ pos: 'KEE', rol: 'K', x: 6, y: 50 }];
