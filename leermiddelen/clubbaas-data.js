@@ -31,11 +31,15 @@
   var SPEELDAGEN = [[1, 12, 0], [3, 12, 0], [5, 12, 0]];
   /* de Klassenbeker: elke vrijdag om 12.00 een bekerronde, de eerste op vrijdag 4 december 2026 (zo is hij voor de kerstvakantie klaar) */
   var BEKERDAG = [[4, 12, 0]], BEKERSTART = Date.UTC(2026, 11, 4, 11, 0, 0);
+  /* een bekerronde op een andere tijd: { 'jjjj-mm-dd': [uur, minuut] } in Nederlandse tijd */
+  var BEKERANDERS = { '2026-12-04': [9, 55] };
   function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0; }
   function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
       var x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag + s[0] + 7 * w, s[1], s[2], 0);
+      var anders = lijst === BEKERDAG && BEKERANDERS[new Date(x).toISOString().slice(0, 10)];
+      if (anders) x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag + s[0] + 7 * w, anders[0], anders[1], 0);
       uit.push(x - verschil(x));
     });
     return uit.sort(function(a, b){ return a - b; });
@@ -514,7 +518,7 @@
   }
 
   g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,

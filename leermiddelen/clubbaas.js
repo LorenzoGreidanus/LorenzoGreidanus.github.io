@@ -510,6 +510,11 @@
   }
   /* ---------- de Klassenbeker ---------- */
   function bekerIcoon(maat, kleur){ return '<svg viewBox="0 0 24 24" width="' + maat + '" height="' + maat + '" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0z" fill="' + (kleur || '#EA9836') + '"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3" fill="none" stroke="' + (kleur || '#EA9836') + '" stroke-width="1.6"/><path d="M11 12h2v4h-2z" fill="' + (kleur || '#EA9836') + '"/><path d="M8 17h8v3H8z" fill="' + (kleur || '#EA9836') + '"/></svg>'; }
+  /* elke vrijdag om 12.00, tenzij de volgende ronde op een andere tijd is (C.BEKERANDERS) */
+  function bekerTijd(){
+    var dag = C.dagVan(C.volgendeBeker(Date.now())), a = (C.BEKERANDERS || {})[dag];
+    return a ? 'vrijdag ' + (+dag.slice(8)) + ' ' + ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][+dag.slice(5, 7) - 1] + ' om ' + a[0] + '.' + String(a[1]).padStart(2, '0') + ', daarna elke vrijdag om 12.00' : 'elke vrijdag om 12.00';
+  }
   function bekerStatus(b){
     var ik = b.ik || {};
     if (b.klaar) return (b.winnaar ? (b.winnaar.jij ? 'Jij hebt de Klassenbeker gewonnen!' : esc(b.winnaar.naam) + ' heeft de Klassenbeker gewonnen.') : 'De Klassenbeker is klaar.') + podium(b);
@@ -716,7 +721,7 @@
       var aantal = Math.max(1, Math.pow(2, (b.nog.length - 1 - i)));
       return '<div class="cb-bk-ronde later"><h3>' + esc(n.charAt(0).toUpperCase() + n.slice(1)) + '</h3><div class="cb-bk-lijst">' + Array.apply(null, Array(aantal)).map(function(){ return '<div class="cb-bk-wed leeg"><div class="cb-bk-club leeg"><span>nog niet bekend</span></div><div class="cb-bk-club leeg"><span>&nbsp;</span></div></div>'; }).join('') + '</div></div>';
     })).join('');
-    $('cb-beker').innerHTML = extra + '<div class="cb-kaart"><div class="cb-rij"><h2>' + bekerIcoon(22) + ' Klassenbeker ' + b.nr + '</h2><span class="cb-klein">elke vrijdag om 12.00</span></div>' +
+    $('cb-beker').innerHTML = extra + '<div class="cb-kaart"><div class="cb-rij"><h2>' + bekerIcoon(22) + ' Klassenbeker ' + b.nr + '</h2><span class="cb-klein">' + bekerTijd() + '</span></div>' +
       '<p class="cb-bk-status">' + bekerStatus(b) + '</p>' +
       '<div class="cb-bk-schema">' + kolommen + '</div>' +
       '<p class="cb-klein">Alle clubs uit alle divisies doen mee. Wie verliest, ligt eruit; bij een gelijkspel volgen strafschoppen. Elke bekerwedstrijd levert munten op, meer naarmate je verder komt, en de winnaar krijgt er ' + R.bekerWinst + ' bij en een beker in het clubhuis. De verliezers van de halve finale spelen tegelijk met de finale de troostfinale om de derde plek. Nummer twee krijgt er ' + R.bekerZilver + ' munten bij, nummer drie ' + R.bekerBrons + ', en allebei een prijs in de prijzenkast. Bekerwedstrijden maken je spelers moe, net als een competitiewedstrijd. Klik een uitslag om hem terug te kijken.</p></div>';

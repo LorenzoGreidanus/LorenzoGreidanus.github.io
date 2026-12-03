@@ -1044,6 +1044,8 @@ export class Clubbaas extends DurableObject {
       if (this.lg.speeldagen !== 3){ this.lg.speeldagen = 3; await this.ctx.storage.setAlarm(C.volgendeWedstrijd(Date.now())); await this.bewaarLiga(); }
       /* sinds de Klassenbeker wekt het alarm ook op vrijdag */
       if (!this.lg.bekerKlok){ this.lg.bekerKlok = 1; await this.ctx.storage.setAlarm(Math.min(C.volgendeWedstrijd(Date.now()), C.volgendeBeker(Date.now()))); await this.bewaarLiga(); }
+      /* de bekerronde van vrijdag 4 december om 9.55 in plaats van 12.00: de klok een keer verzetten */
+      if (this.lg.bekerAnders !== 1){ this.lg.bekerAnders = 1; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
       if (this.lg.kerstKlok !== 1){ this.lg.kerstKlok = 1; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
     }
     return this.lg;
