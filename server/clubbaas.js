@@ -363,7 +363,7 @@ function hoeTekst(r, g){
 function goalVerhaal(r, goals, A, B, beslis){
   const zin = (g, i) => {
     const club = [A, B][g.k].naam, eigen = g.stand[g.k], ander = g.stand[1 - g.k], voor = i ? [goals[i - 1].stand[0], goals[i - 1].stand[1]] : [0, 0];
-    const t = minuutTekst(r, g.m), wie = g.naam, s = " (" + g.stand[0] + "-" + g.stand[1] + ")", as = g.asNaam ? kies(r, [", op aangeven van " + g.asNaam, " na een pass van " + g.asNaam]) : "", hoe = hoeTekst(r, g);
+    const t = minuutTekst(r, g.m), wie = g.naam, s = " (" + g.stand[0] + "-" + g.stand[1] + ")", as = g.asNaam ? kies(r, [" met een assist van " + g.asNaam, " na een pass van " + g.asNaam]) : "", hoe = hoeTekst(r, g);
     let w;
     if (g === beslis && goals.length === 1) w = kies(r, [t + " maakt " + wie + " het enige doelpunt van de wedstrijd" + hoe, t + " beslist " + wie + " de wedstrijd" + hoe]);
     else if (g === beslis && i > 0) w = kies(r, [t + " maakt " + wie + " het winnende doelpunt" + hoe, t + " schiet " + wie + " " + club + " naar de zege" + hoe]);
@@ -1540,8 +1540,8 @@ export class Clubbaas extends DurableObject {
      de vorm per club en de posities voor het elftal van de week bijgevuld. */
   async krantNieuw(div){
     const lg = this.lg, d = lg.divs[div];
-    if (!d || d.krantNieuw) return;
-    d.krantNieuw = 1; this.vies = true;
+    if (!d || d.krantNieuw >= 2) return;
+    d.krantNieuw = 2; this.vies = true;
     try {
       const sl = "krant:" + div, l = (await this.ctx.storage.get(sl)) || [];
       /* de geschiedenis van dit seizoen uit de bewaarde uitslagen, per naam */
