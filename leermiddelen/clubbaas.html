@@ -447,6 +447,15 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:var(--link)}
 .cb-fans{display:grid;gap:5px;width:100%}.cb-fans b{font-size:.92rem}.cb-fans-d{font-size:.74rem;font-weight:600}.cb-fans-d.op{color:var(--link)}.cb-fans-d.af{color:var(--roze)}
 .cb-records{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.cb-records div{padding:8px 10px;border-radius:10px;background:rgb(var(--op) / .05)}.cb-records dt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#D4A93A}.cb-records dd{margin:2px 0 0;font-size:.8rem;color:var(--ink)}
 .cb-talentregel{margin:0}
+.cb-update{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:20px 22px;border:0;border-radius:18px;background:#14224C;color:#FBF6F1;box-shadow:0 0 0 2px #EA9836,0 18px 50px rgba(0,0,0,.5)}
+.cb-update::backdrop{background:rgba(11,16,41,.6)}
+.cb-update-sub{margin:0;font-family:Caveat,cursive;font-size:1.3rem;color:#EA9836;line-height:1}.cb-update h2{margin:0 0 12px;font-size:1.45rem;font-weight:600;color:#FBF6F1}
+.cb-update ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}.cb-update li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}
+.cb-update li>span{font-size:1.25rem;line-height:1.3}.cb-update b{font-size:.92rem;font-weight:600;color:#FBF6F1}.cb-update li p{margin:2px 0 0;font-size:.82rem;line-height:1.4;color:#C9D3F2}
+.cb-update .cb-rij{justify-content:flex-end;gap:8px;flex-wrap:wrap}.cb-update .cb-rand{background:transparent;color:#FBF6F1;border-color:rgba(251,246,241,.5)}
+.cb-erelijst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.cb-erelijst{grid-template-columns:1fr}}
+.cb-recordkaart .cb-records{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.cb-recordkaart .cb-records dd{font-size:.9rem}
 .cb-talent{font-style:normal;font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#14224C;background:#83A5F2;border-radius:4px;padding:0 4px;vertical-align:1px}
 .cb-svw-kop{margin:4px 0 0;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#D4A93A}.cb-svw{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:.8rem}.cb-svw small{color:var(--zacht)}
 /* de loting */
@@ -660,6 +669,7 @@ html.cb-lot-open{overflow:hidden}
       <section id="cb-stand" aria-label="Stand" hidden></section>
       <section id="cb-krant" aria-label="Krant" hidden></section>
       <section id="cb-beker" aria-label="Klassenbeker" hidden></section>
+      <section id="cb-erelijst" aria-label="Erelijst" hidden></section>
       <section id="cb-transfers" aria-label="Transfers" hidden></section>
       <section id="cb-club" aria-label="Club" hidden></section>
     </div>
