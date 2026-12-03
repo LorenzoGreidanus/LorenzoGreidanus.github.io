@@ -1081,6 +1081,21 @@ export class Clubbaas extends DurableObject {
     if (await this.ctx.storage.get("top:" + div)) return;
     if (!m.v3) this.vulToppers(div, m, dag);   /* m.v3: deze markt kreeg ze al in v528 */
     await this.ctx.storage.put("top:" + div, dag);
+    await this.toppersWeg(div, m);
+  }
+  /* eenmalig (topweg:<div>): twee willekeurige spelers van R.marktTop of beter gaan weer van de markt */
+  async toppersWeg(div, m){
+    if (await this.ctx.storage.get("topweg:" + div)) return false;
+    const r = C.rng(C.hash("topweg:" + div + ":" + this.lg.seizoen));
+    for (let i = 0; i < 2; i++){
+      const top = m.spelers.filter(s => s.kw >= R.marktTop);
+      if (!top.length) break;
+      const weg = top[Math.floor(r() * top.length)];
+      m.spelers = m.spelers.filter(s => s !== weg);
+      if (this.eig[weg.naam] === "markt:" + div) delete this.eig[weg.naam];
+    }
+    await this.ctx.storage.put("topweg:" + div, C.dagVan(Date.now()));
+    return true;
   }
   vulToppers(div, m, dag){
     const r = C.rng(C.hash("top:" + div + ":" + this.lg.seizoen + ":" + dag));
@@ -1176,6 +1191,10 @@ export class Clubbaas extends DurableObject {
      Zolang de markt open is komen er elke dag een paar nieuwe spelers bij; de oudste gaan eraf als hij te vol wordt. */
   async laadMarkt(div){
     const lg = this.lg, vandaag = C.dagVan(Date.now()); let m = await this.ctx.storage.get("markt:" + div);
+    if (m && m.seizoen === lg.seizoen && (m.v3 || await this.ctx.storage.get("top:" + div)) && !(await this.ctx.storage.get("topweg:" + div))){
+      await this.laadEig();
+      if (await this.toppersWeg(div, m)){ await this.ctx.storage.put("markt:" + div, m); await this.bewaarEig(); }
+    }
     if (m && m.seizoen === lg.seizoen){
       const middenNieuw = !!lg.midden && lg.ronde === lg.midden && m.midden !== lg.midden;
       if ((m.dag === vandaag && m.v3 && !middenNieuw) || !this.marktOpen()) return m;
