@@ -2386,7 +2386,7 @@
     if (!v) return null;
     var dagen = C.kerstDagen(v), begin = Date.parse(v[0] + 'T12:00:00Z');
     if (begin - t > 60 * 864e5) return null;
-    return { v: v, dagen: dagen, loting: begin - 7 * 864e5, eind: Date.parse(v[1] + 'T12:00:00Z') - 864e5 };
+    return { v: v, dagen: dagen, loting: C.kerstLoting(v), eind: Date.parse(v[1] + 'T12:00:00Z') - 864e5 };
   }
   function bekerProgramma(l){
     var rijen = [], verstop = !!spoiler('beker');
@@ -2429,7 +2429,7 @@
     } else if (ks){
       ks.dagen.forEach(function(t, i){
         var ko = ks.dagen.length - i;
-        rij({ soort: 'Kerstbeker', kleur: '#F26749', ronde: i < 3 ? 'poule, ronde ' + (i + 1) : ko <= 3 ? ['finale', 'halve finale', 'kwartfinale'][ko - 1] : 'rustdag', t: t, open: i < 3 ? 'loting ' + dagKort(ks.loting) : 'als je doorgaat', rust: i >= 3 && ko > 3 });
+        rij({ soort: 'Kerstbeker', kleur: '#F26749', ronde: i < 3 ? 'poule, ronde ' + (i + 1) : ko <= 3 ? ['finale', 'halve finale', 'kwartfinale'][ko - 1] : 'rustdag', t: t, open: i < 3 ? 'loting ' + lotTekst(ks.loting) : 'als je doorgaat', rust: i >= 3 && ko > 3 });
       });
     }
     rijen = rijen.filter(function(r){ return !r.rust; });
@@ -2449,14 +2449,16 @@
     }).join('');
     return '<div class="cb-kaart cb-prog"><div class="cb-rij"><h2>Bekerwedstrijden</h2><button type="button" class="cb-link" data-naar="beker">schema</button></div><ol class="cb-programma cb-bekerprog">' + li + '</ol></div>';
   }
+  /* de dag van de loting, met de tijd erbij als die niet om 0.00 is */
+  function lotTekst(t){ var d = new Date(t); return dagKort(t) + (d.getHours() || d.getMinutes() ? ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') : ''); }
   /* de Kerstbeker aankondigen voordat de loting er is */
   function kerstAankondiging(){
     var ks = kerstStraks();
     if (!ks || (liga && liga.kerst)) return '';
     var d = ks.dagen, ko = d.slice(-3);
-    return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker</h2><span class="cb-klein">loting ' + dagKort(ks.loting) + '</span></div>' +
+    return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker</h2><span class="cb-klein">loting ' + lotTekst(ks.loting) + '</span></div>' +
       '<p class="cb-bk-status">In de kerstvakantie (' + dagKort(Date.parse(ks.v[0] + 'T12:00:00Z')) + ' tot en met ' + dagKort(ks.eind) + ') ligt de competitie stil. Dan speelt iedereen de Kerstbeker.</p>' +
-      '<ul class="cb-kp-plan"><li><b>Loting</b><span>' + dagKort(ks.loting) + ': alle clubs naar sterkte verdeeld over poules van vier</span></li>' +
+      '<ul class="cb-kp-plan"><li><b>Loting</b><span>' + lotTekst(ks.loting) + ': alle clubs naar sterkte verdeeld over poules van vier</span></li>' +
       '<li><b>Poules</b><span>' + d.slice(0, 3).map(dagKort).join(', ') + ', om 12.00</span></li>' +
       '<li><b>Knock-out</b><span>kwartfinale ' + dagKort(ko[0]) + ', halve finale ' + dagKort(ko[1]) + ', finale ' + dagKort(ko[2]) + '</span></li></ul>' +
       '<p class="cb-klein">Elke club speelt drie poulewedstrijden; de beste acht gaan door. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast.</p></div>';

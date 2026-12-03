@@ -1454,7 +1454,7 @@ export class Clubbaas extends DurableObject {
      lg.kerst = { v, nr, dagen, groepen: [{ naam, ids, rondes: [[[a, b], ...], ...] }], st: { id: stand },
      q (zoveel gaan door), ko: [[{ a, b, door, s, p, dag, m }]], gespeeld: { stapnr: true }, klaar, winnaar } */
   async zorgKerst(nu, test){
-    const lg = this.lg, v = C.VAKANTIES.filter(x => x[2] === "kerst" && (test || (C.dagVan(nu + 7 * 864e5) >= x[0] && C.dagVan(nu - 10 * 864e5) < x[1])))[0];
+    const lg = this.lg, v = C.VAKANTIES.filter(x => x[2] === "kerst" && (test || (nu >= C.kerstLoting(x) && C.dagVan(nu - 10 * 864e5) < x[1])))[0];
     if (!v) return null;
     if (lg.kerst && lg.kerst.v === v[0]) return lg.kerst;
     /* de loting: alle echte clubs, in potten naar kwaliteit, als een slang over de poules */
