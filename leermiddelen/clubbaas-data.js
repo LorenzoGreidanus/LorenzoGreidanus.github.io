@@ -89,7 +89,7 @@
     versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
     openKans: [0, 0, 0.15, 0.4, 0.65],  /* kans op een open vraag (zelf typen), per niveau, net als TYPEN.kans */
     openFactor: 1.5,                    /* een goede open vraag levert zoveel keer de munten op */
-    foutWacht: [3, 20, 40, 60],         /* seconden wachten na 1, 2, 3, 4 of meer fouten op rij: gokken wordt traag */
+    foutWacht: [3, 10, 20, 30],         /* seconden wachten na 1, 2, 3, 4 of meer fouten op rij: gokken wordt traag */
     gezienMax: 200,                     /* zoveel vragen per vak onthoudt de server, die komen niet terug */
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
