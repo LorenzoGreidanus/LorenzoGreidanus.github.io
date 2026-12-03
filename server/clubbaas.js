@@ -893,8 +893,9 @@ export class Clubbaas extends DurableObject {
       return json({ club: this.publiek(), liga });
     }
     if (p === "/hier"){
-      if (tm.div) try { await this.naarLiga("hier", { id: tm.id }); } catch (e){}
-      return json({ ok: true });
+      let s = "";
+      if (tm.div) try { s = (await this.naarLiga("hier", { id: tm.id })).s || ""; } catch (e){}
+      return json({ ok: true, s });
     }
     if (p === "/rivaal"){
       const nu = Date.now();
@@ -1299,6 +1300,15 @@ export class Clubbaas extends DurableObject {
     this.lg.rondes = this.lg.ronde + n;
   }
   rondes(){ return this.lg.rondes || R.rondes; }
+  /* een kort kenmerk van alles waarvoor een open pagina opnieuw moet ophalen: een gespeelde speelronde,
+     bekerronde of Kerstbekerronde, de loting, en uitnodigingen en oefenwedstrijden van deze club */
+  stempel(id){
+    const lg = this.lg, b = lg.beker, k = lg.kerst, d = C.dagVan(Date.now()), vz = (lg.verzoek || {})[id], oe = (lg.oefen || {})[id];
+    return [lg.seizoen, lg.ronde, (lg.bekerDagen || []).length, b ? b.nr + ":" + b.rondes.length + (b.klaar ? "k" : "") : "",
+      k ? k.v + ":" + Object.keys(k.gespeeld || {}).length + ":" + (k.ko || []).length + (k.klaar ? "k" : "") : "",
+      ((lg.uitn || {})[id] || []).filter(x => x.d === d).map(x => x.code).join(","),
+      vz ? vz.d + ":" + vz.naar + ":" + vz.status : "", oe ? oe.d + ":" + (oe.n || 1) + ":" + (oe.sleutel || "") : ""].join("|");
+  }
   /* een oefenwedstrijd spelen: A thuis. Bewaart de wedstrijd en voor beide (echte) clubs wat er vandaag
      gespeeld is; geeft [voor A, voor B] terug, of alleen die voor A tegen een computerclub. */
   async speelOefen(A, B, nu){
@@ -2087,7 +2097,13 @@ export class Clubbaas extends DurableObject {
       return json({ ok: true });
     }
     if (p === "/venster") return json(this.venster());
-    if (p === "/hier"){ await this.zieGezien(String(o.id || "")); return json({ ok: true }); }
+    if (p === "/hier"){
+      const id = String(o.id || "");
+      await this.zieGezien(id);
+      /* de loting van de Kerstbeker valt op een vast moment: wie dan online is, laat hem gebeuren */
+      if (!(lg.kerst && lg.kerst.test)){ const k0 = lg.kerst; await this.zorgKerst(Date.now(), false); if (lg.kerst !== k0){ this.vies = false; await this.bewaarLiga(); } }
+      return json({ ok: true, s: this.stempel(id) });
+    }
     if (p === "/bord"){
       const divs = Object.keys(lg.divs).filter(k => lg.divs[k].clubs.length).map(Number).sort((a, b) => a - b), div = divs.indexOf(+o.div) >= 0 ? +o.div : (divs[0] || 1);
       const krant = (await this.ctx.storage.get("krant:" + div)) || [], top = krant.filter(a => a.soort === "verslag" && a.wed)[0];
@@ -2169,6 +2185,7 @@ export class Clubbaas extends DurableObject {
           verzoek: v && v.d === vandaag ? { naam: v.naam, status: v.status } : null };
       }
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
+      uit.s = this.stempel(String(o.id || ""));
       return json(uit);
     }
     if (p === "/uitslag"){

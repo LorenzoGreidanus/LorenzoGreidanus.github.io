@@ -840,6 +840,10 @@
         '<p class="cb-klein" style="margin:0">' + (l.vakantie ? 'Het is kerstvakantie: geen competitie, wel de Kerstbeker. ' : 'In de kerstvakantie ligt de competitie stil. Dan speelt iedereen de Kerstbeker. ') +
         (mijnG ? 'Jij zit in poule ' + mijnG.naam + '. ' : 'Je club doet niet mee: de loting was al. ') + (kk.volgende ? 'Volgende ronde ' + tijdTekst(kk.volgende) + '. ' : '') + (mijnG ? '<button type="button" class="cb-link" data-naar="beker">Bekijk de loting</button>' : '') + '</p></div>';
     }
+    if (!l.kerst){
+      var ksL = kerstStraks();
+      if (ksL && ksL.loting > nu() && ksL.loting - nu() < 14 * 864e5) kerstKaart = '<div class="cb-kaart cb-kerstkaart"><div class="cb-rij"><h3>' + bekerIcoon(20, '#F26749') + ' Kerstbeker</h3><button type="button" class="cb-link" data-naar="beker">schema</button></div>' + lotKlok(ksL) + '</div>';
+    }
     var rivaalKaart = '';
     {
       var rv = club.rivaal, kandidaten = (l.clubs || []).filter(function(x){ return !x.jij && !x.bot && x.plek != null; });
@@ -2451,13 +2455,19 @@
   }
   /* de dag van de loting, met de tijd erbij als die niet om 0.00 is */
   function lotTekst(t){ var d = new Date(t); return dagKort(t) + (d.getHours() || d.getMinutes() ? ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') : ''); }
+  /* aftelklok tot de loting van de Kerstbeker; op 0 komt de loting vanzelf binnen (het kenmerk van /hier) */
+  function lotKlok(ks){
+    if (!ks || ks.loting <= nu()) return '';
+    var d = new Date(ks.loting);
+    return '<div class="cb-dichtklok"><span>De loting begint over</span><b data-eind="' + ks.loting + '">' + duur(ks.loting - nu()) + '</b><small>Loting ' + lotTekst(ks.loting) + (d.getHours() || d.getMinutes() ? ' uur' : '') + '. Wie dan een club heeft, doet mee.</small></div>';
+  }
   /* de Kerstbeker aankondigen voordat de loting er is */
   function kerstAankondiging(){
     var ks = kerstStraks();
     if (!ks || (liga && liga.kerst)) return '';
     var d = ks.dagen, ko = d.slice(-3);
     return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker</h2><span class="cb-klein">loting ' + lotTekst(ks.loting) + '</span></div>' +
-      '<p class="cb-bk-status">In de kerstvakantie (' + dagKort(Date.parse(ks.v[0] + 'T12:00:00Z')) + ' tot en met ' + dagKort(ks.eind) + ') ligt de competitie stil. Dan speelt iedereen de Kerstbeker.</p>' +
+      '<p class="cb-bk-status">In de kerstvakantie (' + dagKort(Date.parse(ks.v[0] + 'T12:00:00Z')) + ' tot en met ' + dagKort(ks.eind) + ') ligt de competitie stil. Dan speelt iedereen de Kerstbeker.</p>' + lotKlok(ks) +
       '<ul class="cb-kp-plan"><li><b>Loting</b><span>' + lotTekst(ks.loting) + ': alle clubs naar sterkte verdeeld over poules van vier</span></li>' +
       '<li><b>Poules</b><span>' + d.slice(0, 3).map(dagKort).join(', ') + ', om 12.00</span></li>' +
       '<li><b>Knock-out</b><span>kwartfinale ' + dagKort(ko[0]) + ', halve finale ' + dagKort(ko[1]) + ', finale ' + dagKort(ko[2]) + '</span></li></ul>' +
@@ -2853,12 +2863,13 @@
       if (j._status === 401){ tekenInloggen(); return; }
       if (j.nieuw){ tekenNieuw(); return; }
       if (!j.club){ $('cbStart').hidden = false; $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Probeer het zo nog eens.') + '</p></div>'; $('cbInhoud').hidden = true; return; }
-      club = j.club; liga = j.liga; klokVerschil = (club.nu || Date.now()) - Date.now(); opst = null; tenue = null; marktLijst = null; zetGezienStart();
+      club = j.club; liga = j.liga; hierStempel = (liga && liga.s) || null; hierNieuw = false; klokVerschil = (club.nu || Date.now()) - Date.now(); opst = null; tenue = null; marktLijst = null; zetGezienStart();
       volgendeOphalen = liga && liga.volgende ? liga.volgende + 90000 : 0;
       $('cbStart').hidden = true; $('cbInhoud').hidden = false;
       tekenBalk();
       var s = ls('cb-scherm'); naar(SCHERMEN.some(function(x){ return x[0] === s; }) ? s : 'huis', 'stil');
-      if (!ls('cb-rondleiding')) setTimeout(rondleiding, 600);
+      /* de rondleiding alleen bij de eerste keer laden, niet bij elke automatische verversing */
+      if (!ls('cb-rondleiding') && !laad.rond){ laad.rond = true; setTimeout(rondleiding, 600); }
     });
   }
   var veilHaal = false, veilGehaald = 0;
@@ -2882,10 +2893,19 @@
     var a = $('cbAftel'); if (a && liga) a.textContent = duur(liga.volgende - t);
     var jt = $('cbJobTijd'), jb = club.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt && jb) jt.textContent = duur(jb.eind - t);
     /* is er een training klaar of een wedstrijd gespeeld: opnieuw ophalen (niet midden in een vraag of herhaling) */
-    var klaar = club.jobs.some(function(j){ return j.eind <= t; }) || (volgendeOphalen && t > volgendeOphalen);
-    if (klaar && scherm !== 'vragen' && scherm !== 'wedstrijd' && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; laad().then(function(){ laad.bezig = false; }); }
+    var klaar = club.jobs.some(function(j){ return j.eind <= t; }) || (volgendeOphalen && t > volgendeOphalen) || hierNieuw;
+    var typt = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (klaar && scherm !== 'vragen' && scherm !== 'wedstrijd' && !typt && !document.querySelector('.cb-lot') && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; hierNieuw = false; laad().then(function(){ laad.bezig = false; }); }
   }, 1000);
-  setInterval(function(){ if (club && document.visibilityState === 'visible' && !bordModus) api('/hier', {}); }, 60000);
+  /* elke 30 seconden: je bent online, en de server geeft een kenmerk. Verandert dat (een wedstrijd gespeeld, de loting,
+     een uitnodiging voor een oefenwedstrijd), dan haalt de pagina alles opnieuw op, zodra je niet midden in iets zit */
+  var hierStempel = null, hierNieuw = false;
+  function hier(){
+    if (!club || document.visibilityState !== 'visible' || bordModus) return;
+    api('/hier', {}).then(function(j){ if (!j || typeof j.s !== 'string' || !j.s) return; if (hierStempel !== null && j.s !== hierStempel) hierNieuw = true; hierStempel = j.s; });
+  }
+  setInterval(hier, 30000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') hier(); });
   /* het bord: de wedstrijd van de ronde op het digibord, zonder club. Voor de aftrap een klok; daarna speelt de topper
      vanzelf af, en pas aan het eind zie je de uitslag. */
   var bordModus = /[?&]bord=1/.test(location.search), bordDiv = 0, bordGezien = '', bordKlok = 0;
