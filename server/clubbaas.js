@@ -1062,7 +1062,16 @@ export class Clubbaas extends DurableObject {
   marktOpen(){ const lg = this.lg; return lg.ronde < R.transferTot || (!!lg.midden && lg.ronde === lg.midden); }
   venster(){
     const lg = this.lg, open = this.marktOpen(), midden = !!lg.midden && lg.ronde === lg.midden;
-    return { open, seizoen: lg.seizoen, midden, tot: midden ? lg.midden + 1 : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(Date.now()) };
+    return { open, seizoen: lg.seizoen, midden, tot: midden ? lg.midden + 1 : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(Date.now()), opent: this.marktOpent(Date.now()) };
+  }
+  /* het moment waarop een dichte markt weer opengaat: de speelronde waarna lg.ronde halverwege is (lg.midden),
+     of de laatste speelronde van het seizoen (dan begint het nieuwe seizoen met ronde 0). 0 als hij open is. */
+  marktOpent(nu){
+    if (this.marktOpen()) return 0;
+    const lg = this.lg, n = this.rondes(), doel = lg.midden ? n : Math.max(R.transferTot + 1, Math.floor(n / 2));
+    let x = C.volgendeWedstrijd(nu);
+    for (let i = lg.ronde + 1; i < doel; i++) x = C.volgendeWedstrijd(x + 60000);
+    return x;
   }
   /* het moment waarop de markt dichtgaat: de speelronde waarna lg.ronde de grens haalt (0 als hij al dicht is) */
   marktDicht(nu){
