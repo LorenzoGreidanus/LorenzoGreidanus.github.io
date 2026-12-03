@@ -1075,7 +1075,13 @@ export class Clubbaas extends DurableObject {
     for (const id of (d ? d.clubs : [])){ const s = await this.ctx.storage.get("snap:" + id); if (s) kws.push(s.kw); }
     return kws.length ? kws.reduce((a, x) => a + x, 0) / kws.length : 56;
   }
-  /* toppers: van elke positie (keeper, linksachter, ... spits) staat er minstens een speler van R.marktTop of beter op de markt */
+  /* toppers, eenmalig per divisie (top:<div>): de eerste keer dat de markt open is, komt er van elke positie
+     (keeper, linksachter, ... spits) een speler van R.marktTop of beter bij, als die er nog niet staat */
+  async toppersEenmalig(div, m, dag){
+    if (await this.ctx.storage.get("top:" + div)) return;
+    if (!m.v3) this.vulToppers(div, m, dag);   /* m.v3: deze markt kreeg ze al in v528 */
+    await this.ctx.storage.put("top:" + div, dag);
+  }
   vulToppers(div, m, dag){
     const r = C.rng(C.hash("top:" + div + ":" + this.lg.seizoen + ":" + dag));
     for (const rol of C.ROLVOLG){
@@ -1178,7 +1184,7 @@ export class Clubbaas extends DurableObject {
       const aantal = m.dag === vandaag && !middenNieuw ? 0 : Math.max(middenNieuw ? R.marktMidden(n) : R.marktPerDag(n), R.marktStart(n) - m.spelers.length);
       for (let i = 0; i < aantal; i++) m.spelers.push(this.nieuweMarktSpeler(div, MARKT[Math.floor(r() * MARKT.length)], gem, r, "markt:" + div + ":" + vandaag + ":" + i, vandaag));
       while (m.spelers.length > R.marktMax(n)){ const weg = m.spelers.shift(); if (this.eig[weg.naam] === "markt:" + div) delete this.eig[weg.naam]; }
-      this.vulToppers(div, m, vandaag);
+      await this.toppersEenmalig(div, m, vandaag);
       await this.nieuweVeilingen(div, gem, vandaag);
       m.dag = vandaag; m.v2 = 1; m.v3 = 1; if (lg.midden && lg.ronde === lg.midden) m.midden = lg.midden;
       await this.ctx.storage.put("markt:" + div, m); await this.bewaarEig();
@@ -1188,8 +1194,9 @@ export class Clubbaas extends DurableObject {
     const gem = await this.gemKw(div), r = C.rng(C.hash("markt:" + div + ":" + lg.seizoen)), spelers = [], n = this.clubsIn(div);
     for (let i = 0; i < R.marktStart(n); i++) spelers.push(this.nieuweMarktSpeler(div, MARKT[i % MARKT.length], gem, r, "markt:" + div + ":" + lg.seizoen + ":" + i));
     if (this.marktOpen()) await this.nieuweVeilingen(div, gem, vandaag);
-    m = { seizoen: lg.seizoen, spelers, dag: vandaag, v2: 1, v3: 1 };
-    if (this.marktOpen()) this.vulToppers(div, m, vandaag);
+    m = { seizoen: lg.seizoen, spelers, dag: vandaag, v2: 1 };
+    if (this.marktOpen()) await this.toppersEenmalig(div, m, vandaag);
+    m.v3 = 1;
     await this.ctx.storage.put("markt:" + div, m); await this.bewaarEig();
     return m;
   }
