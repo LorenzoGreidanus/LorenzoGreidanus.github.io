@@ -712,6 +712,13 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       <p class="tip" id="cbStatus" role="status" aria-live="polite"></p>
       <div id="cbLijst" style="overflow-x:auto"></div>
     </div>
+    <div class="kaart" style="margin-top:16px">
+      <h2>Winkans volgende speelronde</h2>
+      <p class="tip">De server speelt elke wedstrijd van de gekozen divisie 200 keer, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd. Er wordt niets bewaard en niets aan de competitie veranderd. Wat een club voor de wedstrijd nog verandert, telt niet mee.</p>
+      <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button></div>
+      <p class="tip" id="cbKansStatus" role="status" aria-live="polite"></p>
+      <div id="cbKansLijst" style="overflow-x:auto"></div>
+    </div>
     <div class="kaart" id="cbBewerk" hidden style="margin-top:16px">
       <h2 id="cbBewerkKop">Club aanpassen</h2>
       <div class="veldrij">
@@ -899,6 +906,20 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     var r = e.target.closest('[data-cbclub]'); if (r) cbOpen(r.getAttribute('data-cbclub'));
   });
   document.addEventListener('keydown', function(e){ var r = e.target.closest && e.target.closest('[data-cbclub]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); cbOpen(r.getAttribute('data-cbclub')); } });
+  /* winkansen van de volgende speelronde in de gekozen divisie */
+  $('cbKans').addEventListener('click', function(){
+    var div = cbDiv || 1;
+    $('cbKans').disabled = true; $('cbKansStatus').textContent = 'Divisie ' + div + ' wordt gesimuleerd…'; $('cbKansLijst').innerHTML = '';
+    haal('/api/beheer/clubbaas-kans', { method:'POST', body:JSON.stringify({ div:div }) }).then(function(r){
+      if (!r.ok){ $('cbKansStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      var j = r.j, d = new Date(j.t);
+      $('cbKansStatus').textContent = 'Divisie ' + j.div + ', speelronde ' + j.ronde + ' (' + d.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + '), elke wedstrijd ' + (j.wed[0] ? j.wed[0].n : 200) + ' keer.';
+      if (!j.wed.length){ $('cbKansLijst').innerHTML = '<p class="tip">Geen wedstrijden gepland.</p>'; return; }
+      var nm = function(n, bot){ return schoon(n) + (bot ? ' <span class="tip">(computer)</span>' : ''); }, pc = function(x){ return String(x).replace('.', ',') + '%'; };
+      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th></tr></thead><tbody>' +
+        j.wed.map(function(w){ return '<tr><td>' + nm(w.thuis, w.bot[0]) + '</td><td>' + nm(w.uit, w.bot[1]) + '</td><td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return u.u + ' (' + pc(u.p) + ')'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
+    }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKans').disabled = false; });
+  });
   $('cbSluit').addEventListener('click', function(){ $('cbBewerk').hidden = true; cbKies = null; });
   $('cbBewaar').addEventListener('click', function(){
     if (!cbKies) return;

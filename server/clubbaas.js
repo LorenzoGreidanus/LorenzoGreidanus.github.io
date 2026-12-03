@@ -1773,6 +1773,28 @@ export class Clubbaas extends DurableObject {
   }
   async ligaFetch(p, o, url){
     const lg = await this.laadLiga();
+    /* beheer: de winkansen van de volgende speelronde in een divisie. Elke wedstrijd 200 keer gespeeld in het
+       geheugen, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd.
+       Er wordt niets bewaard en niets aan de competitie veranderd. */
+    if (p === "/beheer-kans"){
+      const div = +o.div || 1, d = lg.divs[div];
+      if (!d || !d.clubs.length) return json({ fout: "deze divisie bestaat niet" }, 404);
+      await this.zorgRest(div);
+      const deel = await this.deelnemers(div), perId = {}, t = C.volgendeWedstrijd(Date.now()), N = 200, wed = [];
+      deel.forEach(c => { perId[c.id] = c; (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = c.bot ? 95 : C.fitNu(s, t); }); });
+      for (const [a, b] of (this.plan(d.rest)[0] || [])){
+        const A = perId[a], B = perId[b]; if (!A || !B) continue;
+        const tel = [0, 0, 0], uit = {}, goals = [0, 0], ja = JSON.stringify(A), jb = JSON.stringify(B);
+        for (let i = 0; i < N; i++){
+          const x = speelWedstrijd(JSON.parse(ja), JSON.parse(jb), C.hash("kans:" + div + ":" + a + ":" + b + ":" + i), R.thuisVoordeel(A.stadion || 1)).score;
+          tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; uit[x[0] + "-" + x[1]] = (uit[x[0] + "-" + x[1]] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
+        }
+        wed.push({ thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
+          uitslagen: Object.keys(uit).sort((x, y) => uit[y] - uit[x]).slice(0, 3).map(k => ({ u: k, p: Math.round(uit[k] / N * 1000) / 10 })) });
+      }
+      if (this.vies){ this.vies = false; await this.bewaarLiga(); }
+      return json({ div, ronde: lg.ronde + 1, t, wed });
+    }
     if (p === "/beheer-lijst"){
       if (!this.gz) this.gz = (await this.ctx.storage.get("gz")) || {};
       const divs = [];
