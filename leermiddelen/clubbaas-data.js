@@ -47,6 +47,11 @@
   /* schoolvakanties zonder competitie en Klassenbeker: [eerste dag, eerste dag erna] in Nederlandse tijd.
      In de kerstvakantie speelt iedereen op de gewone speeldagen de Kerstbeker. */
   var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst']];
+  /* extra transferperiodes buiten het gewone venster: [van, tot] in Nederlandse tijd */
+  var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00']];
+  function lokaal(s){ var x = Date.parse(s + ':00Z'); return x - verschil(x); }
+  function extraVenster(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var a = lokaal(MARKTEXTRA[i][0]), b = lokaal(MARKTEXTRA[i][1]); if (t >= a && t < b) return [a, b]; } return null; }
+  function volgendExtra(t){ var x = 0; MARKTEXTRA.forEach(function(e){ var a = lokaal(e[0]); if (a > t && (!x || a < x)) x = a; }); return x; }
   function vakantieVan(t){ var d = dagVan(t); return VAKANTIES.filter(function(v){ return d >= v[0] && d < v[1]; })[0] || null; }
   function volgendeRuw(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
   /* de eerstvolgende wedstrijd na t (niet in een vakantie), en de wedstrijd daarna */
@@ -522,6 +527,6 @@
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
-    hash: hash, rng: rng, dagVan: dagVan, VAKANTIES: VAKANTIES, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, VAKANTIES: VAKANTIES, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

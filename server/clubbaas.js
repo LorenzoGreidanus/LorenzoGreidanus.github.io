@@ -1060,15 +1060,21 @@ export class Clubbaas extends DurableObject {
   laatLos(wie){ for (const n of Object.keys(this.eig)) if (this.eig[n] === wie) delete this.eig[n]; }
   /* is de transfermarkt open? Aan het begin van het seizoen tot en met speelronde transferTot,
      en halverwege een speeldag lang (lg.midden: na die ronde open tot de volgende is gespeeld) */
-  marktOpen(){ const lg = this.lg; return lg.ronde < R.transferTot || (!!lg.midden && lg.ronde === lg.midden); }
+  marktOpen(){ return this.gewoonOpen() || !!C.extraVenster(Date.now()); }
+  /* het gewone venster, zonder de extra transferperiodes (C.MARKTEXTRA) */
+  gewoonOpen(){ const lg = this.lg; return lg.ronde < R.transferTot || (!!lg.midden && lg.ronde === lg.midden); }
   venster(){
-    const lg = this.lg, open = this.marktOpen(), midden = !!lg.midden && lg.ronde === lg.midden;
-    return { open, seizoen: lg.seizoen, midden, tot: midden ? lg.midden + 1 : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(Date.now()), opent: this.marktOpent(Date.now()) };
+    const lg = this.lg, nu = Date.now(), open = this.marktOpen(), midden = !!lg.midden && lg.ronde === lg.midden, extra = !this.gewoonOpen() && !!C.extraVenster(nu), op = this.marktOpent(nu);
+    return { open, seizoen: lg.seizoen, midden, extra, tot: midden ? lg.midden + 1 : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu), opent: op, opentExtra: !!op && op === C.volgendExtra(nu) };
   }
   /* het moment waarop een dichte markt weer opengaat: de speelronde waarna lg.ronde halverwege is (lg.midden),
      of de laatste speelronde van het seizoen (dan begint het nieuwe seizoen met ronde 0). 0 als hij open is. */
   marktOpent(nu){
     if (this.marktOpen()) return 0;
+    const ex = C.volgendExtra(nu), gw = this.gewoonOpent(nu);
+    return ex && ex < gw ? ex : gw;
+  }
+  gewoonOpent(nu){
     const lg = this.lg, n = this.rondes(), doel = lg.midden ? n : Math.max(R.transferTot + 1, Math.floor(n / 2));
     let x = C.volgendeWedstrijd(nu);
     for (let i = lg.ronde + 1; i < doel; i++) x = C.volgendeWedstrijd(x + 60000);
@@ -1077,6 +1083,7 @@ export class Clubbaas extends DurableObject {
   /* het moment waarop de markt dichtgaat: de speelronde waarna lg.ronde de grens haalt (0 als hij al dicht is) */
   marktDicht(nu){
     if (!this.marktOpen()) return 0;
+    if (!this.gewoonOpen()) return C.extraVenster(nu)[1];
     const lg = this.lg, tot = !!lg.midden && lg.ronde === lg.midden ? lg.midden + 1 : R.transferTot;
     let x = C.volgendeWedstrijd(nu);
     for (let i = lg.ronde + 1; i < tot; i++) x = C.volgendeWedstrijd(x + 60000);
