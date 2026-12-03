@@ -95,7 +95,11 @@
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
     voorspelGoed: 10, voorspelAlles: 40,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
-    jeugdPerSeizoen: 2, jeugdGroeiPer: 2,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
+    jeugdPerSeizoen: 2, jeugdGroeiPer: 2,
+    /* talenten groeien ook door goede antwoorden: na zoveel goede antwoorden een punt erbij voor het talent dat het verst van zijn plafond is */
+    jeugdVraagPer: 6,
+    /* supporters: zoveel bij de start; na een wedstrijd erbij of eraf (procent), nooit minder dan fansMin */
+    fansStart: 800, fansMin: 300, fansMax: 40000, fansNa: { w: 6, g: 1, v: -4 }, fansDerby: 5,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
     inhaalDagen: 14,                    /* hoogstens zoveel dagen terug */
     perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
     versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
@@ -534,7 +538,37 @@
       '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' + binnen + '</svg>';
   }
 
-  g.CLUBBAAS = { REGELS: REGELS, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
+  /* de persconferentie: de leerling bouwt een reactie uit drie vaste blokken (geen vrije tekst).
+     {t} wordt de naam van de tegenstander. Per uitslag (w, g, v) andere blokken. */
+  var PERS = {
+    begin: {
+      w: ['Wat een heerlijke middag!', 'Ik ben trots op deze groep.', 'Dit hadden we nodig.', 'Zo zien we het graag.'],
+      g: ['Een punt is een punt.', 'Ik heb gemengde gevoelens.', 'Het was een spannende wedstrijd.', 'Hier kunnen we mee leven.'],
+      v: ['Dit doet pijn.', 'Daar baal ik flink van.', 'Dit was niet onze dag.', 'We moeten eerlijk zijn.']
+    },
+    kern: {
+      w: ['We waren gewoon de betere ploeg.', '{t} maakte het ons lastig, maar we hielden vol.', 'De spelers hebben alles gegeven.', 'Onze aanval was vandaag ijzersterk.'],
+      g: ['We hadden er meer uit kunnen halen.', '{t} verdiende ook een punt.', 'Achterin stond het goed, voorin misten we iets.', 'Allebei kregen we kansen genoeg.'],
+      v: ['{t} was vandaag sterker.', 'We hebben te veel kansen gemist.', 'Achterin gaven we te veel weg.', 'De inzet was goed, de uitslag niet.']
+    },
+    slot: ['Op naar de volgende wedstrijd.', 'Op de training gaan we hard werken.', 'Dank aan onze supporters.', 'Een compliment voor {t}.', 'We blijven in onszelf geloven.']
+  };
+  function persDelen(u){ u = PERS.begin[u] ? u : 'g'; return [PERS.begin[u], PERS.kern[u], PERS.slot]; }
+  /* de zin uit de gekozen blokken, of '' als een keuze niet bestaat */
+  function persZin(u, keuze, tegen){
+    var d = persDelen(u), uit = [];
+    for (var i = 0; i < 3; i++){ var n = Number((keuze || [])[i]); if (!(n >= 0 && n < d[i].length && Math.floor(n) === n)) return ''; uit.push(d[i][n]); }
+    return uit.join(' ').replace(/\{t\}/g, String(tegen || 'de tegenstander'));
+  }
+  /* supporters na een wedstrijd */
+  function fansNa(fans, u, derby){
+    var R = REGELS, f = fans > 0 ? fans : R.fansStart, pct = (R.fansNa[u] || 0) + (derby && u === 'w' ? R.fansDerby : 0);
+    return Math.max(R.fansMin, Math.min(R.fansMax, Math.round(f * (1 + pct / 100) / 10) * 10));
+  }
+  /* hoeveel er thuis op de tribune zitten: zoveel als er fans zijn, tot het stadion vol is */
+  function toeschouwers(fans, stadion){ return Math.min(fans > 0 ? fans : REGELS.fansStart, REGELS.plaatsen(stadion || 1)); }
+
+  g.CLUBBAAS = { REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
     naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,

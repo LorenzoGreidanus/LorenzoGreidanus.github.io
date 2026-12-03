@@ -440,6 +440,13 @@ button.cb-bk-wed{cursor:pointer}button.cb-bk-wed:hover{border-color:var(--link)}
 .cb-voorspel{border-color:rgba(131,165,242,.5)}.cb-vsp{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}.cb-vsp li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:.8rem}
 .cb-vsp-ploeg{display:flex;align-items:center;gap:6px;min-width:0}.cb-vsp-ploeg.rechts{justify-content:flex-end;text-align:right}.cb-vsp-ploeg b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-vsp-ploeg svg{flex:none}
 .cb-vsp .cb-seg{gap:3px}.cb-vsp .cb-seg button{min-width:34px;min-height:32px;padding:0 6px;font-size:.8rem}
+.cb-pers-blok{margin:0;padding:0;border:0;display:grid;gap:6px}.cb-pers-blok legend{padding:0;margin-bottom:6px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--zacht)}
+.cb-pers-opties{display:flex;flex-wrap:wrap;gap:6px}.cb-pers-optie{font:inherit;font-size:.8rem;text-align:left;padding:7px 10px;border-radius:10px;border:1.5px solid var(--rand);background:rgb(var(--op) / .04);color:var(--ink);cursor:pointer;min-height:36px}
+.cb-pers-optie:hover{border-color:#83A5F2}.cb-pers-optie[aria-pressed="true"]{background:#204ECF;border-color:#204ECF;color:#FBF6F1}.cb-pers-optie:focus-visible{outline:3px solid #F2D649;outline-offset:2px}
+.cb-pers-citaat{margin:0;padding:8px 12px;border-left:3px solid #F26749;border-radius:0 10px 10px 0;background:rgb(var(--op) / .05);font-family:Caveat,cursive;font-size:1.3rem;line-height:1.25;color:var(--ink)}.cb-pers-citaat.leeg{font-family:inherit;font-size:.8rem;color:var(--zacht)}
+.cb-fans{display:grid;gap:5px;width:100%}.cb-fans b{font-size:.92rem}.cb-fans-d{font-size:.74rem;font-weight:600}.cb-fans-d.op{color:var(--link)}.cb-fans-d.af{color:var(--roze)}
+.cb-records{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.cb-records div{padding:8px 10px;border-radius:10px;background:rgb(var(--op) / .05)}.cb-records dt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#D4A93A}.cb-records dd{margin:2px 0 0;font-size:.8rem;color:var(--ink)}
+.cb-talentregel{margin:0}
 .cb-talent{font-style:normal;font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#14224C;background:#83A5F2;border-radius:4px;padding:0 4px;vertical-align:1px}
 .cb-svw-kop{margin:4px 0 0;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#D4A93A}.cb-svw{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:.8rem}.cb-svw small{color:var(--zacht)}
 /* de loting */
@@ -516,6 +523,8 @@ html.cb-lot-open{overflow:hidden}
 .kr-jouw>span{display:grid;gap:1px;line-height:1.2}.kr-jouw b{font-size:1.15rem;font-weight:700;color:#14224C}.kr-jouw small{font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A6488}
 .kr-jouw-kop{font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}.kr-jouw-tekst{font-size:.84rem;color:#14224C;font-weight:500}.kr-jouw-tekst small{display:block}
 .kr-cijfers{margin:0;display:grid;gap:8px}.kr-cijfers div{display:grid;gap:1px}.kr-cijfers dt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F26749}.kr-cijfers dd{margin:0;font-size:.84rem;color:#2A3766}.kr-cijfers dd b{font-size:1rem;color:#14224C;margin-right:6px;font-variant-numeric:tabular-nums}
+.kr-citaat{margin:12px 0;padding:8px 0 8px 14px;border-left:3px solid #F26749}.kr-citaat p{margin:0;font-family:Caveat,cursive;font-size:1.35rem;line-height:1.25;color:#14224C}.kr-citaat cite{display:block;margin-top:2px;font-style:normal;font-size:.72rem;color:#5A6488}
+.kr-pers{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}.kr-pers li{font-size:.84rem;color:#2A3766;line-height:1.35}.kr-pers b{display:block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#F26749}
 @media(max-width:620px){.kr-media{grid-template-columns:1fr}.kr-jouw{gap:8px 16px}}
 @media(max-width:900px){.kr-blad{grid-template-columns:1fr}.kr-zij{border-left:0;padding-left:0;border-top:3px double #14224C;padding-top:16px}}
 @media(max-width:520px){.kr-krant{padding:16px 16px 20px;border-radius:12px}.kr-boven{justify-content:center}}
