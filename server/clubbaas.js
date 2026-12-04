@@ -748,6 +748,40 @@ export function schrijfOverzicht(div, ronde, uitslagen, stand, topscorer, zaad){
   if (onder && stand.length > 4) tekst.push("Onderaan staat " + onder.naam + " met " + onder.p + (onder.p === 1 ? " punt" : " punten") + ". " + kies(r, ["Daar moet snel iets gebeuren.", "Het seizoen is nog lang.", "Tijd voor een goede training."]));
   return { soort: "overzicht", kop, intro, tekst, bord: uitslagen.slice(0, 8).map(w => ({ t: w.t, u: w.u, s: w.s })) };
 }
+/* clubrecords opnieuw opbouwen uit de bewaarde wedstrijden (lijst, op volgorde) en de seizoensgeschiedenis.
+   Wat al in de records stond blijft staan als het beter is: oudere wedstrijden zijn niet meer bewaard */
+export function herbouwRecords(oud, lijst, geschiedenis){
+  const rec = { groot: null, meeste: null, reeks: 0, reeksNu: 0, goals: {} };
+  const marge = g => g.voor - g.tegen;
+  for (const g of geschiedenis) if (g.groot && (!rec.groot || marge(g.groot) > marge(rec.groot))) rec.groot = Object.assign({ seizoen: g.seizoen }, g.groot);
+  const perSz = {};
+  let reeks = 0;
+  for (const x of lijst){
+    if (x.voor > x.tegen && (!rec.groot || marge(x) > marge(rec.groot))) rec.groot = { voor: x.voor, tegen: x.tegen, naam: x.naam, seizoen: x.seizoen };
+    if (!rec.meeste || x.voor > rec.meeste.voor) rec.meeste = { voor: x.voor, tegen: x.tegen, naam: x.naam, seizoen: x.seizoen };
+    reeks = x.u === "w" ? reeks + 1 : 0; rec.reeks = Math.max(rec.reeks, reeks);
+    const s = perSz[x.seizoen] = perSz[x.seizoen] || {};
+    for (const n of x.scorers) s[n] = (s[n] || 0) + 1;
+  }
+  rec.reeksNu = reeks;
+  /* goals: seizoenen in de lijst geteld, oudere seizoenen alleen hun topscorer; het eerste seizoen in de lijst kan half zijn */
+  const eerste = lijst.length ? lijst[0] : null;
+  for (const g of geschiedenis){
+    if (!g.topscorer) continue;
+    const s = perSz[g.seizoen];
+    if (!s) rec.goals[g.topscorer.naam] = (rec.goals[g.topscorer.naam] || 0) + g.topscorer.g;
+    else if (eerste && g.seizoen === eerste.seizoen && eerste.ronde > 1) s[g.topscorer.naam] = Math.max(s[g.topscorer.naam] || 0, g.topscorer.g);
+  }
+  for (const k of Object.keys(perSz)) for (const n of Object.keys(perSz[k])) rec.goals[n] = (rec.goals[n] || 0) + perSz[k][n];
+  if (oud){
+    if (oud.groot && (!rec.groot || marge(oud.groot) > marge(rec.groot))) rec.groot = oud.groot;
+    if (oud.meeste && (!rec.meeste || oud.meeste.voor > rec.meeste.voor)) rec.meeste = oud.meeste;
+    rec.reeks = Math.max(rec.reeks, oud.reeks || 0);
+    for (const n of Object.keys(oud.goals || {})) rec.goals[n] = Math.max(rec.goals[n] || 0, oud.goals[n]);
+  }
+  const nm = Object.keys(rec.goals); if (nm.length > 60){ const keep = {}; nm.sort((a, b) => rec.goals[b] - rec.goals[a]).slice(0, 40).forEach(n => { keep[n] = rec.goals[n]; }); rec.goals = keep; }
+  return rec;
+}
 /* eenmalige munten van de beheerder voor een club: een keer per club, alleen voor een club die zo heette
    voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
 const GIFTEN = [
@@ -1025,6 +1059,13 @@ export class Clubbaas extends DurableObject {
           }
           if (!tm.potV){ tm.spelers.forEach(s => { if (s.jeugd && (s.pot < 76 || s.pot > 84)) s.pot = 76 + C.hash(s.id + ":pot") % 9; }); tm.potV = 1; veranderd = true; }
           /* eenmalig: de supporters uitrekenen over de competitiewedstrijden die al gespeeld zijn */
+          /* eenmalig (v561): de clubrecords opnieuw opbouwen uit alle bewaarde competitiewedstrijden */
+          if (!tm.recHer){
+            try {
+              const h = await this.naarLiga("rechist", { id: tm.id });
+              if (h && h.ok){ tm.rec = herbouwRecords(tm.rec, h.lijst, tm.geschiedenis || []); tm.recHer = 1; veranderd = true; }
+            } catch (e){}
+          }
           if (!tm.fansHer){
             try {
               const h = await this.naarLiga("fanshist", { id: tm.id });
@@ -3122,6 +3163,22 @@ export class Clubbaas extends DurableObject {
       return json(uit);
     }
     /* de uitslagen van een club in de bewaarde speeldagen, op volgorde (voor de supporters) */
+    /* alle bewaarde competitiewedstrijden van een club, op volgorde, met het seizoen erbij */
+    if (p === "/rechist"){
+      const id = String(o.id || ""), lijst = [];
+      let sz = lg.seizoen, vorige = Infinity;
+      const ruw = [];
+      for (const w of lg.dagen){ const res = await this.ctx.storage.get("res:" + w); ruw.push(res || {}); }
+      /* van achter naar voren: zakt de ronde niet, dan begon daar een nieuw seizoen */
+      const sznVan = [];
+      for (let i = ruw.length - 1; i >= 0; i--){
+        const r1 = Object.values(ruw[i]).find(x => x && !x.beker && x.ronde) || null;
+        if (r1){ if (r1.ronde >= vorige) sz--; vorige = r1.ronde; }
+        sznVan[i] = sz;
+      }
+      ruw.forEach((res, i) => { const x = res[id]; if (x && !x.beker && !x.vrij && x.u && typeof x.voor === "number") lijst.push({ seizoen: sznVan[i], ronde: x.ronde, voor: x.voor, tegen: x.tegenGoals, naam: x.tegen, u: x.u, scorers: x.scorers || [] }); });
+      return json({ ok: true, lijst });
+    }
     if (p === "/fanshist"){
       const id = String(o.id || ""), lijst = [];
       for (const w of lg.dagen){ const res = await this.ctx.storage.get("res:" + w); const x = res && res[id]; if (x && !x.vrij && x.u) lijst.push({ u: x.u, derby: !!x.derby, derbyId: x.derbyId || "" }); }
