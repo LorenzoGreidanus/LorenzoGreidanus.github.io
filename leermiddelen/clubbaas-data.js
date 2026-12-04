@@ -106,7 +106,13 @@
     openKans: [0, 0, 0.15, 0.4, 0.65],  /* kans op een open vraag (zelf typen), per niveau, net als TYPEN.kans */
     openFactor: 1.5,                    /* een goede open vraag levert zoveel keer de munten op */
     foutWacht: [3, 10, 20, 30],         /* seconden wachten na 1, 2, 3, 4 of meer fouten op rij: gokken wordt traag */
-    gezienMax: 200,                     /* zoveel vragen per vak onthoudt de server, die komen niet terug */
+    gezienMax: 200,
+    /* trainingskamp: zoveel goede antwoorden op rij geven de hele selectie een dag herstel extra (een keer per dag) */
+    kampReeks: 8, kampFit: 11,
+    /* zwakke plek: een onderwerp met minstens zoveel fouten en minder dan 2 op de 3 goed; een oefenset van zoveel vragen met dubbele munten */
+    zwakMin: 3, zwakSet: 5, zwakFactor: 2,
+    /* de krant: munten voor een goed beantwoorde leesvraag */
+    leesGoed: 15,                     /* zoveel vragen per vak onthoudt de server, die komen niet terug */
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 250,
@@ -158,6 +164,8 @@
     marktTop: 75,                       /* eenmalig per divisie: van elke positie een speler van 75 of beter op de markt */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     veilPerDag: 2, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
+    veilExtra: { "2026-12-07": { n: 4, min: 79, max: 85 } },   /* op deze dagen meer spelers onder de hamer, met een vaste kwaliteit */
+    marktMaxKw: { "2026-12-07": 78 },   /* op deze dagen staat er niemand boven deze kwaliteit op de gewone markt */
     veilVerleng: 5,                     /* een bod in de laatste 5 minuten zet de klok weer op 5 minuten: niemand wint met een bod op de laatste seconde */
     verkoop: 0.8,                       /* verkopen levert 80% van de waarde op */
     volgMax: 12                         /* zoveel spelers op je volglijst */
