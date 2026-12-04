@@ -768,7 +768,7 @@
     }).join('');
     var status = k.klaar ? (k.winnaar ? (k.winnaar.jij ? 'Jij hebt de Kerstbeker gewonnen!' : esc(k.winnaar.naam) + ' heeft de Kerstbeker gewonnen.') : 'De Kerstbeker is klaar.') + podium(k) :
       (k.volgende ? 'Volgende ronde ' + tijdTekst(k.volgende) + '.' : '');
-    return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker ' + (k.nr > 1 ? k.nr : '') + '</h2>' + (k.loting && k.loting.length ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLoting">Bekijk de loting</button>' : '<span class="cb-klein">di, do en za om 12.00 in de kerstvakantie</span>') + '</div>' +
+    return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker ' + (k.nr > 1 ? k.nr : '') + '</h2>' + (k.loting && k.loting.length ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLoting">Bekijk de loting</button><a class="cb-knop cb-rand cb-smal cb-lot-bordlink" href="clubbaas.html?bord=1&amp;loting=1" target="_blank" rel="noopener">Met de klas op het digibord</a>' : '<span class="cb-klein">di, do en za om 12.00 in de kerstvakantie</span>') + '</div>' +
       '<p class="cb-bk-status">' + status + '</p>' +
       '<div class="cb-poules">' + poules + '</div>' +
       '<h3 class="cb-kp-kop">Knock-out vanaf ' + dagKort(k.koStart) + '</h3><div class="cb-bk-schema">' + koKolommen(k.ko, k.nog, k.volgende, k.troost) + '</div>' +
@@ -3205,13 +3205,17 @@
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') hier(); });
   /* het bord: de wedstrijd van de ronde op het digibord, zonder club. Voor de aftrap een klok; daarna speelt de topper
      vanzelf af, en pas aan het eind zie je de uitslag. */
+  var bordKerst = null, bordLotVanzelf = /[?&]loting=1/.test(location.search);
   var bordModus = /[?&]bord=1/.test(location.search), bordDiv = +((location.search.match(/[?&]div=(\d+)/) || [])[1] || 0), bordGezien = '', bordKlok = 0;
   function bordLaad(eerst){
     api('/bord' + (bordDiv ? '?div=' + bordDiv : '')).then(function(j){
       if (j._status === 401){ tekenInloggen(); return; }
       bordDiv = j.div;
       var kop = $('cbBordKop');
+      bordKerst = j.kerst || null;
+      if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
       kop.innerHTML = '<div><span class="cb-hand">' + (j.topper && j.topper.beker ? esc(j.topper.beker) : 'wedstrijd van de ronde') + '</span><h1>Clubbaas live</h1></div>' +
+        (bordKerst ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLot">' + bekerIcoon(18, '#F26749') + ' Loting Kerstbeker</button>' : '') +
         (j.divisies && j.divisies.length > 1 ? '<label class="cb-bord-div">Divisie <select id="cbBordDiv">' + j.divisies.map(function(d){ return '<option value="' + d + '"' + (d === j.div ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></label>' : '<span class="cb-bord-div">Divisie ' + j.div + '</span>');
       var t = j.topper, sleutel = t ? t.wed.dag + '|' + t.wed.div + '|' + t.wed.m : '';
       var vers = t && Date.now() - t.t < 3 * 3600000;
@@ -3234,6 +3238,8 @@
     $('cbBalk').outerHTML = '<div class="cb-bordkop" id="cbBordKop"></div><p class="cb-bordvolgende" id="cbBordVolgende"></p><div class="cb-kaart cb-bordwacht" id="cbBordWacht" style="display:none"><h2>Nog geen wedstrijd gespeeld</h2><p>Na de eerste speelronde zie je hier de wedstrijd van de ronde.</p></div>';
     $('cbTabs').hidden = true;
     document.addEventListener('change', function(e){ if (e.target.id === 'cbBordDiv'){ bordDiv = +e.target.value; bordGezien = ''; bordLaad(true); } });
+    /* de loting van de Kerstbeker met de klas: met de knop, of vanzelf via ?loting=1 */
+    document.addEventListener('click', function(e){ if (e.target.closest('#cbBordLot') && bordKerst) startLoting(bordKerst); });
     bordLaad(true);
     setInterval(function(){ bordLaad(false); }, 20000);
   } else laad();

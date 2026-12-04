@@ -2644,6 +2644,8 @@ export class Clubbaas extends DurableObject {
         }
         if (nieuw.lijst.length){ lg.bordBeker = nieuw; this.vies = true; }
       }
+      let kov = null;
+      try { kov = await this.kerstOverzicht(""); } catch (e){ kov = null; }
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       const bb = lg.bordBeker;
       if (bb && bb.lijst && bb.lijst.length && (!topper || bb.t > topper.t)){
@@ -2652,7 +2654,7 @@ export class Clubbaas extends DurableObject {
         const w = bb.lijst.slice().sort((a, b) => punt(b) - punt(a) || a.m - b.m)[0];
         topper = { wed: { dag: bb.dag, div: 0, m: w.m }, kop: w.beker + (w.rondeNaam ? ", " + w.rondeNaam : "") + ": " + w.namen[0] + " - " + w.namen[1], beker: w.beker, t: bb.t };
       }
-      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper });
+      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper, kerst: kov && kov.loting && kov.loting.length && !kov.klaar ? kov : null });
     }
     if (p === "/stand"){
       if (o.id) await this.zieGezien(String(o.id));
