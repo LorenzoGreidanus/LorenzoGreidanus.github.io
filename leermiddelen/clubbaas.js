@@ -2341,9 +2341,37 @@
   function divKeuze(soort){
     var n = (liga && liga.divisies) || 1, eigen = (liga && liga.div) || 1, nu2 = ligaNu().div || eigen, k = '';
     if (n < 2) return 'Divisie ' + nu2;
-    for (var d = 1; d <= n; d++) k += '<option value="' + d + '"' + (d === nu2 ? ' selected' : '') + '>Divisie ' + d + (d === eigen ? ' (jij)' : '') + '</option>';
-    return '<select class="cb-divsel cb-divsel-' + soort + '" data-divkies aria-label="Kies een divisie om mee te kijken">' + k + '</select>';
+    for (var d = 1; d <= n; d++) k += '<button type="button" role="option" class="cb-divopt" data-kijkdiv="' + d + '" aria-selected="' + (d === nu2) + '"><span>Divisie ' + d + '</span>' + (d === eigen ? '<small>jij</small>' : '') + '</button>';
+    return '<span class="cb-divmenu cb-divmenu-' + soort + '"><button type="button" class="cb-divsel" data-divopen aria-haspopup="listbox" aria-expanded="false" aria-label="Divisie ' + nu2 + ', kies een divisie om mee te kijken">Divisie ' + nu2 + '</button>' +
+      '<span class="cb-divlijst' + (n > 6 ? ' veel' : '') + '" role="listbox" aria-label="Divisies" hidden>' + k + '</span></span>';
   }
+  /* het menu open en dicht: klik op de knop, klik ernaast of Escape */
+  function divMenuDicht(behalve){
+    Array.prototype.forEach.call(document.querySelectorAll('.cb-divmenu'), function(m){
+      if (m === behalve) return;
+      var l = m.querySelector('.cb-divlijst'), b = m.querySelector('[data-divopen]');
+      if (l && !l.hidden){ l.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-divopen]'), m = e.target.closest('.cb-divmenu');
+    if (b){
+      var l = b.parentNode.querySelector('.cb-divlijst'), open = l.hidden;
+      divMenuDicht(b.parentNode); l.hidden = !open; b.setAttribute('aria-expanded', String(open));
+      /* alleen met het toetsenbord meteen naar de lijst; met de muis geen focusrand */
+      if (open && e.detail === 0){ var huidig = l.querySelector('[aria-selected="true"]') || l.querySelector('.cb-divopt'); if (huidig) huidig.focus(); }
+      return;
+    }
+    if (!m) divMenuDicht(null);
+  });
+  document.addEventListener('keydown', function(e){
+    var m = e.target.closest && e.target.closest('.cb-divmenu'); if (!m) return;
+    var l = m.querySelector('.cb-divlijst'); if (!l || l.hidden) return;
+    var opts = Array.prototype.slice.call(l.querySelectorAll('.cb-divopt')), i = opts.indexOf(document.activeElement);
+    if (e.key === 'Escape'){ e.preventDefault(); divMenuDicht(null); m.querySelector('[data-divopen]').focus(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowRight'){ e.preventDefault(); opts[Math.min(opts.length - 1, i + 1)].focus(); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft'){ e.preventDefault(); opts[Math.max(0, i - 1)].focus(); }
+  });
   function toeschouwer(l){
     return l.kijk ? '<p class="cb-toeschouwer">Je kijkt mee als toeschouwer. <button type="button" class="cb-link" data-kijkdiv="' + ((liga && liga.div) || 1) + '">Terug naar jouw divisie</button></p>' : '';
   }
@@ -2355,7 +2383,6 @@
       kijkData[d] = j; kijkDiv = d; naar(terug, 'stil');
     });
   }
-  document.addEventListener('change', function(e){ if (e.target.hasAttribute && e.target.hasAttribute('data-divkies')) kijkNaar(+e.target.value); });
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-kijkdiv]'); if (b) kijkNaar(+b.getAttribute('data-kijkdiv')); });
   function tekenStand(){
     var l = ligaNu(), kijk = !!l.kijk, st = l.clubs || [], sp = spoiler('competitie');
