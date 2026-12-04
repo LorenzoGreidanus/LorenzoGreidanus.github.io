@@ -1866,6 +1866,7 @@ export class Clubbaas extends DurableObject {
       kerstUit.push({ t: A.naam, u: B.naam, s: sim.score, p: sim.pens ? sim.pens.stand : null });
       const rondeNaam = poule ? "poule " + w.groep + ", ronde " + (stap + 1) : naamKo;
       await this.ctx.storage.put("wed:" + dag + ":0:" + m, { dag, div: 0, beker: true, kerst: true, rondeNaam, ronde: stap + 1, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+      this.bordBeker(dag, m, A, B, "Kerstbeker", rondeNaam, nu);
       if (poule){
         [[w.a, 0], [w.b, 1]].forEach(([id, z]) => { const s = k.st[id], v2 = sim.score[z], t2 = sim.score[1 - z]; s.g++; s.dv += v2; s.dt += t2; if (v2 > t2){ s.w++; s.p += 3; } else if (v2 === t2){ s.gl++; s.p++; } else s.v++; });
         w.s = sim.score; w.dag = dag; w.m = m;
@@ -1953,6 +1954,14 @@ export class Clubbaas extends DurableObject {
     return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, groepen, ko, nog, loting, klaar: k.klaar, troost: tr, tweede: await kop(k.tweede), derde: await kop(k.derde), winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
   }
   /* ---------- de Supercup: aan het begin van een seizoen de kampioen tegen de bekerwinnaar ---------- */
+  /* het digibord: de bekerwedstrijden van de laatste bekerdag, zodat de klas er een kan kijken */
+  bordBeker(dag, m, A, B, beker, rondeNaam, nu){
+    const lg = this.lg;
+    if (!lg.bordBeker || lg.bordBeker.dag !== dag) lg.bordBeker = { dag, t: nu, lijst: [] };
+    lg.bordBeker.t = nu;
+    lg.bordBeker.lijst = lg.bordBeker.lijst.filter(x => x.m !== m).concat([{ m, ids: [A.id, B.id], bot: [!!A.bot, !!B.bot], namen: [A.naam, B.naam], beker, rondeNaam: rondeNaam || "" }]).slice(-64);
+    this.vies = true;
+  }
   async superSpelen(nu, test){
     const lg = this.lg, sc = lg.supercup;
     if (!sc || sc.klaar || (!test && nu < sc.t - 60000)) return;
@@ -1966,6 +1975,7 @@ export class Clubbaas extends DurableObject {
     const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
     sc.s = sim.score; if (sim.pens) sc.p = sim.pens.stand; sc.winnaar = winst ? sc.b : sc.a; sc.dag = dag;
     await this.ctx.storage.put("wed:" + dag + ":0:0", { dag, div: 0, beker: true, supercup: true, rondeNaam: "Supercup", ronde: 1, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+    this.bordBeker(dag, 0, A, B, "Supercup", "", nu);
     [A, B].forEach((c, z) => {
       const t2 = z ? A : B, door = winst === z;
       res[c.id] = { beker: true, supercup: true, nr: sc.seizoen, rondeNaam: "Supercup", ronde: 1, m: 0, div: 0, thuis: z === 0, tegen: t2.naam, voor: sim.score[z], tegenGoals: sim.score[1 - z],
@@ -2001,6 +2011,7 @@ export class Clubbaas extends DurableObject {
     const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
     t.s = sim.score; if (sim.pens) t.p = sim.pens.stand; t.door = winst ? t.b : t.a; t.dag = dag; t.m = m;
     await this.ctx.storage.put("wed:" + dag + ":0:" + m, { dag, div: 0, beker: true, kerst: !!basis.kerst, rondeNaam: basis.rondeNaam, ronde: basis.ronde, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+    this.bordBeker(dag, m, A, B, basis.kerst ? "Kerstbeker" : "Klassenbeker", basis.rondeNaam, nu);
     [A, B].forEach((c, z) => {
       const door = winst === z, kost = sim.moeKost ? sim.moeKost[z] : R.moe[C.tactiek(c.tactiek).druk], moe = {}, t2 = z ? A : B;
       Object.keys(sim.gespeeld[z]).forEach(id => { moe[id] = Math.round(kost * sim.gespeeld[z][id]); });
@@ -2032,6 +2043,7 @@ export class Clubbaas extends DurableObject {
       const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
       w.s = sim.score; if (sim.pens) w.p = sim.pens.stand; w.door = winst ? w.b : w.a; w.dag = dag; w.m = m;
       await this.ctx.storage.put("wed:" + dag + ":0:" + m, { dag, div: 0, beker: true, rondeNaam: naam, ronde: nr, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+      this.bordBeker(dag, m, A, B, "Klassenbeker", naam, nu);
       [A, B].forEach((c, z) => {
         const door = winst === z, kost = sim.moeKost ? sim.moeKost[z] : R.moe[C.tactiek(c.tactiek).druk], moe = {}, t2 = z ? A : B;
         Object.keys(sim.gespeeld[z]).forEach(id => { moe[id] = Math.round(kost * sim.gespeeld[z][id]); });
@@ -2439,10 +2451,42 @@ export class Clubbaas extends DurableObject {
       if (!(lg.kerst && lg.kerst.test)){ const k0 = lg.kerst; await this.zorgKerst(Date.now(), false); if (lg.kerst !== k0){ this.vies = false; await this.bewaarLiga(); } }
       return json({ ok: true, s: this.stempel(id) });
     }
+    /* meekijken bij een andere divisie: alleen wat een toeschouwer ziet (stand, uitslagen, krant, topscorers) */
+    if (p === "/kijk"){
+      const div = +o.div || 1, d = lg.divs[div];
+      if (!d || !d.clubs.length) return json({ fout: "deze divisie is er niet" }, 404);
+      const uit = { kijk: true, div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, ronde: lg.ronde, rondes: this.rondes(), volgende: C.volgendeWedstrijd(Date.now()), clubs: [], laatste: null };
+      const deel = await this.deelnemers(div);
+      deel.forEach((x, i) => {
+        const st = (x.bot ? (d.botSt || {})[x.id] : d.st[x.id]) || this.stand0();
+        uit.clubs.push(Object.assign({ status: x.bot ? "" : this.statusVan(x.id), jij: false, plek: i, naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters, bot: !!x.bot, titels: x.titels || 0 }, st));
+      });
+      uit.clubs.sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv);
+      const laatst = lg.dagen[lg.dagen.length - 1];
+      if (laatst) uit.laatste = await this.ctx.storage.get("uit:" + laatst + ":" + div) || null;
+      uit.nieuws = ((await this.ctx.storage.get("nws:" + div)) || []).slice(0, 15);
+      await this.krantTerug(div);
+      await this.krantBeeld(div);
+      await this.krantNieuw(div);
+      uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16);
+      { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
+      const sc = await this.ctx.storage.get("sc:" + div);
+      uit.topscorers = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g || y.a - x.a).slice(0, 10) : [];
+      if (this.vies){ this.vies = false; await this.bewaarLiga(); }
+      return json(uit);
+    }
     if (p === "/bord"){
       const divs = Object.keys(lg.divs).filter(k => lg.divs[k].clubs.length).map(Number).sort((a, b) => a - b), div = divs.indexOf(+o.div) >= 0 ? +o.div : (divs[0] || 1);
       const krant = (await this.ctx.storage.get("krant:" + div)) || [], top = krant.filter(a => a.soort === "verslag" && a.wed)[0];
-      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper: top ? { wed: top.wed, kop: top.kop, ronde: top.ronde, clubs: top.clubs, t: top.t } : null });
+      let topper = top ? { wed: top.wed, kop: top.kop, ronde: top.ronde, clubs: top.clubs, t: top.t } : null;
+      const bb = lg.bordBeker;
+      if (bb && bb.lijst && bb.lijst.length && (!topper || bb.t > topper.t)){
+        /* liefst een wedstrijd met clubs uit deze divisie, en met echte clubs in plaats van bots */
+        const hier = (lg.divs[div] || { clubs: [] }).clubs, punt = x => x.ids.filter(id => hier.indexOf(id) >= 0).length * 2 + x.bot.filter(b => !b).length;
+        const w = bb.lijst.slice().sort((a, b) => punt(b) - punt(a) || a.m - b.m)[0];
+        topper = { wed: { dag: bb.dag, div: 0, m: w.m }, kop: w.beker + (w.rondeNaam ? ", " + w.rondeNaam : "") + ": " + w.namen[0] + " - " + w.namen[1], beker: w.beker, t: bb.t };
+      }
+      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper });
     }
     if (p === "/stand"){
       if (o.id) await this.zieGezien(String(o.id));
@@ -2849,6 +2893,10 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/oefen" && req.method === "GET") return club.fetch("https://club/oefenwed");
   if ((p === "/oefen-ja" || p === "/oefen-nee") && req.method === "POST") return post(p, { code: o.code });
+  if (p === "/kijk" && req.method === "GET"){
+    if (!await hulp.magDoor("cb-kijk", 300, 60)) return json({ fout: "even wachten" }, 429);
+    return liga.fetch("https://liga/liga/kijk", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
+  }
   if (p === "/bord" && req.method === "GET") return liga.fetch("https://liga/liga/bord", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 0 }) });
   if (p === "/wedstrijd" && req.method === "GET"){
     return liga.fetch("https://liga/liga/wedstrijd?dag=" + encodeURIComponent(url.searchParams.get("dag") || "") + "&div=" + encodeURIComponent(url.searchParams.get("div") || "1") + "&m=" + encodeURIComponent(url.searchParams.get("m") || "0") + "&id=" + encodeURIComponent(hulp.id));

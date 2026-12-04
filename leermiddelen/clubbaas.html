@@ -182,6 +182,14 @@
 .cb-tabel tr.op td:first-child{box-shadow:inset 4px 0 0 #83A5F2}.cb-tabel tr.kampioen td:first-child{box-shadow:inset 4px 0 0 #D4A93A}
 .cb-legenda{list-style:none;margin:10px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.78rem;color:var(--zacht)}.cb-legenda li{display:flex;align-items:center;gap:7px}.cb-legenda i{flex:none;width:4px;height:16px;border-radius:2px}.cb-legenda i.op{background:#83A5F2}.cb-legenda i.neer{background:#F26749}.cb-legenda i.kampioen{background:#D4A93A}.cb-legenda i.geen{display:none}.cb-tabel tr.neer td:first-child{box-shadow:inset 4px 0 0 #F26749}
 .cb-tabel td svg{vertical-align:middle;margin-right:8px}
+/* de divisie kiezen: een keuzemenu dat eruitziet als de tekst eromheen, met een pijltje */
+.cb-divsel{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23F26749' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;border-bottom:1.5px dashed rgba(242,103,73,.7);border-radius:0;padding:0 16px 0 0;cursor:pointer;-webkit-appearance:none;appearance:none;field-sizing:content}
+.cb-divsel:hover{border-bottom-style:solid}
+.cb-divsel:focus-visible{outline:3px solid #F2D649;outline-offset:3px}
+.cb-divsel option{color:#14224C;background:#FBF6F1;text-transform:none;letter-spacing:0;font-weight:500}
+.cb-toeschouwer{margin:6px 0 10px;font-size:.82rem;color:var(--zacht)}
+.kr-kop .cb-toeschouwer{margin:6px 0 0;color:rgba(20,34,76,.75)}
+.cb-toeschouwer .cb-link{font-size:inherit}
 .cb-standscherm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
 /* het programma: elke speelronde een rij; gespeeld met een uitslag, de volgende uitgelicht */
 .cb-prog-voortgang{display:flex;align-items:center;gap:10px}.cb-prog-voortgang .cb-meter{flex:1}

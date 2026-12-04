@@ -1360,7 +1360,8 @@
     /* de uitploeg: eerst zijn eigen kleur, botst die met de thuisploeg dan het uittenue, anders een vaste kleur die wel afsteekt */
     function ringVan(c, niet){ var kies = (niet ? [c.k1, c.uitK1, c.uitK2, c.k2] : [c.k1, c.k2]).concat(['#FBF6F1', '#F26749', '#EA9836', '#83A5F2']).filter(function(k){ return k && /^#[0-9a-fA-F]{6}$/.test(k) && zichtbaar(k); }); if (!niet) return kies[0] || '#FBF6F1'; var goed = kies.filter(function(k){ return verschilKleur(k, niet) >= 200; }); return goed[0] || kies.sort(function(p, q){ return verschilKleur(q, niet) - verschilKleur(p, niet); })[0]; }
     var r0 = ringVan(w.thuis), ring = [r0, ringVan(w.uit, r0)];
-    var andere = liga && liga.laatste && liga.laatste.dag === w.dag ? liga.laatste.wedstrijden : [];
+    var bron = liga && liga.laatste && liga.laatste.dag === w.dag && liga.laatste.div === w.div ? liga.laatste : kijkData[w.div] && kijkData[w.div].laatste && kijkData[w.div].laatste.dag === w.dag ? kijkData[w.div].laatste : null;
+    var andere = bron ? bron.wedstrijden : [];
     var eerder = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'oefen' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); });
     var deze = !wedKeuze ? '' : wedKeuze.oefen ? (club.oefen && club.oefen.sleutel ? 'oefen:' + club.oefen.sleutel : '') : wedSleutel(wedKeuze), verstop = !!deze && eerder.some(function(x){ return wedSleutel(x) === deze && ongezien(x); });
     $('cb-wedstrijd').innerHTML = '<div class="cb-wed"><section class="cb-kaart">' +
@@ -2268,8 +2269,31 @@
   }
 
   /* ---------- stand ---------- */
+  /* meekijken bij een andere divisie: alleen als toeschouwer (stand, uitslagen en krant) */
+  var kijkDiv = 0, kijkData = {};
+  function ligaNu(){ return kijkDiv && liga && kijkDiv !== liga.div && kijkData[kijkDiv] ? kijkData[kijkDiv] : (liga || {}); }
+  /* de divisie als klein keuzemenu in de kop; zonder tweede divisie gewoon de naam */
+  function divKeuze(soort){
+    var n = (liga && liga.divisies) || 1, eigen = (liga && liga.div) || 1, nu2 = ligaNu().div || eigen, k = '';
+    if (n < 2) return 'Divisie ' + nu2;
+    for (var d = 1; d <= n; d++) k += '<option value="' + d + '"' + (d === nu2 ? ' selected' : '') + '>Divisie ' + d + (d === eigen ? ' (jij)' : '') + '</option>';
+    return '<select class="cb-divsel cb-divsel-' + soort + '" data-divkies aria-label="Kies een divisie om mee te kijken">' + k + '</select>';
+  }
+  function toeschouwer(l){
+    return l.kijk ? '<p class="cb-toeschouwer">Je kijkt mee als toeschouwer. <button type="button" class="cb-link" data-kijkdiv="' + ((liga && liga.div) || 1) + '">Terug naar jouw divisie</button></p>' : '';
+  }
+  function kijkNaar(d){
+    var terug = scherm;
+    if (!liga || d === liga.div){ kijkDiv = 0; naar(terug, 'stil'); return; }
+    api('/kijk?div=' + d).then(function(j){
+      if (!j || !j.kijk){ melding((j && j.fout) || 'Dat lukte niet.'); naar(terug, 'stil'); return; }
+      kijkData[d] = j; kijkDiv = d; naar(terug, 'stil');
+    });
+  }
+  document.addEventListener('change', function(e){ if (e.target.hasAttribute && e.target.hasAttribute('data-divkies')) kijkNaar(+e.target.value); });
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-kijkdiv]'); if (b) kijkNaar(+b.getAttribute('data-kijkdiv')); });
   function tekenStand(){
-    var l = liga || {}, st = l.clubs || [], sp = spoiler('competitie');
+    var l = ligaNu(), kijk = !!l.kijk, st = l.clubs || [], sp = spoiler('competitie');
     if (sp){ $('cb-stand').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De stand') + '</div>'; return; }
     var tabel = '<table class="cb-tabel"><thead><tr><th>Plek</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r cb-wgv" title="gewonnen">W</th><th class="r cb-wgv" title="gelijk">G</th><th class="r cb-wgv" title="verloren">V</th><th class="r" title="doelpunten voor en tegen">Doelsaldo</th><th class="r">Punten</th></tr></thead><tbody>' + st.map(function(x, i){
       var zone = i === 0 && (l.div || 1) === 1 ? ' kampioen' : i < R.promotie && l.div > 1 ? ' op' : i >= st.length - R.promotie && l.div < l.divisies ? ' neer' : '';
@@ -2284,10 +2308,10 @@
     tabel += '<p class="cb-statusuitleg"><span><i class="cb-status online"></i>nu online</span><span><i class="cb-status recent"></i>het afgelopen uur online</span><span><i class="cb-status weg"></i>langer dan een uur weg</span></p>';
     tabel += '<ul class="cb-legenda">' + leg.map(function(x){ return '<li><i class="' + x[0] + '"></i>' + x[1] + '</li>'; }).join('') + '</ul>';
     var laatste = l.laatste ? '<ul class="cb-uitslagen">' + l.laatste.wedstrijden.map(function(a){ return '<li><button type="button" data-kijk="' + esc(l.laatste.dag) + '|' + l.laatste.div + '|' + a.m + '"><span>' + esc(a.t) + '</span><b>' + a.s[0] + ' - ' + a.s[1] + '</b><span>' + esc(a.u) + '</span></button></li>'; }).join('') + '</ul><p class="cb-klein">Klik een wedstrijd om hem terug te kijken.</p>' : '<p class="cb-klein">Na de eerste speelronde zie je hier de uitslagen.</p>';
-    $('cb-stand').innerHTML = '<div class="cb-standscherm"><div class="cb-kol"><div class="cb-kaart"><h2>Divisie ' + (l.div || 1) + ' · seizoen ' + (l.seizoen || 1) + ', na ' + (l.ronde || 0) + ' van ' + rondes() + ' speelrondes</h2>' + tabel +
+    $('cb-stand').innerHTML = '<div class="cb-standscherm"><div class="cb-kol"><div class="cb-kaart"><h2>' + divKeuze('stand') + ' · seizoen ' + (l.seizoen || 1) + ', na ' + (l.ronde || 0) + ' van ' + rondes() + ' speelrondes</h2>' + toeschouwer(l) + tabel +
       '<p class="cb-klein">Een divisie heeft 8 tot ' + R.maxDivisie + ' clubs. Clubs met "vult aan" zijn computerclubs, zodat er altijd minstens acht spelen. Bij een oneven aantal is elke ronde een club vrij; die speelt vriendschappelijk. Winst is 3 punten, gelijk 1. De beste ' + R.promotie + ' gaan na het seizoen een divisie omhoog, de laatste ' + R.promotie + ' een omlaag.</p></div>' +
       '<div class="cb-kaart"><h2>Uitslagen van de laatste ronde</h2>' + laatste + '</div>' + nieuwsKaart(l) + topscorersKaart(l) + '</div>' +
-      '<div class="cb-kol"><a class="cb-live" href="clubbaas.html?bord=1" target="_blank" rel="noopener">Clubbaas live: de wedstrijd van de ronde op het bord</a>' + voorspelKaart(l) + mijnProgramma(l) + oefenKaart() + '</div></div>';
+      '<div class="cb-kol"><a class="cb-live" href="clubbaas.html?bord=1' + (kijk ? '&amp;div=' + l.div : '') + '" target="_blank" rel="noopener">Clubbaas live: de wedstrijd van de ronde op het bord</a>' + (kijk ? '' : voorspelKaart(l) + mijnProgramma(l) + oefenKaart()) + '</div></div>';
   }
   /* ---------- de krant: artikelen na elke speelronde en bekerronde ---------- */
   var DAGLANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
@@ -2467,9 +2491,9 @@
     var namen = a.clubs.map(function(c){ return c.naam; }), q = (p.lijst || []).filter(function(x){ return namen.indexOf(x.naam) >= 0; });
     return q.map(function(x){ return '<blockquote class="kr-citaat"><p>&ldquo;' + esc(x.zin) + '&rdquo;</p><cite>De clubbaas van ' + esc(x.naam) + ' na afloop</cite></blockquote>'; }).join('');
   }
-  function persRuimte(l){
+  function persRuimte(l, kijk){
     var p = l.pers && l.pers.ronde === l.ronde ? l.pers.lijst || [] : [], w = club && club.persWed, mijn = club && club.pers && w && club.pers.ronde === w.ronde;
-    var kan = w && w.ronde === l.ronde && !mijn;
+    var kan = !kijk && w && w.ronde === l.ronde && !mijn;
     if (!p.length && !kan) return '';
     return '<section><h3>Persruimte</h3>' + (p.length ? '<ul class="kr-pers">' + p.slice(-6).reverse().map(function(x){ return '<li><b>' + esc(x.naam) + '</b>&ldquo;' + esc(x.zin) + '&rdquo;</li>'; }).join('') + '</ul>' : '<p class="cb-klein">Nog niemand gaf een reactie op deze ronde.</p>') +
       (kan ? '<button type="button" class="cb-link" data-naar="huis">Geef je reactie in het clubhuis</button>' : '') + '</section>';
@@ -2488,17 +2512,17 @@
       '<small class="kr-tijd">' + dagKort(a.t) + '</small></article>';
   }
   function tekenKrant(){
-    var l = liga || {}, sp = spoiler('competitie') || spoiler('beker');
+    var l = ligaNu(), kijk = !!l.kijk, sp = spoiler('competitie') || spoiler('beker');
     if (sp){ $('cb-krant').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De krant') + '</div>'; return; }
     var alle = l.krant || [], kort = l.nieuws || [], top = (l.topscorers || []).slice(0, 5);
     var cijfers = alle.filter(function(a){ return a.soort === 'cijfers'; })[0], art = alle.filter(function(a){ return a.soort !== 'cijfers'; });
     var hoofd = art[0], rest = art.slice(1);
-    $('cb-krant').innerHTML = '<div class="kr-krant"><header class="kr-kop"><p class="kr-boven"><span>Divisie ' + (l.div || 1) + '</span><span>' + krantDatum(nu()) + '</span><span>seizoen ' + (l.seizoen || 1) + ', na ronde ' + (l.ronde || 0) + '</span></p>' +
-      '<h2>De Clubbaas Courant</h2><p class="kr-motto">het laatste nieuws uit jouw divisie</p></header>' +
-      jouwKrant(l) + (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + rest.map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' : '') + '</div>' +
+    $('cb-krant').innerHTML = '<div class="kr-krant"><header class="kr-kop"><p class="kr-boven"><span>' + divKeuze('krant') + '</span><span>' + krantDatum(nu()) + '</span><span>seizoen ' + (l.seizoen || 1) + ', na ronde ' + (l.ronde || 0) + '</span></p>' +
+      '<h2>De Clubbaas Courant</h2><p class="kr-motto">het laatste nieuws uit ' + (kijk ? 'divisie ' + (l.div || 1) : 'jouw divisie') + '</p>' + toeschouwer(l) + '</header>' +
+      (kijk ? '' : jouwKrant(l)) + (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + rest.map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' : '') + '</div>' +
         '<aside class="kr-zij"><section><h3>Kort nieuws</h3><ul class="kr-kort">' + kort.slice(0, 10).map(function(n){ return '<li><b>' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</b> ' + esc(n.tekst) + '</li>'; }).join('') + '</ul></section>' +
         (cijfers && cijfers.rijen && cijfers.rijen.length ? '<section><h3>' + esc(cijfers.kop) + '</h3><dl class="kr-cijfers">' + cijfers.rijen.map(function(c){ return '<div><dt>' + esc(c.l) + '</dt><dd><b>' + esc(c.w) + '</b>' + esc(c.c) + '</dd></div>'; }).join('') + '</dl></section>' : '') +
-        persRuimte(l) +
+        persRuimte(l, kijk) +
         (top.length ? '<section><h3>Topscorers</h3><ol class="kr-top">' + top.map(function(x){ return '<li><span>' + esc(x.naam) + ' <small>' + esc(x.club) + '</small></span><b>' + x.g + '</b></li>'; }).join('') + '</ol></section>' : '') + '</aside></div>' :
         '<p class="kr-leeg">De eerste krant verschijnt na de eerste speelronde. Dan lees je hier het verslag van de topper, een overzicht van de ronde en het bekernieuws.</p>') +
       '</div>';
@@ -3080,13 +3104,13 @@
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') hier(); });
   /* het bord: de wedstrijd van de ronde op het digibord, zonder club. Voor de aftrap een klok; daarna speelt de topper
      vanzelf af, en pas aan het eind zie je de uitslag. */
-  var bordModus = /[?&]bord=1/.test(location.search), bordDiv = 0, bordGezien = '', bordKlok = 0;
+  var bordModus = /[?&]bord=1/.test(location.search), bordDiv = +((location.search.match(/[?&]div=(\d+)/) || [])[1] || 0), bordGezien = '', bordKlok = 0;
   function bordLaad(eerst){
     api('/bord' + (bordDiv ? '?div=' + bordDiv : '')).then(function(j){
       if (j._status === 401){ tekenInloggen(); return; }
       bordDiv = j.div;
       var kop = $('cbBordKop');
-      kop.innerHTML = '<div><span class="cb-hand">wedstrijd van de ronde</span><h1>Clubbaas live</h1></div>' +
+      kop.innerHTML = '<div><span class="cb-hand">' + (j.topper && j.topper.beker ? esc(j.topper.beker) : 'wedstrijd van de ronde') + '</span><h1>Clubbaas live</h1></div>' +
         (j.divisies && j.divisies.length > 1 ? '<label class="cb-bord-div">Divisie <select id="cbBordDiv">' + j.divisies.map(function(d){ return '<option value="' + d + '"' + (d === j.div ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></label>' : '<span class="cb-bord-div">Divisie ' + j.div + '</span>');
       var t = j.topper, sleutel = t ? t.wed.dag + '|' + t.wed.div + '|' + t.wed.m : '';
       var vers = t && Date.now() - t.t < 3 * 3600000;
