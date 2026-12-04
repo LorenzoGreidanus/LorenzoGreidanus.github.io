@@ -82,7 +82,8 @@
   function eigenKit(naam, pos){
     if (!club || !(club.spelers || []).some(function(s){ return s.naam === naam; })) return null;
     var tn = club.tenues || C.tenues(club);
-    return pos === 'KEE' ? tn.keeper : tn.thuis;
+    var tg = liga && liga.tegen, uit = tg && !tg.vrij && tg.thuis === false;
+    return pos === 'KEE' ? tn.keeper : uit ? tn.uit : tn.thuis;
   }
   function gezicht(naam, maat, pos, kit){
     var k = kit === false ? null : kit || eigenKit(naam, pos);
@@ -1308,7 +1309,7 @@
     /* de ring van een ploeg: zijn eerste kleur, tenzij die wegvalt op het blauwe veld of op de kleur van de thuisploeg */
     function zichtbaar(k){ return ['#204ECF', '#14224C', '#1A1C24', '#163A9E'].every(function(x){ return verschilKleur(k, x) >= 170; }) && verschilKleur(k, '#F2D649') >= 90; }
     /* de uitploeg: eerst zijn eigen kleur, botst die met de thuisploeg dan het uittenue, anders een vaste kleur die wel afsteekt */
-    function ringVan(c, niet){ var kies = (niet ? [c.k1, c.uitK1, c.uitK2, c.k2] : [c.k1, c.k2]).concat(['#FBF6F1', '#F26749', '#EA9836', '#83A5F2']).filter(function(k){ return k && /^#[0-9a-fA-F]{6}$/.test(k) && zichtbaar(k); }); if (!niet) return kies[0] || '#FBF6F1'; var goed = kies.filter(function(k){ return verschilKleur(k, niet) >= 200; }); return goed[0] || kies.sort(function(p, q){ return verschilKleur(q, niet) - verschilKleur(p, niet); })[0]; }
+    function ringVan(c, niet){ var kies = (niet ? [c.uitK1, c.uitK2, c.k1, c.k2] : [c.k1, c.k2]).concat(['#FBF6F1', '#F26749', '#EA9836', '#83A5F2']).filter(function(k){ return k && /^#[0-9a-fA-F]{6}$/.test(k) && zichtbaar(k); }); if (!niet) return kies[0] || '#FBF6F1'; var goed = kies.filter(function(k){ return verschilKleur(k, niet) >= 200; }); return goed[0] || kies.sort(function(p, q){ return verschilKleur(q, niet) - verschilKleur(p, niet); })[0]; }
     var r0 = ringVan(w.thuis), ring = [r0, ringVan(w.uit, r0)];
     var bron = liga && liga.laatste && liga.laatste.dag === w.dag && liga.laatste.div === w.div ? liga.laatste : kijkData[w.div] && kijkData[w.div].laatste && kijkData[w.div].laatste.dag === w.dag ? kijkData[w.div].laatste : null;
     var andere = bron ? bron.wedstrijden : [];

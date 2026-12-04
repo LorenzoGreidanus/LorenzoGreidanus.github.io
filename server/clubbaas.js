@@ -293,7 +293,7 @@ const isBouw = wat => wat === "complex" || wat === "stadion";
 /* wat in de wedstrijd telt, voor de liga */
 function uiterlijk(tm){
   const tn = C.tenues(tm);
-  return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
+  return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
 }
 /* de elf die echt speelt: een geschorste speler wordt vervangen door wie het best op zijn plek past */
 function speelElf(tm){
@@ -834,7 +834,7 @@ function zwakkePlekken(zwak, R){
     .filter(x => x.f >= R.zwakMin && x.g / (x.g + x.f) < 2 / 3)
     .sort((a, b) => a.g / (a.g + a.f) - b.g / (b.g + b.f) || b.f - a.f).slice(0, 3);
 }
-function kopVan(c){ return { naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
+function kopVan(c){ return { naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
 /* spelers van voor de echte posities hebben alleen een linie: geef ze een positie, de beste eerst */
 const ROLPATROON = { KEE: ["K"], VER: ["CV", "LA", "RA", "CV", "CV", "LA", "RA"], MID: ["CM", "VM", "AM", "CM", "AM", "VM", "CM"], AAN: ["SP", "LB", "RB", "SP", "LB", "RB"] };
 function geefRollen(spelers){
@@ -3377,7 +3377,7 @@ export class Clubbaas extends DurableObject {
           for (const k of Object.keys(per)) if (per[k] >= 3) await this.nieuws(div, "hattrick", "Hattrick! " + k.split("|")[0] + " scoort " + per[k] + " keer voor " + k.split("|")[1] + ".");
           for (const x of sim.momenten) if (x.s === "rood") await this.nieuws(div, "rood", "Rood voor " + x.naam + " (" + [A.naam, B.naam][x.k] + ")" + ([A, B][x.k].bot ? "." : ": hij mist de volgende competitiewedstrijd."));
         }
-        const kop = c => ({ naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
+        const kop = c => ({ naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
         await this.ctx.storage.put("wed:" + dag + ":" + div + ":" + mi, { dag, div, ronde: lg.ronde + 1, gespeeld: nu, thuis: kop(A), uit: kop(B), ids: [A.id, B.id], sim });
         overzicht.push({ m: mi, t: A.naam, u: B.naam, tk: A.k1, uk: B.k1, s: sim.score });
         const mvdw = manVanDeWedstrijd(sim, A, B);

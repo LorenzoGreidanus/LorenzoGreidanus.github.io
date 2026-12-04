@@ -263,9 +263,13 @@ window.CBSPELER = function(ctx){
     /* de spelers: 22 gezichtjes */
     var html = '';
     var club = ctx.club(); var mijnKant = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1;
-    /* elke ploeg in zijn shirt: het thuistenue, of het uittenue als de kleuren botsen; de keeper (de eerste) in geel */
+    /* elke ploeg in zijn shirt: thuis het thuistenue, de uitploeg het uittenue (bij botsende kleuren een ander tenue); de keeper (de eerste) in geel */
     var kits = [w.thuis, w.uit].map(function(c, k){
-      if (k && ring[1] !== c.k1 && (ring[1] === c.uitK1 || ring[1] === c.uitK2)) return { k1: ring[1], k2: ring[1] === c.uitK1 ? (c.uitK2 || c.k1) : (c.uitK1 || c.k1), patroon: 'effen' };
+      if (!k) return { k1: c.k1, k2: c.k2, patroon: c.patroon };
+      /* de uitploeg in het uittenue (een club zonder eigen uittenue: de standaard, wit of de tweede kleur) */
+      var u1 = c.uitK1 || (c.k2 === '#FBF6F1' ? '#FBF6F1' : c.k2), u2 = c.uitK2 || c.k1, up = c.uitPat || 'effen';
+      if (ring[1] === u1 || !(ring[1] === c.k1 || ring[1] === u2)) return { k1: u1, k2: u2, patroon: up };
+      if (ring[1] === u2) return { k1: u2, k2: u1, patroon: 'effen' };
       return { k1: c.k1, k2: c.k2, patroon: c.patroon };
     }), KEEPER = { k1: '#F2D649', k2: '#14224C', patroon: 'effen' };
     st.kitVan = function(k, i){ return i === 0 ? KEEPER : kits[k]; };
