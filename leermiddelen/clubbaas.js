@@ -2587,7 +2587,10 @@
     var chips = function(v){ v = String(v || ''); return v ? v.split('').map(function(u){ return '<i class="kr-vorm ' + u + '">' + ({ w: 'W', g: 'G', v: 'V' })[u] + '</i>'; }).join('') : '<small>nog geen wedstrijden</small>'; };
     var kant = function(i){ var c = a.clubs[i]; return '<div class="kr-vs-club">' + C.logoSvg(c.logo, c.k1, c.k2, 52, '', c.vorm, c.letters) + '<b>' + esc(c.naam) + '</b><small>plek ' + ((a.plekken || [])[i] || '-') + '</small><span class="kr-vs-vorm" aria-label="Vorm: ' + esc(String((a.vorm || [])[i] || '').toUpperCase()) + '">' + chips((a.vorm || [])[i]) + '</span></div>'; };
     var d = a.om ? new Date(a.om) : null;
-    return '<div class="kr-vs">' + kant(0) + '<div class="kr-vs-mid"><span>tegen</span>' + (d ? '<small>' + dagKort(a.om) + '<br>' + uurTekst(a.om) + '</small>' : '') + '</div>' + kant(1) + '</div>';
+    var l = ligaNu(), vw = l && l.voorspel && l.voorspel.ronde === (a.ronde || 0) + 1 ? l.voorspel.wedstrijden.filter(function(w){ return w.t === a.clubs[0].naam && w.u === a.clubs[1].naam; })[0] : null;
+    var na = vw && vw.n ? anderen(vw.n, vw.k) : null, nk = na ? na[0] + na[1] + na[2] : 0;
+    var klas = nk ? '<div class="kr-vs-klas"><span>Zo voorspellen de andere clubs &middot; ' + nk + (nk === 1 ? ' club' : ' clubs') + '</span>' + klasBalk(na, a.clubs[0].naam, a.clubs[1].naam, '') + '</div>' : '';
+    return '<div class="kr-vs">' + kant(0) + '<div class="kr-vs-mid"><span>tegen</span>' + (d ? '<small>' + dagKort(a.om) + '<br>' + uurTekst(a.om) + '</small>' : '') + '</div>' + kant(1) + klas + '</div>';
   }
   /* het elftal van de week op een half veld, 4-3-3, met de gezichtjes in clubkleur */
   function elftalBeeld(a){
@@ -2639,8 +2642,8 @@
   function artikelHtml(a, groot){
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
-    var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : 'Nieuws';
-    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'beker' ? (a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
+    var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : 'Nieuws';
+    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
     /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
     if (!groot && !foto && a.film) foto = doelFilm(a);
     var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
@@ -2769,6 +2772,26 @@
       '<li><b>Knock-out</b><span>kwartfinale ' + dagKort(ko[0]) + ', halve finale ' + dagKort(ko[1]) + ', finale ' + dagKort(ko[2]) + '</span></li></ul>' +
       '<p class="cb-klein">Elke club speelt drie poulewedstrijden; de beste acht gaan door. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast.</p></div>';
   }
+  /* wat de klas koos: een balk in drie delen (thuis, gelijk, uit), met de uitslag gemarkeerd als die er is */
+  function klasBalk(n, t, u, uit, mijn){
+    var tot = (n[0] || 0) + (n[1] || 0) + (n[2] || 0); if (!tot) return '';
+    var lab = [t, 'gelijk', u], k3 = ['1', 'X', '2'];
+    return '<div class="kr-klas" role="img" aria-label="' + esc(k3.map(function(k, i){ return lab[i] + ' ' + Math.round(100 * n[i] / tot) + ' procent'; }).join(', ')) + '">' + k3.map(function(k, i){
+      if (!n[i]) return '';
+      var p = Math.round(100 * n[i] / tot);
+      return '<span class="kr-klas-deel d' + i + (uit === k ? ' raak' : '') + (mijn === k ? ' mijn' : '') + '" style="flex-grow:' + n[i] + '"><b>' + k + '</b>' + (p >= 12 ? '<small>' + p + '%</small>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  /* de keuzes van de andere clubs: zonder je eigen keuze */
+  function anderen(n, mijn){ var x = n.slice(), i = ['1', 'X', '2'].indexOf(mijn); if (i >= 0 && x[i] > 0) x[i]--; return x; }
+  /* het voorspelspel in de krant: per wedstrijd de uitslag en wat de clubs kozen */
+  function voorspelBeeld(a){
+    if (!a.vsp || !a.vsp.length) return '';
+    return '<div class="kr-vsp"><div class="kr-vsp-kop"><span>Zo voorspelden de clubs</span><small>' + a.deed + ' deden mee</small></div><ul>' + a.vsp.map(function(x){
+      return '<li><div class="kr-vsp-wed">' + [[x.tk, x.t, x.s[0], x.s[0] > x.s[1]], [x.uk, x.u, x.s[1], x.s[1] > x.s[0]]].map(function(c){ return '<div class="kr-vsp-club' + (c[3] ? ' won' : '') + '">' + C.logoSvg(c[0].logo, c[0].k1, c[0].k2, 16, '', c[0].vorm, c[0].letters) + '<span>' + esc(c[1]) + '</span><b>' + c[2] + '</b></div>'; }).join('') + '</div>' +
+        klasBalk(x.n, x.t, x.u, x.uit) + '<small class="kr-vsp-goed">' + (x.goed === x.tot ? 'iedereen goed' : x.goed ? x.goed + ' van de ' + x.tot + ' goed' : 'niemand goed') + '</small></li>';
+    }).join('') + '</ul><div class="kr-vsp-uitleg"><p><span><i class="d0"></i>thuis</span><span><i class="d1"></i>gelijk</span><span><i class="d2"></i>uit</span></p><p><span><i class="raak"></i>goud omrand: de uitslag</span></p></div></div>';
+  }
   /* ---------- voorspellingen: 1, X of 2 voor elke wedstrijd van de volgende ronde ---------- */
   function voorspelKaart(l){
     var v = l.voorspel;
@@ -2779,15 +2802,18 @@
       '<ul class="cb-vsp">' + v.wedstrijden.map(function(w){
         return '<li><span class="cb-vsp-ploeg">' + C.logoSvg(w.tk.logo, w.tk.k1, w.tk.k2, 18, '', w.tk.vorm, w.tk.letters) + '<b>' + esc(w.t) + '</b></span><div class="cb-seg cb-drie" role="group" aria-label="' + esc(w.t) + ' tegen ' + esc(w.u) + '">' +
           ['1', 'X', '2'].map(function(k){ return '<button type="button" data-vsp="' + w.i + '" data-k="' + k + '" aria-pressed="' + (w.k === k) + '">' + k + '</button>'; }).join('') +
-          '</div><span class="cb-vsp-ploeg rechts"><b>' + esc(w.u) + '</b>' + C.logoSvg(w.uk.logo, w.uk.k1, w.uk.k2, 18, '', w.uk.vorm, w.uk.letters) + '</span></li>';
-      }).join('') + '</ul></div>';
+          '</div><span class="cb-vsp-ploeg rechts"><b>' + esc(w.u) + '</b>' + C.logoSvg(w.uk.logo, w.uk.k1, w.uk.k2, 18, '', w.uk.vorm, w.uk.letters) + '</span>' +
+          (w.k && w.n && w.n[0] + w.n[1] + w.n[2] > 1 ? '<div class="cb-vsp-klas">' + klasBalk(anderen(w.n, w.k), w.t, w.u, '') + '</div>' : '') + '</li>';
+      }).join('') + '</ul>' + (v.wedstrijden.some(function(w){ return w.k && w.n && w.n[0] + w.n[1] + w.n[2] > 1; }) ? '<div class="kr-vsp-uitleg cb-vsp-leg"><p>De balk onder je keuze laat zien hoe de andere clubs voorspellen.</p><p><span><i class="d0"></i>thuis</span><span><i class="d1"></i>gelijk</span><span><i class="d2"></i>uit</span></p></div>' : '') + '</div>';
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-vsp]'); if (!b || !liga || !liga.voorspel) return;
     var i = +b.getAttribute('data-vsp'), k = b.getAttribute('data-k'), w = liga.voorspel.wedstrijden.filter(function(x){ return x.i === i; })[0];
     if (!w) return;
-    var oud = w.k; w.k = k; tekenStand();
-    api('/voorspel', { i: i, k: k }).then(function(j){ if (!j.ok){ w.k = oud; melding(j.fout || 'Dat lukte niet.'); tekenStand(); } });
+    var oud = w.k, ki = ['1', 'X', '2'];
+    if (w.n){ if (oud) w.n[ki.indexOf(oud)]--; w.n[ki.indexOf(k)]++; }
+    w.k = k; tekenStand();
+    api('/voorspel', { i: i, k: k }).then(function(j){ if (!j.ok){ if (w.n){ w.n[ki.indexOf(k)]--; if (oud) w.n[ki.indexOf(oud)]++; } w.k = oud; melding(j.fout || 'Dat lukte niet.'); tekenStand(); } });
   });
   var programmaAlles = false;
   document.addEventListener('click', function(e){ if (e.target.closest('#cbProgAlles')){ programmaAlles = !programmaAlles; tekenStand(); } });
