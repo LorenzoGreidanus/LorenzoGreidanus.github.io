@@ -488,6 +488,7 @@
     if (n.s === 'beker' && n.troost) return '<li>' + (n.kerst ? 'Kerstbeker' : 'Klassenbeker') + ', troostfinale: ' + (n.walk ? 'derde zonder te spelen' : (n.door ? 'gewonnen, je wordt derde' : 'verloren, je wordt vierde') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.plek === 3 ? ' Brons in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'beker' && n.playoff) return '<li>' + esc(n.rondeNaam) + ': ' + (n.walk ? 'gewonnen zonder te spelen' : (n.door ? 'gewonnen' : 'verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.divNaar ? ' Volgend seizoen speel je in de ' + esc(C.divNaam(n.divNaar)) + '.' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'beker' && (n.kerst || n.supercup)) return '<li>' + (n.supercup ? 'Supercup' : 'Kerstbeker, ' + esc(n.rondeNaam)) + ': ' + (n.walk ? 'door zonder te spelen' : (n.u === 'w' ? (n.poule ? 'gewonnen' : 'gewonnen, door') : n.u === 'g' ? 'gelijk' : n.poule ? 'verloren' : 'verloren, eruit') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? (n.supercup ? ' Jij wint de Supercup!' : ' Je wint de Kerstbeker!') : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
+    if (n.s === 'leesterug') return '<li>Alsnog uitbetaald: +' + munt(n.munten) + ' munten voor ' + n.n + (n.n === 1 ? ' goede leesvraag' : ' goede leesvragen') + ' in de krant. Leesvragen tellen niet meer mee voor je dagmaximum.</li>';
     if (n.s === 'kamp') return '<li>Trainingskamp: door ' + R.kampReeks + ' goede antwoorden op rij kreeg je hele selectie +' + n.fit + ' fitheid.</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">&#9733;</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
@@ -2732,7 +2733,7 @@
     var al = (club.gelezen || []).filter(function(x){ return x.id === a.id; })[0];
     return '<div class="kr-lees" data-art="' + esc(a.id) + '"><p><b>Leesvraag</b> ' + esc(a.lv.v) + '</p>' +
       (al ? '<p class="kr-lees-al">' + (al.goed ? 'Je had deze vraag goed.' : 'Je had deze vraag fout.') + '</p>' :
-        '<div class="kr-lees-o">' + a.lv.o.map(function(o, i){ return '<button type="button" data-lees="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div><small>Goed: +' + R.leesGoed + ' munten. Je kunt een keer antwoorden.</small>') + '</div>';
+        '<div class="kr-lees-o">' + a.lv.o.map(function(o, i){ return '<button type="button" data-lees="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div><small>Goed: +' + R.leesGoed + ' extra munten, bovenop je dagmaximum. Je kunt een keer antwoorden.</small>') + '</div>';
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-lees]'); if (!b) return;
@@ -2742,7 +2743,7 @@
       if (j.fout){ melding(j.fout); return; }
       if (j.club){ club = j.club; tekenBalk(); }
       vak.querySelectorAll('[data-lees]').forEach(function(x){ if (x.textContent === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-lees') === k) x.classList.add('fout'); });
-      var kl = vak.querySelector('small'); if (kl) kl.textContent = j.goed ? (j.munten ? 'Goed! +' + j.munten + ' munten.' : 'Goed! Je munten voor vandaag zijn wel op.') : 'Helaas, het goede antwoord is blauw gemaakt.';
+      var kl = vak.querySelector('small'); if (kl) kl.textContent = j.goed ? 'Goed! +' + (j.munten || R.leesGoed) + ' extra munten.' : 'Helaas, het goede antwoord is blauw gemaakt.';
     });
   });
   /* de columnist: oud-trainer Toon Kraak */
@@ -3352,7 +3353,7 @@
     ['🏋️', 'Trainingskamp', 'Beantwoord ' + R.kampReeks + ' vragen op rij goed: je hele selectie krijgt een dag herstel extra. Dat kan een keer per dag.'],
     ['🎯', 'Zwakke plek', 'Bij de vragen zie je welk onderwerp vaak fout gaat. Oefen het met ' + R.zwakSet + ' vragen en verdien dubbele munten.'],
     ['🔁', 'Play-offs', 'De nummers 3 en 4 van onderen spelen na het seizoen tegen de nummers 3 en 4 van de divisie eronder. Wie wint, speelt in de hogere divisie.'],
-    ['📖', 'Leesvraag in de krant', 'Onder elk verslag staat een vraag over de tekst. Lees goed: een goed antwoord levert ' + R.leesGoed + ' munten op.'],
+    ['📖', 'Leesvraag in de krant', 'Onder elk verslag staat een vraag over de tekst. Lees goed: een goed antwoord levert ' + R.leesGoed + ' extra munten op, ook als je je ' + R.dagMax + ' munten voor vandaag al hebt.'],
     ['⭐', 'Man van de wedstrijd', 'Na elke wedstrijd krijgt de beste speler een cijfer. Je ziet hem in de krant en in je nieuws.'],
     ['✍️', 'Column van Toon Kraak', 'Elke week schrijft oud-trainer Toon Kraak wat hij van jouw divisie vindt.'],
     ['📸', 'Foto van de week', 'Het mooiste doelpunt van de week, vastgelegd in de krant.'],

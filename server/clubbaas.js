@@ -1015,6 +1015,14 @@ export class Clubbaas extends DurableObject {
           });
           if (u.div && u.div !== tm.div){ tm.div = u.div; veranderd = true; }
           /* eenmalig: talenten groeien tot tussen 76 en 84 */
+          /* eenmalig (v560): leesvragen die door het dagmaximum minder dan R.leesGoed opleverden, alsnog uitbetalen.
+             Welk bedrag er toen bij kwam is niet bewaard: een club die vandaag aan het maximum zit, krijgt ze voor elk goed antwoord */
+          if (!tm.leesTerug){
+            const goed = (tm.gelezen || []).filter(x => x.goed && x.m === undefined).length;
+            const vol = tm.dag && tm.dag.d === C.dagVan(Date.now()) && tm.dag.m >= R.dagMax;
+            if (goed && vol){ tm.munten += goed * R.leesGoed; (tm.nieuws = tm.nieuws || []).unshift({ t: Date.now(), s: "leesterug", n: goed, munten: goed * R.leesGoed }); }
+            tm.leesTerug = 1; veranderd = true;
+          }
           if (!tm.potV){ tm.spelers.forEach(s => { if (s.jeugd && (s.pot < 76 || s.pot > 84)) s.pot = 76 + C.hash(s.id + ":pot") % 9; }); tm.potV = 1; veranderd = true; }
           /* eenmalig: de supporters uitrekenen over de competitiewedstrijden die al gespeeld zijn */
           if (!tm.fansHer){
@@ -1371,11 +1379,10 @@ export class Clubbaas extends DurableObject {
       let r = null;
       try { r = await this.naarLiga("leescheck", { div: tm.div, art, keuze: +o.keuze }); } catch (e){ r = null; }
       if (!r || !r.ok) return json({ fout: (r && r.fout) || "dat lukte niet" }, 409);
-      const vandaag = C.dagVan(Date.now());
-      if (tm.dag.d !== vandaag) tm.dag = { d: vandaag, m: 0 };
-      const munten = r.goed ? Math.max(0, Math.min(R.leesGoed, R.dagMax - tm.dag.m)) : 0;
-      tm.munten += munten; tm.dag.m += munten;
-      tm.gelezen = tm.gelezen.concat([{ id: art, goed: !!r.goed }]).slice(-60);
+      /* de leesvraag telt niet mee voor het dagmaximum: ook wie zijn munten voor vandaag al heeft, krijgt ze */
+      const munten = r.goed ? R.leesGoed : 0;
+      tm.munten += munten;
+      tm.gelezen = tm.gelezen.concat([{ id: art, goed: !!r.goed, m: munten }]).slice(-60);
       await this.bewaarClub(true);
       return json({ goed: r.goed, juist: r.juist, munten, club: this.publiek() });
     }
