@@ -498,7 +498,7 @@ export function schrijfElftal(div, elf, top, zaad){
   if (kee) tekst.push("Onder de lat staat " + kee.naam + " (" + kee.club + ").");
   if (spits && spits.g) tekst.push("Voorin is " + spits.naam + " de gevaarlijkste man, met " + spits.g + (spits.g === 1 ? " goal." : " goals."));
   tekst.push(kies(r, ["Elke goal, assist, zege en de nul houden levert punten op.", "De punten: een goal 3, een assist 2, een zege 1 en de nul houden 3 voor een keeper en 2 voor een verdediger."]));
-  return { soort: "elftal", kop: kies(r, ["Het elftal van de week", "Dit is het elftal van de week"]), intro: "De elf beste spelers van divisie " + div + (top ? ", met " + top + " als speler van de week" : "") + ".", tekst, elf };
+  return { soort: "elftal", kop: kies(r, ["Het elftal van de week", "Dit is het elftal van de week"]), intro: "De elf beste spelers van de " + C.divNaam(div) + (top ? ", met " + top + " als speler van de week" : "") + ".", tekst, elf };
 }
 /* transfernieuws: de veilingen die sinds de vorige ronde zijn afgelopen, de duurste voorop */
 /* het voorspelspel in de krant: hoe de klas voorspelde, wie alles goed had en waar iedereen naast zat.
@@ -612,7 +612,7 @@ export function schrijfBekerVerslag(A, B, sim, o, zaad){
     n.intro += finale ? "" : " " + W.naam + " gaat door naar " + verder + ", voor " + L.naam + " zit de beker erop.";
   }
   if (stunt){
-    const z = W.naam + " uit divisie " + dW + " won van " + L.naam + ", dat in divisie " + dL + " speelt.";
+    const z = W.naam + " uit de " + C.divNaam(dW) + " won van " + L.naam + ", dat in de " + C.divNaam(dL) + " speelt.";
     if (!sim.pens) n.kop = kies(r, ["Bekerstunt: " + W.naam + " verrast " + L.naam, W.naam + " zorgt voor een bekerstunt tegen " + L.naam, "Verrassing in de beker: " + W.naam + " wint van " + L.naam]);
     n.tekst.unshift(z + " " + kies(r, ["Zo gaat dat in de beker.", "Daarom is de beker zo mooi.", "Niemand had dat verwacht."]));
   }
@@ -620,10 +620,10 @@ export function schrijfBekerVerslag(A, B, sim, o, zaad){
   const cp = o.comp || {}, cA = cp[A.id], cB = cp[B.id];
   if (cA && cB && cA.g && cB.g){
     const cW = W ? cp[W.id] : null, cL = L ? cp[L.id] : null, zin = [];
-    const plekTekst = (c, x) => x.plek === 1 ? "koploper van divisie " + x.div : x.plek === x.n ? "hekkensluiter van divisie " + x.div : "nummer " + x.plek + " van divisie " + x.div;
+    const plekTekst = (c, x) => x.plek === 1 ? "koploper van de " + C.divNaam(x.div) : x.plek === x.n ? "hekkensluiter van de " + C.divNaam(x.div) : "nummer " + x.plek + " van de " + C.divNaam(x.div);
     const reeks = v => { v = String(v || ""); const l = v.slice(-1); let n = 0; for (let i = v.length - 1; i >= 0 && v[i] === l; i--) n++; return { l, n }; };
     let kopC = "";
-    if (cA.div === cB.div) zin.push("Een onderonsje uit divisie " + cA.div + ": in de competitie staat " + A.naam + " op plek " + cA.plek + " met " + cA.p + (cA.p === 1 ? " punt" : " punten") + ", " + B.naam + " op plek " + cB.plek + " met " + cB.p + (cB.p === 1 ? " punt." : " punten."));
+    if (cA.div === cB.div) zin.push("Een onderonsje uit de " + C.divNaam(cA.div) + ": in de competitie staat " + A.naam + " op plek " + cA.plek + " met " + cA.p + (cA.p === 1 ? " punt" : " punten") + ", " + B.naam + " op plek " + cB.plek + " met " + cB.p + (cB.p === 1 ? " punt." : " punten."));
     else zin.push("In de competitie is " + A.naam + " " + plekTekst(A, cA) + " (" + cA.p + (cA.p === 1 ? " punt" : " punten") + ") en " + B.naam + " " + plekTekst(B, cB) + " (" + cB.p + (cB.p === 1 ? " punt" : " punten") + ").");
     if (W && cW && cL){
       if (cL.plek === 1){ zin.push(kies(r, ["Bovenaan staan in de competitie is dus geen garantie in de beker.", "Voor de koploper is de uitschakeling een domper."])); kopC = kies(r, ["Koploper " + L.naam + " ligt eruit", W.naam + " schakelt koploper " + L.naam + " uit"]); }
@@ -645,7 +645,7 @@ export function schrijfOverzicht(div, ronde, uitslagen, stand, topscorer, zaad){
   const meeste = uitslagen.slice().sort((a, b) => (b.s[0] + b.s[1]) - (a.s[0] + a.s[1]))[0];
   const goals = uitslagen.reduce((a, w) => a + w.s[0] + w.s[1], 0);
   const kop = koploper ? (koploper.nieuw ? koploper.naam + " is de nieuwe koploper" : kies(r, [koploper.naam + " blijft bovenaan", koploper.naam + " houdt de koppositie vast", "Niemand krijgt " + koploper.naam + " van de eerste plek"])) : "Speelronde " + ronde + " gespeeld";
-  const intro = "In speelronde " + ronde + " van divisie " + div + " vielen " + goals + " doelpunten in " + uitslagen.length + " wedstrijden." + (koploper ? " " + koploper.naam + " staat bovenaan met " + koploper.p + " punten" + (tweede ? ", " + (koploper.p - tweede.p === 0 ? "evenveel als " + tweede.naam : (koploper.p - tweede.p) + (koploper.p - tweede.p === 1 ? " punt" : " punten") + " voor " + tweede.naam) : "") + "." : "");
+  const intro = "In speelronde " + ronde + " van de " + C.divNaam(div) + " vielen " + goals + " doelpunten in " + uitslagen.length + " wedstrijden." + (koploper ? " " + koploper.naam + " staat bovenaan met " + koploper.p + " punten" + (tweede ? ", " + (koploper.p - tweede.p === 0 ? "evenveel als " + tweede.naam : (koploper.p - tweede.p) + (koploper.p - tweede.p === 1 ? " punt" : " punten") + " voor " + tweede.naam) : "") + "." : "");
   const tekst = ["De uitslagen: " + uitslagen.map(w => w.t + " - " + w.u + " " + w.s[0] + "-" + w.s[1]).join(", ") + "."];
   if (meeste && meeste.s[0] + meeste.s[1] >= 4) tekst.push("De meeste goals vielen bij " + meeste.t + " tegen " + meeste.u + " (" + meeste.s[0] + "-" + meeste.s[1] + ").");
   if (topscorer) tekst.push(topscorer.naam + " (" + topscorer.club + ") gaat aan kop bij de topscorers met " + topscorer.g + (topscorer.g === 1 ? " doelpunt." : " doelpunten."));
@@ -1861,18 +1861,18 @@ export class Clubbaas extends DurableObject {
         eigen.forEach(w => { if (w.ko === false) return; const wk = w.sim.pens ? (w.sim.pens.stand[0] > w.sim.pens.stand[1] ? 0 : 1) : w.sim.score[0] > w.sim.score[1] ? 0 : 1; [w.A, w.B].forEach((c, z) => { if (hier.indexOf(c.id) >= 0) (z === wk ? door : eruit).push(c.naam); }); });
         const lijstje = l => l.length > 1 ? l.slice(0, -1).join(", ") + " en " + l[l.length - 1] : l[0];
         const extra = [];
-        if (door.length) extra.push("Uit divisie " + div + " " + (door.length === 1 ? "gaat " : "gaan ") + lijstje(door) + " door.");
+        if (door.length) extra.push("Uit de " + C.divNaam(div) + " " + (door.length === 1 ? "gaat " : "gaan ") + lijstje(door) + " door.");
         if (eruit.length) extra.push((eruit.length === 1 ? "Uitgeschakeld is " : "Uitgeschakeld zijn ") + lijstje(eruit) + ".");
         const loting = (volgende || []).filter(p => p.a && p.b && (hier.indexOf(p.a) >= 0 || hier.indexOf(p.b) >= 0)).map(p => naamVan[p.a] + " tegen " + naamVan[p.b]);
         if (loting.length && volgendeNaam) extra.push("In de " + volgendeNaam + " speelt " + lijstje(loting) + ".");
         /* de kop en de uitslagen vanuit deze divisie: eerst de eigen clubs, dan de rest */
         const tel = n => ["", "Eén", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven", "Acht", "Negen", "Tien", "Elf", "Twaalf", "Dertien", "Veertien", "Vijftien", "Zestien"][n] || String(n);
-        if (door.length && volgendeNaam) o.kop = door.length <= 2 ? lijstje(door) + " naar de " + volgendeNaam : tel(door.length) + " clubs uit divisie " + div + " naar de " + volgendeNaam;
-        else if (eruit.length && !door.length) o.kop = eruit.length === 1 ? "Einde bekeravontuur voor " + eruit[0] : "Geen club uit divisie " + div + " meer in de " + beker;
+        if (door.length && volgendeNaam) o.kop = door.length <= 2 ? lijstje(door) + " naar de " + volgendeNaam : tel(door.length) + " clubs uit de " + C.divNaam(div) + " naar de " + volgendeNaam;
+        else if (eruit.length && !door.length) o.kop = eruit.length === 1 ? "Einde bekeravontuur voor " + eruit[0] : "Geen club uit de " + C.divNaam(div) + " meer in de " + beker;
         const uitTekst = w => w.A.naam + " - " + w.B.naam + " " + w.sim.score[0] + "-" + w.sim.score[1] + (w.sim.pens ? " (" + w.sim.pens.stand[0] + "-" + w.sim.pens.stand[1] + " ns)" : "");
         const rest = weds.filter(w => eigen.indexOf(w) < 0);
         o.tekst = o.tekst.filter(z => !/^De uitslagen: /.test(z));
-        if (eigen.length) extra.push((eigen.length === 1 ? "De uitslag met een club uit divisie " + div + ": " : "De uitslagen met clubs uit divisie " + div + ": ") + eigen.map(uitTekst).join(", ") + ".");
+        if (eigen.length) extra.push((eigen.length === 1 ? "De uitslag met een club uit de " + C.divNaam(div) + ": " : "De uitslagen met clubs uit de " + C.divNaam(div) + ": ") + eigen.map(uitTekst).join(", ") + ".");
         if (rest.length) extra.push((eigen.length ? "De andere uitslagen: " : "De uitslagen: ") + rest.map(uitTekst).join(", ") + ".");
         if (extra.length) o.tekst = extra.concat(o.tekst);
         o.bord = eigen.concat(weds.filter(w => eigen.indexOf(w) < 0)).slice(0, 8).map(w => ({ t: w.A.naam, u: w.B.naam, s: w.sim.score, p: w.sim.pens ? w.sim.pens.stand : null }));
@@ -2032,7 +2032,7 @@ export class Clubbaas extends DurableObject {
       if (!hier.length) continue;
       const mijn = k.groepen.filter(g => g.ids.some(id => hier.indexOf(id) >= 0));
       const tekst = mijn.map(g => {
-        const eigen = g.ids.filter(id => hier.indexOf(id) >= 0).map(id => kop[id].naam), anders = g.ids.filter(id => hier.indexOf(id) < 0).map(id => kop[id].naam + (divVan[id] ? " (divisie " + divVan[id] + ")" : ""));
+        const eigen = g.ids.filter(id => hier.indexOf(id) >= 0).map(id => kop[id].naam), anders = g.ids.filter(id => hier.indexOf(id) < 0).map(id => kop[id].naam + (divVan[id] ? " (" + C.divNaam(divVan[id]) + ")" : ""));
         return lijstje(eigen) + (eigen.length === 1 ? " zit" : " zitten") + " in poule " + pNaam(g) + (anders.length ? " met " + lijstje(anders) : "") + ".";
       });
       if (dagen.length >= 3) tekst.push("De poulewedstrijden zijn op " + wanneer(dagen[0]) + ", " + wanneer(dagen[1]) + " en " + wanneer(dagen[2]) + ", telkens om 12.00. Elke club speelt drie keer.");
@@ -2940,7 +2940,7 @@ export class Clubbaas extends DurableObject {
         const top = Object.values(svw.spelers).sort((x, y) => y.p - x.p || y.g - x.g || y.a - x.a)[0];
         if (top && top.p > 0){
           await this.nieuws(div, "svw", "Speler van de week: " + top.naam + " (" + top.club + ") met " + top.g + (top.g === 1 ? " goal" : " goals") + " en " + top.a + (top.a === 1 ? " assist." : " assists."));
-          try { await this.krant(div, [{ soort: "svw", ronde: lg.ronde, dag, kop: top.naam + " is de speler van de week", foto: { naam: top.naam, svw: true, bij: top.naam + ", de speler van de week." }, intro: top.naam + " van " + top.club + " was de afgelopen week de beste speler van divisie " + div + ".", tekst: [top.naam + " speelde " + top.n + (top.n === 1 ? " wedstrijd" : " wedstrijden") + ", scoorde " + top.g + " keer en gaf " + top.a + (top.a === 1 ? " assist." : " assists.") + (top.c ? " Als keeper speelde " + top.naam + " " + top.c + " keer zonder tegengoal." : ""), top.clubId ? "Voor " + top.club + " een mooie onderscheiding in de prijzenkast." : "Een computerclub, maar wel de beste van de week."] }]); } catch (e){}
+          try { await this.krant(div, [{ soort: "svw", ronde: lg.ronde, dag, kop: top.naam + " is de speler van de week", foto: { naam: top.naam, svw: true, bij: top.naam + ", de speler van de week." }, intro: top.naam + " van " + top.club + " was de afgelopen week de beste speler van de " + C.divNaam(div) + ".", tekst: [top.naam + " speelde " + top.n + (top.n === 1 ? " wedstrijd" : " wedstrijden") + ", scoorde " + top.g + " keer en gaf " + top.a + (top.a === 1 ? " assist." : " assists.") + (top.c ? " Als keeper speelde " + top.naam + " " + top.c + " keer zonder tegengoal." : ""), top.clubId ? "Voor " + top.club + " een mooie onderscheiding in de prijzenkast." : "Een computerclub, maar wel de beste van de week."] }]); } catch (e){}
           if (top.clubId) await this.meld(top.clubId, { s: "svw", naam: top.naam, week: svw.week, g: top.g, a: top.a });
         }
         {
@@ -3018,7 +3018,7 @@ export class Clubbaas extends DurableObject {
       }
       /* een nieuwe koploper */
       const koploperNa = deel.slice().sort(this.standSort(d))[0];
-      if (koploperNa && koploperVoor && koploperNa.id !== koploperVoor.id) await this.nieuws(div, "koploper", koploperNa.naam + " is de nieuwe koploper van divisie " + div + ".");
+      if (koploperNa && koploperVoor && koploperNa.id !== koploperVoor.id) await this.nieuws(div, "koploper", koploperNa.naam + " is de nieuwe koploper van de " + C.divNaam(div) + ".");
       /* de krant: het verslag van de topper (de wedstrijd tussen de hoogst geplaatste echte clubs) en het rondeoverzicht */
       try {
         const isD = v => (v.A.rivaal && v.A.rivaal === v.B.id) || (v.B.rivaal && v.B.rivaal === v.A.id) ? 1 : 0;
