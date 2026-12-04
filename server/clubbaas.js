@@ -592,12 +592,12 @@ export function schrijfBekerVerslag(A, B, sim, o, zaad){
   const r = C.rng(zaad + 7), n = schrijfVerslag(A, B, sim, {}, zaad), s0 = sim.score[0], s1 = sim.score[1];
   const wk = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : s0 > s1 ? 0 : s1 > s0 ? 1 : -1;
   const W = wk >= 0 ? [A, B][wk] : null, L = wk >= 0 ? [A, B][1 - wk] : null;
-  const dW = W ? o.div[W.id] || 0 : 0, dL = L ? o.div[L.id] || 0 : 0, stunt = W && dW && dL && dW > dL;
+  const dW = W ? o.div[W.id] || 0 : 0, dL = L ? o.div[L.id] || 0 : 0, stunt = !o.na && W && dW && dL && dW > dL;
   const finale = /^finale/.test(o.rondeNaam || ""), verder = o.volgendeNaam ? "de " + o.volgendeNaam : "de volgende ronde";
   if (sim.pens){
     const p = sim.pens, ps = p.stand[wk] + "-" + p.stand[1 - wk];
     n.kop = kies(r, [W.naam + " wint na strafschoppen van " + L.naam, "Strafschoppen beslissen: " + W.naam + " " + (finale ? "wint de finale" : "gaat door"), L.naam + " struikelt in de strafschoppenserie"]);
-    n.intro = "Na negentig minuten stond het " + s0 + "-" + s1 + " tussen " + A.naam + " en " + B.naam + ". In de strafschoppenserie won " + W.naam + " met " + ps + (finale ? "." : " en gaat door naar " + verder + ".");
+    n.intro = "Na negentig minuten stond het " + s0 + "-" + s1 + " tussen " + A.naam + " en " + B.naam + ". In de strafschoppenserie won " + W.naam + " met " + ps + (finale || o.na ? "." : " en gaat door naar " + verder + ".");
     /* een inhaalrace in de wedstrijd zelf */
     const achter = [0, 0]; sim.momenten.filter(x => x.s === "goal").forEach(g => { [0, 1].forEach(k => { const d = g.stand[1 - k] - g.stand[k]; if (d > achter[k]) achter[k] = d; }); });
     const terug = achter[0] >= 2 ? 0 : achter[1] >= 2 ? 1 : -1;
@@ -624,7 +624,7 @@ export function schrijfBekerVerslag(A, B, sim, o, zaad){
     const reeks = v => { v = String(v || ""); const l = v.slice(-1); let n = 0; for (let i = v.length - 1; i >= 0 && v[i] === l; i--) n++; return { l, n }; };
     let kopC = "";
     if (cA.div === cB.div) zin.push("Een onderonsje uit de " + C.divNaam(cA.div) + ": in de competitie staat " + A.naam + " op plek " + cA.plek + " met " + cA.p + (cA.p === 1 ? " punt" : " punten") + ", " + B.naam + " op plek " + cB.plek + " met " + cB.p + (cB.p === 1 ? " punt." : " punten."));
-    else zin.push("In de competitie is " + A.naam + " " + plekTekst(A, cA) + " (" + cA.p + (cA.p === 1 ? " punt" : " punten") + ") en " + B.naam + " " + plekTekst(B, cB) + " (" + cB.p + (cB.p === 1 ? " punt" : " punten") + ").");
+    else zin.push("In de competitie " + (o.na ? "werd " : "is ") + A.naam + " " + plekTekst(A, cA) + " (" + cA.p + (cA.p === 1 ? " punt" : " punten") + ") en " + B.naam + " " + plekTekst(B, cB) + " (" + cB.p + (cB.p === 1 ? " punt" : " punten") + ").");
     if (W && cW && cL){
       if (cL.plek === 1){ zin.push(kies(r, ["Bovenaan staan in de competitie is dus geen garantie in de beker.", "Voor de koploper is de uitschakeling een domper."])); kopC = kies(r, ["Koploper " + L.naam + " ligt eruit", W.naam + " schakelt koploper " + L.naam + " uit"]); }
       else if (cW.plek === cW.n && cW.n > 3){ zin.push(kies(r, ["In de competitie gaat het nog niet, maar in de beker staat " + W.naam + " er wel.", "Een opsteker voor de hekkensluiter, die in de competitie nog moeite heeft."])); kopC = kies(r, ["Hekkensluiter " + W.naam + " stunt in de beker", W.naam + " vergeet de stand en wint"]); }
@@ -637,6 +637,7 @@ export function schrijfBekerVerslag(A, B, sim, o, zaad){
     n.tekst.splice(stunt ? 1 : 0, 0, zin.join(" "));
     if (kopC && !sim.pens && !stunt) n.kop = kopC;
   }
+  if (W && o.na){ const na = o.na(W, L, r, !!sim.pens); n.intro += " " + na.zin; if (na.kop) n.kop = na.kop; }
   if (finale) n.kop = "Finale: " + n.kop;
   return Object.assign(n, { beker: o.beker, rondeNaam: o.rondeNaam || "", pens: sim.pens ? sim.pens.stand.slice() : null });
 }
@@ -2785,6 +2786,7 @@ export class Clubbaas extends DurableObject {
       uit.beker = await this.bekerOverzicht(String(o.id || ""));
       uit.kerst = await this.kerstOverzicht(String(o.id || ""));
       uit.supercup = await this.superOverzicht(String(o.id || ""));
+      uit.playoff = await this.playoffOverzicht(String(o.id || ""), div);
       { const vk = C.vakantieVan(nu); uit.vakantie = vk ? { soort: vk[2], tot: vk[1] } : null; }
       if (d){
         uit.nieuws = ((await this.ctx.storage.get("nws:" + div)) || []).slice(0, 15);
@@ -2852,6 +2854,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/speel"){ await this.spelen(Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
     if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
     /* alleen lokaal: de bekerverslagen van een gespeelde ronde van de Klassenbeker opnieuw schrijven, zonder ze te bewaren */
+    if (p === "/seizoenklaar"){ for (const k of Object.keys(lg.divs)) lg.divs[k].rest = []; await this.seizoenKlaar(Date.now()); await this.werkRondes(); await this.bewaarLiga(); return json({ ok: true, playoff: lg.playoff || null }); }
     if (p === "/bekerkrant"){
       const b = lg.beker, ri = +o.ronde || 0, ronde = b && b.rondes && b.rondes[ri], uit = [];
       if (!ronde) return json({ fout: "geen ronde" });
@@ -2899,6 +2902,7 @@ export class Clubbaas extends DurableObject {
   }
   /* een speelronde in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
   async spelen(nu, test){
+    if (this.lg.playoff && !this.lg.playoff.klaar){ await this.playoffSpelen(nu, test); return; }
     const lg = this.lg, dag = C.dagVan(nu - 3600000) + (test ? "-t" + lg.seizoen + "." + (lg.ronde + 1) : "");
     if (lg.dagen.indexOf(dag) >= 0) return;
     const res = {};
@@ -3065,7 +3069,7 @@ export class Clubbaas extends DurableObject {
     if (lg.dagen.length > 40){ const oud = lg.dagen.shift(); await this.ctx.storage.delete("res:" + oud); }
     lg.ronde++;
     /* het seizoen is klaar als elke divisie al haar wedstrijden heeft gespeeld */
-    if (!Object.keys(lg.divs).some(k => lg.divs[k].clubs.length && (lg.divs[k].rest || []).length)) this.seizoenKlaar();
+    if (!Object.keys(lg.divs).some(k => lg.divs[k].clubs.length && (lg.divs[k].rest || []).length)) await this.seizoenKlaar(nu);
     else if (!lg.midden && lg.ronde > R.transferTot && lg.ronde >= Math.floor(this.rondes() / 2)){
       lg.midden = lg.ronde;
       await this.nieuwsOveral("transfer", "De transfermarkt is weer open, maar alleen tot de volgende speelronde. Er staan nieuwe spelers op.");
@@ -3073,7 +3077,7 @@ export class Clubbaas extends DurableObject {
     await this.werkRondes(); this.vies = false;
     await this.bewaarLiga();
   }
-  seizoenKlaar(){
+  async seizoenKlaar(nu){
     const lg = this.lg, nrs = Object.keys(lg.divs).map(Number).sort((a, b) => a - b);
     const punten = (d, id) => { const s = d.st[id] || this.stand0(); return s.p * 1000 + (s.dv - s.dt) * 10 + s.dv; };
     /* de eindstand bewaren, met de computerclubs meegeteld voor de plek */
@@ -3088,17 +3092,144 @@ export class Clubbaas extends DurableObject {
     }
     const top = nrs.length ? lg.divs[nrs[0]].clubs.slice().sort((a, b) => punten(lg.divs[nrs[0]], b) - punten(lg.divs[nrs[0]], a)) : [];
     lg.kampioen = { seizoen: lg.seizoen, id: top[0] || null, tweede: top[1] || null };
+    /* promotie en degradatie: de beste twee echte clubs van onder gaan omhoog, de laatste twee van boven omlaag.
+       De nummers 3 en 4 van onderen spelen play-offs tegen de nummers 3 en 4 van de divisie eronder:
+       de betere van boven tegen de mindere van onder, thuis bij de club van boven. */
+    const direct = [], weds = [];
     for (let i = 1; i < nrs.length; i++){
       const boven = lg.divs[nrs[i - 1]], onder = lg.divs[nrs[i]];
-      const op = onder.clubs.slice().sort((a, b) => punten(onder, b) - punten(onder, a)).slice(0, R.promotie);
-      const neer = boven.clubs.slice().sort((a, b) => punten(boven, a) - punten(boven, b)).slice(0, Math.min(R.promotie, op.length));
-      boven.clubs = boven.clubs.filter(x => neer.indexOf(x) < 0).concat(op);
-      onder.clubs = onder.clubs.filter(x => op.indexOf(x) < 0).concat(neer);
+      const onderSort = onder.clubs.slice().sort((a, b) => punten(onder, b) - punten(onder, a)), bovenSort = boven.clubs.slice().sort((a, b) => punten(boven, a) - punten(boven, b));
+      const op = onderSort.slice(0, R.promotie), neer = bovenSort.slice(0, Math.min(R.promotie, op.length));
+      direct.push({ boven: nrs[i - 1], onder: nrs[i], op, neer });
+      const poOnder = onderSort.slice(op.length, op.length + R.playoff), poBoven = bovenSort.slice(neer.length, neer.length + R.playoff);
+      /* poBoven: eerst de nummer 3 van onderen, dan de nummer 4; poOnder: eerst de nummer 3, dan de nummer 4 */
+      const n = Math.min(poOnder.length, poBoven.length);
+      if (neer.length === R.promotie && n === R.playoff) for (let j = 0; j < n; j++) weds.push({ boven: nrs[i - 1], onder: nrs[i], a: poBoven[n - 1 - j], b: poOnder[n - 1 - j], m: weds.length });
+    }
+    if (weds.length){
+      /* de play-offs op de eerstvolgende speeldag; tot dan blijft de indeling zoals hij is */
+      const plekVan = {};
+      nrs.forEach(n => { const d = lg.divs[n], alle = d.clubs.slice().sort((a, b) => punten(d, b) - punten(d, a)); alle.forEach((id, i) => { plekVan[id] = { div: n, plek: i + 1, van: alle.length, p: (d.st[id] || this.stand0()).p }; }); });
+      lg.playoff = { seizoen: lg.seizoen, t: C.volgendeWedstrijd((nu || Date.now()) + 60000), direct, weds, plek: plekVan, klaar: false };
+      for (const w of weds){
+        const sa = await this.ctx.storage.get("snap:" + w.a), sb = await this.ctx.storage.get("snap:" + w.b);
+        const zin = (sa ? sa.naam : "Een club") + " speelt play-offs tegen " + (sb ? sb.naam : "een club") + ": wie wint, speelt volgend seizoen in de " + C.divNaam(w.boven) + ".";
+        await this.nieuws(w.boven, "playoff", zin); await this.nieuws(w.onder, "playoff", zin);
+      }
+      this.vies = true;
+      return;
+    }
+    await this.nieuwSeizoen(direct, []);
+  }
+  /* de nieuwe indeling (direct omhoog en omlaag, plus de winnaars van de play-offs) en een vers seizoen */
+  async nieuwSeizoen(direct, weds){
+    const lg = this.lg, nrs = Object.keys(lg.divs).map(Number).sort((a, b) => a - b);
+    for (const x of direct){
+      const boven = lg.divs[x.boven], onder = lg.divs[x.onder];
+      const op = x.op.slice(), neer = x.neer.slice();
+      weds.filter(w => w.boven === x.boven && w.winnaar).forEach(w => { if (w.winnaar === w.b){ op.push(w.b); neer.push(w.a); } });
+      boven.clubs = boven.clubs.filter(id => neer.indexOf(id) < 0).concat(op.filter(id => onder.clubs.indexOf(id) >= 0));
+      onder.clubs = onder.clubs.filter(id => op.indexOf(id) < 0).concat(neer.filter(id => boven.clubs.indexOf(id) < 0 && onder.clubs.indexOf(id) < 0));
     }
     /* een nieuw seizoen: elke divisie zo groot als haar echte clubs (minstens 8), een vers schema */
     nrs.forEach(n => { const d = lg.divs[n]; d.st = {}; d.vorm = {}; d.clubs.forEach(id => { d.st[id] = this.stand0(); }); d.botSt = {}; d.p = Math.max(R.perDivisie, d.clubs.length); d.start = 0; d.rest = null; delete d.vanaf; });
     lg.seizoen++; lg.ronde = 0; delete lg.midden;
     this.maakSupercup(Date.now());
+    this.vies = true;
+  }
+  /* de play-offs spelen: een wedstrijd, thuis bij de club van boven, bij gelijkspel strafschoppen.
+     Daarna de krant, de nieuwe indeling en het nieuwe seizoen. */
+  async playoffSpelen(nu, test){
+    const lg = this.lg, po = lg.playoff;
+    if (!po || po.klaar || (!test && nu < po.t - 60000)) return false;
+    const dag = C.dagVan(nu - 3600000) + "-po" + (test ? lg.seizoen : ""), res = {}, verslagen = [];
+    po.klaar = true; po.dag = dag;
+    for (const w of po.weds){
+      const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b);
+      if (!A || !B){ w.winnaar = A ? w.a : B ? w.b : null; w.walk = true; continue; }
+      [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
+      const sim = speelWedstrijd(A, B, C.hash(dag + ":po:" + w.m), R.thuisVoordeel(A.stadion || 1));
+      if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":popens:" + w.m));
+      const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
+      w.s = sim.score; if (sim.pens) w.p = sim.pens.stand; w.winnaar = winst ? w.b : w.a;
+      const rondeNaam = "om de " + C.divNaam(w.boven);
+      await this.ctx.storage.put("wed:" + dag + ":0:" + w.m, { dag, div: 0, beker: true, playoff: true, rondeNaam: "Play-offs " + rondeNaam, ronde: 1, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+      this.bordBeker(dag, w.m, Object.assign({ id: w.a }, A), Object.assign({ id: w.b }, B), "Play-offs", rondeNaam, nu);
+      [A, B].forEach((c, z) => {
+        const t2 = z ? A : B, door = winst === z;
+        res[c.id] = { beker: true, playoff: true, rondeNaam: "Play-offs " + rondeNaam, divNaar: door ? w.boven : w.onder, ronde: 1, m: w.m, div: 0, thuis: z === 0, tegen: t2.naam, voor: sim.score[z], tegenGoals: sim.score[1 - z],
+          pens: sim.pens ? [sim.pens.stand[z], sim.pens.stand[1 - z]] : null, u: door ? "w" : "v", door, munten: door ? R.playoffWinst : R.playoffVerlies, t: nu, moe: {},
+          tk: { k1: t2.k1, k2: t2.k2, logo: t2.logo, vorm: t2.vorm, letters: t2.letters } };
+      });
+      verslagen.push({ w, A: Object.assign({ id: w.a }, A), B: Object.assign({ id: w.b }, B), sim });
+    }
+    lg.bekerDagen = lg.bekerDagen || [];
+    await this.ctx.storage.put("bres:" + dag, res);
+    lg.bekerDagen.push(dag);
+    if (lg.bekerDagen.length > 40){ const oud = lg.bekerDagen.shift(); await this.ctx.storage.delete("bres:" + oud); }
+    /* de krant: per play-off een verslag in beide divisies, en per divisie wie er komt en wie er gaat */
+    try { await this.playoffKrant(po, verslagen, dag); } catch (e){ console.warn("clubbaas: krant play-offs mislukt", e && e.message); }
+    await this.nieuwSeizoen(po.direct, po.weds);
+    await this.werkRondes();
+    await this.bewaarLiga();
+    return true;
+  }
+  async playoffKrant(po, verslagen, dag){
+    const naamVan = {}, divVan = {};
+    for (const x of po.direct) for (const id of x.op.concat(x.neer)){ const s = await this.ctx.storage.get("snap:" + id); naamVan[id] = s ? s.naam : "een gestopte club"; }
+    for (const w of po.weds) for (const id of [w.a, w.b]) if (!naamVan[id]){ const s = await this.ctx.storage.get("snap:" + id); naamVan[id] = s ? s.naam : "een gestopte club"; }
+    Object.keys(po.plek).forEach(id => { divVan[id] = po.plek[id].div; });
+    const comp = {};
+    Object.keys(po.plek).forEach(id => { const x = po.plek[id]; comp[id] = { plek: x.plek, n: x.van, p: x.p, g: 1, vorm: "", div: x.div }; });
+    const lijstje = l => l.length > 1 ? l.slice(0, -1).join(", ") + " en " + l[l.length - 1] : l[0] || "";
+    const per = {};
+    const voeg = (div, a) => { (per[div] = per[div] || []).push(Object.assign({ dag }, a)); };
+    for (const v of verslagen){
+      const w = v.w, boven = C.divNaam(w.boven), onder = C.divNaam(w.onder);
+      const na = (W, L, r, pens) => {
+        const omhoog = W.id === w.b;
+        return omhoog ? { zin: W.naam + " promoveert naar de " + boven + ", " + L.naam + " degradeert naar de " + onder + ".", kop: kies(r, [W.naam + " promoveert via de play-offs", W.naam + " grijpt de promotie" + (pens ? " na strafschoppen" : ""), L.naam + " degradeert na de play-offs"]) }
+          : { zin: W.naam + " blijft in de " + boven + ", " + L.naam + " speelt ook volgend seizoen in de " + onder + ".", kop: kies(r, [W.naam + " blijft in de " + boven, W.naam + " handhaaft zich" + (pens ? " na strafschoppen" : ""), "Geen promotie voor " + L.naam]) };
+      };
+      const a = schrijfBekerVerslag(v.A, v.B, v.sim, { div: divVan, comp, beker: "Play-offs", rondeNaam: "om de " + boven, ko: false, na }, C.hash(dag + ":pov:" + w.m));
+      a.wed = { dag, div: 0, m: w.m };
+      voeg(w.boven, a); voeg(w.onder, a);
+    }
+    /* het overzicht per divisie: wie komt erbij en wie vertrekt, met de reden */
+    const nrs = Object.keys(this.lg.divs).map(Number);
+    for (const div of nrs){
+      const komt = [], gaat = [];
+      for (const x of po.direct){
+        if (x.boven === div){ x.op.forEach(id => komt.push([naamVan[id], "promoveert uit de " + C.divNaam(x.onder)])); x.neer.forEach(id => gaat.push([naamVan[id], "degradeert naar de " + C.divNaam(x.onder)])); }
+        if (x.onder === div){ x.neer.forEach(id => komt.push([naamVan[id], "degradeert uit de " + C.divNaam(x.boven)])); x.op.forEach(id => gaat.push([naamVan[id], "promoveert naar de " + C.divNaam(x.boven)])); }
+      }
+      for (const w of po.weds){
+        if (!w.winnaar) continue;
+        const omhoog = w.winnaar === w.b;
+        if (!omhoog) continue;
+        if (w.boven === div){ komt.push([naamVan[w.b], "won de play-offs"]); gaat.push([naamVan[w.a], "verloor de play-offs"]); }
+        if (w.onder === div){ komt.push([naamVan[w.a], "verloor de play-offs"]); gaat.push([naamVan[w.b], "won de play-offs"]); }
+      }
+      if (!komt.length && !gaat.length) continue;
+      const pw = po.weds.filter(w => w.boven === div || w.onder === div);
+      const tekst = [];
+      const metReden = l => l.map(x => x[0] + " (" + x[1] + ")");
+      if (gaat.length) tekst.push("Weg uit de " + C.divNaam(div) + ": " + lijstje(metReden(gaat)) + ".");
+      if (komt.length) tekst.push("Nieuw in de " + C.divNaam(div) + ": " + lijstje(metReden(komt)) + ".");
+      if (pw.length) tekst.push("De play-offs: " + pw.map(w => naamVan[w.a] + " - " + naamVan[w.b] + " " + (w.s ? w.s[0] + "-" + w.s[1] + (w.p ? " (" + w.p[0] + "-" + w.p[1] + " ns)" : "") : "niet gespeeld")).join(", ") + ".");
+      tekst.push("Het nieuwe seizoen begint op de volgende speeldag. Iedereen begint weer met nul punten.");
+      voeg(div, { soort: "beker", beker: "Play-offs", rondeNaam: "nieuwe indeling", kop: "Promotie en degradatie: zo ziet de " + C.divNaam(div) + " er volgend seizoen uit", intro: "Het seizoen is voorbij. " + (komt.length === 1 ? "Er komt een club bij" : "Er komen " + komt.length + " clubs bij") + " en " + (gaat.length === 1 ? "er vertrekt er een." : "er vertrekken er " + gaat.length + "."), tekst, komt: komt.map(x => ({ n: x[0], r: x[1] })), gaat: gaat.map(x => ({ n: x[0], r: x[1] })), divNaam: C.divNaam(div) });
+    }
+    for (const div of Object.keys(per)) await this.krant(+div, per[div].reverse());
+  }
+  async playoffOverzicht(mijnId, div){
+    const po = this.lg.playoff;
+    if (!po || (po.klaar && Date.now() - po.t > 7 * 864e5)) return null;
+    const kop = async id => { const s = id ? await this.ctx.storage.get("snap:" + id) : null; return s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, jij: id === mijnId, plek: (po.plek[id] || {}).plek || 0, div: (po.plek[id] || {}).div || 0 } : { naam: "gestopte club", weg: true }; };
+    const weds = [];
+    for (const w of po.weds) if (!div || w.boven === div || w.onder === div || w.a === mijnId || w.b === mijnId) weds.push({ m: w.m, boven: w.boven, onder: w.onder, a: await kop(w.a), b: await kop(w.b), s: w.s || null, p: w.p || null, winnaar: w.winnaar ? (w.winnaar === w.a ? "a" : "b") : null });
+    if (!weds.length) return null;
+    return { seizoen: po.seizoen, t: po.t, klaar: !!po.klaar, dag: po.dag || "", weds };
   }
   /* de Supercup: de kampioen van divisie 1 tegen de laatste winnaar van de Klassenbeker (of de nummer twee) */
   maakSupercup(nu){
@@ -3182,6 +3313,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/svwoud" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/svwoud", { method: "POST", body: "{}" });
+  }
+  if (p === "/test/seizoenklaar" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/seizoenklaar", { method: "POST", body: "{}" });
   }
   if (p === "/test/bekerkrant" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

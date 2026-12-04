@@ -479,13 +479,14 @@
   });
   function nietGezienRegel(n){
     if (n.s === 'oefen') return '<li>Je oefenwedstrijd tegen ' + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="oefen">Kijken</button></li>';
-    return '<li>' + (n.s === 'beker' ? (n.supercup ? 'De Supercup' : (n.kerst ? 'Kerstbeker, ' : 'Klassenbeker, ') + esc(n.rondeNaam)) : n.s === 'vrij' ? 'Vriendschappelijk in ronde ' + n.ronde : 'Speelronde ' + n.ronde) + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="' + esc(wedSleutel(n)) + '">Kijk hoe het afliep</button></li>';
+    return '<li>' + (n.s === 'beker' ? (n.playoff ? 'De ' + esc(n.rondeNaam.charAt(0).toLowerCase() + n.rondeNaam.slice(1)) : n.supercup ? 'De Supercup' : (n.kerst ? 'Kerstbeker, ' : 'Klassenbeker, ') + esc(n.rondeNaam)) : n.s === 'vrij' ? 'Vriendschappelijk in ronde ' + n.ronde : 'Speelronde ' + n.ronde) + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="' + esc(wedSleutel(n)) + '">Kijk hoe het afliep</button></li>';
   }
   function nieuwsRegel(n){
     if (ongezien(n)) return nietGezienRegel(n);
     if (n.s === 'wedstrijd') return '<li>' + (n.derby ? '<b class="cb-derbyteken">Derby</b> ' : '') + (n.u === 'w' ? 'Gewonnen' : n.u === 'g' ? 'Gelijk' : 'Verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ': ' + (n.thuis ? n.voor + '-' + n.tegenGoals : n.tegenGoals + '-' + n.voor) + '. +' + n.munten + ' munten. <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|' + n.div + '|' + n.m + '">Terugkijken</button></li>';
     if (n.s === 'vrij') return '<li>Vrij in ronde ' + n.ronde + ': vriendschappelijk tegen ' + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + ' (telt niet mee). +' + n.munten + ' munten. <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|' + n.div + '|' + n.m + '">Terugkijken</button></li>';
     if (n.s === 'beker' && n.troost) return '<li>' + (n.kerst ? 'Kerstbeker' : 'Klassenbeker') + ', troostfinale: ' + (n.walk ? 'derde zonder te spelen' : (n.door ? 'gewonnen, je wordt derde' : 'verloren, je wordt vierde') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.plek === 3 ? ' Brons in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
+    if (n.s === 'beker' && n.playoff) return '<li>' + esc(n.rondeNaam) + ': ' + (n.walk ? 'gewonnen zonder te spelen' : (n.door ? 'gewonnen' : 'verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.divNaar ? ' Volgend seizoen speel je in de ' + esc(C.divNaam(n.divNaar)) + '.' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'beker' && (n.kerst || n.supercup)) return '<li>' + (n.supercup ? 'Supercup' : 'Kerstbeker, ' + esc(n.rondeNaam)) + ': ' + (n.walk ? 'door zonder te spelen' : (n.u === 'w' ? (n.poule ? 'gewonnen' : 'gewonnen, door') : n.u === 'g' ? 'gelijk' : n.poule ? 'verloren' : 'verloren, eruit') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? (n.supercup ? ' Jij wint de Supercup!' : ' Je wint de Kerstbeker!') : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">&#9733;</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
@@ -811,6 +812,15 @@
       '<h3 class="cb-kp-kop">Knock-out vanaf ' + dagKort(k.koStart) + '</h3><div class="cb-bk-schema">' + koKolommen(k.ko, k.nog, k.volgende, k.troost) + '</div>' +
       '<p class="cb-klein">In de kerstvakantie ligt de competitie stil. Alle clubs zijn ingeloot in poules van vier, naar sterkte verdeeld. Elke club speelt drie poulewedstrijden; daarna gaan de beste ' + k.q + ' door naar de knock-out. Winst in de poule is 3 punten, gelijk 1. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast. De verliezers van de halve finale spelen op de dag van de finale de troostfinale om de derde plek. Nummer twee krijgt ' + R.kerstZilver + ' munten, nummer drie ' + R.kerstBrons + '; allebei krijgen ze een prijs in de prijzenkast.</p></div>';
   }
+  /* de play-offs na het seizoen: per wedstrijd de twee clubs, thuis bij de club van de hogere divisie */
+  function playoffHtml(p){
+    var lijst = p.weds.map(function(w){
+      var x = { s: w.s, p: w.p, door: w.winnaar, dag: p.dag, m: w.m }, inhoud = bekerClub(w.a, 'a', x) + bekerClub(w.b, 'b', x);
+      return '<p class="cb-po-om">Om een plek in de ' + esc(C.divNaam(w.boven)) + '</p>' + (p.klaar && p.dag && w.s ? '<button type="button" class="cb-bk-wed" data-kijk="' + esc(p.dag) + '|0|' + w.m + '">' + inhoud + '</button>' : '<div class="cb-bk-wed komt">' + inhoud + '</div>');
+    }).join('');
+    return '<div class="cb-kaart cb-super cb-po"><div class="cb-rij"><h2>Play-offs</h2><span class="cb-klein">' + (p.klaar ? 'gespeeld' : tijdTekst(p.t)) + '</span></div><div class="cb-bk-lijst" style="max-width:360px">' + lijst + '</div>' +
+      '<p class="cb-klein">Na het seizoen spelen de nummers 3 en 4 van onderen tegen de nummers 3 en 4 van de divisie eronder: de betere van boven tegen de mindere van onder. Er is een wedstrijd, thuis bij de club uit de hogere divisie. Bij gelijkspel volgen strafschoppen. Wie wint, speelt volgend seizoen in de hogere divisie. Daarna begint het nieuwe seizoen.</p></div>';
+  }
   function superHtml(s){
     var w = { s: s.s, p: s.p, door: s.winnaar, dag: s.dag, m: 0 }, inhoud = bekerClub(s.a, 'a', w) + bekerClub(s.b, 'b', w);
     return '<div class="cb-kaart cb-super"><div class="cb-rij"><h2>' + bekerIcoon(22, '#83A5F2') + ' Supercup</h2><span class="cb-klein">' + (s.klaar ? 'gespeeld' : tijdTekst(s.t)) + '</span></div>' +
@@ -820,7 +830,7 @@
   function tekenBeker(){
     var b = liga && liga.beker, sp = spoiler('beker');
     if (sp){ $('cb-beker').innerHTML = '<div style="max-width:640px">' + muur(sp, 'Het bekerschema') + '</div>'; return; }
-    var extra = (liga && liga.supercup ? superHtml(liga.supercup) : '') + (liga && liga.kerst ? kerstHtml(liga.kerst) : kerstAankondiging());
+    var extra = (liga && liga.playoff ? playoffHtml(liga.playoff) : '') + (liga && liga.supercup ? superHtml(liga.supercup) : '') + (liga && liga.kerst ? kerstHtml(liga.kerst) : kerstAankondiging());
     if (liga && liga.kerst && liga.kerst.loting && liga.kerst.loting.length && !liga.kerst.ko.length){ var gezienLot = null; try { gezienLot = localStorage.getItem('cb-loting-' + liga.kerst.v); } catch (e){} if (!gezienLot) setTimeout(function(){ if (scherm === 'beker') startLoting(liga.kerst); }, 400); }
     if (!b){ $('cb-beker').innerHTML = extra + '<div class="cb-kaart" style="max-width:640px"><h2>' + bekerIcoon(22) + ' Klassenbeker</h2><p class="cb-klein">De Klassenbeker begint zodra er minstens twee clubs zijn. Alle clubs uit alle divisies spelen tegen elkaar, elke vrijdag om 12.00 een ronde. Wie verliest, ligt eruit.</p></div>'; return; }
     var kolommen = b.rondes.map(function(r){
@@ -971,6 +981,12 @@
       var su = l.supercup, ikA = su.a.jij;
       superKaart = '<div class="cb-kaart cb-bekerkaart"><div class="cb-rij"><h3>' + bekerIcoon(20, '#83A5F2') + ' Supercup</h3><button type="button" class="cb-link" data-naar="beker">meer</button></div><p class="cb-klein" style="margin:0">Jij speelt ' + tijdTekst(su.t) + ' de Supercup ' + (ikA ? 'thuis tegen ' + esc(su.b.naam) : 'uit bij ' + esc(su.a.naam)) + '. ' + (ikA ? 'Je bent kampioen van de ' + C.divNaam(1) + '.' : su.reden === 'beker' ? 'Je won de Klassenbeker.' : 'Je werd tweede in de ' + C.divNaam(1) + '.') + '</p></div>';
     }
+    var mijnPo = l.playoff && !l.playoff.klaar ? l.playoff.weds.filter(function(w){ return w.a.jij || w.b.jij; })[0] : null;
+    if (mijnPo){
+      var poA = mijnPo.a.jij;
+      superKaart += '<div class="cb-kaart cb-bekerkaart cb-po"><div class="cb-rij"><h3>Play-offs</h3><button type="button" class="cb-link" data-naar="stand">stand</button></div><p class="cb-klein" style="margin:0">Jij speelt ' + tijdTekst(l.playoff.t) + ' play-offs ' + (poA ? 'thuis tegen ' + esc(mijnPo.b.naam) : 'uit bij ' + esc(mijnPo.a.naam)) + '. ' +
+        (poA ? 'Win je, dan blijf je in de ' + esc(C.divNaam(mijnPo.boven)) + '. Verlies je, dan speel je volgend seizoen in de ' + esc(C.divNaam(mijnPo.onder)) + '.' : 'Win je, dan promoveer je naar de ' + esc(C.divNaam(mijnPo.boven)) + '. Verlies je, dan blijf je in de ' + esc(C.divNaam(mijnPo.onder)) + '.') + ' Bij gelijkspel volgen strafschoppen.</p></div>';
+    }
     var wedstrijd = l.vakantie && !tg ? '' : '<div class="cb-kaart"><div class="cb-rij"><h3>' + (tg ? 'Speelronde ' + tg.ronde + ' van ' + rondes() : 'Volgende wedstrijd') + '</h3><span class="cb-klein">' + (tg ? (tg.vrij ? 'vrij' : tg.thuis ? 'thuis' : 'uit') : '') + '</span></div>' +
       '<span class="cb-klein">' + tijdTekst(l.volgende || C.volgendeWedstrijd(nu())) + '</span>' +
       (tg && tg.vrij ? '<p class="cb-klein" style="margin:0">Deze ronde ben je vrij: je divisie heeft een oneven aantal clubs. Je speelt een vriendschappelijke wedstrijd tegen een computerclub. Die telt niet mee voor de stand en je spelers worden er niet moe van, maar je krijgt wel munten.</p>' : '') +
@@ -980,7 +996,7 @@
       (l.daarna ? '<span class="cb-klein">Daarna: ' + tijdTekst(C.daarna(nu())) + ', ' + (l.daarna.vrij ? 'vrij (vriendschappelijk)' : (l.daarna.thuis ? 'thuis tegen ' : 'uit bij ') + esc(l.daarna.naam)) + '</span>' : '') + '</div>';
     var ministand = '<div class="cb-kaart"><div class="cb-rij"><h3>' + C.divNaam(t.div || 1) + '</h3><button type="button" class="cb-link" data-naar="stand">hele stand</button></div>' +
       (rij.length ? '<ol class="cb-ministand">' + rij.map(function(x){ return '<li' + (x.jij ? ' class="jij"' : '') + '><span>' + (stand.indexOf(x) + 1) + '</span><i style="background:' + x.k1 + '"></i><b>' + esc(x.naam) + '</b><em>' + x.p + '</em></li>'; }).join('') + '</ol>' : '<p class="cb-klein">Na de eerste speelronde staat hier de stand.</p>') +
-      '<p class="cb-klein">Na ' + rondes() + ' speelrondes gaan de beste ' + R.promotie + ' een divisie omhoog.</p></div>';
+      '<p class="cb-klein">' + ((t.div || 1) > 1 ? 'Na ' + rondes() + ' speelrondes gaan de beste ' + R.promotie + ' een divisie omhoog. De nummers 3 en 4 spelen play-offs.' : 'Na ' + rondes() + ' speelrondes is de nummer 1 kampioen.') + '</p></div>';
     var sel = t.spelers.slice().sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){
       return '<div class="cb-sp' + (t.basis.indexOf(s.id) >= 0 ? ' basis' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<b>' + esc(s.naam) + kaartjes(s) + '</b><small>' + rolTag(s) + ' · ' + s.kw + (s.jeugd && s.kw < s.pot ? ' <i class="cb-talent" title="Talent uit je jeugdopleiding: groeit door te spelen en door goede antwoorden, tot ongeveer ' + s.pot + '">talent</i>' : '') + ' ' + fitBalk(s.fit) + '</small></div>';
     }).join('');
@@ -2424,8 +2440,11 @@
   function tekenStand(){
     var l = ligaNu(), kijk = !!l.kijk, st = l.clubs || [], sp = spoiler('competitie');
     if (sp){ $('cb-stand').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De stand') + '</div>'; return; }
+    var echt = st.filter(function(x){ return !x.bot; });
     var tabel = '<table class="cb-tabel"><thead><tr><th>Plek</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r cb-wgv" title="gewonnen">W</th><th class="r cb-wgv" title="gelijk">G</th><th class="r cb-wgv" title="verloren">V</th><th class="r" title="doelpunten voor en tegen">Doelsaldo</th><th class="r">Punten</th></tr></thead><tbody>' + st.map(function(x, i){
-      var zone = i === 0 && (l.div || 1) === 1 ? ' kampioen' : i < R.promotie && l.div > 1 ? ' op' : i >= st.length - R.promotie && l.div < l.divisies ? ' neer' : '';
+      var er = x.bot ? -1 : echt.indexOf(x), ne = echt.length;
+      var zone = er < 0 ? '' : er === 0 && (l.div || 1) === 1 ? ' kampioen' : er < R.promotie && l.div > 1 ? ' op' : er >= ne - R.promotie && l.div < l.divisies ? ' neer' :
+        (er < R.promotie + R.playoff && l.div > 1) || (er >= ne - R.promotie - R.playoff && l.div < l.divisies) ? ' po' : '';
       return '<tr class="' + (x.jij ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td>' + metSterren(C.logoSvg(x.logo, x.k1, x.k2, 18, '', x.vorm, x.letters), x.jij ? titelsVan(club) : x.titels, 6) + (x.bot ? '' : '<i class="cb-status ' + (x.jij ? 'online' : esc(x.status || 'weg')) + '" title="' + (x.jij || x.status === 'online' ? 'nu online' : x.status === 'recent' ? 'het afgelopen uur online' : 'langer dan een uur weg') + '"></i>') + esc(x.naam) + (x.bot ? ' <small class="cb-klein">(vult aan)</small>' : '') + (club.rivaal && !x.bot && x.naam === club.rivaal.naam ? ' <b class="cb-derbyteken">rivaal</b>' : '') + '</td><td class="r">' + (x.w + x.g + x.v) + '</td><td class="r cb-wgv">' + x.w + '</td><td class="r cb-wgv">' + x.g + '</td><td class="r cb-wgv">' + x.v + '</td><td class="r">' + x.dv + '-' + x.dt + '</td><td class="r"><b>' + x.p + '</b></td></tr>';
     }).join('') + '</tbody></table>';
     /* de legenda: wat de gekleurde streep voor de plek betekent */
@@ -2433,14 +2452,16 @@
     if ((l.div || 1) === 1) leg.push(['kampioen', 'Kampioen: speelt de Supercup en krijgt een prijs in de prijzenkast']);
     if (l.div > 1) leg.push(['op', 'De beste ' + R.promotie + ' gaan naar de ' + C.divNaam(l.div - 1)]);
     if (l.div < l.divisies) leg.push(['neer', 'De laatste ' + R.promotie + ' gaan naar de ' + C.divNaam(l.div + 1)]);
+    if (l.div > 1) leg.push(['po', 'De nummers 3 en 4 spelen play-offs tegen de nummers 3 en 4 van onderen uit de ' + C.divNaam(l.div - 1)]);
+    if (l.div < l.divisies) leg.push(['po', 'De nummers 3 en 4 van onderen spelen play-offs tegen de nummers 3 en 4 van de ' + C.divNaam(l.div + 1)]);
     if ((l.divisies || 1) <= 1) leg.push(['geen', 'Er is nu een divisie, dus niemand promoveert of degradeert. Bij meer dan ' + R.maxDivisie + ' clubs komt er een tweede divisie bij.']);
     tabel += '<p class="cb-statusuitleg"><span><i class="cb-status online"></i>nu online</span><span><i class="cb-status recent"></i>het afgelopen uur online</span><span><i class="cb-status weg"></i>langer dan een uur weg</span></p>';
     tabel += '<ul class="cb-legenda">' + leg.map(function(x){ return '<li><i class="' + x[0] + '"></i>' + x[1] + '</li>'; }).join('') + '</ul>';
     var laatste = l.laatste ? '<ul class="cb-uitslagen">' + l.laatste.wedstrijden.map(function(a){ return '<li><button type="button" data-kijk="' + esc(l.laatste.dag) + '|' + l.laatste.div + '|' + a.m + '"><span>' + esc(a.t) + '</span><b>' + a.s[0] + ' - ' + a.s[1] + '</b><span>' + esc(a.u) + '</span></button></li>'; }).join('') + '</ul><p class="cb-klein">Klik een wedstrijd om hem terug te kijken.</p>' : '<p class="cb-klein">Na de eerste speelronde zie je hier de uitslagen.</p>';
     $('cb-stand').innerHTML = '<div class="cb-standscherm"><div class="cb-kol"><div class="cb-kaart"><h2>' + divKeuze('stand') + ' · seizoen ' + (l.seizoen || 1) + ', na ' + (l.ronde || 0) + ' van ' + rondes() + ' speelrondes</h2>' + toeschouwer(l) + tabel +
-      '<p class="cb-klein">Een divisie heeft 8 tot ' + R.maxDivisie + ' clubs. Clubs met "vult aan" zijn computerclubs, zodat er altijd minstens acht spelen. Bij een oneven aantal is elke ronde een club vrij; die speelt vriendschappelijk. Winst is 3 punten, gelijk 1. De beste ' + R.promotie + ' gaan na het seizoen een divisie omhoog, de laatste ' + R.promotie + ' een omlaag.</p></div>' +
+      '<p class="cb-klein">Een divisie heeft 8 tot ' + R.maxDivisie + ' clubs. Clubs met "vult aan" zijn computerclubs, zodat er altijd minstens acht spelen. Bij een oneven aantal is elke ronde een club vrij; die speelt vriendschappelijk. Winst is 3 punten, gelijk 1. De beste ' + R.promotie + ' gaan na het seizoen een divisie omhoog, de laatste ' + R.promotie + ' een omlaag. De nummers 3 en 4 van onderen spelen daarna play-offs tegen de nummers 3 en 4 van de divisie eronder. Computerclubs tellen hierbij niet mee.</p></div>' +
       '<div class="cb-kaart"><h2>Uitslagen van de laatste ronde</h2>' + laatste + '</div>' + nieuwsKaart(l) + topscorersKaart(l) + '</div>' +
-      '<div class="cb-kol"><a class="cb-live" href="clubbaas.html?bord=1' + (kijk ? '&amp;div=' + l.div : '') + '" target="_blank" rel="noopener">Clubbaas live: de wedstrijd van de ronde op het bord</a>' + (kijk ? '' : voorspelKaart(l) + mijnProgramma(l) + oefenKaart()) + '</div></div>';
+      '<div class="cb-kol">' + (l.playoff && !kijk ? playoffHtml(l.playoff) : '') + '<a class="cb-live" href="clubbaas.html?bord=1' + (kijk ? '&amp;div=' + l.div : '') + '" target="_blank" rel="noopener">Clubbaas live: de wedstrijd van de ronde op het bord</a>' + (kijk ? '' : voorspelKaart(l) + mijnProgramma(l) + oefenKaart()) + '</div></div>';
   }
   /* ---------- de krant: artikelen na elke speelronde en bekerronde ---------- */
   var DAGLANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
@@ -2528,6 +2549,11 @@
         return '<li' + (c.naam === mijn ? ' class="jij"' : '') + '>' + (c.k1 ? C.logoSvg(c.logo, c.k1, c.k2, 16, '', c.vorm, c.letters) : '') + '<span>' + esc(c.naam) + '</span></li>';
       }).join('') + '</ul></div>';
     }).join('') + '</div></div>';
+  }
+  /* na de play-offs: wie er in de divisie bij komt en wie er vertrekt */
+  function indelingBeeld(a){
+    var kol = function(titel, l, op){ return '<div><h4>' + titel + '</h4><ul>' + l.map(function(x){ var omhoog = /^promoveert|^won/.test(x.r); return '<li><i class="' + (omhoog ? 'op' : 'neer') + '" aria-hidden="true">' + (omhoog ? '&#9650;' : '&#9660;') + '</i><b>' + esc(x.n) + '</b><small>' + esc(x.r) + '</small></li>'; }).join('') + '</ul></div>'; };
+    return '<div class="kr-indeling"><p>' + esc(a.divNaam || '') + ' &middot; volgend seizoen</p>' + kol('Erbij', a.komt || []) + kol('Weg', a.gaat || []) + '</div>';
   }
   function bekerBeeld(a){
     var naam = a.beker || (/Kerstbeker/.test(a.kop || '') ? 'Kerstbeker' : 'Klassenbeker'), plaat = a.winnaar || a.rondeNaam || '', kerst = naam === 'Kerstbeker', wint = !!a.winnaar;
@@ -2642,8 +2668,8 @@
   function artikelHtml(a, groot){
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
-    var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : 'Nieuws';
-    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
+    var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : 'Nieuws';
+    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.komt ? indelingBeeld(a) : a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
     /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
     if (!groot && !foto && a.film) foto = doelFilm(a);
     var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
@@ -2672,7 +2698,7 @@
       '</div>';
   }
   /* het nieuws uit de divisie, als een sportkrant */
-  var NIEUWSSOORT = { derby: 'Derby', svw: 'Speler van de week', uitslag: 'Uitslag', stunt: 'Stunt', hattrick: 'Hattrick', rood: 'Rood', transfer: 'Transfer', legende: 'Legende', koploper: 'Koploper', beker: 'Beker' };
+  var NIEUWSSOORT = { derby: 'Derby', svw: 'Speler van de week', uitslag: 'Uitslag', stunt: 'Stunt', hattrick: 'Hattrick', rood: 'Rood', transfer: 'Transfer', legende: 'Legende', koploper: 'Koploper', beker: 'Beker', playoff: 'Play-offs' };
   function nieuwsLijst(lijst, max){
     return '<ul class="cb-krant">' + lijst.slice(0, max).map(function(n){ var d = new Date(n.t); return '<li class="' + esc(n.s) + '"><span class="cb-krantsoort">' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</span><p>' + esc(n.tekst) + '</p><small>' + DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()].slice(0, 3) + '</small></li>'; }).join('') + '</ul>';
   }

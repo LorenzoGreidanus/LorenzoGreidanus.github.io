@@ -141,6 +141,8 @@
     kerstWinst: 750, kerstZilver: 375, kerstBrons: 190,
     /* de Supercup: kampioen van divisie 1 tegen de bekerwinnaar */
     superWinst: 300, superVerlies: 100,
+    /* de play-offs na het seizoen: de nummers 3 en 4 van onderen tegen de nummers 3 en 4 van de divisie eronder */
+    playoff: 2, playoffWinst: 150, playoffVerlies: 50,
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
        die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
     kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 3,
