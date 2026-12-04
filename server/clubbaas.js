@@ -2246,6 +2246,21 @@ export class Clubbaas extends DurableObject {
       }
     } catch (e){ console.warn("clubbaas: krant aanvullen mislukt", e && e.message); }
   }
+  /* het verloop van het seizoen: de plek van elke club na elke speelronde, bewaard per laatst gespeelde dag */
+  async verloop(div){
+    const laatst = this.lg.dagen[this.lg.dagen.length - 1] || "", sl = "verloop:" + div;
+    const oud = await this.ctx.storage.get(sl);
+    if (oud && oud.dag === laatst && oud.v === 1) return oud.data;
+    const snap = await this.seizoenTot(div), namen = {}, rondes = [];
+    snap.forEach((s, i) => {
+      rondes.push(s.ronde);
+      s.rijen.slice().sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv || (a.naam < b.naam ? -1 : 1))
+        .forEach((x, j) => { (namen[x.naam] = namen[x.naam] || [])[i] = j + 1; });
+    });
+    const data = { rondes, namen };
+    await this.ctx.storage.put(sl, { dag: laatst, v: 1, data });
+    return data;
+  }
   async pollUit(div, id){
     const p = await this.ctx.storage.get("poll:" + div);
     if (!p || !p.opties) return null;
@@ -3137,6 +3152,7 @@ export class Clubbaas extends DurableObject {
         await this.krantExtra(div);
         uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16).map(zonderAntwoord);
         uit.poll = await this.pollUit(div, String(o.id || ""));
+        try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
         { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
         /* voorspellingen: de wedstrijden van de volgende ronde en wat jij koos */
         {
