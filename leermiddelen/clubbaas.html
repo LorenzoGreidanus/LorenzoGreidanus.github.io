@@ -201,6 +201,19 @@
 /* de divisie kiezen: een keuzemenu dat eruitziet als de tekst eromheen, met een pijltje */
 .cb-bk-live{margin:0 0 14px !important;max-width:460px}
 #cb-beker a.cb-bk-live{color:#FBF6F1;text-decoration:none}#cb-beker a.cb-bk-live:hover{background:#204ECF}
+.kr-poules{background:linear-gradient(160deg,#14224C,#0B1029);border-radius:12px;padding:14px 14px 16px;color:#FBF6F1;margin:6px 0 12px;position:relative;overflow:hidden}
+.kr-poules::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 18%,rgba(251,246,241,.5) 0 1.2px,transparent 1.6px),radial-gradient(circle at 70% 30%,rgba(251,246,241,.4) 0 1px,transparent 1.4px),radial-gradient(circle at 40% 80%,rgba(251,246,241,.35) 0 1px,transparent 1.4px);background-size:90px 70px,120px 90px,70px 60px;pointer-events:none}
+.kr-poules-kop{display:block;position:relative;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#D4A93A;margin-bottom:10px}
+.kr-poules-rij{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kr-poule{background:rgba(251,246,241,.07);border:1px solid rgba(251,246,241,.14);border-radius:10px;padding:8px 10px}
+.kr-poule.jouw{border-color:#D4A93A;background:rgba(212,169,58,.14)}
+.kr-poule b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#83A5F2;margin-bottom:4px}
+.kr-poule.jouw b{color:#D4A93A}
+.kr-poule ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.kr-poule li{display:flex;align-items:center;gap:6px;font-size:.78rem;min-width:0}
+.kr-poule li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-poule li svg{flex:none}
+.kr-poule li.jij{font-weight:700;color:#F2D649}
 .kr-ns{font-size:.72rem;font-weight:700;color:#F26749;margin-left:-4px;align-self:center}
 /* de divisie kiezen: een knop die eruitziet als de tekst eromheen, met een eigen menu eronder */
 .cb-divmenu{position:relative;display:inline-block}

@@ -2483,6 +2483,15 @@
       '<g font-family="ui-monospace,Consolas,monospace" font-size="12.5">' + g + '</g></svg></figure>';
   }
   /* de beker: een glanzende trofee op een sokkel in het licht van een spot, met de naam van de winnaar of de ronde */
+  /* de loting van de Kerstbeker: de poules als kaartjes, je eigen club gemarkeerd */
+  function pouleBeeld(a){
+    var mijn = club && club.naam;
+    return '<div class="kr-poules"><span class="kr-poules-kop">Kerstbeker &middot; de poules' + (a.div ? ' met clubs uit divisie ' + a.div : '') + '</span><div class="kr-poules-rij">' + (a.poules || []).map(function(g){
+      return '<div class="kr-poule' + (g.clubs.some(function(c){ return c.naam === mijn; }) ? ' jouw' : '') + '"><b>Poule ' + esc(g.naam) + '</b><ul>' + g.clubs.map(function(c){
+        return '<li' + (c.naam === mijn ? ' class="jij"' : '') + '>' + (c.k1 ? C.logoSvg(c.logo, c.k1, c.k2, 16, '', c.vorm, c.letters) : '') + '<span>' + esc(c.naam) + '</span></li>';
+      }).join('') + '</ul></div>';
+    }).join('') + '</div></div>';
+  }
   function bekerBeeld(a){
     var naam = a.beker || (/Kerstbeker/.test(a.kop || '') ? 'Kerstbeker' : 'Klassenbeker'), plaat = a.winnaar || a.rondeNaam || '', kerst = naam === 'Kerstbeker', wint = !!a.winnaar;
     var r = C.rng(C.hash('beker:' + (a.id || a.t))), id = 'krb' + (++krantNr), i, x, y, n;
@@ -2594,7 +2603,7 @@
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
     var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? 'Beker' : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : 'Nieuws';
-    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'beker' ? bekerBeeld(a) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
+    var foto = a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'beker' ? (a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
     /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
     if (!groot && !foto && a.film) foto = doelFilm(a);
     var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
