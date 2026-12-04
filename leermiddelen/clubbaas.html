@@ -542,7 +542,43 @@ html.cb-lot-open{overflow:hidden}
 .cb-lot-achter b{font-size:1rem;line-height:1.15}.cb-lot-achter small{font-size:.7rem;font-weight:600;color:#F26749;text-transform:uppercase;letter-spacing:.08em}
 .cb-lot-kaart.open .cb-lot-voor{transform:rotateY(-180deg)}.cb-lot-kaart.open .cb-lot-achter{transform:rotateY(0)}
 .cb-lot-kaart.jij .cb-lot-achter{box-shadow:0 0 0 4px #F26749,0 0 50px rgba(242,103,73,.8)}
-.cb-lot-regel{position:relative;margin:0;text-align:center;font-family:Caveat,cursive;font-size:1.5rem;color:#FCDED6;min-height:1.6em}
+.cb-lot-regel{position:relative;margin:0;text-align:center;font-family:Caveat,cursive;font-size:clamp(1.5rem,2.4vw,2.2rem);color:#FCDED6;min-height:1.6em}
+.cb-lot-regel b{font-family:Poppins,system-ui,sans-serif;font-size:.78em;font-weight:700;color:#FBF6F1}
+/* sneeuw */
+.cb-lot-sneeuw{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.cb-lot-sneeuw i{position:absolute;top:-12px;border-radius:50%;background:#FBF6F1;animation:cbLotSneeuw linear infinite}
+@keyframes cbLotSneeuw{from{transform:translate(0,-12px)}50%{transform:translate(18px,50vh)}to{transform:translate(-6px,102vh)}}
+.cb-lot-kop,.cb-lot-podium,.cb-lot-regel{position:relative;z-index:1}
+/* het podium onder de spot, met een lichtbundel */
+.cb-lot-midden{position:relative}
+.cb-lot-midden::before{content:"";position:absolute;left:50%;top:-40%;width:60%;height:120%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(251,246,241,.16),rgba(251,246,241,0) 85%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);pointer-events:none}
+.cb-lot-midden::after{content:"";position:absolute;left:50%;bottom:4%;width:min(240px,80%);height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(212,169,58,.55),rgba(212,169,58,.12) 60%,transparent 72%);pointer-events:none}
+/* pot-intro in de spot */
+.cb-lot-potintro{display:grid;justify-items:center;gap:6px;text-align:center;animation:cbLotIn .35s ease-out}
+.cb-lot-potintro b{font-size:2.2rem;line-height:1;color:#FBF6F1}
+.cb-lot-potintro>span{font-family:Caveat,cursive;font-size:1.3rem;color:#F26749}
+.cb-lot-potintro ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:340px}
+.cb-lot-potintro li{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(251,246,241,.12);font-size:.78rem;font-weight:600}
+.cb-lot-potintro li.jij{background:#F26749}
+@keyframes cbLotIn{from{opacity:0;transform:scale(.92)}}
+/* het balletje wiebelt voor het opengaat, en knalt open */
+.cb-lot-kaart.wiebel .cb-lot-voor{animation:cbLotWiebel .13s ease-in-out infinite alternate}
+@keyframes cbLotWiebel{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.cb-lot-knal{position:absolute;inset:-30px;border-radius:50%;pointer-events:none;opacity:0}
+.cb-lot-kaart.open .cb-lot-knal{animation:cbLotKnal .7s ease-out}
+@keyframes cbLotKnal{0%{opacity:1;box-shadow:0 0 0 0 rgba(242,214,73,.9),0 0 0 0 rgba(242,103,73,.6);transform:scale(.6)}100%{opacity:0;box-shadow:0 0 0 26px rgba(242,214,73,0),0 0 0 50px rgba(242,103,73,0);transform:scale(1.15)}}
+.cb-lot-achter em{font-style:normal;font-size:.72rem;font-weight:600;color:#204ECF}
+/* de poule waar de club heen gaat */
+.cb-lot-groep{transition:box-shadow .25s,border-color .25s,transform .25s}
+.cb-lot-groep.doel{border-color:#F2D649;box-shadow:0 0 0 2px #F2D649,0 0 26px rgba(242,214,73,.45);transform:translateY(-2px)}
+.cb-lot-groep.glans{animation:cbLotGlans .9s ease-out}
+@keyframes cbLotGlans{40%{border-color:#D4A93A;box-shadow:0 0 30px rgba(212,169,58,.55)}}
+/* het slot */
+.cb-lot-slot{display:grid;justify-items:center;gap:6px;text-align:center;animation:cbLotIn .5s ease-out}
+.cb-lot-slot b{font-size:1.6rem;line-height:1.1}
+.cb-lot-slot span{font-family:Caveat,cursive;font-size:1.4rem;color:#F26749}
+.cb-lot.klaar .cb-lot-sneeuw i{animation-duration:5s !important}
+@media(prefers-reduced-motion:reduce){.cb-lot-sneeuw{display:none}.cb-lot-potintro,.cb-lot-slot{animation:none}.cb-lot-groep{transition:none}}
 @media(max-width:900px){.cb-lot{padding:14px 16px}.cb-lot-podium{grid-template-columns:1fr;gap:12px}.cb-lot-potten{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}.cb-lot-bol{width:100%;min-height:44px}.cb-lot-midden{min-height:210px}.cb-lot-groepen{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.cb-lot-voor,.cb-lot-achter{transition:none}.cb-lot-pot.aan .cb-lot-balletje{animation:none}}
 .cb-pr-beker{display:grid;place-items:center}.cb-pr-naam{display:flex;flex-direction:column;min-width:0}.cb-pr-naam b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-bekerprog .tegen small{font-size:.68rem}

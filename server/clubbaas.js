@@ -2072,7 +2072,7 @@ export class Clubbaas extends DurableObject {
     const kopjes = {};
     const kop = async id => {
       if (!id) return null;
-      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); kopjes[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters } : { naam: "gestopte club", weg: true }; }
+      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); let dv = 0; for (const d of Object.keys(this.lg.divs)) if (this.lg.divs[d].clubs.indexOf(id) >= 0) dv = +d; kopjes[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, div: dv } : { naam: "gestopte club", weg: true }; }
       return Object.assign({ jij: id === mijnId }, kopjes[id]);
     };
     const groepen = [];
@@ -2237,7 +2237,7 @@ export class Clubbaas extends DurableObject {
     const kopjes = {};
     const kop = async id => {
       if (!id) return null;
-      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); kopjes[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters } : { naam: "gestopte club", weg: true }; }
+      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); let dv = 0; for (const d of Object.keys(this.lg.divs)) if (this.lg.divs[d].clubs.indexOf(id) >= 0) dv = +d; kopjes[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, div: dv } : { naam: "gestopte club", weg: true }; }
       return Object.assign({ jij: id === mijnId }, kopjes[id]);
     };
     const rondes = [];
