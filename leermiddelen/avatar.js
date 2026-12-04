@@ -2028,7 +2028,7 @@ window.AVATAR = (function(){
     s += '<g' + adem + '><g' + beweeg + '>' + kader + achter + '<g transform="rotate(' + m.draai + ')">';
     /* alleen een heel donker gezicht krijgt een lichte rand, anders valt het weg op een donkere pagina */
     if (m.helder < 0.3) s += '<path d="' + m.d + '" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="' + f1(rim * 2) + '" stroke-linejoin="round"/>';
-    s += '<path d="' + m.d + '" fill="' + kleur + '"/><path d="' + m.d + '" fill="url(#' + id + 's)"/><path d="' + m.d + '" fill="url(#' + id + 'g)"/></g>';
+    s += '<path d="' + m.d + '" fill="' + kleur + '"/>' + (m.kit ? '<clipPath id="' + id + 't"><path d="' + m.d + '"/></clipPath><g clip-path="url(#' + id + 't)"><g transform="translate(-60 -62)">' + m.kit + '</g></g>' : '') + '<path d="' + m.d + '" fill="url(#' + id + 's)"/><path d="' + m.d + '" fill="url(#' + id + 'g)"/></g>';
     /* een personage (g): baard, snor en plukken haar komen uit teken3d, als volume op het hoofd */
     var kenmerk = '', binnen = '';
     s += '<g clip-path="url(#' + id + 'k)">' + (leeft ? ogen : '<g class="av-ogen" style="animation-delay:-' + m.d2 + 's">' + ogen + '</g>') + rest + binnen + (D3 ? D3.schaduw : '') + '</g>' + (D3 ? D3.midden : '') + kenmerk + los + '</g></g>';
@@ -2049,9 +2049,18 @@ window.AVATAR = (function(){
      opties.klasse: extra klasse op de svg, zoals 'av-juich' voor een sprongetje.
      opties.kijk: [x, y] van -1 tot 1, de kant die het hoofd op kijkt.
      opties.leef: true of een sleutel; opties.volg: hoe sterk het hoofd de muis of vinger volgt (0 tot 1). */
+  /* een gezicht in de kleuren van een tenue: kit = { k1, laag } (laag: het patroon als svg, 120 breed, midden op 60) */
+  function metKit(m, kit){
+    if (!kit || !/^#[0-9a-fA-F]{6}$/.test(kit.k1 || '')) return m;
+    var n = {}, k; for (k in m) n[k] = m[k];
+    n.kleur = kit.k1; n.helder = licht(kit.k1); n.kit = kit.laag || '';
+    /* op een patroon vallen donkere ogen weg: dan witte ogen met een donkere pupil */
+    n.donker = n.helder < 0.5 || !!n.kit;
+    return n;
+  }
   function svg(naam, maat, spec, opties){
     maat = maat || 32; opties = opties || {};
-    var m = model(naam, spec), stemming = opties.stemming || '', extra = stemming ? ' data-st="' + esc(stemming) + '"' : '';
+    var m = metKit(model(naam, spec), opties.kit), stemming = opties.stemming || '', extra = stemming ? ' data-st="' + esc(stemming) + '"' : '';
     if (opties.leef){
       extra += ' data-leef="' + esc(opties.leef === true ? '1' : opties.leef) + '"' +
         (opties.volg != null ? ' data-volg="' + (+opties.volg) + '"' : '') + (opties.kijk ? ' data-kijk="' + (+opties.kijk[0] || 0) + ',' + (+opties.kijk[1] || 0) + '"' : '');

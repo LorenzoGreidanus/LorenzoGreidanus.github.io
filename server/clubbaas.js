@@ -2869,7 +2869,7 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/markt"){
       const div = +o.div || 1, m = await this.laadMarkt(div), v = await this.sluitVeilingen(div), nu = Date.now();
-      const veilingen = v.lijst.filter(x => !x.klaar || nu - x.eind < 864e5).map(x => ({ id: x.id, naam: x.naam, rol: x.rol, pos: x.pos, kw: x.kw, start: x.start, bod: x.bod, verlengd: !!x.verlengd, doorNaam: x.doorNaam, jij: !!o.id && x.door === String(o.id), eind: x.eind, klaar: x.klaar, minimum: x.bod ? x.bod + Math.max(R.veilStap, Math.round(x.bod * 0.05 / 10) * 10) : x.start }));
+      const veilingen = v.lijst.filter(x => !x.klaar || nu - x.eind < 864e5).map(x => ({ id: x.id, naam: x.naam, rol: x.rol, pos: x.pos, kw: x.kw, start: x.start, bod: x.bod, verlengd: !!x.verlengd, doorNaam: x.doorNaam, jij: !!o.id && x.door === String(o.id), eind: x.eind, klaar: x.klaar, waarde: x.waarde || C.waarde(x.kw), biedingen: (x.biedingen || []).slice(-4).reverse().map(b => ({ n: b.n, b: b.b, t: b.t })), bieders: new Set((x.biedingen || []).map(b => b.i)).size, jijBood: !!o.id && (x.biedingen || []).some(b => b.i === String(o.id)), minimum: x.bod ? x.bod + Math.max(R.veilStap, Math.round(x.bod * 0.05 / 10) * 10) : x.start }));
       return json({ spelers: m.spelers, veilingen });
     }
     if (p === "/bied"){
@@ -2880,6 +2880,8 @@ export class Clubbaas extends DurableObject {
       if (bedrag < minimum) return json({ fout: "bied minstens " + minimum + " munten", minimum });
       if (x.door) await this.meld(x.door, { s: "overboden", veiling: x.id, bedrag: x.bod, naam: x.naam, door: String(o.club || "").slice(0, 24) });
       x.bod = bedrag; x.door = id; x.doorNaam = String(o.club || "een club").slice(0, 24);
+      /* de laatste biedingen, voor de geschiedenis op de veilingkaart */
+      x.biedingen = (x.biedingen || []).concat([{ i: id, n: x.doorNaam, b: bedrag, t: Date.now() }]).slice(-8);
       /* verlenging: wie overboden wordt, krijgt altijd nog R.veilVerleng minuten om terug te bieden (ook na het sluiten van de markt: de deal was er al) */
       const verleng = R.veilVerleng * 60000;
       if (x.eind - Date.now() < verleng){ x.eind = Date.now() + verleng; x.verlengd = true; }

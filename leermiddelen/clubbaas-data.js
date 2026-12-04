@@ -521,10 +521,11 @@
       '<path d="M37 8 31 23 53 25 42 15zM83 8 89 23 67 25 78 15z" fill="' + tn.kraag + '" stroke="#14224C" stroke-width="1.5" stroke-linejoin="round"/>';
     else s += '<path d="M38 10c2 9 11 14 22 14s20-5 22-14" fill="none" stroke="' + tn.kraag + '" stroke-width="6"/>';
     s += '<path d="' + body + '" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
-    var sterren = Math.min(5, opties.sterren || 0);
+    var sterren = Math.min(5, opties.sterren || 0), lgo = !achter && opties.logo, lx = 72, ly = tn.hals === 'v' ? 34 : 30;
+    if (lgo) s += logoOp(opties.logo, lx, ly, 16);
     if (sterren && !achter) for (var si = 0; si < sterren; si++){
-      var sx = 60 + (si - (sterren - 1) / 2) * 9, sy = tn.hals === 'v' ? 41 : 33;
-      s += '<path transform="translate(' + sx.toFixed(1) + ' ' + sy + ') scale(.62)" d="M0 -6.5L1.53 -2.1L6.18 -2.01L2.47 .8L3.82 5.26L0 2.6L-3.82 5.26L-2.47 .8L-6.18 -2.01L-1.53 -2.1z" fill="#D4A93A" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/>';
+      var sx = lgo ? lx + 8 + (si - (sterren - 1) / 2) * 5 : 60 + (si - (sterren - 1) / 2) * 9, sy = lgo ? ly - 4 : tn.hals === 'v' ? 41 : 33;
+      s += '<path transform="translate(' + sx.toFixed(1) + ' ' + sy + ') scale(' + (lgo ? .38 : .62) + ')" d="M0 -6.5L1.53 -2.1L6.18 -2.01L2.47 .8L3.82 5.26L0 2.6L-3.82 5.26L-2.47 .8L-6.18 -2.01L-1.53 -2.1z" fill="#D4A93A" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/>';
     }
     if (achter){
       var rug = opties.rug || {}, nr = opties.nr || rug.nr || 10, rn = String(rug.naam || '').replace(/&/g, '&amp;').replace(/</g, '');
@@ -538,6 +539,18 @@
     return s + '</svg>';
   }
   /* het oude aanroepen: alleen het shirt */
+  /* een gezichtje in het clubtenue: het hoofd zelf in de shirtkleur, met het patroon erop. kit: een tenue ({ k1, k2, patroon }) */
+  var gztNr = 0;
+  function gezichtTenue(naam, maat, kit){
+    var A = typeof window !== 'undefined' && window.AVATAR; if (!A || !A.svg) return '';
+    if (!kit || !kleurOk(kit.k1)) return A.svg(naam, maat);
+    return A.svg(naam, maat, '', { kit: { k1: kit.k1, laag: patroonSvg(patroonOk(kit.patroon), kleurOk(kit.k2) ? kit.k2 : '#FBF6F1', 'gzt' + (++gztNr)) } });
+  }
+  /* het clublogo binnen een andere svg: lg = { logo, k1, k2, vorm, letters } */
+  function logoOp(lg, x, y, maat){
+    if (!lg) return '';
+    return logoSvg(lg.logo, lg.k1, lg.k2, maat, '', lg.vorm, lg.letters).replace(/^<svg\b/, '<svg x="' + x + '" y="' + y + '"').replace(/ role="img"/, '').replace(/ aria-label="[^"]*"/, '');
+  }
   function shirtSvg(k1, k2, patroon, maat, nr, label){ return tenueSvg({ k1: k1, k2: k2, patroon: patroon }, maat, { nr: nr, label: label }); }
   /* een symbool: vlakken (d), uitsparingen (gat) en vlakken binnen een uitsparing (terug), met een masker zodat de vulling erdoor blijft zien */
   /* elk deelvlak als eigen pad: zo vallen overlappende vlakken samen in plaats van elkaar op te heffen */
@@ -605,7 +618,7 @@
     naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
-    tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, logoSvg: logoSvg, helderheid: helderheid,
+    tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     hash: hash, rng: rng, dagVan: dagVan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, VAKANTIES: VAKANTIES, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;
