@@ -800,6 +800,7 @@
     })).join('');
     $('cb-beker').innerHTML = extra + '<div class="cb-kaart"><div class="cb-rij"><h2>' + bekerIcoon(22) + ' Klassenbeker ' + b.nr + '</h2><span class="cb-klein">' + bekerTijd() + '</span></div>' +
       '<p class="cb-bk-status">' + bekerStatus(b) + '</p>' +
+      '<a class="cb-live cb-bk-live" href="clubbaas.html?bord=1" target="_blank" rel="noopener">Kijk de bekerwedstrijd met de klas op het digibord</a>' +
       '<div class="cb-bk-schema">' + kolommen + '</div>' +
       '<p class="cb-klein">Alle clubs uit alle divisies doen mee. Wie verliest, ligt eruit; bij een gelijkspel volgen strafschoppen. Elke bekerwedstrijd levert munten op, meer naarmate je verder komt, en de winnaar krijgt er ' + R.bekerWinst + ' bij en een beker in het clubhuis. De verliezers van de halve finale spelen tegelijk met de finale de troostfinale om de derde plek. Nummer twee krijgt er ' + R.bekerZilver + ' munten bij, nummer drie ' + R.bekerBrons + ', en allebei een prijs in de prijzenkast. Bekerwedstrijden maken je spelers moe, net als een competitiewedstrijd. Klik een uitslag om hem terug te kijken.</p></div>';
   }

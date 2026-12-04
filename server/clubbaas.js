@@ -2479,6 +2479,20 @@ export class Clubbaas extends DurableObject {
       const divs = Object.keys(lg.divs).filter(k => lg.divs[k].clubs.length).map(Number).sort((a, b) => a - b), div = divs.indexOf(+o.div) >= 0 ? +o.div : (divs[0] || 1);
       const krant = (await this.ctx.storage.get("krant:" + div)) || [], top = krant.filter(a => a.soort === "verslag" && a.wed)[0];
       let topper = top ? { wed: top.wed, kop: top.kop, ronde: top.ronde, clubs: top.clubs, t: top.t } : null;
+      /* een bekerronde van voor v549 staat nog niet in lg.bordBeker: eenmalig opbouwen uit het bekerschema */
+      const bd = (lg.bekerDagen || []).slice(-1)[0];
+      if (bd && lg.beker && (!lg.bordBeker || lg.bordBeker.dag !== bd)){
+        const nieuw = { dag: bd, t: 0, lijst: [] };
+        for (const r of lg.beker.rondes || []) for (const w of r) {
+          if (w.dag !== bd || !w.s || !w.a || !w.b || w.walk) continue;
+          const wd = await this.ctx.storage.get("wed:" + bd + ":0:" + w.m);
+          if (!wd || !wd.ids) continue;
+          nieuw.t = Math.max(nieuw.t, wd.gespeeld || 0);
+          nieuw.lijst.push({ m: w.m, ids: wd.ids, bot: [!!wd.thuis.bot, !!wd.uit.bot], namen: [wd.thuis.naam, wd.uit.naam], beker: "Klassenbeker", rondeNaam: wd.rondeNaam || "" });
+        }
+        if (nieuw.lijst.length){ lg.bordBeker = nieuw; this.vies = true; }
+      }
+      if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       const bb = lg.bordBeker;
       if (bb && bb.lijst && bb.lijst.length && (!topper || bb.t > topper.t)){
         /* liefst een wedstrijd met clubs uit deze divisie, en met echte clubs in plaats van bots */
