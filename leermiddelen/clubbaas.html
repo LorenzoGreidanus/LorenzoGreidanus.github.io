@@ -140,7 +140,23 @@
 .cb-vlag b{position:absolute;left:2px;top:0;width:13px;height:9px;background:linear-gradient(135deg,#F26749 50%,#F2D649 50%);border-radius:1px}
 #cbBuitenL{stroke:#F2D649;stroke-width:2;stroke-dasharray:6 5;opacity:0}
 .cb-wisselbord{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:#14224C;color:#FBF6F1;border:2px solid #FBF6F1;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(11,16,41,.5)}
-.cb-wisselbord[hidden]{display:none}.cb-wb-club{padding-left:14px;position:relative}.cb-wb-club::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--ring)}
+.cb-wisselbord[hidden]{display:none}
+/* strafschoppen: het scorebord met bolletjes */
+.cb-pensbord{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:grid;gap:5px;padding:9px 14px;border-radius:12px;background:#14224C;color:#FBF6F1;border:2px solid #FBF6F1;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(11,16,41,.5);max-width:92%}
+.cb-pensbord[hidden]{display:none}
+.cb-pb-rij{display:grid;grid-template-columns:minmax(0,11em) auto 1.6em;align-items:center;gap:10px}
+.cb-pb-club{padding-left:14px;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-pb-club::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--ring)}
+.cb-pb-bol{display:flex;gap:5px;flex-wrap:wrap}
+.cb-pb-bol i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(251,246,241,.45);box-sizing:border-box;position:relative}
+.cb-pb-bol i.raak{background:#F2D649;border-color:#F2D649}
+.cb-pb-bol i.mis{background:#F26749;border-color:#F26749}
+.cb-pb-bol i.mis::before,.cb-pb-bol i.mis::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:2px;margin:-1px 0 0 -4px;background:#14224C;border-radius:1px;transform:rotate(45deg)}
+.cb-pb-bol i.mis::after{transform:rotate(-45deg)}
+.cb-pb-bol i.nu{border-color:#FBF6F1;animation:cbPbNu 1s ease-in-out infinite}
+@keyframes cbPbNu{50%{box-shadow:0 0 0 4px rgba(251,246,241,.25)}}
+@media(prefers-reduced-motion:reduce){.cb-pb-bol i.nu{animation:none}}
+.cb-pensbord b{text-align:right;font-size:.95rem}.cb-wb-club{padding-left:14px;position:relative}.cb-wb-club::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--ring)}
 .cb-wisselbord b{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase}.cb-wb-in b{background:#F2D649;color:#14224C}.cb-wb-uit b{background:#F26749;color:#FBF6F1}
 @media(max-width:720px){.cb-wisselbord{flex-wrap:wrap;justify-content:center;max-width:88%;white-space:normal;gap:4px 10px;font-size:.72rem}}
 .cb-heat{display:grid;gap:10px}.cb-heat figure{margin:0}.cb-heat svg{display:block;width:100%;border-radius:6px}.cb-heat figcaption{font-size:.75rem;color:var(--zacht);margin-top:4px}
@@ -150,12 +166,12 @@
 @keyframes cbBolY{0%{opacity:1;transform:translateZ(1px) scaleY(1)}22%{opacity:1;transform:translateZ(1px) scaleY(2.6) scaleX(1.14)}65%{opacity:1;transform:translateZ(1px) scaleY(1.5)}100%{opacity:0;transform:translateZ(1px) scaleY(1)}}
 #cbLinG polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;opacity:.75}
 .cb-lens{position:relative;overflow:hidden;border-radius:20px;width:100%;box-sizing:border-box}.cb-lens.staand{max-width:480px;margin:0 auto}
-.cb-lens .cb-roep{top:10px;z-index:6}.cb-lens .cb-herhaal{z-index:6}
+.cb-lens .cb-roep{top:30px;z-index:6}.cb-lens .cb-herhaal{z-index:6}
 @media (prefers-reduced-motion:reduce){.cb-man.juicht svg{animation:none}.cb-man svg{transition:none}}
 .cb-wiewie{display:flex;justify-content:space-between;gap:10px;margin:4px 0 2px;font-size:.76rem;color:var(--zacht)}.cb-wiewie span{display:flex;align-items:center;gap:7px}
 .cb-wiewie i{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2.5px var(--ring);background:var(--bg)}.cb-wiewie .eigen{color:var(--ink);font-weight:600}.cb-wiewie .eigen i{box-shadow:0 0 0 3px var(--ring),0 0 0 5px var(--ink)}
 .cb-bal{position:absolute;left:0;top:0;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 2px #14224C,0 2px 6px rgba(0,0,0,.4);z-index:3;will-change:transform}
-.cb-roep{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;padding:6px 16px;border-radius:999px;background:var(--bg);border:1.5px solid #EA9836;font-weight:700;font-size:.95rem;white-space:nowrap}
+.cb-roep{position:absolute;left:50%;top:30px;transform:translateX(-50%);z-index:4;padding:6px 16px;border-radius:999px;background:var(--bg);border:1.5px solid #EA9836;font-weight:700;font-size:.95rem;white-space:nowrap}
 .cb-roep.counter{background:#F26749;color:#FBF6F1;border-color:#F26749;box-shadow:0 0 22px rgba(242,103,73,.6)}.cb-roep.balwissel{background:#14224C;color:#FBF6F1;border-color:#83A5F2}
 .cb-passlijn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.cb-passlijn line{stroke:#FBF6F1;stroke-width:2.2;stroke-dasharray:5 5;stroke-linecap:round;opacity:0;transition:opacity .12s}
 .cb-man.krijgt::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px dashed #FBF6F1;opacity:.9;animation:cbKrijgt 1s linear infinite}
@@ -185,6 +201,7 @@
 /* de divisie kiezen: een keuzemenu dat eruitziet als de tekst eromheen, met een pijltje */
 .cb-bk-live{margin:0 0 14px !important;max-width:460px}
 #cb-beker a.cb-bk-live{color:#FBF6F1;text-decoration:none}#cb-beker a.cb-bk-live:hover{background:#204ECF}
+.kr-ns{font-size:.72rem;font-weight:700;color:#F26749;margin-left:-4px;align-self:center}
 .cb-divsel{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23F26749' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;border-bottom:1.5px dashed rgba(242,103,73,.7);border-radius:0;padding:0 16px 0 0;cursor:pointer;-webkit-appearance:none;appearance:none;field-sizing:content}
 .cb-divsel:hover{border-bottom-style:solid}
 .cb-divsel:focus-visible{outline:3px solid #F2D649;outline-offset:3px}
@@ -290,7 +307,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
     repeating-linear-gradient(to right,rgb(var(--diep) / .28) 0 1px,transparent 1px 8px),
     linear-gradient(to right,var(--vlak1) 0,var(--lijn1) 70%,var(--bg) 92%,var(--bg))}
 .cb-3dst .cb-man,.cb-3dst .cb-bal,.cb-3dst .cb-spoor{backface-visibility:hidden}
-.cb-3dst .cb-roep{top:10px;z-index:6}.cb-3dst .cb-herhaal{z-index:6}
+.cb-3dst .cb-roep{top:30px;z-index:6}.cb-3dst .cb-herhaal{z-index:6}
 .cb-stadion.juich .cb-wand{animation:cb-juich .32s ease-in-out infinite alternate}
 /* het getekende stadion: de vlakken uit CSS zijn niet meer nodig */
 .cb-doek{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
