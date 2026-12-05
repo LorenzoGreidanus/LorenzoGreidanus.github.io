@@ -965,3 +965,4 @@ html.cb-lot-open{overflow:hidden}
 .cb-vsknoppen{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cb-vstegen input{width:7.5em;padding:6px 8px;border-radius:10px;border:1.5px solid rgba(20,34,76,.25);font:inherit}
 .cb-huurtag{color:#EA9836;font-weight:700}
+.cb-eerder{margin:0 0 16px;border-top:1px solid rgba(251,246,241,.15);padding-top:10px}.cb-eerder summary{cursor:pointer;font-weight:600;font-size:.9rem;color:#F2D649;padding:4px 0}.cb-eerder h3{margin:14px 0 8px;font-size:1rem;font-weight:600;color:#FBF6F1}.cb-eerder h3 span{font-weight:400;font-size:.8rem;color:#C9D3F2;margin-left:6px}.cb-eerder ul{margin-bottom:6px}

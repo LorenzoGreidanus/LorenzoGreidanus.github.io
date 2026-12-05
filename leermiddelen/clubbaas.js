@@ -2532,7 +2532,7 @@
     d.id = 'cbUitleg'; d.className = 'cb-update cb-uitlegvenster'; d.setAttribute('aria-labelledby', 'cbUitlegKop');
     function teken(){
       d.innerHTML = '<div class="cb-rij"><h2 id="cbUitlegKop">Zo werkt Clubbaas</h2><button type="button" class="cb-knop cb-rand cb-smal" data-uitlegdicht="1">Sluiten</button></div>' +
-        '<div class="cb-kasttabs" role="tablist"><button type="button" role="tab" data-uitlegtab="munten" aria-selected="' + (wat === 'munten') + '">Munten</button><button type="button" role="tab" data-uitlegtab="seizoen" aria-selected="' + (wat === 'seizoen') + '">Seizoen</button><button type="button" class="cb-link" data-rondleiding="1" data-uitlegdicht="1">rondleiding</button></div>' +
+        '<div class="cb-kasttabs" role="tablist"><button type="button" role="tab" data-uitlegtab="munten" aria-selected="' + (wat === 'munten') + '">Munten</button><button type="button" role="tab" data-uitlegtab="seizoen" aria-selected="' + (wat === 'seizoen') + '">Seizoen</button><button type="button" class="cb-link" data-rondleiding="1" data-uitlegdicht="1">rondleiding</button><button type="button" class="cb-link" data-updates="1" data-uitlegdicht="1">updates</button></div>' +
         '<div class="cb-uitleginhoud">' + (wat === 'seizoen' ? seizoenUitleg() : muntenUitleg()) + '</div>';
     }
     teken();
@@ -2546,7 +2546,7 @@
     d.showModal();
     var f = d.querySelector('[data-uitlegtab="' + wat + '"]'); if (f) f.focus({ preventScroll: true });
   }
-  document.addEventListener('click', function(e){ var b = e.target.closest('[data-uitleg]'); if (b && club) toonUitleg(b.getAttribute('data-uitleg')); });
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-uitleg]'); if (b && club) toonUitleg(b.getAttribute('data-uitleg')); if (e.target.closest('[data-updates]')) setTimeout(function(){ watIsNieuw(true); }, 0); });
   /* ---------- de rondleiding: langs de vijf plekken en de knop met uitleg (opnieuw via "rondleiding") ---------- */
   var RONDE = [['[data-g="huis"]', 'Je clubhuis', 'Bovenaan staat wat je nu het beste kunt doen. Hier train je je elftal en bouw je je stadion en trainingscomplex uit.'],
     ['[data-g="vragen"]', 'Vragen', 'Beantwoord vragen om munten te verdienen: tot ' + R.dagMax + ' per dag. Elk goed antwoord maakt ook je training of bouw sneller klaar.'],
@@ -2578,8 +2578,15 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v565', titel: 'Clubbaas 1.0', punten: [
-    ['🔨', 'Maandag 7 december: 4 veilingspelers', 'De transfermarkt is maandag open van 8.00 tot 16.00 uur. Er gaan dan 4 toppers van 79 tot 85 onder de hamer in plaats van 2. Op de gewone markt staat die dag niemand boven de 78. Spaar je munten!', Date.parse('2026-12-07T16:00:00+01:00')],
+  var UPDATE = { id: 'v571', titel: 'Nieuw in Clubbaas', punten: [
+    ['🔨', 'Maandag 7 december: extra transferdag', 'De transfermarkt is maandag open van 8.00 tot 16.00 uur. Vanaf 8.00 uur kun je kijken en verkopen, kopen en bieden kan vanaf 9.00 uur. Er gaan 4 toppers van 79 tot 85 onder de hamer. Spaar je munten!', Date.parse('2026-12-07T16:00:00+01:00')],
+    ['🤝', 'Bod doen bij andere clubs', 'Zit er bij een andere club uit je divisie een speler die je wilt hebben? Ga naar Transfers en doe een bod. De andere club zegt ja, nee of doet een tegenbod. Je munten gaan opzij tot er een antwoord is. Zegt de club nee of komt er binnen een dag geen antwoord, dan krijg je ze terug. Bieden kan alleen als de transfermarkt open is.'],
+    ['📅', 'Spelers huren', 'Je kunt een speler ook huren, voor 3, 7 of 14 dagen. Je kiest zelf hoeveel munten je biedt. Een gehuurde speler kun je niet verkopen, en als de huur voorbij is, gaat hij terug naar zijn club.'],
+    ['⚽', 'Bijna 300 nieuwe spelers', 'Er zitten bijna 300 nieuwe spelers in het spel, vooral bekende namen van de laatste vijftien jaar. Je komt ze tegen op de transfermarkt en bij de computerclubs.'],
+    ['🥅', 'Oefenwedstrijd: verlenging of strafschoppen', 'Speel je gelijk in een oefenwedstrijd, dan kies je vooraf of er verlenging komt of meteen strafschoppen. Beide oefenwedstrijden van de dag kun je terugkijken.']].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Clubbaas 1.0', datum: '4 december', punten: [
     ['🏷️', 'Nieuwe veiling', 'Elke speler op de veiling heeft een eigen kaart: wie het hoogst biedt, de laatste biedingen en wat hij voor jouw elftal betekent. Met de knoppen kies je snel een bedrag, en je ziet meteen hoeveel munten je overhoudt. Ben je overboden, dan zie je dat in het rood.'],
     ['🧭', 'Alles op vijf plekken', 'Alles staat nu op vijf plekken: Clubhuis, Vragen, Team, Competitie en Club. Onder Team vind je de opstelling en transfers, onder Competitie de stand, wedstrijden en bekers, onder Club de krant, de erelijst en je tenue.'],
     ['📱', 'Beter op je telefoon', 'Op je telefoon staan de vijf plekken nu onderaan in beeld, binnen bereik van je duim. Een stip laat zien waar iets te doen is.'],
@@ -2591,12 +2598,32 @@
     ['🏆', 'Bekers per ronde', 'Kies een beker en een ronde. Bovenaan zie je jouw weg door de Klassenbeker: tegen wie je speelde en hoe het afliep.'],
     ['📰', 'Krant met lees verder', 'Artikelen zijn eerst kort. Klik op Lees verder voor het hele stuk en de leesvraag.'],
     ['🎨', 'Kleurencombinaties', 'Bij je tenue kies je met een klik uit kant-en-klare combinaties. Zelf kleuren kiezen kan nog steeds.'],
-    ['👕', 'Spelers in jouw clubkleuren', 'Je spelers hebben nu de kleuren en het patroon van je thuistenue: bij de opstelling, in je selectie, in het clubhuis en tijdens de wedstrijd. De keeper is geel, net als het keepersshirt. Verander je je tenue, dan veranderen je spelers mee. Op het tenue zelf staat nu ook je clublogo.']].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  function watIsNieuw(){
-    if (ls('cb-update') === UPDATE.id || document.getElementById('cbUpdate')) return;
+    ['👕', 'Spelers in jouw clubkleuren', 'Je spelers hebben nu de kleuren en het patroon van je thuistenue: bij de opstelling, in je selectie, in het clubhuis en tijdens de wedstrijd. De keeper is geel, net als het keepersshirt. Verander je je tenue, dan veranderen je spelers mee. Op het tenue zelf staat nu ook je clublogo.']] },
+    { titel: 'Leren, de krant en de tijdlijn', datum: '4 december', punten: [
+    ['🏋️', 'Trainingskamp', 'Beantwoord ' + R.kampReeks + ' vragen op rij goed: je hele selectie krijgt een dag herstel extra. Dat kan een keer per dag.'],
+    ['🎯', 'Zwakke plek', 'Bij de vragen zie je welk onderwerp vaak fout gaat. Oefen het met ' + R.zwakSet + ' vragen en verdien dubbele munten.'],
+    ['🔁', 'Play-offs', 'De nummers 3 en 4 van onderen spelen na het seizoen tegen de nummers 3 en 4 van de divisie eronder. Wie wint, speelt in de hogere divisie.'],
+    ['📖', 'Leesvraag in de krant', 'Onder elk verslag staat een vraag over de tekst. Lees goed: een goed antwoord levert ' + R.leesGoed + ' munten op.'],
+    ['⭐', 'Man van de wedstrijd', 'Na elke wedstrijd krijgt de beste speler een cijfer. Je ziet hem in de krant en in je nieuws.'],
+    ['✍️', 'Column van Toon Kraak', 'Elke week schrijft oud-trainer Toon Kraak wat hij van jouw divisie vindt.'],
+    ['📸', 'Foto van de week', 'Het mooiste doelpunt van de week, vastgelegd in de krant.'],
+    ['🗳️', 'Lezersvraag', 'Stem in de krant op vragen als wie er kampioen wordt. De uitslag staat in de volgende krant.'],
+    ['🧭', 'Tijdlijn', 'Op de erelijst staat nu de hele geschiedenis van je club op een lijn: seizoenen, promoties, prijzen en je duurste aankoop.']] },
+    { titel: 'Persconferentie, supporters en erelijst', datum: '3 december', punten: [
+    ['🎤', 'Persconferentie', 'Na elke competitiewedstrijd wil de pers weten wat je ervan vindt. Kies in het clubhuis uit drie blokken een zin. Je reactie komt in de krant.'],
+    ['📣', 'Supporters', 'Je club heeft nu supporters. Winnen trekt nieuwe fans, verliezen kost er een paar. Is je stadion vol, dan is het uitverkocht. Misschien tijd voor een grotere tribune?'],
+    ['⭐', 'Talenten groeien door vragen', 'Je talenten worden beter door te spelen én door goede antwoorden. Na elke ' + R.jeugdVraagPer + ' goede antwoorden gaat er een talent een punt omhoog. Ze kunnen doorgroeien tot 76 à 84.'],
+    ['📰', 'Een nieuwe krant', 'Verslagen met een verhaal, een vooruitblik op de topper, transfernieuws, de cijfers van de ronde, een kader over jouw club en elke week het elftal van de week.'],
+    ['🏆', 'Erelijst', 'Je prijzenkast, clubrecords, geschiedenis en prestaties staan nu op een eigen pagina. Zie je grootste zege, je langste zegereeks en je topscorers aller tijden.'],
+    ['📅', 'Mijn programma', 'Competitie, Klassenbeker en Kerstbeker staan nu in één lijst, op datum.'],
+    ['🧩', 'Nieuwe opstellingen', 'Probeer 4-4-2 ruit, 4-2-2-2, 4-3-1-2 of 3-4-2-1.']] }];
+  function updateLijst(punten){ return '<ul>' + punten.map(function(p){ return '<li' + (p[3] ? ' class="groot"' : '') + '><span aria-hidden="true">' + p[0] + '</span><div><b>' + esc(p[1]) + '</b><p>' + esc(p[2]) + '</p></div></li>'; }).join('') + '</ul>'; }
+  function watIsNieuw(altijd){
+    if ((!altijd && ls('cb-update') === UPDATE.id) || document.getElementById('cbUpdate')) return;
     var d = document.createElement('dialog');
     d.id = 'cbUpdate'; d.className = 'cb-update'; d.setAttribute('aria-labelledby', 'cbUpdateKop');
-    d.innerHTML = '<p class="cb-update-sub">update</p><h2 id="cbUpdateKop">' + esc(UPDATE.titel || 'Nieuw in Clubbaas') + '</h2><ul>' + UPDATE.punten.map(function(p){ return '<li' + (p[3] ? ' class="groot"' : '') + '><span aria-hidden="true">' + p[0] + '</span><div><b>' + esc(p[1]) + '</b><p>' + esc(p[2]) + '</p></div></li>'; }).join('') + '</ul>' +
+    d.innerHTML = '<p class="cb-update-sub">update</p><h2 id="cbUpdateKop">' + esc(UPDATE.titel || 'Nieuw in Clubbaas') + '</h2>' + updateLijst(UPDATE.punten) +
+      '<details class="cb-eerder"><summary>Eerdere updates</summary>' + EERDER.map(function(u){ return '<h3>' + esc(u.titel) + ' <span>' + esc(u.datum) + '</span></h3>' + updateLijst(u.punten); }).join('') + '</details>' +
       '<div class="cb-rij"><button type="button" class="cb-knop cb-koraal" data-update="rondleiding">Laat het me zien</button><button type="button" class="cb-knop cb-rand" data-update="dicht">Sluiten</button></div>';
     document.body.appendChild(d);
     var dicht = function(){ ls('cb-update', UPDATE.id); if (d.open) d.close(); d.remove(); };
