@@ -1711,7 +1711,8 @@
   });
   /* in de kolommen staat een artikel eerst ingeklapt: kop, uitslag en intro, met "Lees verder" */
   var krantOpen = {}, krantAlles = false;
-  function artSleutel(a){ return String(a.id || ((a.t || 0) + '|' + a.kop)); }
+  /* live artikelen (de voorspellingen van deze ronde) krijgen elke keer een nieuwe tijd: die herken je aan hun kop */
+  function artSleutel(a){ return String(a.id || (a.live ? 'live|' + a.kop : (a.t || 0) + '|' + a.kop)); }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-krantopen]');
     if (b){ var k = b.getAttribute('data-krantopen'); krantOpen[k] = !krantOpen[k]; tekenKrant(); var n = document.querySelector('[data-krantopen="' + CSS.escape(k) + '"]'); if (n) n.focus({ preventScroll: !krantOpen[k] }); return; }
