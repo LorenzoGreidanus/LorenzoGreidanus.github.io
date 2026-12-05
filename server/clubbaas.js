@@ -3038,7 +3038,11 @@ export class Clubbaas extends DurableObject {
         if (!plan) continue;
         if (o.vervang && +o.div === div) plan = await this.vervangInPlan(div, dag, plan, String(o.vervang));
         if (o.testDag && o.reset){ const m = await this.ctx.storage.get("markt:" + div), v = await this.ctx.storage.get("veil:" + div); if (m){ m.dag = ""; await this.ctx.storage.put("markt:" + div, m); } if (v){ v.dag = ""; await this.ctx.storage.put("veil:" + div, v); } }
-        divs.push({ div, naam: C.divNaam(div), spelers: plan.spelers, veilingen: plan.veilingen, weg: plan.weg || 0, blijft: plan.blijft || 0 });
+        /* wie er nu op de markt staat en blijft (zoals laadMarkt het op die dag doet): onder de grens, en bij een volle markt gaan de oudste eraf */
+        const m = await this.ctx.storage.get("markt:" + div), kwMax = (R.marktMaxKw || {})[dag] || 99;
+        const nu = m && m.dag !== dag ? m.spelers.filter(s => s.kw <= kwMax) : [], teVeel = Math.max(0, nu.length + plan.spelers.length - R.marktMax(this.clubsIn(div)));
+        const blijvers = nu.slice(teVeel).map(s => ({ id: s.id, naam: s.naam, rol: s.rol, pos: s.pos, kw: s.kw, prijs: s.prijs, club: s.club }));
+        divs.push({ div, naam: C.divNaam(div), spelers: plan.spelers, veilingen: plan.veilingen, blijvers, weg: (m ? m.spelers.length - nu.length : 0) + teVeel, blijft: blijvers.length });
       }
       await this.bewaarEig();
       const kv = ex ? C.koopVanaf(ex) : null;
