@@ -734,6 +734,84 @@
     s.ruis({ duur: 0.05, vol: 0.1, type: 'lowpass', f: 1800, aanzet: 0.001 });
   });
 
+  /* ---------- Clubbaas: goaltunes (eigen deuntjes als je club scoort) ---------- */
+
+  // Een noot: halve tonen vanaf A4 (440 Hz).
+  function hz(n){ return 440 * Math.pow(2, n / 12); }
+
+  // Fanfare: koperachtig loopje omhoog en een lange slottoon met een terts eronder.
+  def('tune-fanfare', 3000, function(s){
+    var koper = { type: 'lowpass', f: 2200 };
+    [[-2, 0], [3, 0.14], [7, 0.28], [10, 0.42]].forEach(function(n){ s.toon({ vorm: 'sawtooth', f: hz(n[0]), t: n[1], duur: 0.13, vol: 0.1, aanzet: 0.01, filter: koper }); });
+    s.toon({ vorm: 'sawtooth', f: hz(15), t: 0.58, duur: 1.1, vol: 0.12, aanzet: 0.02, houd: 0.5, filter: koper, vib: { f: 5.5, diepte: 6 } });
+    s.toon({ vorm: 'sawtooth', f: hz(11), t: 0.58, duur: 1.1, vol: 0.07, aanzet: 0.02, houd: 0.5, filter: koper });
+  });
+
+  // Toeters: drie stoten van een luchthoorn, twee iets ontstemde tonen tegelijk.
+  def('tune-toeter', 3000, function(s){
+    [[0, 0.22], [0.34, 0.22], [0.68, 0.9]].forEach(function(b){
+      [233, 237.5].forEach(function(f){ s.toon({ vorm: 'sawtooth', f: f, t: b[0], duur: b[1], vol: 0.1, aanzet: 0.01, houd: b[1] * 0.6, filter: { type: 'lowpass', f: 1600 } }); });
+    });
+  });
+
+  // Klokken: vier klokslagen met een boventoon die lang naklinkt.
+  def('tune-klokken', 3000, function(s){
+    [[10, 0], [6, 0.32], [8, 0.64], [1, 0.96]].forEach(function(n, i){
+      var f = hz(n[0] + 12), lang = i === 3 ? 1.8 : 1.1;
+      s.toon({ f: f, t: n[1], duur: lang, vol: 0.14, aanzet: 0.003 });
+      s.toon({ f: f * 2.76, t: n[1], duur: lang * 0.5, vol: 0.04, aanzet: 0.002 });
+      s.toon({ f: f * 5.4, t: n[1], duur: 0.25, vol: 0.02, aanzet: 0.001 });
+    });
+  });
+
+  // Stadionorgel: een snel loopje op een orgel en een akkoord om af te sluiten.
+  def('tune-orgel', 3000, function(s){
+    var orgel = { type: 'lowpass', f: 2600 };
+    [3, 7, 10, 15, 10, 15].forEach(function(n, i){ s.toon({ vorm: 'square', f: hz(n), t: i * 0.12, duur: 0.11, vol: 0.05, aanzet: 0.005, filter: orgel }); });
+    [3, 7, 10, 15].forEach(function(n){ s.toon({ vorm: 'square', f: hz(n), t: 0.78, duur: 1.2, vol: 0.04, aanzet: 0.01, houd: 0.7, filter: orgel, vib: { f: 6, diepte: 3 } }); });
+  });
+
+  // Trommels: een roffel, drie zware slagen en een klap.
+  def('tune-trommel', 3000, function(s){
+    for (var i = 0; i < 8; i++) s.ruis({ t: i * 0.05, duur: 0.06, vol: 0.08 + i * 0.01, type: 'bandpass', f: 1800, q: 1, aanzet: 0.001 });
+    [0.45, 0.75, 1.05].forEach(function(b){
+      s.toon({ f: 120, naar: 45, t: b, duur: 0.25, vol: 0.35, aanzet: 0.002 });
+      s.ruis({ t: b, duur: 0.12, vol: 0.12, type: 'lowpass', f: 900, aanzet: 0.001 });
+    });
+    s.ruis({ t: 1.35, duur: 0.5, vol: 0.18, type: 'bandpass', f: 1200, q: 0.7, aanzet: 0.002 });
+    s.toon({ f: 90, naar: 40, t: 1.35, duur: 0.6, vol: 0.4, aanzet: 0.002 });
+  });
+
+  // Synthesizer: een arpeggio over twee octaven en een glinsterend slotakkoord.
+  def('tune-synth', 3000, function(s){
+    [0, 4, 7, 12, 16, 19, 24].forEach(function(n, i){ s.toon({ vorm: 'square', f: hz(n), t: i * 0.08, duur: 0.1, vol: 0.05, aanzet: 0.003, filter: { type: 'lowpass', f: 3500 } }); });
+    [12, 16, 19, 24].forEach(function(n){ s.toon({ vorm: 'triangle', f: hz(n), t: 0.6, duur: 1.3, vol: 0.07, aanzet: 0.01, houd: 0.5, vib: { f: 7, diepte: 4 } }); });
+  });
+
+  // Lichtstad: een eigen stadiondeuntje. Een stadionhoorn, een stuwende bassdrum met handklappen
+  // op twee en vier, een riff van koper die omhoog klimt en een lange hoorn om af te sluiten.
+  def('tune-lichtstad', 3000, function(s){
+    var tel = 0.17, koper = { type: 'lowpass', f: 2400 };
+    // de hoorn vooraf
+    [220, 223.5].forEach(function(f){ s.toon({ vorm: 'sawtooth', f: f, duur: 0.45, vol: 0.09, aanzet: 0.02, houd: 0.25, filter: { type: 'lowpass', f: 1500 } }); });
+    // acht tellen: bassdrum op elke tel, klappen op twee en vier
+    for (var i = 0; i < 8; i++){
+      var b = 0.5 + i * tel;
+      s.toon({ f: 130, naar: 48, t: b, duur: 0.16, vol: 0.32, aanzet: 0.002 });
+      if (i % 2) s.ruis({ t: b, duur: 0.08, vol: 0.16, type: 'bandpass', f: 1500, q: 0.9, aanzet: 0.001 });
+    }
+    // de riff: kort-kort-lang, en dan een stap hoger
+    [[0, 0, 0.12], [0, 1, 0.12], [3, 2, 0.28], [5, 4, 0.12], [5, 5, 0.12], [8, 6, 0.3]].forEach(function(n){
+      s.toon({ vorm: 'sawtooth', f: hz(n[0]), t: 0.5 + n[1] * tel, duur: n[2], vol: 0.09, aanzet: 0.01, filter: koper });
+      s.toon({ vorm: 'square', f: hz(n[0] - 12), t: 0.5 + n[1] * tel, duur: n[2], vol: 0.03, aanzet: 0.01, filter: koper });
+    });
+    // slot: de hoorn met een akkoord eronder
+    var eind = 0.5 + 8 * tel;
+    [220, 223.5].forEach(function(f){ s.toon({ vorm: 'sawtooth', f: f * 2, t: eind, duur: 1.0, vol: 0.08, aanzet: 0.02, houd: 0.5, filter: { type: 'lowpass', f: 1800 } }); });
+    [0, 4, 7].forEach(function(n){ s.toon({ vorm: 'sawtooth', f: hz(n), t: eind, duur: 1.0, vol: 0.05, aanzet: 0.02, houd: 0.5, filter: koper, vib: { f: 5.5, diepte: 4 } }); });
+    s.toon({ f: 110, naar: 40, t: eind, duur: 0.5, vol: 0.35, aanzet: 0.002 });
+  });
+
   /* ---------- naar buiten ---------- */
 
   window.GELUID = {

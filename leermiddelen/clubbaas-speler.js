@@ -882,6 +882,8 @@ window.CBSPELER = function(ctx){
           if ((s.mom.extra === 'paal' || s.mom.extra === 'lat') && f >= 0.75) klank('paal', segNr + 'p');
           if (s.mom.extra === 'buitenspel' && f >= 0.79) klank('fluit', segNr + 'f');
           if (f >= 0.77) klank(s.mom.s === 'goal' ? 'juich' : 'oooh', segNr + 'u');
+          /* je eigen goaltune als jouw club scoort */
+          if (f >= 0.8 && s.mom.s === 'goal' && s.mom.k === mijnKant && club && club.goaltune) klank('tune-' + club.goaltune, segNr + 'g');
         }
         if (s.soort === 'kaart' && f >= 0.3) klank('fluit', segNr + 'f');
         if (s.soort === 'aftrap' && f >= 0.78) klank('fluit', segNr + 'f');
