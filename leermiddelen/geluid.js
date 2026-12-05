@@ -788,6 +788,33 @@
     [12, 16, 19, 24].forEach(function(n){ s.toon({ vorm: 'triangle', f: hz(n), t: 0.6, duur: 1.3, vol: 0.07, aanzet: 0.01, houd: 0.5, vib: { f: 7, diepte: 4 } }); });
   });
 
+  // Hoogspanning: een eigen technodeuntje voor op de tribune. Een harde bassdrum op elke tel,
+  // een scheurende synthriff die twee keer klinkt en de tweede keer hoger eindigt, en een
+  // filter dat langzaam opengaat zodat het steeds feller klinkt.
+  def('tune-hoogspanning', 3000, function(s){
+    var tel = 0.15;
+    for (var i = 0; i < 16; i++){
+      var b = i * tel;
+      s.toon({ f: 140, naar: 45, t: b, duur: 0.13, vol: 0.3, aanzet: 0.002 });
+      if (i % 2) s.ruis({ t: b + tel / 2, duur: 0.04, vol: 0.06, type: 'highpass', f: 7000, aanzet: 0.001 });
+    }
+    // riff in halve tellen: toonhoogte, start, lengte
+    var riff = [[-5, 0, 1], [-5, 1, 1], [2, 2, 2], [0, 4, 1], [-2, 5, 1], [0, 6, 2]];
+    [0, 8].forEach(function(blok, k){
+      riff.forEach(function(n, j){
+        var hoog = (k === 1 && j === riff.length - 1) ? 5 : n[0];
+        var t = (blok + n[1]) * tel, d = n[2] * tel * 0.9, f = 900 + (blok + n[1]) * 260;
+        s.toon({ vorm: 'sawtooth', f: hz(hoog), t: t, duur: d, vol: 0.08, aanzet: 0.004, filter: { type: 'lowpass', f: f } });
+        s.toon({ vorm: 'sawtooth', f: hz(hoog) * 1.006, t: t, duur: d, vol: 0.06, aanzet: 0.004, filter: { type: 'lowpass', f: f } });
+        s.toon({ vorm: 'square', f: hz(hoog - 24), t: t, duur: d, vol: 0.05, aanzet: 0.004, filter: { type: 'lowpass', f: 600 } });
+      });
+    });
+    var eind = 16 * tel;
+    s.toon({ f: 110, naar: 38, t: eind, duur: 0.6, vol: 0.4, aanzet: 0.002 });
+    s.ruis({ t: eind, duur: 0.6, vol: 0.12, type: 'bandpass', f: 3000, q: 0.6, aanzet: 0.002 });
+    [5, 9, 12].forEach(function(n){ s.toon({ vorm: 'sawtooth', f: hz(n), t: eind, duur: 0.5, vol: 0.05, aanzet: 0.005, filter: { type: 'lowpass', f: 3200 } }); });
+  });
+
   // Lichtstad: een eigen stadiondeuntje. Een stadionhoorn, een stuwende bassdrum met handklappen
   // op twee en vier, een riff van koper die omhoog klimt en een lange hoorn om af te sluiten.
   def('tune-lichtstad', 3000, function(s){
