@@ -240,7 +240,7 @@
     naar(scherm, 'stil');
   });
   function nietGezienRegel(n){
-    if (n.s === 'oefen') return '<li>Je oefenwedstrijd tegen ' + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="oefen">Kijken</button></li>';
+    if (n.s === 'oefen') return '<li>Je oefenwedstrijd tegen ' + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="' + (n.sl ? 'oefen:' + esc(n.sl) : 'oefen') + '">Kijken</button></li>';
     return '<li>' + (n.s === 'beker' ? (n.playoff ? 'De ' + esc(n.rondeNaam.charAt(0).toLowerCase() + n.rondeNaam.slice(1)) : n.supercup ? 'De Supercup' : (n.kerst ? 'Kerstbeker, ' : 'Klassenbeker, ') + esc(n.rondeNaam)) : n.s === 'vrij' ? 'Vriendschappelijk in ronde ' + n.ronde : 'Speelronde ' + n.ronde) + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ' is gespeeld. <button type="button" class="cb-link" data-kijk="' + esc(wedSleutel(n)) + '">Kijk hoe het afliep</button></li>';
   }
   function nieuwsRegel(n){
@@ -263,7 +263,7 @@
     if (n.s === 'veiling') return '<li>Veiling gewonnen: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten. Hij staat in je selectie.</li>';
     if (n.s === 'veilvol') return '<li>Je won de veiling om ' + esc(n.naam) + ', maar je selectie was vol. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'beker') return '<li>Klassenbeker, ' + esc(n.rondeNaam) + ': ' + (n.walk ? 'door zonder te spelen' : (n.door ? 'door' : 'uitgeschakeld') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? ' Je wint de Klassenbeker!' : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
-    if (n.s === 'oefen') return '<li>Oefenwedstrijd tegen ' + esc(n.tegen) + ': ' + n.voor + '-' + n.tegenGoals + ' (telt niet mee). <button type="button" class="cb-link" data-kijk="oefen">Terugkijken</button></li>';
+    if (n.s === 'oefen') return '<li>Oefenwedstrijd tegen ' + esc(n.tegen) + ': ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : n.verl ? ' (na verlenging)' : '') + ' (telt niet mee). <button type="button" class="cb-link" data-kijk="' + (n.sl ? 'oefen:' + esc(n.sl) : 'oefen') + '">Terugkijken</button></li>';
     if (n.s === 'schorsing') return '<li><i class="cb-kaartje' + (n.rood ? ' rood' : '') + '"></i> ' + esc(n.naam) + (n.rood ? ' kreeg rood' : ' heeft ' + R.geelSchorsing + ' gele kaarten') + ' en is de volgende competitiewedstrijd geschorst.</li>';
     if (n.s === 'legende') return '<li><i class="cb-legendeteken">&#9733;</i> Legende gekocht: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten.</li>';
     if (n.s === 'naamvast') return '<li>Je docent heeft je clubnaam veranderd in ' + esc(n.naam) + ' (eerst ' + esc(n.oud) + ').' + (n.vast === false ? '' : ' Deze naam staat vast.') + '</li>';
@@ -681,21 +681,24 @@
     var info = (liga && liga.oefen) || {}, uitn = info.uitnodigingen || [], vz = info.verzoek;
     var kop = '<div class="cb-rij"><h3>Oefenwedstrijd</h3><span class="cb-klein">gratis</span></div>';
     /* uitnodigingen van klasgenoten */
-    var binnen = over && uitn.length ? '<div class="cb-uitn">' + uitn.map(function(u){ return '<div class="cb-uitn-rij">' + C.logoSvg(u.logo, u.k1, u.k2, 26, '', u.vorm, u.letters) + '<span><b>' + esc(u.naam) + '</b> wil een oefenwedstrijd tegen je spelen.</span>' +
+    var binnen = over && uitn.length ? '<div class="cb-uitn">' + uitn.map(function(u){ return '<div class="cb-uitn-rij">' + C.logoSvg(u.logo, u.k1, u.k2, 26, '', u.vorm, u.letters) + '<span><b>' + esc(u.naam) + '</b> wil een oefenwedstrijd tegen je spelen' + (u.bij === 'verlenging' ? ', bij gelijkspel met verlenging en strafschoppen' : u.bij === 'strafschoppen' ? ', bij gelijkspel met strafschoppen' : '') + '.</span>' +
       '<div class="cb-uitn-knoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-oefenja="' + esc(u.code) + '">Accepteren</button><button type="button" class="cb-knop cb-rand cb-smal" data-oefennee="' + esc(u.code) + '">Nee, bedankt</button></div></div>'; }).join('') + '</div>' : '';
     var wacht = over && vz ? '<p class="cb-klein cb-uitn-wacht">' + (vz.status === 'nee' ? esc(vz.naam) + ' heeft je uitnodiging afgewezen. Nodig een andere club uit.' : 'Je hebt ' + esc(vz.naam) + ' uitgenodigd. Zodra die accepteert, wordt de wedstrijd gespeeld; je ziet hem dan hier en bij Wedstrijd.') + '</p>' : '';
     var uitslag = o && ongezien({ s: 'oefen', sl: o.sleutel, t: o.t }) ? '<p class="cb-klein" style="margin:0">Je oefenwedstrijd tegen ' + esc(o.tegen) + ' is gespeeld. ' +
       (over ? 'Je kunt vandaag nog ' + over + ' oefenwedstrijd' + (over > 1 ? 'en' : '') + ' spelen.' : 'Morgen kun je weer oefenwedstrijden spelen.') + '</p><button type="button" class="cb-knop cb-oker" data-kijk="oefen">De wedstrijd kijken</button>'
-      : o ? '<p class="cb-klein" style="margin:0">' + 'Vandaag ' + (o.u === 'w' ? 'gewonnen van ' : o.u === 'g' ? 'gelijkgespeeld tegen ' : 'verloren van ') + esc(o.tegen) + ': <b style="color:var(--ink)">' + o.voor + '-' + o.tegenGoals + '</b>. ' +
+      : o ? '<p class="cb-klein" style="margin:0">' + 'Vandaag ' + (o.u === 'w' ? 'gewonnen van ' : o.u === 'g' ? 'gelijkgespeeld tegen ' : 'verloren van ') + esc(o.tegen) + ': <b style="color:var(--ink)">' + o.voor + '-' + o.tegenGoals + '</b>' + (o.pens ? ' (' + o.pens[0] + '-' + o.pens[1] + ' na strafschoppen)' : o.verl ? ' (na verlenging)' : '') + '. ' +
       (over ? 'Je kunt vandaag nog ' + over + ' oefenwedstrijd' + (over > 1 ? 'en' : '') + ' spelen.' : 'Morgen kun je weer oefenwedstrijden spelen.') + '</p><button type="button" class="cb-knop cb-rand" data-kijk="oefen">Terugkijken</button>' : '';
     if (!over) return '<div class="cb-kaart cb-oefen">' + kop + uitslag + '</div>';
     if (!tegen.length) return '';
     return '<div class="cb-kaart cb-oefen">' + kop + uitslag + binnen + wacht + '<p class="cb-klein" style="margin:0">' + (o ? '' : 'Twee per dag tegen een club uit je divisie. ') + 'Kost geen fitheid en telt niet mee. Een klasgenoot moet eerst accepteren.</p>' +
       '<label class="cb-veld"><span>Tegen wie</span><select id="cbOefenTegen">' + tegen.map(function(x){ return '<option value="' + x.plek + '" data-bot="' + (x.bot ? 1 : 0) + '"' + (vz && vz.status === 'wacht' && vz.naam === x.naam ? ' selected' : '') + '>' + esc(x.naam) + (x.bot ? ' (computerclub)' : '') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="cb-veld"><span>Bij gelijkspel</span><select id="cbOefenBij">' + [['', 'blijft het gelijk'], ['verlenging', 'verlenging, daarna strafschoppen'], ['strafschoppen', 'meteen strafschoppen']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === oefenBij ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<button type="button" class="cb-knop cb-oker" id="cbOefen">' + (tegen[0] && tegen[0].bot ? 'Speel de oefenwedstrijd' : 'Uitnodigen') + '</button></div>';
   }
   /* de knop past zich aan: uitnodigen (klasgenoot) of meteen spelen (computerclub) */
+  var oefenBij = '';
   document.addEventListener('change', function(e){
+    if (e.target.id === 'cbOefenBij'){ oefenBij = e.target.value; return; }
     if (e.target.id !== 'cbOefenTegen') return;
     var opt = e.target.options[e.target.selectedIndex], b = $('cbOefen');
     if (b) b.textContent = opt && opt.getAttribute('data-bot') === '1' ? 'Speel de oefenwedstrijd' : 'Uitnodigen';
@@ -712,7 +715,7 @@
     if (b){
       var opt = $('cbOefenTegen').options[$('cbOefenTegen').selectedIndex], bot = opt && opt.getAttribute('data-bot') === '1', tekst = b.textContent;
       b.disabled = true; b.textContent = bot ? 'De wedstrijd wordt gespeeld...' : 'Uitnodiging versturen...';
-      api('/oefen', { plek: +$('cbOefenTegen').value }).then(function(j){
+      api('/oefen', { plek: +$('cbOefenTegen').value, bij: oefenBij }).then(function(j){
         if (!naOefen(j, j.verstuurd ? 'Uitnodiging verstuurd naar ' + j.verstuurd + '.' : '')){ b.disabled = false; b.textContent = tekst; }
       });
     } else if (ja || nee){
@@ -875,7 +878,7 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-kijk]'); if (!b) return;
     var w2 = b.getAttribute('data-kijk');
-    if (w2 === 'oefen'){ wedKeuze = { oefen: true }; naar('wedstrijd'); return; }
+    if (w2 === 'oefen' || w2.indexOf('oefen:') === 0){ wedKeuze = { oefen: true, sl: w2.slice(6) }; naar('wedstrijd'); return; }
     var x = w2.split('|'); wedKeuze = { dag: x[0], div: +x[1], m: +x[2] }; naar('wedstrijd');
   });
 
@@ -1248,7 +1251,7 @@
       return;
     }
     $('cb-wedstrijd').innerHTML = '<div class="cb-kaart"><p class="cb-klein">De wedstrijd wordt geladen...</p></div>';
-    api(k.oefen ? '/oefen' : '/wedstrijd?dag=' + encodeURIComponent(k.dag) + '&div=' + k.div + '&m=' + k.m).then(function(w){
+    api(k.oefen ? '/oefen' + (k.sl ? '?sl=' + encodeURIComponent(k.sl) : '') : '/wedstrijd?dag=' + encodeURIComponent(k.dag) + '&div=' + k.div + '&m=' + k.m).then(function(w){
       if (!w.sim){ $('cb-wedstrijd').innerHTML = '<div class="cb-kaart"><h2>Deze wedstrijd is er niet meer</h2><p class="cb-klein">' + esc(w.fout || '') + '</p></div>'; return; }
       wed = w; wedKeuze = k; toonWedstrijd();
     });
@@ -1314,7 +1317,7 @@
     var bron = liga && liga.laatste && liga.laatste.dag === w.dag && liga.laatste.div === w.div ? liga.laatste : kijkData[w.div] && kijkData[w.div].laatste && kijkData[w.div].laatste.dag === w.dag ? kijkData[w.div].laatste : null;
     var andere = bron ? bron.wedstrijden : [];
     var eerder = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'oefen' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); });
-    var deze = !wedKeuze ? '' : wedKeuze.oefen ? (club.oefen && club.oefen.sleutel ? 'oefen:' + club.oefen.sleutel : '') : wedSleutel(wedKeuze), verstop = !!deze && eerder.some(function(x){ return wedSleutel(x) === deze && ongezien(x); });
+    var deze = !wedKeuze ? '' : wedKeuze.oefen ? (wedKeuze.sl ? 'oefen:' + wedKeuze.sl : club.oefen && club.oefen.sleutel ? 'oefen:' + club.oefen.sleutel : '') : wedSleutel(wedKeuze), verstop = !!deze && eerder.some(function(x){ return wedSleutel(x) === deze && ongezien(x); });
     $('cb-wedstrijd').innerHTML = '<div class="cb-wed"><section class="cb-kaart">' +
       '<div class="cb-rij"><h2>' + (w.oefen ? 'Oefenwedstrijd' : w.beker ? 'Klassenbeker, ' + esc(w.rondeNaam) : w.vrij ? 'Vriendschappelijk, vrij in ronde ' + w.ronde : 'Speelronde ' + w.ronde) + ' · ' + esc(w.thuis.naam) + ' tegen ' + esc(w.uit.naam) + '</h2><span class="cb-klein">gespeeld ' + tijdTekst(w.gespeeld) + '</span></div>' +
       '<div class="cb-bord"><div><b>' + esc(w.thuis.naam) + '</b>' + logo(w.thuis, 34) + '</div><div class="cb-score"><b id="cbScore">0 - 0</b><span id="cbMinuut">aftrap</span></div><div>' + logo(w.uit, 34) + '<b>' + esc(w.uit.naam) + '</b></div></div>' +
@@ -2033,7 +2036,8 @@
     }[st];
     var hist = (v.biedingen || []).length ? '<ol class="cb-kv-hist" aria-label="Laatste biedingen">' + v.biedingen.map(function(b, k){ var d = new Date(b.t); return '<li' + (k ? '' : ' class="top"') + '><span>' + esc(b.n) + '</span><b>' + munt(b.b) + '</b><time>' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + '</time></li>'; }).join('') + '</ol>' : '';
     var min = v.minimum, stappen = [min, min + 50, min + 100, min + 250].filter(function(x, k){ return k === 0 || x <= club.munten; });
-    var bied = v.jij ? '<p class="cb-kv-rust">Wacht rustig af. Biedt iemand meer, dan krijg je je ' + munt(v.bod) + ' munten terug en kun je opnieuw bieden.</p>' :
+    var kv = C.koopVanaf(nu());
+    var bied = kv ? '<p class="cb-kv-rust">Bieden kan vandaag vanaf ' + kv.uur + ' uur. Kijk alvast wie je wilt hebben.</p>' : v.jij ? '<p class="cb-kv-rust">Wacht rustig af. Biedt iemand meer, dan krijg je je ' + munt(v.bod) + ' munten terug en kun je opnieuw bieden.</p>' :
       club.munten < min ? '<p class="cb-kv-rust">Je hebt ' + munt(club.munten) + ' munten. Je hebt er minstens ' + munt(min) + ' nodig om te bieden.</p>' :
       '<div class="cb-kv-bied"><div class="cb-kv-snel" role="group" aria-label="Snel een bedrag kiezen">' + stappen.map(function(x, k){ return '<button type="button" data-veilzet="' + v.id + '|' + x + '"' + (k ? '' : ' aria-pressed="true"') + '>' + (k ? '+' + munt(x - min) : munt(x)) + '</button>'; }).join('') + '</div>' +
       '<div class="cb-kv-invoer"><label for="cbBod_' + v.id + '">Jouw bod</label><input type="number" inputmode="numeric" id="cbBod_' + v.id + '" data-veil="' + v.id + '" min="' + min + '" max="' + club.munten + '" step="10" value="' + min + '"><button type="button" class="cb-knop cb-oker" data-bied="' + v.id + '">Bied ' + munt(min) + '</button></div>' +
@@ -2111,8 +2115,8 @@
   var zeker = null;
   function verkoopPrijs(s){ return Math.round(s.waarde * R.verkoop / 10) * 10; }
   function marktRij(s, per, vandaag){
-    var t = club, te = t.munten < s.prijs, vol = plaatsenNu() >= R.selectieMax(club.complex), gevolgd = (t.volg || []).some(function(v){ return v.id === s.id; });
-    var actie = vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + munt(s.prijs - t.munten) + ' munten nodig</span>' :
+    var t = club, te = t.munten < s.prijs, vol = plaatsenNu() >= R.selectieMax(club.complex), gevolgd = (t.volg || []).some(function(v){ return v.id === s.id; }), kv = C.koopVanaf(nu());
+    var actie = kv ? '<span class="cb-tekort">kopen vanaf ' + kv.uur + '</span>' : vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + munt(s.prijs - t.munten) + ' munten nodig</span>' :
       '<span class="cb-koopknoppen"><button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '">' + (s.club ? 'Kopen' : 'Contract geven') + '</button></span>';
     var ster = '<button type="button" class="cb-ster" data-volg="' + s.id + '" aria-pressed="' + gevolgd + '" title="' + (gevolgd ? 'Van je volglijst halen' : 'Op je volglijst zetten') + '" aria-label="' + esc(s.naam) + (gevolgd ? ' van je volglijst halen' : ' volgen') + '">' + (gevolgd ? '★' : '☆') + '</button>';
     return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + munt(s.prijs) + '</b>' + actie + ster + '</div>';
@@ -2137,7 +2141,7 @@
       var m = (marktLijst || []).filter(function(s){ return s.id === v.id; })[0];
       var stand = !open ? 'de markt is dicht' : !marktLijst ? '...' : m ? 'te koop voor <b>' + munt(m.prijs) + '</b>' + (m.prijs < v.prijs ? ' (was ' + munt(v.prijs) + ')' : '') : 'niet meer te koop';
       return '<div class="cb-selrij' + (open && marktLijst && !m ? ' weg' : '') + '">' + gezicht(v.naam, 26, v.pos) + '<div class="cb-selinfo"><b>' + esc(v.naam) + '</b><small>' + rolTag(v) + ' · ' + v.kw + ' · ' + stand + '</small></div>' +
-        '<div class="cb-selknop">' + (m && club.munten >= m.prijs && plaatsenNu() < R.selectieMax(club.complex) ? '<button type="button" class="cb-knop cb-oker cb-smal" data-koop="' + m.id + '">Kopen</button>' : '') + '<button type="button" class="cb-link" data-volg="' + v.id + '">weghalen</button></div></div>';
+        '<div class="cb-selknop">' + (m && !C.koopVanaf(nu()) && club.munten >= m.prijs && plaatsenNu() < R.selectieMax(club.complex) ? '<button type="button" class="cb-knop cb-oker cb-smal" data-koop="' + m.id + '">Kopen</button>' : '') + '<button type="button" class="cb-link" data-volg="' + v.id + '">weghalen</button></div></div>';
     }).join('') + '</div></div>';
   }
   function tekenTransfers(){
@@ -2158,11 +2162,15 @@
       '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' +
       '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.opentExtra && vn.opent ? 'dicht tot ' + tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (!open && vn.opent && vn.opent > nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + duur(vn.opent - nu()) + '</b><small>' + tijdTekst(vn.opent) + ' uur' + (vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
+      (open && C.koopVanaf(nu()) ? '<div class="cb-dichtklok cb-opentklok"><span>Kopen en bieden kan over</span><b data-eind="' + C.koopVanaf(nu()).t + '">' + duur(C.koopVanaf(nu()).t - nu()) + '</b><small>Om ' + C.koopVanaf(nu()).uur + ' uur. Tot die tijd kun je rondkijken, spelers volgen en verkopen.</small></div>' : '') +
       (open && vn.dicht && vn.dicht > nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + duur(vn.dicht - nu()) + '</b><small>' + dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-marktopties"><label>Sorteer op <select id="cbMarktSort">' + [['nieuw', 'nieuw eerst'], ['kw', 'kwaliteit (hoog eerst)'], ['prijs', 'prijs (laag eerst)'], ['waarde', 'meeste kwaliteit per munt']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === marktSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label></div>' : '') + markt + '</section>' +
       (open ? '' : selectie) + '</div><aside class="cb-kol">' + bod + volgKaart(open) + legendeKaart(true) + (open ? selectie : '') + '</aside></div>';
+    /* om het koopmoment opnieuw tekenen, zodat de koopknoppen verschijnen */
+    var kvT = C.koopVanaf(nu()); clearTimeout(tekenTransfers.kv);
+    if (kvT) tekenTransfers.kv = setTimeout(function(){ if (scherm === 'transfers') tekenTransfers(); }, Math.min(kvT.t - nu() + 800, 2147483000));
     if (!marktLijst) api('/markt').then(function(j){ marktLijst = j.spelers || []; veilLijst = j.veilingen || []; if (scherm === 'transfers') tekenTransfers(); });
   }
   function naTransfer(j, tekst){
