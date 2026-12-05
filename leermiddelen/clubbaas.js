@@ -116,7 +116,7 @@
     if (s === 'wedstrijd') return spoiler('competitie') || spoiler('beker') ? 'nieuwe wedstrijd' : '';
     if (s === 'stand') return l.voorspel && l.voorspel.wedstrijden.length && !l.voorspel.wedstrijden.some(function(w){ return w.k; }) ? 'voorspellen' : '';
     if (s === 'krant') return (l.krant || [])[0] && l.krant[0].t > lsGetal('cb-krant-t') ? 'nieuwe krant' : '';
-    if (s === 'transfers') return club.bod ? 'bod op je speler' : veilLijst.some(function(v){ return !v.klaar && v.jijBood && !v.jij; }) ? 'overboden' : club.nieuws.some(function(n){ return (n.s === 'overboden' || n.s === 'veiling' || n.s === 'veilvol') && n.t > lsGetal('cb-tr-t'); }) ? 'veilingnieuws' : '';
+    if (s === 'transfers') return club.bod || (l.vs && l.vs.in) ? 'bod op je speler' : l.vs && l.vs.tegen ? 'tegenbod' : veilLijst.some(function(v){ return !v.klaar && v.jijBood && !v.jij; }) ? 'overboden' : club.nieuws.some(function(n){ return (n.s === 'overboden' || n.s === 'veiling' || n.s === 'veilvol') && n.t > lsGetal('cb-tr-t'); }) ? 'veilingnieuws' : '';
     if (s === 'beker'){ var b = l.beker; return b && b.ik && b.ik.tegen && b.volgende && b.volgende - nu() < 864e5 && lsGetal('cb-bk-t') < b.volgende - 864e5 ? 'bekerwedstrijd' : ''; }
     return '';
   }
@@ -271,6 +271,13 @@
     if (n.s === 'naam') return '<li>Je club heet voortaan ' + esc(n.naam) + ' (eerst ' + esc(n.oud) + ').</li>';
     if (n.s === 'klaar') return '<li>Klaar: ' + esc(watTekst(n.wat)) + ' is nu niveau ' + n.naar + '.</li>';
     if (n.s === 'koop') return '<li>Gekocht: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten.</li>';
+    if (n.s === 'overgenomen') return '<li>Gekocht van ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten. Hij staat in je selectie.</li>';
+    if (n.s === 'gehuurd') return '<li>Gehuurd van ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten. Hij speelt bij jou tot ' + dagKort(n.tot) + '.</li>';
+    if (n.s === 'vsverkocht') return '<li>Verkocht aan ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten.</li>';
+    if (n.s === 'verhuurd') return '<li>Verhuurd aan ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten' + (n.tot ? '. Hij komt terug op ' + dagKort(n.tot) : '') + '.</li>';
+    if (n.s === 'vsterug') return '<li>' + (n.reden === 'nee' ? esc(n.club) + ' wil ' + esc(n.naam) + ' niet kwijt.' : n.reden === 'markt' ? 'De transfermarkt is dicht: je voorstel voor ' + esc(n.naam) + ' gaat niet door.' : n.reden === 'weg' ? esc(n.naam) + ' speelt niet meer bij ' + esc(n.club) + '.' : esc(n.club) + ' antwoordde niet op je voorstel voor ' + esc(n.naam) + '.') + ' Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
+    if (n.s === 'huurklaar') return '<li>De huur is voorbij: ' + esc(n.naam) + ' gaat terug naar ' + esc(n.club) + '.</li>';
+    if (n.s === 'huurterug') return '<li>' + esc(n.naam) + ' is terug van zijn huurperiode bij ' + esc(n.club) + '.</li>';
     if (n.s === 'verkoop') return '<li>Verkocht: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten.</li>';
     return '';
   }
@@ -767,6 +774,8 @@
     if (sp) uit.push(['Je ' + (sp.s === 'beker' ? 'bekerwedstrijd' : 'wedstrijd') + ' tegen ' + esc(sp.tegen) + ' is gespeeld.', 'Kijk hem terug', 'data-kijk="' + esc(wedSleutel(sp)) + '"']);
     if ((club.dag || 0) < R.dagMax) uit.push(['Je kunt vandaag nog ' + (R.dagMax - (club.dag || 0)) + ' munten verdienen met vragen.', 'Vragen beantwoorden', 'data-naar="vragen"']);
     if (club.bod) uit.push([esc(club.bod.club) + ' biedt ' + munt(club.bod.prijs) + ' munten op ' + esc(club.bod.naam) + '.', 'Bekijk het bod', 'data-naar="transfers"']);
+    if (l.vs && l.vs.in) uit.push([l.vs.in === 1 ? 'Een andere club wil een van je spelers kopen of huren.' : l.vs.in + ' voorstellen van andere clubs voor je spelers.', 'Bekijk het voorstel', 'data-naar="transfers"']);
+    if (l.vs && l.vs.tegen) uit.push(['Je kreeg een tegenbod op je voorstel.', 'Bekijk het tegenbod', 'data-naar="transfers"']);
     if (l.voorspel && l.voorspel.wedstrijden.length && l.voorspel.wedstrijden.some(function(w){ return !w.k; })) uit.push(['Voorspel de uitslagen van ronde ' + l.voorspel.ronde + ' en verdien munten.', 'Voorspellen', 'data-naar="stand"']);
     var vrij = R.trainingen(club.complex) - club.jobs.filter(function(j){ return /^tr\./.test(j.wat); }).length;
     if (vrij > 0) uit.push(['Er ' + (vrij === 1 ? 'is een trainingsveld' : 'zijn ' + vrij + ' trainingsvelden') + ' vrij.', 'Naar de training', 'data-naartraining="1"']);
@@ -2124,16 +2133,92 @@
   /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
   function selectieRij(s, per, open){
     var t = club, basis = t.basis.indexOf(s.id) >= 0, x = per[linie(s)];
-    var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(y){ return y.pos === 'KEE'; }).length <= 1, kan = open && t.spelers.length > R.selectieMin && !laatsteKee;
-    var waarom = !open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '';
+    var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(y){ return y.pos === 'KEE'; }).length <= 1, kan = open && t.spelers.length > R.selectieMin && !laatsteKee && !s.huur;
+    var waarom = s.huur ? 'Gehuurd van ' + s.huur.club : !open ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= R.selectieMin ? 'Je hebt minstens ' + R.selectieMin + ' spelers nodig' : '';
     var tip = '';
     if (s.jeugd && s.kw < s.pot) tip = '<p class="cb-tip houden">Talent: hij groeit nog tot ' + s.pot + '. Houden loont.</p>';
     else if (!basis && !s.legende && x.beste && x.beste.id !== s.id && s.kw <= x.beste.kw - 6 && x.n > x.plekken + 1) tip = '<p class="cb-tip">Tip: verkopen. Hij zit op de bank en is ' + (x.beste.kw - s.kw) + ' zwakker dan je beste ' + LINIE[linie(s)] + '.</p>';
     var z = zeker && zeker.id === s.id && zeker.t > nu();
-    return '<div class="cb-selrij' + (basis ? ' basis' : '') + '">' + gezicht(s.naam, 26, s.pos) + '<div class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small><i class="cb-rolchip' + (basis ? ' basis' : '') + '">' + (basis ? 'basis' : 'bank') + '</i>' + rolTag(s) + ' · ' + s.kw + (s.jeugd ? ' · talent' : '') + '</small>' + fitStreep(s.fit, true) + '</div>' +
+    return '<div class="cb-selrij' + (basis ? ' basis' : '') + '">' + gezicht(s.naam, 26, s.pos) + '<div class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small><i class="cb-rolchip' + (basis ? ' basis' : '') + '">' + (basis ? 'basis' : 'bank') + '</i>' + rolTag(s) + ' · ' + s.kw + (s.jeugd ? ' · talent' : '') + (s.huur ? ' · <b class="cb-huurtag">gehuurd tot ' + dagKort(s.huur.tot) + '</b>' : '') + '</small>' + fitStreep(s.fit, true) + '</div>' +
       '<div class="cb-selknop"><button type="button" class="cb-knop ' + (z ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + waarom + '">' + (z ? 'Zeker? +' + munt(verkoopPrijs(s)) : 'Verkopen · ' + munt(verkoopPrijs(s))) + '</button>' +
       '</div>' + tip + '</div>';
   }
+  /* ---------- voorstellen aan klasgenoten: kopen of huren ---------- */
+  var vsData = null, vsClub = '', vsOpen = '', vsSoort = 'koop', vsDagen = 7;
+  function vsWaarde(kw){ return C.waarde(kw); }
+  function vsVoorstel(sp){ var w = vsWaarde(sp.kw); return vsSoort === 'huur' ? Math.max(R.vsMin, Math.round(w * 0.15 * vsDagen / 7 / 10) * 10) : w; }
+  function vsTekst(x, ik){ return (x.soort === 'huur' ? 'huren voor ' + x.dagen + ' dagen' : 'kopen') + ' voor ' + munt(x.status === 'tegen' || x.status === 'akkoord' ? x.tegen : x.bedrag) + ' munten'; }
+  function vsAndereKaart(){
+    if (!vsData) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Even laden...</p></section>';
+    var clubs = vsData.clubs || [];
+    if (!clubs.length) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Er zitten nog geen andere leerlingenclubs in je divisie.</p></section>';
+    if (!clubs.some(function(c){ return c.id === vsClub; })) vsClub = clubs[0].id;
+    var c = clubs.filter(function(x){ return x.id === vsClub; })[0], kv = C.koopVanaf(nu()), lopend = {};
+    (vsData.uit || []).forEach(function(x){ lopend[x.speler.id] = 1; });
+    var rijen = c.spelers.slice().sort(function(a, b){ return b.kw - a.kw; }).map(function(sp){
+      var knop = sp.huur ? '<span class="cb-tekort">gehuurd</span>' : lopend[sp.id] ? '<span class="cb-tekort">voorstel loopt</span>' : kv ? '<span class="cb-tekort">vanaf ' + kv.uur + '</span>' : !vsData.open ? '' :
+        '<button type="button" class="cb-knop ' + (vsOpen === sp.id ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-vsopen="' + esc(sp.id) + '" aria-expanded="' + (vsOpen === sp.id) + '">Bod doen</button>';
+      var form = vsOpen !== sp.id ? '' : '<div class="cb-vsform"><div class="cb-seg" role="group" aria-label="Kopen of huren"><button type="button" data-vssoort="koop" aria-pressed="' + (vsSoort === 'koop') + '">Kopen</button><button type="button" data-vssoort="huur" aria-pressed="' + (vsSoort === 'huur') + '">Huren</button></div>' +
+        (vsSoort === 'huur' ? '<label class="cb-veld"><span>Hoe lang</span><select id="cbVsDagen">' + [3, 7, 14].map(function(d){ return '<option value="' + d + '"' + (d === vsDagen ? ' selected' : '') + '>' + d + ' dagen</option>'; }).join('') + '</select></label>' : '') +
+        '<label class="cb-veld"><span>Jouw bod in munten</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + R.vsMin + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, vsVoorstel(sp)) + '"></label>' +
+        '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + esc(sp.id) + '">Voorstel sturen</button>' +
+        '<p class="cb-klein">Hij is ' + munt(vsWaarde(sp.kw)) + ' munten waard. Je munten gaan opzij tot ' + esc(c.naam) + ' antwoordt; zegt de club nee of antwoordt hij niet binnen een dag, dan krijg je ze terug.' + (vsSoort === 'huur' ? ' Na de huur gaat hij vanzelf terug.' : '') + '</p></div>';
+      return '<div class="cb-vsrij">' + gezicht(sp.naam, 28, sp.pos) + '<div><b>' + esc(sp.naam) + '</b><small>' + rolTag(sp) + ' · kwaliteit ' + sp.kw + ' · waard ' + munt(vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
+    }).join('');
+    return '<section class="cb-kaart"><div class="cb-rij"><h2>Spelers van andere clubs</h2><span class="cb-klein">kopen of huren, de andere club beslist</span></div>' +
+      '<label class="cb-veld cb-vsclubs"><span>Club</span><select id="cbVsClub">' + clubs.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === vsClub ? ' selected' : '') + '>' + esc(x.naam) + ' (' + x.spelers.length + ' spelers)</option>'; }).join('') + '</select></label>' +
+      '<div class="cb-vslijst">' + rijen + '</div></section>';
+  }
+  function vsKaart(){
+    if (!vsData) return '';
+    var bij = vsData.in || [], van = vsData.uit || [], huur = vsData.huur || [];
+    if (!bij.length && !van.length && !huur.length) return '';
+    var nog = function(x){ var u = Math.max(0, Math.round((x.tot - nu()) / 3600000)); return u >= 1 ? 'nog ' + u + ' uur' : 'nog even'; };
+    var rij = function(x, isIn){
+      if (isIn){
+        if (x.status === 'tegen') return '<li><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'huren voor ' + x.dagen + ' dagen' : 'kopen') + '. Jij vroeg ' + munt(x.tegen) + ' munten in plaats van ' + munt(x.bedrag) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></li>';
+        if (x.status === 'akkoord') return '<li><b>' + esc(x.vanNaam) + '</b> zegt ja op je tegenbod voor ' + esc(x.speler.naam) + '. De ' + (x.soort === 'huur' ? 'huur' : 'verkoop') + ' gaat nu door.</li>';
+        return '<li class="cb-vsvraag"><span><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + vsTekst(x) + '. Hij is ' + munt(vsWaarde(x.speler.kw)) + ' waard. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span></span>' +
+          '<span class="cb-vsknoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-vsant="' + esc(x.id) + '|ja">Ja</button><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Nee</button>' +
+          '<label class="cb-vstegen"><span class="sronly">Tegenbod</span><input type="number" inputmode="numeric" min="' + R.vsMin + '" step="10" id="cbVsTegen_' + esc(x.id) + '" placeholder="ander bedrag"></label><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|tegen">Tegenbod</button></span></li>';
+      }
+      if (x.status === 'tegen') return '<li class="cb-vsvraag"><span><b>' + esc(x.naarNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'verhuren' : 'verkopen') + ' voor ' + munt(x.tegen) + ' munten, niet voor ' + munt(x.bedrag) + '. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span></span>' +
+        '<span class="cb-vsknoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-vsant="' + esc(x.id) + '|ja">Ja, voor ' + munt(x.tegen) + '</button><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Nee</button></span></li>';
+      if (x.status === 'akkoord') return '<li>Afgesproken: je ' + (x.soort === 'huur' ? 'huurt' : 'koopt') + ' ' + esc(x.speler.naam) + ' van ' + esc(x.naarNaam) + ' voor ' + munt(x.tegen) + ' munten. Hij komt bij je zodra ' + esc(x.naarNaam) + ' Clubbaas opent.</li>';
+      return '<li class="cb-vsvraag"><span>Je wilt ' + esc(x.speler.naam) + ' van <b>' + esc(x.naarNaam) + '</b> ' + vsTekst(x) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></span><span class="cb-vsknoppen"><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Intrekken</button></span></li>';
+    };
+    return '<div class="cb-kaart cb-vskaart"><h3>Voorstellen</h3>' +
+      (bij.length ? '<p class="cb-vskop">Voor jouw spelers</p><ul class="cb-vsul">' + bij.map(function(x){ return rij(x, true); }).join('') + '</ul>' : '') +
+      (van.length ? '<p class="cb-vskop">Jouw voorstellen</p><ul class="cb-vsul">' + van.map(function(x){ return rij(x, false); }).join('') + '</ul>' : '') +
+      (huur.length ? '<p class="cb-vskop">Huur</p><ul class="cb-vsul">' + huur.map(function(h){ return '<li>' + (h.uit ? esc(h.naam) + ' speelt tot ' + dagKort(h.tot) + ' bij ' + esc(h.club) + '.' : 'Je huurt ' + esc(h.naam) + ' van ' + esc(h.club) + ' tot ' + dagKort(h.tot) + '.') + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function vsHaal(){ api('/voorstellen').then(function(j){ if (j && !j.fout){ vsData = j; if (liga) liga.vs = { in: (j.in || []).filter(function(x){ return x.status === 'open'; }).length, tegen: (j.uit || []).filter(function(x){ return x.status === 'tegen'; }).length }; tekenBalk(); if (scherm === 'transfers') tekenTransfers(); } }); }
+  function vsKlaar(j, tekst){
+    if (!j.club){ melding(j.fout || 'Dat lukte niet.'); return; }
+    club = j.club; if (j.lijst && !j.lijst.fout) vsData = j.lijst; vsOpen = ''; opst = null; tekenBalk(); if (tekst) melding(tekst);
+    if (vsData && liga) liga.vs = { in: (vsData.in || []).filter(function(x){ return x.status === 'open'; }).length, tegen: (vsData.uit || []).filter(function(x){ return x.status === 'tegen'; }).length };
+    tekenTransfers();
+  }
+  document.addEventListener('change', function(e){ if (e.target.id === 'cbVsClub'){ vsClub = e.target.value; vsOpen = ''; tekenTransfers(); return; } if (e.target.id === 'cbVsDagen'){ vsDagen = +e.target.value; var c = (vsData.clubs || []).filter(function(x){ return x.id === vsClub; })[0], sp = c && c.spelers.filter(function(x){ return x.id === vsOpen; })[0], b = $('cbVsBedrag'); if (sp && b) b.value = Math.min(club.munten, vsVoorstel(sp)); } });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-vsclub]'); if (b){ vsClub = b.getAttribute('data-vsclub'); vsOpen = ''; tekenTransfers(); return; }
+    b = e.target.closest('[data-vsopen]'); if (b){ var id = b.getAttribute('data-vsopen'); vsOpen = vsOpen === id ? '' : id; tekenTransfers(); var f = document.querySelector('.cb-vsform'); if (f) f.scrollIntoView({ block: 'nearest' }); return; }
+    b = e.target.closest('[data-vssoort]'); if (b){ vsSoort = b.getAttribute('data-vssoort'); tekenTransfers(); return; }
+    b = e.target.closest('[data-vsstuur]'); if (b){
+      var bedrag = Math.floor(+($('cbVsBedrag') || {}).value || 0);
+      if (bedrag < R.vsMin){ melding('Bied minstens ' + R.vsMin + ' munten.'); return; }
+      if (bedrag > club.munten){ melding('Zoveel munten heb je niet.'); return; }
+      b.disabled = true;
+      api('/voorstel', { naar: vsClub, speler: b.getAttribute('data-vsstuur'), soort: vsSoort, dagen: vsDagen, bedrag: bedrag }).then(function(j){ vsKlaar(j, j.club ? 'Je voorstel is verstuurd.' : ''); });
+      return;
+    }
+    b = e.target.closest('[data-vsant]'); if (b){
+      var d = b.getAttribute('data-vsant').split('|'), body = { vs: d[0], keuze: d[1] };
+      if (d[1] === 'tegen'){ var inp = $('cbVsTegen_' + d[0]), w = Math.floor(+(inp && inp.value) || 0); if (w < R.vsMin){ melding('Vul een ander bedrag in.'); if (inp) inp.focus(); return; } body.bedrag = w; }
+      b.disabled = true;
+      api('/voorstel-antwoord', body).then(function(j){ vsKlaar(j, j.club ? (d[1] === 'tegen' ? 'Je tegenbod is verstuurd.' : d[1] === 'ja' ? 'Afgesproken.' : 'Gedaan.') : ''); });
+    }
+  });
   function volgKaart(open){
     var l = club.volg || [];
     if (!l.length) return '<div class="cb-kaart cb-volgkaart"><h3>Volglijst</h3><p class="cb-klein" style="margin:0">Zet een ster bij een speler op de markt. Dan zie je hier of hij nog te koop is.</p></div>';
@@ -2159,7 +2244,7 @@
     var selectie = '<div class="cb-kaart' + (open ? '' : ' cb-selbreed') + '" id="cbSelectie"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + plaatsenNu() + ' van ' + R.selectieMax(club.complex) + ' plekken</span></div><div class="cb-selgroepen">' + groepen + '</div>' +
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div>';
     $('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart(vn) +
-      '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' +
+      '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' + (open ? vsAndereKaart() : '') +
       '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.opentExtra && vn.opent ? 'dicht tot ' + tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (!open && vn.opent && vn.opent > nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + duur(vn.opent - nu()) + '</b><small>' + tijdTekst(vn.opent) + ' uur' + (vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
       (open && C.koopVanaf(nu()) ? '<div class="cb-dichtklok cb-opentklok"><span>Kopen en bieden kan over</span><b data-eind="' + C.koopVanaf(nu()).t + '">' + duur(C.koopVanaf(nu()).t - nu()) + '</b><small>Om ' + C.koopVanaf(nu()).uur + ' uur. Tot die tijd kun je rondkijken, spelers volgen en verkopen.</small></div>' : '') +
@@ -2167,10 +2252,11 @@
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-marktopties"><label>Sorteer op <select id="cbMarktSort">' + [['nieuw', 'nieuw eerst'], ['kw', 'kwaliteit (hoog eerst)'], ['prijs', 'prijs (laag eerst)'], ['waarde', 'meeste kwaliteit per munt']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === marktSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label></div>' : '') + markt + '</section>' +
-      (open ? '' : selectie) + '</div><aside class="cb-kol">' + bod + volgKaart(open) + legendeKaart(true) + (open ? selectie : '') + '</aside></div>';
+      (open ? '' : selectie) + '</div><aside class="cb-kol">' + bod + vsKaart() + volgKaart(open) + legendeKaart(true) + (open ? selectie : '') + '</aside></div>';
     /* om het koopmoment opnieuw tekenen, zodat de koopknoppen verschijnen */
     var kvT = C.koopVanaf(nu()); clearTimeout(tekenTransfers.kv);
     if (kvT) tekenTransfers.kv = setTimeout(function(){ if (scherm === 'transfers') tekenTransfers(); }, Math.min(kvT.t - nu() + 800, 2147483000));
+    if (!vsData && !tekenTransfers.vsBezig){ tekenTransfers.vsBezig = 1; api('/voorstellen').then(function(j){ tekenTransfers.vsBezig = 0; vsData = j && !j.fout ? j : { clubs: [], in: [], uit: [], huur: [] }; if (scherm === 'transfers') tekenTransfers(); }); }
     if (!marktLijst) api('/markt').then(function(j){ marktLijst = j.spelers || []; veilLijst = j.veilingen || []; if (scherm === 'transfers') tekenTransfers(); });
   }
   function naTransfer(j, tekst){

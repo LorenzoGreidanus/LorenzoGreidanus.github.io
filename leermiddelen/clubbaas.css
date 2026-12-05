@@ -946,3 +946,22 @@ html.cb-lot-open{overflow:hidden}
 @media(max-width:720px){.cb-kavels{grid-template-columns:minmax(0,1fr)}.cb-kv-invoer{grid-template-columns:minmax(0,1fr) auto}.cb-kv-invoer label{grid-column:1/-1}.cb-kv-klok b{font-size:1.05rem}}
 .cb-veilingen .cb-hand{margin-bottom:6px}.cb-kv-klok{line-height:1.35;gap:3px}
 @media(max-width:720px){.cb-veilingen>.cb-rij{flex-direction:column;align-items:flex-start;gap:6px}.cb-kv-klok{flex-direction:row;align-items:baseline;gap:8px}}
+
+/* voorstellen aan klasgenoten (v569) */
+.cb-vsclubs{margin:6px 0 10px;max-width:360px}
+.cb-vslijst{max-height:520px;overflow-y:auto;padding-right:4px}
+.cb-vslijst{display:flex;flex-direction:column;gap:6px}
+.cb-vsrij{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--vlak,rgba(20,34,76,.04))}
+.cb-vsrij>div b{display:block;font-size:.95rem}
+.cb-vsrij>div small{color:var(--muted)}
+.cb-vsform{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:8px;border-top:1px dashed rgba(20,34,76,.15);margin-top:4px}
+.cb-vsform .cb-veld{margin:0}
+.cb-vsform .cb-veld input{width:8em}
+.cb-vsform .cb-klein{flex-basis:100%;margin:0}
+.cb-vskop{font-weight:700;font-size:.85rem;margin:10px 0 4px;color:var(--muted)}
+.cb-vsul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cb-vsul li{font-size:.9rem;line-height:1.4}
+.cb-vsvraag{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:12px;background:var(--vlak,rgba(20,34,76,.04))}
+.cb-vsknoppen{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cb-vstegen input{width:7.5em;padding:6px 8px;border-radius:10px;border:1.5px solid rgba(20,34,76,.25);font:inherit}
+.cb-huurtag{color:#EA9836;font-weight:700}

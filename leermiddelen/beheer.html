@@ -958,14 +958,14 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKansBeker').disabled = false; });
   });
   /* de transfermarkt van de extra transferdag: vooraf gemaakt, per divisie, met een knop om een speler te vervangen */
-  var CBPLEK = { K:'keeper', LA:'linksachter', CV:'centrale verdediger', RA:'rechtsachter', VM:'verdedigende middenvelder', CM:'centrale middenvelder', AM:'aanvallende middenvelder', LB:'linksbuiten', RB:'rechtsbuiten', SP:'spits' };
+  var CBPLEK = { K:'keeper', LA:'verdediger', CV:'verdediger', RA:'verdediger', VM:'middenvelder', CM:'middenvelder', AM:'middenvelder', LB:'aanvaller', RB:'aanvaller', SP:'aanvaller' }, CBPOS = { KEE:'keeper', VER:'verdediger', MID:'middenvelder', AAN:'aanvaller' };
   function cbMarktTeken(j){
     var d0 = new Date(j.opent), uur = function(t){ var d = new Date(t); return d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); };
     $('cbMarktStatus').textContent = d0.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ': open van ' + uur(j.opent) + ' tot ' + uur(j.tot) + ' uur' + (j.kopen ? ', kopen en bieden vanaf ' + j.kopen + ' uur' : '') + '.' + (j.kwMax ? ' Op de gewone markt niemand boven kwaliteit ' + j.kwMax + '.' : '');
-    var rij = function(div, s, veil){ return '<tr><td><b>' + schoon(s.naam) + '</b></td><td>' + schoon(CBPLEK[s.rol] || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + (veil ? 'start ' + s.start : s.prijs) + '</td><td>' + (veil ? 'veiling' : s.club ? 'van ' + schoon(s.club) : 'vrije speler') + '</td><td><button class="knop stil" type="button" data-cbvervang="' + div + '|' + schoon(s.id) + '">Andere speler</button></td></tr>'; };
+    var rij = function(div, s, veil){ return '<tr><td><b>' + schoon(s.naam) + '</b></td><td>' + schoon(CBPOS[s.pos] || CBPLEK[s.rol] || s.pos || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + (veil ? 'start ' + s.start : s.prijs) + '</td><td>' + (veil ? 'veiling' : s.club ? 'van ' + schoon(s.club) : 'vrije speler') + '</td><td><button class="knop stil" type="button" data-cbvervang="' + div + '|' + schoon(s.id) + '">Andere speler</button></td></tr>'; };
     $('cbMarktLijst').innerHTML = j.divs.length ? j.divs.map(function(d){
       return '<h3 style="margin:18px 0 6px">' + schoon(d.naam) + '</h3><p class="tip" style="margin:0 0 8px">' + d.veilingen.length + ' veilingen en ' + d.spelers.length + ' nieuwe spelers. ' + d.blijft + ' spelers blijven op de markt staan' + (d.weg ? ', ' + d.weg + ' gaan eraf omdat ze te goed zijn' : '') + '.</p>' +
-        '<table><thead><tr><th>Speler</th><th>Plek</th><th class="getal">Kwaliteit</th><th class="getal">Munten</th><th>Soort</th><th></th></tr></thead><tbody>' +
+        '<table><thead><tr><th>Speler</th><th>Positie</th><th class="getal">Kwaliteit</th><th class="getal">Munten</th><th>Soort</th><th></th></tr></thead><tbody>' +
         d.veilingen.map(function(s){ return rij(d.div, s, true); }).join('') + d.spelers.slice().sort(function(a, b){ return b.kw - a.kw; }).map(function(s){ return rij(d.div, s, false); }).join('') + '</tbody></table>';
     }).join('') : '<p class="tip">Nog geen divisies met een markt.</p>';
   }
