@@ -293,6 +293,13 @@ function zetNiveau(tm, wat, n){
 }
 function prijs(wat, naar){ return wat === "complex" ? R.complex(naar) : wat === "stadion" ? R.stadion(naar) : R.training(naar); }
 const isBouw = wat => wat === "complex" || wat === "stadion";
+/* de medische staf: elke speler krijgt de herstelfactor van zijn club. Eerst de fitheid tot nu vastzetten, zodat
+   de nieuwe factor pas vanaf nu telt. Geeft true als er iets veranderde. */
+function zetHerstel(tm, nu){
+  const f = R.medischHerstel[tm.medisch || 1] || 1; let iets = false;
+  for (const s of tm.spelers) if ((s.herst || 1) !== f){ s.fit = C.fitNu(s, nu); s.fitT = nu; if (f === 1) delete s.herst; else s.herst = f; iets = true; }
+  return iets;
+}
 /* wat in de wedstrijd telt, voor de liga */
 function uiterlijk(tm){
   const tn = C.tenues(tm);
@@ -316,7 +323,7 @@ function snap(tm){
   const per = {}; tm.spelers.forEach(s => { per[s.id] = s; });
   const elf = basis.map(id => per[id]);
   const bank = tm.spelers.filter(s => basis.indexOf(s.id) < 0 && !s.geschorst).sort((a, b) => b.kw - a.kw).slice(0, 6);
-  const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT });
+  const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst });
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
     ...uiterlijk(tm), naamVast: !!tm.naamVast, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
@@ -954,6 +961,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
       let veranderd = this.afronden();
+      if (zetHerstel(tm, Date.now())) veranderd = true;
       /* gehuurde spelers waarvan de huur voorbij is, gaan terug naar hun club (die krijgt ze via de liga) */
       { const nu = Date.now(), weg = tm.spelers.filter(s => s.huur && s.huur.tot <= nu);
         if (weg.length){ tm.spelers = tm.spelers.filter(s => weg.indexOf(s) < 0); weg.forEach(s => tm.nieuws.unshift({ t: nu, s: "huurklaar", naam: s.naam, club: s.huur.club })); tm.nieuws = tm.nieuws.slice(0, 12); zorgElf(tm); veranderd = true; } }
@@ -1149,6 +1157,16 @@ export class Clubbaas extends DurableObject {
     }
     if (!tm) return json({ fout: "je hebt nog geen club" }, 404);
     this.afronden();
+    if (p === "/upgrade" && o.wat === "medisch"){
+      const naar = (tm.medisch || 1) + 1;
+      if (naar > R.medischMax) return json({ fout: "dit is al het hoogste niveau" }, 409);
+      const k = R.medisch(naar);
+      if (tm.munten < k.munten) return json({ fout: "niet genoeg munten" }, 409);
+      tm.munten -= k.munten; tm.medisch = naar; zetHerstel(tm, Date.now());
+      tm.nieuws.unshift({ t: Date.now(), s: "klaar", wat: "medisch", naar }); tm.nieuws = tm.nieuws.slice(0, 12);
+      await this.bewaarClub(false);
+      return json({ club: this.publiek() });
+    }
     if (p === "/upgrade"){
       const wat = String(o.wat || ""), nu = huidig(tm, wat);
       if (nu === null || nu === undefined) return json({ fout: "onbekende upgrade" }, 400);
@@ -1669,7 +1687,7 @@ export class Clubbaas extends DurableObject {
     const tm = this.tm, nu = Date.now();
     zorgElf(tm);
     const goed = (tm.hist.match(/1/g) || []).length;
-    return { naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, tenues: C.tenues(tm), bezit: tm.bezit || [], ...uiterlijk(tm), munten: tm.munten, complex: tm.complex, stadion: tm.stadion, tr: tm.tr,
+    return { naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, tenues: C.tenues(tm), bezit: tm.bezit || [], ...uiterlijk(tm), munten: tm.munten, complex: tm.complex, medisch: tm.medisch || 1, stadion: tm.stadion, tr: tm.tr,
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw), geel: s.geel || 0, geschorst: s.geschorst || 0, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined, huur: s.huur || undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, scout: tm.scout || 1,

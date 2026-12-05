@@ -130,15 +130,19 @@
     /* hoeveel spelers je selectie mag hebben: groeit met het trainingscomplex (20 tot 28) */
     selectieMax: function(complex){ return 18 + 2 * Math.max(1, Math.min(5, complex || 1)); },
     complexMax: 5, stadionMax: 5,
+    /* medische staf: spelers herstellen sneller hun fitheid. Niveau 1 is geen staf; je huurt hem meteen in, zonder wachten */
+    medischMax: 4, medischHerstel: [1, 1, 1.2, 1.4, 1.6],
+    medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },
+    medischNaam: function(n){ return ['', 'geen medische staf', 'een fysiotherapeut', 'een fysio en een clubarts', 'een medisch centrum'][Math.max(1, Math.min(4, n))]; },
     training: function(n){ return { munten: 60 * (n - 1), tijd: (n - 1) * 30 * 60000 }; },
-    complex: function(n){ return { munten: 400 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
-    stadion: function(n){ return { munten: 300 * (n - 1), tijd: (n - 1) * 4 * UUR }; },
+    complex: function(n){ return { munten: 500 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
+    stadion: function(n){ return { munten: 400 * (n - 1), tijd: (n - 1) * 4 * UUR }; },
     plaatsen: function(n){ return [0, 1200, 3000, 6000, 12000, 25000][Math.max(1, Math.min(5, n))]; },
     tribune: function(n){ return ['', 'een kleine tribune', 'een tweede tribune', 'tribunes rondom', 'een overdekt stadion', 'een groot stadion met dak'][Math.max(1, Math.min(5, n))]; },
     thuisVoordeel: function(n){ return 0.03 + 0.01 * n; },
     /* fitheid: herstel per uur, en wat een wedstrijd kost (naar het druk zetten) */
     herstel: 0.45,                      /* tussen twee speeldagen (48 of 72 uur) komt er 22 of 32 bij */
-    moe: { laag: 14, midden: 22, hoog: 32 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
+    moe: { laag: 18, midden: 28, hoog: 40 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
     selectieMin: 14,
     /* de Klassenbeker: munten per bekerwedstrijd (doorgaan of eruit, naar hoe ver je kwam), en voor de winnaar */
     bekerMunten: function(door, ronde, goals){ return (door ? 60 + 40 * ronde : 40) + 10 * goals; },
@@ -306,7 +310,7 @@
   }
   function waarde(kw){ return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40) / 10) * 10); }
   /* fitheid nu: na een wedstrijd herstelt een speler elk uur een beetje */
-  function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel))); }
+  function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel * (s.herst || 1)))); }
   /* de beste elf voor een formatie: per plek de beste fitte speler, het liefst op zijn eigen positie */
   function besteElf(spelers, formatie, t){
     /* wie geschorst is, speelt niet */

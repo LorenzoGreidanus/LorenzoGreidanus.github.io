@@ -77,7 +77,7 @@
   var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   function dagKort(t){ var d = new Date(t); return DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()].slice(0, 3); }
   function uurTekst(t){ var d = new Date(t); return d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); }
-  function watTekst(wat){ var m = /^tr\.(\w+)$/.exec(wat); if (m){ var t = C.TRAINING.filter(function(x){ return x.id === m[1]; })[0]; return 'Training ' + (t ? t.naam.toLowerCase() : m[1]); } return wat === 'complex' ? 'Trainingscomplex' : wat === 'stadion' ? 'Stadion' : wat; }
+  function watTekst(wat){ var m = /^tr\.(\w+)$/.exec(wat); if (m){ var t = C.TRAINING.filter(function(x){ return x.id === m[1]; })[0]; return 'Training ' + (t ? t.naam.toLowerCase() : m[1]); } return wat === 'complex' ? 'Trainingscomplex' : wat === 'stadion' ? 'Stadion' : wat === 'medisch' ? 'Medische staf' : wat; }
   /* een gezichtje met de ring van zijn plek; spelers van je eigen club dragen het clubshirt (de keeper het keepersshirt) */
   function eigenKit(naam, pos){
     if (!club || !(club.spelers || []).some(function(s){ return s.naam === naam; })) return null;
@@ -195,6 +195,14 @@
 
   /* ---------- clubhuis ---------- */
   function pips(n, max){ var s = ''; for (var i = 1; i <= 10; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van 10">' + s + '</span>'; }
+  /* de medische staf: meteen ingehuurd, dus geen bouwtijd */
+  function medischKaart(t){
+    var n = t.medisch || 1, naar = n + 1, extra = function(m){ return Math.round((R.medischHerstel[m] - 1) * 100); };
+    var knop = naar > R.medischMax ? '' : '<button type="button" class="cb-knop cb-oker" data-up="medisch"' + (t.munten < R.medisch(naar).munten ? ' disabled title="Niet genoeg munten"' : '') + '>Niveau ' + naar + ' · ' + munt(R.medisch(naar).munten) + ' munten</button>';
+    return '<div class="cb-kaart cb-bouwkaart cb-medisch"><div class="cb-rij"><h3>Medische staf</h3><span class="cb-klein">niveau ' + n + ' van ' + R.medischMax + '</span></div><div class="cb-stadionplaat">' + window.CBTEKEN.medischSvg(n, t) + '</div>' +
+      '<p class="cb-medtekst">Je hebt ' + R.medischNaam(n) + '. ' + (n > 1 ? 'Je spelers herstellen ' + extra(n) + '% sneller hun fitheid.' : 'Je spelers herstellen in het gewone tempo.') + '</p>' +
+      '<span class="cb-klein">' + (naar <= R.medischMax ? 'Niveau ' + naar + ': ' + R.medischNaam(naar) + ', ' + extra(naar) + '% sneller herstel. Meteen geregeld, je hoeft niet te wachten.' : 'Je medische staf is compleet.') + '</span>' + knop + '</div>';
+  }
   function upgradeKnop(wat, huidig){
     var bezig = club.jobs.filter(function(j){ return j.wat === wat; })[0];
     if (bezig) return '<span class="cb-bezig">' + (/^tr\./.test(wat) ? 'wordt getraind' : 'wordt gebouwd') + ': <span data-eind="' + bezig.eind + '">' + duur(bezig.eind - nu()) + '</span></span>';
@@ -873,7 +881,7 @@
       '<div class="cb-huis">' +
         '<section class="cb-kol cb-midden" aria-label="Training en bouw">' + persKaart() +
           '<div class="cb-kaart"><div class="cb-rij"><h3>Training</h3><span class="cb-klein">geldt voor het hele elftal · ' + velden + (velden === 1 ? ' trainingsveld' : ' trainingsvelden') + '</span></div><div class="cb-train">' + training + '</div><div class="cb-jobs">' + jobs + '</div></div>' +
-          '<div class="cb-bouw">' + stadion + complex + '</div></section>' +
+          '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + '</div></section>' +
         '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + legendeKaart(false) + ministand + rivaalKaart + oefenKaart() +
           (nieuws ? '<div class="cb-kaart"><div class="cb-rij"><h3>Nieuws van je club</h3><button type="button" class="cb-link" data-naar="krant">krant</button></div><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') + '</section></div>';
     persKoppel();
@@ -2493,6 +2501,7 @@
         ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + R.training(10).munten],
         ['Trainingscomplex', 'Hogere training, meer trainingsvelden en meer plekken in je selectie.', R.complex(2).munten + ' tot ' + munt(R.complex(R.complexMax).munten)],
         ['Stadion', 'Meer plaatsen, meer supporters en meer kaartverkoop.', R.stadion(2).munten + ' tot ' + munt(R.stadion(R.stadionMax).munten)],
+        ['Medische staf', 'Je spelers herstellen sneller hun fitheid, tot ' + Math.round((R.medischHerstel[R.medischMax] - 1) * 100) + '% sneller.', R.medisch(2).munten + ' tot ' + munt(R.medisch(R.medischMax).munten)],
         ['Spelers', 'Van de transfermarkt, op een veiling of de legende van de dag.', 'wisselt'],
         ['Scout', 'Een rapport over je volgende tegenstander.', R.scoutPrijs + ' per rapport'],
         ['Tenue en logo', 'Kleuren zijn gratis. Patronen, symbolen en een sponsor koop je een keer.', '60 tot 150']]) +

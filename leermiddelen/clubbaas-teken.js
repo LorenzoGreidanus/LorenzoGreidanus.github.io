@@ -294,5 +294,85 @@ window.CBTEKEN = (function(){
     if (bouwt && VOLGENDE[n + 1]){ var v = VOLGENDE[n + 1]; s += omtrek(v[0], v[1], v[2], v[3], v[4]) + kraan(v[2] + 4, v[1] - 2); }
     return s + '</svg>';
   }
-  return { stadionSvg: stadionSvg, isoSet: isoSet, stationSvg: stationSvg, vitrineSvg: vitrineSvg, scoutSvg: scoutSvg, complexSvg: complexSvg };
+  /* de medische staf: niveau 1 alleen een verbanddoos op een bankje, 2 een fysiopraktijk met behandeltafel,
+     3 er een clubarts en een ijsbad bij, 4 een medisch centrum met glazen verdieping, kruis op het dak en een ambulance */
+  function medischSvg(n, c){
+    var t1 = (c && c.k1) || '#F26749';
+    n = Math.max(1, Math.min(4, n || 1));
+    function p(x, y, z){ return (146 + (x - y) * 1.7).toFixed(1) + ',' + (70 + (x + y) * 0.85 - (z || 0) * 1.6).toFixed(1); }
+    function xy(x, y, z){ return p(x, y, z).split(',').map(Number); }
+    function vlak(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
+    function lijn(a, b, kleur, dik){ var A = xy(a[0], a[1], a[2]), B = xy(b[0], b[1], b[2]); return '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="' + kleur + '" stroke-width="' + (dik || 1) + '" stroke-linecap="round"/>'; }
+    function blok(x0, y0, x1, y1, h, kl, z0){
+      kl = kl || {}; z0 = z0 || 0;
+      return vlak([[x0, y1, z0], [x1, y1, z0], [x1, y1, h], [x0, y1, h]], kl.voor || '#1B2452') +
+        vlak([[x1, y0, z0], [x1, y1, z0], [x1, y1, h], [x1, y0, h]], kl.zij || '#141B3E') +
+        vlak([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], kl.dak || '#2A3572');
+    }
+    function ramenVoor(x0, x1, y, z0, z1, aantal, kleur){ var s = '', w = (x1 - x0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x0 + i * w + w * 0.2, y, z0], [x0 + i * w + w * 0.8, y, z0], [x0 + i * w + w * 0.8, y, z1], [x0 + i * w + w * 0.2, y, z1]], kleur || '#83A5F2', ' opacity=".75"'); return s; }
+    function ramenZij(y0, y1, x, z0, z1, aantal, kleur){ var s = '', w = (y1 - y0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x, y0 + i * w + w * 0.2, z0], [x, y0 + i * w + w * 0.8, z0], [x, y0 + i * w + w * 0.8, z1], [x, y0 + i * w + w * 0.2, z1]], kleur || '#83A5F2', ' opacity=".6"'); return s; }
+    /* een rood kruis op een wit bord tegen de voorgevel (y vast), midden mx, hoogte mz, maat m */
+    function kruisVoor(mx, y, mz, m){
+      var a = m * 0.32;
+      return vlak([[mx - m, y, mz - m], [mx + m, y, mz - m], [mx + m, y, mz + m], [mx - m, y, mz + m]], '#FBF6F1') +
+        vlak([[mx - a, y, mz - m * 0.75], [mx + a, y, mz - m * 0.75], [mx + a, y, mz + m * 0.75], [mx - a, y, mz + m * 0.75]], '#F26749') +
+        vlak([[mx - m * 0.75, y, mz - a], [mx + m * 0.75, y, mz - a], [mx + m * 0.75, y, mz + a], [mx - m * 0.75, y, mz + a]], '#F26749');
+    }
+    /* een kruis plat op een dak of op de grond */
+    function kruisPlat(mx, my, z, m, kleur){
+      var a = m * 0.34;
+      return vlak([[mx - a, my - m, z], [mx + a, my - m, z], [mx + a, my + m, z], [mx - a, my + m, z]], kleur) + vlak([[mx - m, my - a, z], [mx + m, my - a, z], [mx + m, my + a, z], [mx - m, my + a, z]], kleur);
+    }
+    /* een gezichtje-achtig poppetje: lijf in een kleur, rond hoofd */
+    function mens(x, y, kleur, z){ var m = xy(x, y, z || 0); return '<ellipse cx="' + m[0] + '" cy="' + m[1] + '" rx="2.6" ry="1.2" fill="#0B1029" opacity=".45"/><rect x="' + (m[0] - 1.7) + '" y="' + (m[1] - 6.5) + '" width="3.4" height="5.5" rx="1.3" fill="' + kleur + '"/><circle cx="' + m[0] + '" cy="' + (m[1] - 8) + '" r="1.8" fill="#FBF6F1"/>'; }
+    /* behandeltafel met een speler erop in de clubkleur */
+    function tafel(x, y){
+      var s = lijn([x, y, 0], [x, y, 4], '#A9B4D6', 0.9) + lijn([x + 10, y, 0], [x + 10, y, 4], '#A9B4D6', 0.9) + lijn([x, y + 4, 0], [x, y + 4, 4], '#A9B4D6', 0.9) + lijn([x + 10, y + 4, 0], [x + 10, y + 4, 4], '#A9B4D6', 0.9);
+      s += blok(x - 0.5, y - 0.5, x + 10.5, y + 4.5, 5, { voor: '#E3E8F7', zij: '#B9C3E2', dak: '#FBF6F1' }, 4);
+      s += blok(x + 2, y + 0.8, x + 8.5, y + 3.2, 6.6, { voor: t1, zij: t1, dak: t1 }, 5);
+      var h = xy(x + 9.4, y + 2, 6.4); s += '<circle cx="' + h[0] + '" cy="' + h[1] + '" r="2" fill="#FBF6F1"/>';
+      return s;
+    }
+    function boom(x, y){ var a = xy(x, y, 0), b = xy(x, y, 9); return '<ellipse cx="' + a[0] + '" cy="' + a[1] + '" rx="4" ry="2" fill="#0B1029" opacity=".4"/>' + lijn([x, y, 0], [x, y, 5], '#3A2A1E', 1.4) + '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="5" fill="#2A3572"/><circle cx="' + (b[0] - 1.5) + '" cy="' + (b[1] - 1.5) + '" r="2.6" fill="#3B4A92"/>'; }
+    var s = '<svg viewBox="0 0 320 214" role="img" aria-label="Je medische staf, niveau ' + n + '">';
+    s += vlak([[-8, -8, 0], [84, -8, 0], [84, 66, 0], [-8, 66, 0]], 'rgba(251,246,241,.05)');
+    s += vlak([[-8, 44, 0], [84, 44, 0], [84, 50, 0], [-8, 50, 0]], 'rgba(251,246,241,.07)');
+    if (n === 1){
+      /* alleen een bankje met een verbanddoos, en de plek waar de staf kan komen */
+      s += '<polygon points="' + [p(4, 4, 0), p(44, 4, 0), p(44, 34, 0), p(4, 34, 0)].join(' ') + '" fill="rgba(234,152,54,.08)" stroke="#EA9836" stroke-width="1" stroke-dasharray="3 2"/>';
+      s += blok(50, 26, 70, 30, 4, { voor: '#3A2A1E', zij: '#2A1E15', dak: '#5A4130' });
+      s += blok(56, 26.5, 63, 29.5, 8, { voor: '#FBF6F1', zij: '#E3E8F7', dak: '#FBF6F1' }, 4) + kruisVoor(59.5, 29.5, 6, 1.4);
+      s += boom(78, 4) + boom(-4, 56);
+      return s + '</svg>';
+    }
+    /* de praktijk: vanaf 2 een laag gebouw, op 4 met een glazen verdieping */
+    s += blok(0, 0, 40, 26, 13, { dak: '#2A3572' }) + ramenVoor(2, 26, 26, 4, 10, 4) + vlak([[30, 26, 0], [35, 26, 0], [35, 26, 9], [30, 26, 9]], '#0B1029') + ramenZij(2, 24, 40, 4, 10, 3);
+    s += vlak([[0, 26, 11.5], [40, 26, 11.5], [40, 26, 13], [0, 26, 13]], t1);
+    if (n < 4) s += kruisVoor(32.5, 26, 16.5, 3) + lijn([32.5, 26, 13], [32.5, 26, 13.6], '#A9B4D6', 1);
+    /* niveau 3: een vleugel voor de clubarts en een ijsbad */
+    if (n >= 3){
+      s += blok(44, 0, 64, 18, 10, { dak: '#3A4A8E' }) + ramenVoor(46, 62, 18, 4, 8, 3, '#B9CCF7') + ramenZij(2, 16, 64, 4, 8, 2, '#B9CCF7');
+      s += blok(48, 30, 64, 40, 3.5, { voor: '#E3E8F7', zij: '#B9C3E2', dak: '#E3E8F7' }) + vlak([[49.5, 31.5, 3.5], [62.5, 31.5, 3.5], [62.5, 38.5, 3.5], [49.5, 38.5, 3.5]], '#83A5F2');
+      [[52, 34], [57, 35.5], [60, 33]].forEach(function(b){ var q = xy(b[0], b[1], 3.6); s += '<rect x="' + (q[0] - 1.2) + '" y="' + (q[1] - 1.2) + '" width="2.4" height="2.4" fill="#FBF6F1" opacity=".85" transform="rotate(20 ' + q[0] + ' ' + q[1] + ')"/>'; });
+      s += mens(66, 38, '#FBF6F1');
+    }
+    if (n >= 4){
+      /* glazen verdieping met kruis op het dak en een ambulance */
+      s += blok(2, 2, 38, 24, 24, { voor: '#2B3B7E', zij: '#1E2A63', dak: '#E3E8F7' }, 13);
+      s += ramenVoor(3, 37, 24, 15, 22, 1, '#B9CCF7') + ramenZij(3, 23, 38, 15, 22, 1, '#B9CCF7');
+      s += vlak([[2, 24, 22.5], [38, 24, 22.5], [38, 24, 24], [2, 24, 24]], t1);
+      s += kruisPlat(20, 13, 24.05, 6, '#F26749');
+      s += kruisVoor(32.5, 26, 7.5, 2.4);
+      /* ambulance */
+      s += blok(66, 50, 82, 58, 7, { voor: '#FBF6F1', zij: '#E3E8F7', dak: '#FBF6F1' }) + vlak([[66, 58, 3], [82, 58, 3], [82, 58, 4.4], [66, 58, 4.4]], '#F26749') + kruisVoor(72, 58, 5.2, 1.3);
+      s += vlak([[78, 50, 7], [82, 50, 7], [82, 58, 7], [78, 58, 7]], '#83A5F2', ' opacity=".8"');
+      var zw = xy(70, 54, 7.2); s += '<rect x="' + (zw[0] - 2) + '" y="' + (zw[1] - 2.4) + '" width="4" height="2.2" rx="1" fill="#204ECF"/>';
+      [[69, 58], [79, 58]].forEach(function(w){ var q = xy(w[0], w[1], 0.6); s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="2" ry="1.4" fill="#0B1029"/>'; });
+    }
+    /* behandeltafel buiten met de fysio erbij */
+    s += tafel(8, 32) + mens(22, 36, '#83A5F2');
+    s += boom(78, 4) + boom(-4, 56) + (n < 4 ? boom(76, 56) : '');
+    return s + '</svg>';
+  }
+  return { stadionSvg: stadionSvg, isoSet: isoSet, stationSvg: stationSvg, vitrineSvg: vitrineSvg, scoutSvg: scoutSvg, complexSvg: complexSvg, medischSvg: medischSvg };
 })();
