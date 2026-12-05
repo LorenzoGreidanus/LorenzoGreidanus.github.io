@@ -815,6 +815,57 @@
     [5, 9, 12].forEach(function(n){ s.toon({ vorm: 'sawtooth', f: hz(n), t: eind, duur: 0.5, vol: 0.05, aanzet: 0.005, filter: { type: 'lowpass', f: 3200 } }); });
   });
 
+  // Stroomstoot: een eigen technodeuntje. Bassdrum op elke tel, een bas op de tel ertussen
+  // en harde akkoordstoten in een 3-3-2-ritme die de tweede maat een stap hoger gaan.
+  def('tune-stroomstoot', 3000, function(s){
+    var tel = 0.14, achtste = tel / 2;
+    for (var i = 0; i < 16; i++){
+      var b = i * tel;
+      s.toon({ f: 135, naar: 44, t: b, duur: 0.12, vol: 0.3, aanzet: 0.002 });
+      s.toon({ vorm: 'square', f: hz(-31 + (i >= 8 ? 2 : 0)), t: b + achtste, duur: achtste * 0.9, vol: 0.06, aanzet: 0.003, filter: { type: 'lowpass', f: 500 } });
+      if (i % 4 === 2) s.ruis({ t: b, duur: 0.1, vol: 0.12, type: 'bandpass', f: 1700, q: 0.8, aanzet: 0.001 });
+    }
+    // akkoordstoten op achtste 0, 3 en 6 van elke maat
+    [0, 4, 8, 12].forEach(function(maat, m){
+      var op = m >= 2 ? 2 : 0;
+      [0, 3, 6].forEach(function(a){
+        var t = maat * tel + a * achtste;
+        [-9, -5, -2].forEach(function(n){
+          s.toon({ vorm: 'sawtooth', f: hz(n + op), t: t, duur: achtste * 1.6, vol: 0.05, aanzet: 0.003, filter: { type: 'lowpass', f: 1600 + m * 500 } });
+          s.toon({ vorm: 'sawtooth', f: hz(n + op) * 1.008, t: t, duur: achtste * 1.6, vol: 0.035, aanzet: 0.003, filter: { type: 'lowpass', f: 1600 + m * 500 } });
+        });
+      });
+    });
+    // ruis die omhoog schuift naar de volgende keer
+    s.ruis({ t: 12 * tel, duur: 4 * tel, vol: 0.07, type: 'bandpass', f: 600, naar: 6000, glij: 4 * tel, q: 1.2, aanzet: 4 * tel * 0.9 });
+  });
+
+  // Neonnacht: een eigen technodeuntje met een glijdende synthlead. De lead speelt een vraag
+  // en een antwoord, eronder een bas die pompt en aan het eind een roffel naar de klap.
+  def('tune-neonnacht', 3000, function(s){
+    var tel = 0.15;
+    for (var i = 0; i < 16; i++){
+      var b = i * tel;
+      s.toon({ f: 125, naar: 42, t: b, duur: 0.13, vol: 0.3, aanzet: 0.002 });
+      s.ruis({ t: b + tel / 2, duur: 0.03, vol: 0.05, type: 'highpass', f: 8000, aanzet: 0.001 });
+      s.toon({ vorm: 'sawtooth', f: hz(-26), t: b + 0.03, duur: tel * 0.8, vol: 0.05, aanzet: 0.06, filter: { type: 'lowpass', f: 400 } });
+    }
+    // lead in halve tellen: toonhoogte, start, lengte, glijden vanaf
+    var lead = [[7, 0, 1], [7, 1, 1], [10, 2, 1, 7], [12, 3, 3], [10, 6, 1], [7, 7, 1],
+                [7, 8, 1], [7, 9, 1], [10, 10, 1, 7], [14, 11, 3, 12], [15, 14, 2, 14]];
+    lead.forEach(function(n){
+      var t = n[1] * tel, d = n[2] * tel * 0.92;
+      [1, 1.007].forEach(function(z, j){
+        var o = { vorm: 'sawtooth', f: hz(n[0]) * z, t: t, duur: d, vol: j ? 0.045 : 0.06, aanzet: 0.005, filter: { type: 'lowpass', f: 2800 } };
+        if (n[3] != null){ o.f = hz(n[3]) * z; o.naar = hz(n[0]) * z; o.glij = 0.06; }
+        s.toon(o);
+      });
+    });
+    for (var r = 0; r < 8; r++) s.ruis({ t: 12 * tel + r * tel / 2, duur: 0.05, vol: 0.05 + r * 0.012, type: 'bandpass', f: 1900, q: 0.9, aanzet: 0.001 });
+    s.toon({ f: 100, naar: 36, t: 16 * tel, duur: 0.5, vol: 0.35, aanzet: 0.002 });
+    s.ruis({ t: 16 * tel, duur: 0.5, vol: 0.1, type: 'bandpass', f: 3200, q: 0.6, aanzet: 0.002 });
+  });
+
   // Lichtstad: een eigen stadiondeuntje. Een stadionhoorn, een stuwende bassdrum met handklappen
   // op twee en vier, een riff van koper die omhoog klimt en een lange hoorn om af te sluiten.
   def('tune-lichtstad', 3000, function(s){
@@ -837,6 +888,33 @@
     [220, 223.5].forEach(function(f){ s.toon({ vorm: 'sawtooth', f: f * 2, t: eind, duur: 1.0, vol: 0.08, aanzet: 0.02, houd: 0.5, filter: { type: 'lowpass', f: 1800 } }); });
     [0, 4, 7].forEach(function(n){ s.toon({ vorm: 'sawtooth', f: hz(n), t: eind, duur: 1.0, vol: 0.05, aanzet: 0.02, houd: 0.5, filter: koper, vib: { f: 5.5, diepte: 4 } }); });
     s.toon({ f: 110, naar: 40, t: eind, duur: 0.5, vol: 0.35, aanzet: 0.002 });
+  });
+
+  // Het stadion onder een goaltune: gejuich dat de hele tune doorloopt, bij de laatste keer
+  // nog een keer aanzwelt en aan het eind wegebt.
+  function tribune(s, lang){
+    var heel = lang * 3;
+    s.ruis({ duur: heel, vol: 0.13, type: 'bandpass', f: 650, naar: 950, glij: 1, q: 0.6, aanzet: 0.3, houd: heel - 1.4 });
+    s.ruis({ duur: heel, vol: 0.05, type: 'highpass', f: 2600, aanzet: 0.3, houd: heel - 1.6 });
+    s.ruis({ t: lang * 2 - 0.2, duur: lang + 0.2, vol: 0.09, type: 'bandpass', f: 900, naar: 1300, glij: 0.6, q: 0.7, aanzet: 0.4, houd: lang * 0.5 });
+    for (var i = 0; i < 6; i++){
+      s.toon({ vorm: 'sawtooth', f: 290 + i * 51, naar: 370 + i * 43, glij: 0.8, t: 0.06 * i, duur: heel * 0.8, vol: 0.008, aanzet: 0.3, houd: heel * 0.4,
+        filter: { type: 'lowpass', f: 1300 }, vib: { f: 4.5 + i * 0.9, diepte: 10 } });
+    }
+  }
+
+  // Langer maken: elk deuntje klinkt drie keer achter elkaar, de derde keer een kwart hoger,
+  // zodat het naar een slot toe bouwt zoals een lied op de tribune. Het getal is de lengte
+  // van een keer in seconden. Het gejuich van tribune() loopt eronder door.
+  [['fanfare', 1.8], ['toeter', 1.7], ['klokken', 2], ['orgel', 2], ['trommel', 2], ['synth', 2], ['lichtstad', 2.9], ['hoogspanning', 3], ['stroomstoot', 2.24], ['neonnacht', 2.4]].forEach(function(x){
+    var g = GELUIDEN['tune-' + x[0]], maak = g.maak, lang = x[1];
+    g.afstand = lang * 3000;
+    g.maak = function(s){
+      var t0 = s.t, k0 = s.k;
+      tribune(s, lang);
+      [0, 0, 5].forEach(function(stap, i){ s.t = t0 + i * lang; s.k = k0 * Math.pow(2, stap / 12); maak(s); });
+      s.t = t0; s.k = k0;
+    };
   });
 
   /* ---------- naar buiten ---------- */
