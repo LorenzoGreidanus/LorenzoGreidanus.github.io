@@ -2052,7 +2052,7 @@
       '<div class="cb-kv-invoer"><label for="cbBod_' + v.id + '">Jouw bod</label><input type="number" inputmode="numeric" id="cbBod_' + v.id + '" data-veil="' + v.id + '" min="' + min + '" max="' + club.munten + '" step="10" value="' + min + '"><button type="button" class="cb-knop cb-oker" data-bied="' + v.id + '">Bied ' + munt(min) + '</button></div>' +
       '<p class="cb-kv-over" id="cbOver_' + v.id + '">Daarna heb je nog ' + munt(club.munten - min) + ' munten.</p></div>';
     return '<article class="cb-kavel kv-' + st + (slot ? ' kv-slot' : '') + '" aria-label="' + esc(v.naam) + '">' +
-      '<div class="cb-kv-kop">' + gezicht(v.naam, 52, v.pos) + '<div><b>' + esc(v.naam) + '</b><small>' + rolTag(v) + ' · waard ' + munt(w) + ' munten</small>' + vergelijk(v, per) + '</div><span class="cb-kv-kw" title="kwaliteit">' + v.kw + '</span></div>' +
+      '<div class="cb-kv-kop">' + gezicht(v.naam, 52, v.pos) + '<div><b>' + esc(v.naam) + docentTag(v.naam) + '</b><small>' + rolTag(v) + ' · waard ' + munt(w) + ' munten</small>' + vergelijk(v, per) + '</div><span class="cb-kv-kw" title="kwaliteit">' + v.kw + '</span></div>' +
       '<div class="cb-kv-band">' + band + '</div>' +
       '<div class="cb-kv-tijd"><span>' + (v.verlengd ? '<i class="cb-verlengd" title="Er kwam een bod in de laatste minuten">verlengd</i> ' : '') + 'sluit over <b data-eind="' + v.eind + '">' + duur(rest) + '</b></span><span>' + (v.bieders ? v.bieders + (v.bieders === 1 ? ' club biedt' : ' clubs bieden') : 'nog geen bieders') + (pct ? ' · ' + pct + '% van zijn waarde' : '') + '</span></div>' +
       hist + bied + '</article>';
@@ -2067,6 +2067,7 @@
       '<div class="cb-kv-vooruit"><div><b>' + n + '</b><span>spelers' + (ex ? ' in plaats van ' + R.veilPerDag : '') + '</span></div>' + (ex ? '<div><b>' + lo + ' tot ' + hi + '</b><span>kwaliteit</span></div><div><b>' + munt(start(lo)) + ' tot ' + munt(start(hi)) + '</b><span>startbod in munten</span></div>' : '') + '<div><b>' + munt(club.munten) + '</b><span>munten heb jij nu</span></div></div>' +
       '<p class="cb-klein" style="margin:0">De veiling loopt tot ' + R.veilEindUur + '.00 uur. Het hoogste bod wint. Je bod gaat meteen van je munten af; word je overboden, dan krijg je ze terug.' + (plaatsenNu() >= R.selectieMax(club.complex) ? ' <b>Je selectie is vol: verkoop maandag eerst een speler, anders kun je niemand winnen.</b>' : '') + '</p></section>';
   }
+  function docentTag(naam){ return C.isDocent(naam) ? ' <span class="cb-docent">docent</span>' : ''; }
   function veilKaart(vn){
     var loopt = veilLijst.filter(function(v){ return !v.klaar; }), klaar = veilLijst.filter(function(v){ return v.klaar; });
     if (!loopt.length) return veilVooruit(vn) + (klaar.length ? '<section class="cb-kaart cb-veilklaar"><h3>Afgelopen veilingen</h3>' + klaarLijst(klaar) + '</section>' : '');
@@ -2078,7 +2079,7 @@
       '<details class="cb-meer"><summary>Hoe werkt de veiling?</summary><p class="cb-klein">Je bod gaat meteen van je munten af. Biedt een andere club meer, dan krijg je je munten terug en kun je opnieuw bieden. Elk nieuw bod is minstens ' + R.veilStap + ' munten (of 5%) hoger. Komt er een bod in de laatste ' + R.veilVerleng + ' minuten, dan loopt de veiling nog ' + R.veilVerleng + ' minuten door: zo heeft iedereen tijd om terug te bieden. Wint niemand een veiling, dan komt de speler op de gewone markt.</p></details></section>';
   }
   function klaarLijst(l){
-    return '<ul class="cb-kv-klaar">' + l.map(function(v){ return '<li>' + gezicht(v.naam, 28, v.pos) + '<span><b>' + esc(v.naam) + '</b> ' + rolTag(v) + ' · ' + v.kw + '</span><em>' + (v.doorNaam ? (v.jij ? 'jij, ' : esc(v.doorNaam) + ', ') + munt(v.bod) : 'geen bod, nu op de markt') + '</em></li>'; }).join('') + '</ul>';
+    return '<ul class="cb-kv-klaar">' + l.map(function(v){ return '<li>' + gezicht(v.naam, 28, v.pos) + '<span><b>' + esc(v.naam) + docentTag(v.naam) + '</b> ' + rolTag(v) + ' · ' + v.kw + '</span><em>' + (v.doorNaam ? (v.jij ? 'jij, ' : esc(v.doorNaam) + ', ') + munt(v.bod) : 'geen bod, nu op de markt') + '</em></li>'; }).join('') + '</ul>';
   }
   /* snel een bedrag kiezen en zien wat je overhoudt */
   document.addEventListener('click', function(e){
@@ -2128,7 +2129,7 @@
     var actie = kv ? '<span class="cb-tekort">kopen vanaf ' + kv.uur + '</span>' : vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + munt(s.prijs - t.munten) + ' munten nodig</span>' :
       '<span class="cb-koopknoppen"><button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '">' + (s.club ? 'Kopen' : 'Contract geven') + '</button></span>';
     var ster = '<button type="button" class="cb-ster" data-volg="' + s.id + '" aria-pressed="' + gevolgd + '" title="' + (gevolgd ? 'Van je volglijst halen' : 'Op je volglijst zetten') + '" aria-label="' + esc(s.naam) + (gevolgd ? ' van je volglijst halen' : ' volgen') + '">' + (gevolgd ? '★' : '☆') + '</button>';
-    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + munt(s.prijs) + '</b>' + actie + ster + '</div>';
+    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + docentTag(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + munt(s.prijs) + '</b>' + actie + ster + '</div>';
   }
   /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
   function selectieRij(s, per, open){
@@ -2139,7 +2140,7 @@
     if (s.jeugd && s.kw < s.pot) tip = '<p class="cb-tip houden">Talent: hij groeit nog tot ' + s.pot + '. Houden loont.</p>';
     else if (!basis && !s.legende && x.beste && x.beste.id !== s.id && s.kw <= x.beste.kw - 6 && x.n > x.plekken + 1) tip = '<p class="cb-tip">Tip: verkopen. Hij zit op de bank en is ' + (x.beste.kw - s.kw) + ' zwakker dan je beste ' + LINIE[linie(s)] + '.</p>';
     var z = zeker && zeker.id === s.id && zeker.t > nu();
-    return '<div class="cb-selrij' + (basis ? ' basis' : '') + '">' + gezicht(s.naam, 26, s.pos) + '<div class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small><i class="cb-rolchip' + (basis ? ' basis' : '') + '">' + (basis ? 'basis' : 'bank') + '</i>' + rolTag(s) + ' · ' + s.kw + (s.jeugd ? ' · talent' : '') + (s.huur ? ' · <b class="cb-huurtag">gehuurd tot ' + dagKort(s.huur.tot) + '</b>' : '') + '</small>' + fitStreep(s.fit, true) + '</div>' +
+    return '<div class="cb-selrij' + (basis ? ' basis' : '') + '">' + gezicht(s.naam, 26, s.pos) + '<div class="cb-selinfo"><b>' + esc(s.naam) + docentTag(s.naam) + kaartjes(s) + '</b><small><i class="cb-rolchip' + (basis ? ' basis' : '') + '">' + (basis ? 'basis' : 'bank') + '</i>' + rolTag(s) + ' · ' + s.kw + (s.jeugd ? ' · talent' : '') + (s.huur ? ' · <b class="cb-huurtag">gehuurd tot ' + dagKort(s.huur.tot) + '</b>' : '') + '</small>' + fitStreep(s.fit, true) + '</div>' +
       '<div class="cb-selknop"><button type="button" class="cb-knop ' + (z ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-verkoop="' + s.id + '"' + (kan ? '' : ' disabled') + ' title="' + waarom + '">' + (z ? 'Zeker? +' + munt(verkoopPrijs(s)) : 'Verkopen · ' + munt(verkoopPrijs(s))) + '</button>' +
       '</div>' + tip + '</div>';
   }

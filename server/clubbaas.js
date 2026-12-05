@@ -1836,10 +1836,22 @@ export class Clubbaas extends DurableObject {
     const ex = (R.veilExtra || {})[vandaag], plan = await this.ctx.storage.get("plan:" + div + ":" + vandaag);
     /* een vooraf gemaakt plan (beheer-markt): precies die spelers onder de hamer */
     if (plan && plan.seizoen === this.lg.seizoen) plan.veilingen.forEach(x => { v.lijst.push(Object.assign({}, x, { eind })); this.eig[x.naam] = "veil:" + div; });
-    else for (let i = 0, n = ex ? ex.n : R.veilPerDag; i < n; i++) v.lijst.push(Object.assign(this.nieuweVeilSpeler(div, gem, r, ex, "veil:" + div + ":" + vandaag + ":" + i), { eind }));
+    else {
+      for (let i = 0, n = ex ? ex.n : R.veilPerDag; i < n; i++) v.lijst.push(Object.assign(this.nieuweVeilSpeler(div, gem, r, ex, "veil:" + div + ":" + vandaag + ":" + i), { eind }));
+      /* easteregg: op dinsdag en donderdag af en toe een docent erbij, als die nog nergens in het spel zit */
+      const wd = new Date(vandaag + "T12:00:00Z").getUTCDay();
+      if ((wd === 2 || wd === 4) && r() < (R.docentKans || 0)){ const d = this.docentVeil(div, r); if (d) v.lijst.push(Object.assign(d, { eind })); }
+    }
     v.dag = vandaag;
     v.lijst = v.lijst.filter(x => !x.klaar || nu - x.eind < 2 * 864e5).slice(-20);
     await this.ctx.storage.put("veil:" + div, v); await this.bewaarEig();
+  }
+  docentVeil(div, r){
+    const vrij = C.DOCENTEN.filter(d => !this.eig[d[0]]);
+    if (!vrij.length) return null;
+    const [naam, rol, kw] = vrij[Math.floor(r() * vrij.length)], start = Math.max(50, Math.round(C.waarde(kw) * R.veilStart / 10) * 10);
+    this.eig[naam] = "veil:" + div;
+    return { id: "v" + willekeur(7), naam, rol, pos: C.ROLLEN[rol][1], kw, start, bod: 0, door: "", doorNaam: "", eind: 0, klaar: false, waarde: C.waarde(kw), docent: 1 };
   }
   nieuweVeilSpeler(div, gem, r, ex, zaad, vastRol){
     const rol = MARKT[Math.floor(r() * MARKT.length)], kw = ex && ex.min ? ex.min + Math.floor(r() * (ex.max - ex.min + 1)) : klem(Math.round(gem + 6 + r() * 12), 55, 88);
@@ -1852,7 +1864,7 @@ export class Clubbaas extends DurableObject {
   async maakPlan(div, dag){
     const k = "plan:" + div + ":" + dag, lg = this.lg;
     let plan = await this.ctx.storage.get(k);
-    if (plan && plan.seizoen === lg.seizoen) return plan;
+    if (plan && plan.seizoen === lg.seizoen) return await this.planKeepers(div, dag, plan);
     const m = await this.ctx.storage.get("markt:" + div);
     if (!m || m.seizoen !== lg.seizoen) return null;
     const n = this.clubsIn(div), kwMax = (R.marktMaxKw || {})[dag] || 99, blijft = m.spelers.filter(s => s.kw <= kwMax).length;
@@ -1863,6 +1875,15 @@ export class Clubbaas extends DurableObject {
     for (let i = 0, nv = ex ? ex.n : R.veilPerDag; i < nv; i++) veilingen.push(this.nieuweVeilSpeler(div, gem, rv, ex, "veil:" + div + ":" + dag + ":" + i));
     plan = { seizoen: lg.seizoen, dag, gem, spelers, veilingen, n: 0, weg: m.spelers.length - blijft, blijft };
     await this.ctx.storage.put(k, plan);
+    return await this.planKeepers(div, dag, plan);
+  }
+  /* bij de nieuwe spelers van zo'n dag altijd minstens twee keepers (de veiling telt niet mee) */
+  async planKeepers(div, dag, plan){
+    let n = plan.spelers.filter(s => s.rol === "K").length;
+    if (n >= 2) return plan;
+    const r = C.rng(C.hash("keeper:" + div + ":" + dag));
+    for (let i = 0; n < 2; i++, n++) plan.spelers.push(this.nieuweMarktSpeler(div, "K", plan.gem, r, "markt:" + div + ":" + dag + ":k" + i, dag));
+    await this.ctx.storage.put("plan:" + div + ":" + dag, plan);
     return plan;
   }
   /* een speler uit het plan vervangen door een andere op dezelfde plek; de oude naam komt weer vrij */
@@ -2963,6 +2984,7 @@ export class Clubbaas extends DurableObject {
       await this.bewaarLiga();
       return json({ ok: true, vast: u });
     }
+    if (p === "/docentveil"){ await this.laadEig(); const v = await this.laadVeil(+o.div || 1), d = this.docentVeil(+o.div || 1, Math.random); if (d){ v.lijst.push(Object.assign(d, { eind: this.eindVanDag(Date.now()) })); await this.ctx.storage.put("veil:" + (+o.div || 1), v); await this.bewaarEig(); } return json({ ok: !!d, naam: d && d.naam }); }
     if (p === "/huurklaar"){ (lg.huur || []).forEach(h => { h.tot = 0; }); await this.bewaarLiga(); return json({ ok: true }); }
     /* Voorstellen tussen leerlingenclubs (lg.vs) en huur (lg.huur); zie /vs-nieuw in de club */
     if (p === "/vs-lijst" || p === "/vs-nieuw" || p === "/vs-antwoord" || p === "/vs-uitvoer"){
@@ -3981,6 +4003,11 @@ export async function behandel(req, env, url, hulp){
   if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg") && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/" + p.slice(6), { method: "POST", body: JSON.stringify(o || {}) });
+  }
+  /* alleen lokaal: een docent onder de hamer in divisie o.div */
+  if (p === "/test/docentveil" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/docentveil", { method: "POST", body: JSON.stringify({ div: (o && o.div) || 1 }) });
   }
   /* alleen lokaal: alle huur is nu voorbij (in de liga en bij deze club) */
   if (p === "/test/huurklaar" && req.method === "POST"){
