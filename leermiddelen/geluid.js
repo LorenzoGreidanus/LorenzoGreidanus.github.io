@@ -703,12 +703,7 @@
 
   // Gejuich: het publiek zwelt aan en ebt weg.
   def('juich', 1500, function(s){
-    s.ruis({ duur: 2.6, vol: 0.3, type: 'bandpass', f: 700, naar: 1100, glij: 0.5, q: 0.6, aanzet: 0.25, houd: 0.9 });
-    s.ruis({ duur: 2.2, vol: 0.1, type: 'highpass', f: 2500, aanzet: 0.2, houd: 0.7 });
-    for (var i = 0; i < 6; i++){
-      s.toon({ vorm: 'sawtooth', f: 300 + i * 47, naar: 380 + i * 40, glij: 0.6, t: 0.05 * i, duur: 1.8, vol: 0.012, aanzet: 0.2, houd: 0.5,
-        filter: { type: 'lowpass', f: 1400 }, vib: { f: 5 + i, diepte: 9 } });
-    }
+    menigte(s, 0, 1.6, 14, 0.014, function(x){ return x < 0.3 ? 1.3 : 1 - x * 0.5; });
   });
 
   // Oooh: het publiek zucht als hij er net niet in gaat.
@@ -892,15 +887,38 @@
 
   // Het stadion onder een goaltune: gejuich dat de hele tune doorloopt, bij de laatste keer
   // nog een keer aanzwelt en aan het eind wegebt.
+  // Een menigte stemmen: veel korte 'woooh'-stemmen die door elkaar heen beginnen, elk op een
+  // eigen toonhoogte, met een klinker (een smal filter) en een trilling. Zo klinkt het als
+  // mensen en niet als ruis. sterkte(x) geeft de drukte op moment x (0 tot 1) als getal.
+  function menigte(s, begin, duur, perSec, vol, sterkte){
+    var klinkers = [520, 730, 730, 950, 1150];
+    var n = Math.round(duur * perSec);
+    for (var i = 0; i < n; i++){
+      var x = i / n, t = begin + x * duur + Math.random() * 0.15;
+      var hoog = Math.random() < 0.45, p = hoog ? 210 + Math.random() * 170 : 105 + Math.random() * 95;
+      var lang = 0.9 + Math.random() * 1.5, sterk = sterkte ? sterkte(x) : 1;
+      s.toon({ vorm: 'sawtooth', f: p * 0.82, naar: p * (1.05 + Math.random() * 0.15), glij: 0.35 + Math.random() * 0.4, t: t, duur: lang,
+        vol: vol * sterk * (0.6 + Math.random() * 0.6), aanzet: 0.12 + Math.random() * 0.2, houd: lang * 0.35,
+        filter: { type: 'bandpass', f: klinkers[Math.floor(Math.random() * klinkers.length)], q: 2.5 + Math.random() * 2 },
+        vib: { f: 4 + Math.random() * 3, diepte: p * (0.02 + Math.random() * 0.03) } });
+    }
+    // het rumoer van het stadion zelf: zacht en laag, geen gesis
+    s.ruis({ t: begin, duur: duur, vol: vol * 3, type: 'lowpass', f: 900, aanzet: 0.4, houd: duur * 0.6 });
+  }
+
+  // Handgeklap van een volle tribune: elke klap is een paar handen net na elkaar.
+  function klappen(s, begin, aantal, afstand, vol){
+    for (var i = 0; i < aantal; i++){
+      for (var h = 0; h < 4; h++) s.ruis({ t: begin + i * afstand + Math.random() * 0.025, duur: 0.05, vol: vol, type: 'bandpass', f: 1100 + Math.random() * 900, q: 1.4, aanzet: 0.001 });
+    }
+  }
+
+  // Het stadion onder een goaltune: juichende stemmen die de hele tune doorlopen, eerst handgeklap
+  // op de maat, bij de laatste keer nog een keer harder en aan het eind wegebbend.
   function tribune(s, lang){
     var heel = lang * 3;
-    s.ruis({ duur: heel, vol: 0.13, type: 'bandpass', f: 650, naar: 950, glij: 1, q: 0.6, aanzet: 0.3, houd: heel - 1.4 });
-    s.ruis({ duur: heel, vol: 0.05, type: 'highpass', f: 2600, aanzet: 0.3, houd: heel - 1.6 });
-    s.ruis({ t: lang * 2 - 0.2, duur: lang + 0.2, vol: 0.09, type: 'bandpass', f: 900, naar: 1300, glij: 0.6, q: 0.7, aanzet: 0.4, houd: lang * 0.5 });
-    for (var i = 0; i < 6; i++){
-      s.toon({ vorm: 'sawtooth', f: 290 + i * 51, naar: 370 + i * 43, glij: 0.8, t: 0.06 * i, duur: heel * 0.8, vol: 0.008, aanzet: 0.3, houd: heel * 0.4,
-        filter: { type: 'lowpass', f: 1300 }, vib: { f: 4.5 + i * 0.9, diepte: 10 } });
-    }
+    menigte(s, 0, heel - 0.8, 7, 0.011, function(x){ return x < 0.08 ? 1.3 : x > 0.62 ? 1.25 : 0.8; });
+    klappen(s, lang * 0.5, 6, lang / 4, 0.05);
   }
 
   // Langer maken: elk deuntje klinkt drie keer achter elkaar, de derde keer een kwart hoger,
