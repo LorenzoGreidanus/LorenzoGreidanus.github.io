@@ -76,13 +76,15 @@ function herreken(z){
   const lijn = pos => { const l = elf.filter(s => s.pos === pos && !s.weg); return l.length ? l.reduce((a, s) => a + s.eff, 0) / l.length : 40; };
   const n = pos => elf.filter(s => s.pos === pos && !s.weg).length;
   const minder = 1 - 0.07 * (z.rood || 0);
-  const drukF = { laag: 0.92, midden: 1, hoog: 1.12 }[tk.druk];
-  const stijlAan = { verdedigend: 0.8, gebalanceerd: 1, aanvallend: 1.22 }[tk.stijl];
-  const stijlVer = { verdedigend: 1.2, gebalanceerd: 1, aanvallend: 0.85 }[tk.stijl];
+  /* de getallen staan in C.TKF, zodat de meters op de pagina hetzelfde rekenen */
+  const F = C.TKF;
+  const drukF = F.drukF[tk.druk];
+  const stijlAan = F.stijlAan[tk.stijl];
+  const stijlVer = F.stijlVer[tk.stijl];
   /* verdedigingslinie: hoog wint de bal eerder terug maar staat open, diep staat vast maar zet minder druk */
-  const linieC = { diep: 0.95, midden: 1, hoog: 1.06 }[tk.linie], linieV = { diep: 1.08, midden: 1, hoog: 0.95 }[tk.linie];
+  const linieC = F.linieC[tk.linie], linieV = F.linieV[tk.linie];
   /* tempo: rustig houdt de bal, snel zoekt de goal */
-  const tempoC = { rustig: 1.05, normaal: 1, snel: 0.95 }[tk.tempo];
+  const tempoC = F.tempoC[tk.tempo];
   const breedC = tk.breedte === "smal" ? 1.03 : 1, breedA = tk.breedte === "breed" && tk.via === "vleugels" ? 1.05 : 1;
   /* de aanvoerder op het veld: iets meer rust en kracht */
   const aanvoerder = opVeld(z, z.sp.aanvoerder) ? 1.02 : 1;
@@ -93,18 +95,12 @@ function herreken(z){
   z.controle = M * b("passen") * drukF * linieC * tempoC * breedC * aanvoerder * (1 + tv) * minder;
   z.aanval = (tk.via === "midden" ? A * 0.5 + M * 0.5 * b("passen") : tk.via === "vleugels" ? A * 0.5 + S * 0.5 : A * 0.75 * b("schieten") + M * 0.25) * stijlAan * breedA * focusA * (1 + tv);
   z.verdedig = D * b("verdedigen") * stijlVer * linieV * aanvoerder * focusV * (1 + tv * 0.5) * minder;
-  z.aanvalKans = { rustig: 0.43, normaal: 0.5, snel: 0.58 }[tk.tempo];
+  z.aanvalKans = F.aanvalKans[tk.tempo];
 }
 /* tactiek tegen tactiek: hoe goed de aanval van a past tegen de verdediging van d */
-function tegenTactiek(a, d){
-  let f = 1;
-  if (d.tk.linie === "hoog" && (a.tk.via === "lang" || a.tk.via === "vleugels")) f *= 1.12;   /* achter een hoge linie lopen */
-  if (d.tk.linie === "diep" && a.tk.via === "midden") f *= 0.92;                               /* door een volle zestien komt niemand */
-  if (a.tk.stijl === "verdedigend" && d.tk.druk === "hoog") f *= 1.1;                         /* counteren op een ploeg die vooruit drukt */
-  if (d.tk.breedte === "smal" && a.tk.via === "vleugels") f *= 1.08;                           /* een smalle ploeg laat de flanken open */
-  if (d.tk.breedte === "breed" && a.tk.via === "midden") f *= 1.06;                            /* een brede ploeg laat het hart open */
-  return f;
-}
+/* de regels staan in C.TEGEN: achter een hoge linie lopen, een volle zestien, counteren op hoge druk,
+   open flanken bij een smalle ploeg en een open hart bij een brede ploeg */
+function tegenTactiek(a, d){ return C.tegenFactor(a.tk, d.tk); }
 /* wanneer en hoe er gewisseld wordt: [minuut, hoeveel, onder welke fitheid] */
 const WISSELBELEID = { geen: [], normaal: [[62, 2, 75]], vroeg: [[55, 3, 85]], vijf: [[60, 3, 90], [75, 2, 95]] };
 function kiesGewogen(r, lijst, gewicht){
@@ -223,7 +219,7 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
   }
   const tot = bezit[0] + bezit[1] || 1;
   /* hoe moe een ploeg wordt: naar het druk zetten, het tempo en een hoge linie */
-  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * ({ rustig: 0.85, normaal: 1, snel: 1.15 }[z.tk.tempo]) * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
+  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * C.TKF.moeTempo[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
   return {
     score, schoten, opDoel, bezit: [Math.round(bezit[0] / tot * 100), 100 - Math.round(bezit[0] / tot * 100)], momenten,
     formatie: [A.formatie, B.formatie], tactiek: beginTk,

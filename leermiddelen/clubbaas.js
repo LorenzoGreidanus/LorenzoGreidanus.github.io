@@ -1068,9 +1068,77 @@
     pl.forEach(function(p, i){ if (!uit[i]){ var k = pool.shift(); uit[i] = k ? k.id : ''; } });
     return uit;
   }
+  /* de tactiek op het veld: de linie schuift naar voren of achteren, de stijl duwt het middenveld en de aanval mee,
+     de breedte trekt de ploeg uit elkaar of naar binnen. De keeper blijft staan. */
+  var LINIEDX = { diep: -5, midden: 0, hoog: 6 }, STIJLDX = { verdedigend: -4, gebalanceerd: 0, aanvallend: 4 }, BREEDF = { smal: 0.8, normaal: 1, breed: 1.14 };
+  function tkPlek(p, tk){
+    if (p.pos === 'KEE') return p;
+    var dx = p.pos === 'VER' ? LINIEDX[tk.linie] : p.pos === 'MID' ? STIJLDX[tk.stijl] + LINIEDX[tk.linie] * 0.4 : STIJLDX[tk.stijl] * 1.2 + LINIEDX[tk.linie] * 0.3;
+    return { pos: p.pos, rol: p.rol, x: p.x + dx, y: Math.max(7, Math.min(93, Math.round(50 + (p.y - 50) * BREEDF[tk.breedte]))) };
+  }
+  /* pijlen over het veld: waarlangs je aanvalt, en een stippellijn waar je verdediging staat */
+  /* de tactiek als op een tactiekbord: elke pass is een gebogen pijl van speler naar speler die net voor
+     het volgende gezichtje stopt, met een gloed eronder. Een bal loopt het hele pad af. De laatste pijl is
+     het schot op de goal. Een lange bal is een hoge gestippelde boog. */
+  function tkPijlen(tk, rechtop, pl){
+    var W = rechtop ? 68 : 105, H = rechtop ? 105 : 68, rand = rechtop ? 4.8 : 3.4;
+    function P(q){ var l = 5 + q.x * 1.1, t = q.y; if (rechtop){ var o = l; l = t; t = 100 - o; } return [l * W / 100, t * H / 100, q.speler]; }
+    function n(v){ return v.toFixed(1); }
+    function van(pos){ return pl.filter(function(p){ return p.pos === pos; }).map(function(p){ return { x: p.x, y: p.y, speler: 1 }; }); }
+    function midst(lijst){ return lijst.slice().sort(function(a, c){ return Math.abs(a.y - 50) - Math.abs(c.y - 50) || c.x - a.x; })[0]; }
+    var midden = P({ x: 45, y: 50 });
+    /* een gebogen stuk van a naar b: de bocht wijst van het midden van het veld af, de uiteinden blijven van de gezichtjes af */
+    function stuk(a, b, bocht){
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, px = -uy, py = ux;
+      if ((mx - midden[0]) * px + (my - midden[1]) * py < 0){ px = -px; py = -py; }
+      var cx = mx + px * len * bocht, cy = my + py * len * bocht;
+      var s = a[2] ? rand : 0, e = b[2] ? rand + 0.6 : 0;
+      var da = Math.hypot(cx - a[0], cy - a[1]) || 1, db = Math.hypot(b[0] - cx, b[1] - cy) || 1;
+      var sx = a[0] + (cx - a[0]) / da * s, sy = a[1] + (cy - a[1]) / da * s, ex = b[0] - (b[0] - cx) / db * e, ey = b[1] - (b[1] - cy) / db * e;
+      return { kort: 'M' + n(sx) + ' ' + n(sy) + 'Q' + n(cx) + ' ' + n(cy) + ' ' + n(ex) + ' ' + n(ey), heel: 'Q' + n(cx) + ' ' + n(cy) + ' ' + n(b[0]) + ' ' + n(b[1]) };
+    }
+    var ballen = [];
+    function ketting(punten, lang){
+      var pt = punten.filter(Boolean).map(P), uit = '', heel = '';
+      if (pt.length < 2) return '';
+      for (var i = 0; i + 1 < pt.length; i++){
+        var schot = i + 2 === pt.length, s = stuk(pt[i], pt[i + 1], lang && !schot ? 0.32 : schot ? 0.04 : 0.1);
+        var klasse = 'pass' + (schot ? ' schot' : '') + (lang && !schot ? ' lang' : '');
+        uit += '<path class="gloed" d="' + s.kort + '"/><path class="' + klasse + '" d="' + s.kort + '" marker-end="url(#' + (schot ? 'cbPijlwit' : 'cbPijlkop') + ')"/>';
+        heel += s.heel;
+      }
+      ballen.push({ d: 'M' + n(pt[0][0]) + ' ' + n(pt[0][1]) + heel, tel: pt.length - 1 });
+      return uit;
+    }
+    var goal = { x: 81, y: 50 }, pad = '';
+    if (tk.via === 'midden'){
+      var mids = van('MID').filter(function(p){ return Math.abs(p.y - 50) <= 20; }).sort(function(a, c){ return a.x - c.x; });
+      if (!mids.length && van('MID').length) mids = [midst(van('MID'))];
+      pad = ketting([midst(van('VER'))].concat(mids.slice(-2), [midst(van('AAN'))], [goal]));
+    } else if (tk.via === 'vleugels'){
+      [-1, 1].forEach(function(kant){
+        function buiten(pos, grens){ var l = van(pos).filter(function(p){ return kant < 0 ? p.y < 50 - grens : p.y > 50 + grens; }); return l.sort(function(a, c){ return kant < 0 ? a.y - c.y : c.y - a.y; })[0]; }
+        pad += ketting([buiten('VER', 15), buiten('MID', 12), buiten('AAN', 10), { x: 79, y: 50 + kant * 10 }]);
+      });
+    } else {
+      var voor = van('AAN').sort(function(a, c){ return c.x - a.x || Math.abs(a.y - 50) - Math.abs(c.y - 50); })[0] || midst(van('MID'));
+      pad = ketting([midst(van('VER')), voor, goal], true);
+    }
+    var bal = ballen.map(function(b, i){ return '<circle class="bal" r="' + (rechtop ? 1.3 : 1.1) + '"><animateMotion dur="' + (b.tel * 0.8 + 0.8) + 's" begin="' + (i * 0.4) + 's" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;' + (b.tel * 0.8 / (b.tel * 0.8 + 0.8)).toFixed(2) + ';1" calcMode="linear" path="' + b.d + '"/></circle>'; }).join('');
+    var lx = 24 + LINIEDX[tk.linie] - 3, l1 = P({ x: lx, y: 6 }), l2 = P({ x: lx, y: 94 });
+    return '<svg class="cb-tkpijl" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="cbPijlkop" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#F2D649" stroke="#F2D649" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="cbPijlwit" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#FBF6F1" stroke="#FBF6F1" stroke-width="1.5" stroke-linejoin="round"/></marker></defs>' +
+      '<path class="linie" d="M' + n(l1[0]) + ' ' + n(l1[1]) + 'L' + n(l2[0]) + ' ' + n(l2[1]) + '"/>' + pad + bal + '</svg>';
+  }
+  var tkAnim = false;
   function tekenOpstelling(){
     if (!opst) opst = nieuweOpst();
     var pl = C.plekken(opst.formatie), tg = liga && liga.tegen, rechtop = staand();
+    var set0 = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
+    pl = pl.map(function(p){ return tkPlek(p, set0); });
+    /* waar de spelers stonden, om ze na een andere tactiek naar hun nieuwe plek te laten schuiven */
+    var oud = {};
+    if (tkAnim) [].forEach.call(document.querySelectorAll('#cbVeld [data-plek]'), function(el){ var r = el.getBoundingClientRect(); oud[el.getAttribute('data-plek')] = [r.left, r.top]; });
     var plekken = pl.map(function(p, i){
       var s = speler(opst.basis[i]); if (!s) return '';
       var past = C.pasBij(rol(s), p.rol), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i;
@@ -1091,8 +1159,12 @@
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
-      return '<div class="cb-veld"><span style="font-weight:600;color:var(--ink);font-size:.88rem">' + g.naam + '</span><div class="cb-seg ' + (g.keuzes.length === 4 ? 'cb-vier' : 'cb-drie') + '">' + g.keuzes.map(function(x){ return '<button type="button" data-tk="' + k + '" data-w="' + x[0] + '" aria-pressed="' + (x[0] === nu2) + '">' + x[1] + '</button>'; }).join('') + '</div><span class="cb-klein">' + uitleg + '</span></div>';
+      return '<div class="cb-veld"><span style="font-weight:600;color:var(--ink);font-size:.88rem">' + g.naam + '</span><div class="cb-seg ' + (g.keuzes.length === 4 ? 'cb-vier' : 'cb-drie') + '">' + g.keuzes.map(function(x){ return '<button type="button" data-tk="' + k + '" data-w="' + x[0] + '" aria-pressed="' + (x[0] === nu2) + '">' + x[1] + '</button>'; }).join('') + '</div><span class="cb-klein">' + uitleg + '</span>' + sterkZwak(k, nu2) + '</div>';
     }).join(''); }
+    function sterkZwak(k, w){
+      var o = C.tegenOver(k, w); if (!o.sterk.length && !o.zwak.length) return '';
+      return '<span class="cb-sterkzwak">' + (o.sterk.length ? '<span class="sterk"><b>Sterk tegen</b> ' + esc(o.sterk.join(' en ')) + '</span>' : '') + (o.zwak.length ? '<span class="zwak"><b>Zwak tegen</b> ' + esc(o.zwak.join(' en ')) + '</span>' : '') + '</span>';
+    }
     var thuisUit = '<div class="cb-veld cb-thuisuit"><label class="cb-vink"><input type="checkbox" id="cbApartUit"' + (opst.tactiekUit ? ' checked' : '') + '> Een aparte tactiek voor uitwedstrijden</label>' +
         (opst.tactiekUit ? '<div class="cb-seg" role="group" aria-label="Welke tactiek bewerk je"><button type="button" data-bewerk="thuis" aria-pressed="' + (opst.bewerk !== 'uit') + '">Thuis</button><button type="button" data-bewerk="uit" aria-pressed="' + (opst.bewerk === 'uit') + '">Uit</button></div>' : '') + '</div>';
     var geheim = '<label class="cb-vink"><input type="checkbox" id="cbGeheim"' + (opst.geheim ? ' checked' : '') + '> Houd je tactiek geheim</label><span class="cb-klein">Scouts van andere clubs vergissen zich dan vaker over jou, maar je spelers worden iets moeier.</span>';
@@ -1103,19 +1175,39 @@
       '<span class="cb-klein">Waar je elftal deze week extra op traint. Dat geeft een kleine bonus in de wedstrijden van deze week; maandag kies je opnieuw.</span>';
     var tabInhoud = opstTab === 'verdedigen' ? thuisUit + keuzes(['druk', 'linie', 'tempo']) : opstTab === 'wedstrijd' ? thuisUit + keuzes(['planB', 'wissels']) + geheim :
       opstTab === 'spec' ? specialisten : opstTab === 'training' ? focus : thuisUit + keuzes(['stijl', 'via', 'breedte']);
-    var samenvatting = ['stijl', 'via', 'druk', 'linie', 'tempo'].map(function(k){ return (C.TACTIEK[k].keuzes.filter(function(x){ return x[0] === set[k]; })[0] || [0, ''])[1]; }).join(' · ');
+    var samenvatting = [['stijl', 'Stijl'], ['via', 'Aanval'], ['breedte', 'Breedte'], ['druk', 'Druk'], ['linie', 'Linie'], ['tempo', 'Tempo']].map(function(x){ return '<span><small>' + x[1] + '</small>' + esc((C.TACTIEK[x[0]].keuzes.filter(function(y){ return y[0] === set[x[0]]; })[0] || [0, ''])[1]) + '</span>'; }).join('');
+    /* 4. kant-en-klare plannen en 2. de meters: wat je tactiek doet vergeleken met een gebalanceerde */
+    var plan = C.welkPlan(set), planInfo = C.PLANNEN.filter(function(p){ return p[0] === plan; })[0];
+    var plannen = '<div class="cb-plannen"><span class="cb-plantitel">Kies een plan</span><div class="cb-seg">' + C.PLANNEN.map(function(p){ return '<button type="button" data-plan="' + p[0] + '" aria-pressed="' + (p[0] === plan) + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="cb-klein">' + (planInfo ? esc(planInfo[2]) : 'Je eigen plan: je hebt zelf geschoven. Kies een plan om opnieuw te beginnen.') + '</span></div>';
+    var meters = '<div class="cb-tkmeters" aria-label="Wat je tactiek doet"><span class="cb-plantitel">Wat je tactiek doet</span>' + C.tactiekMeters(set).map(function(m){
+      return '<div class="cb-tkmeter ' + (m.goed > 0 ? 'goed' : m.goed < 0 ? 'slecht' : '') + '"><span>' + m.naam + '</span><span class="cb-tkbalk2"><i style="width:' + m.w + '%"></i></span><b>' + m.woord + '</b></div>';
+    }).join('') + '<span class="cb-klein">Vergeleken met een tactiek in balans, met dezelfde spelers. Je spelers zelf tellen het zwaarst.</span></div>';
     var fb = opst.basis.map(speler).filter(Boolean), fAf = fb.length ? Math.round(fb.reduce(function(a, s){ return a + fitAftrap(s); }, 0) / fb.length) : 100;
     $('cb-opstelling').innerHTML = '<div class="cb-opst"><section class="cb-kaart"><div class="cb-rij"><h2>Opstelling' + (tg && !tg.vrij ? ' tegen ' + esc(tg.naam) : '') + '</h2><span class="cb-hand" id="cbOpgeslagen">' + (bewaarTimer ? 'even opslaan...' : 'opgeslagen') + '</span></div>' +
       '<div class="cb-formrij"><label class="cb-veld cb-formkies"><span>Formatie</span><select id="cbFormatie">' + Object.keys(C.FORMATIES).map(function(f){ return '<option value="' + f + '"' + (f === opst.formatie ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
       '<p class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + '</p>' +
       '<div class="cb-tel cb-fitbalk" title="Hoe fit je basiself gemiddeld is bij de aftrap. Spelers herstellen elk uur een beetje."><div><span>Fit bij de aftrap</span><b>' + fAf + '%</b></div><div class="cb-meter"><i style="width:' + fAf + '%;background:' + fitKleur(fAf) + '"></i></div></div></div>' + adviesHtml +
-      '<div class="cb-veldvak' + (rechtop ? ' staand' : '') + '" id="cbVeld">' + veldLijnen(rechtop) + plekken + '<span class="cb-hand" style="position:absolute;right:12px;top:8px;color:#FCDED6">' + (rechtop ? 'we spelen naar boven' : 'we spelen naar rechts') + '</span></div>' +
+      '<div class="cb-veldvak' + (rechtop ? ' staand' : '') + '" id="cbVeld">' + veldLijnen(rechtop) + plekken + '<span class="cb-hand" style="position:absolute;right:12px;top:8px;color:#FCDED6">' + (rechtop ? 'we spelen naar boven' : 'we spelen naar rechts') + '</span>' + tkPijlen(set0, rechtop, pl) + '</div>' +
+      '<p class="cb-klein cb-tklegenda" style="margin:0"><span><i class="pijl"></i>zo val je aan: ' + esc({ midden: 'door het midden', vleugels: 'via de vleugels', lang: 'met de lange bal' }[set0.via]) + '</span><span><i class="lijn"></i>je verdedigingslinie (' + esc(set0.linie) + ')</span></p>' +
       '<p class="cb-klein" style="margin:0">Klik of sleep een speler naar een andere plek of naar de bank om te wisselen.</p>' +
       '<div class="cb-bankvak"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bankgrid">' + bank + '</div></div></section>' +
       '<aside class="cb-kol">' + scoutKaart(tg) +
-      '<div class="cb-kaart cb-tactiekkaart"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div><p class="cb-samenvatting">' + esc(samenvatting) + '</p>' +
+      '<div class="cb-kaart cb-tactiekkaart"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div><p class="cb-samenvatting">' + samenvatting + '</p>' + plannen + meters +
         '<div class="cb-kasttabs" role="tablist" aria-label="Onderdeel van je tactiek">' + TTABS.map(function(x){ return '<button type="button" role="tab" data-ttab="' + x[0] + '" aria-selected="' + (opstTab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-kastvak">' + tabInhoud + '</div></div></aside></div>';
+    if (tkAnim){
+      tkAnim = false;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) oud = {};
+      [].forEach.call(document.querySelectorAll('#cbVeld [data-plek]'), function(el){
+        var o = oud[el.getAttribute('data-plek')]; if (!o) return;
+        var r = el.getBoundingClientRect(), dx = o[0] - r.left, dy = o[1] - r.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        el.style.transition = 'none'; el.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+        void el.offsetWidth;
+        el.style.transition = 'transform .45s cubic-bezier(.2,.8,.2,1)'; el.style.transform = '';
+      });
+    }
   }
   function beste(){ opst.basis = C.besteElf(club.spelers.map(function(s){ return { id: s.id, pos: s.pos, rol: s.rol, kw: s.kw, fit: s.fit, fitT: nu(), geschorst: weg(s) }; }), opst.formatie, nu()); return ''; }
   /* de assistent wisselt: geschorste spelers eruit, of de moeste basisspeler voor een frissere van de bank */
@@ -1213,7 +1305,24 @@
     if (t.breedte === 'breed') tips.push('zij spelen breed: <b>door het midden</b> ligt het hart open');
     if (t.stijl === 'aanvallend') tips.push('zij spelen aanvallend: een <b>diepe linie</b> en de counter kunnen pijn doen');
     if (t.via === 'lang') tips.push('zij spelen veel lange ballen: met een <b>hoge linie</b> loop je risico');
-    return tips.length ? 'Tip van je assistent: ' + tips.slice(0, 3).join('; ') + '. Maar let op: je scout kan zich vergissen.' : 'Tip van je assistent: in wat je scout zag, vallen geen uitschieters op. Speel je eigen spel.';
+    var tw = tipWijziging(tg);
+    return (tips.length ? 'Tip van je assistent: ' + tips.slice(0, 3).join('; ') + '. Maar let op: je scout kan zich vergissen.' : 'Tip van je assistent: in wat je scout zag, vallen geen uitschieters op. Speel je eigen spel.') +
+      (tw ? '<span class="cb-tipover"><span>' + esc(tw.tekst.join(' · ')) + '</span><button type="button" class="cb-knop cb-oker cb-smal" data-tipover="1">Neem de tip over</button></span>' : '');
+  }
+  /* wat de tip in je tactiek verandert: alleen wat nu anders staat */
+  function tipWijziging(tg){
+    var r = club.scoutRapport && tg && club.scoutRapport.tegen === tg.naam ? club.scoutRapport : null;
+    if (!tg || tg.vrij || !r || !opst) return null;
+    var t = {}, set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, w = {};
+    r.items.forEach(function(x){ t[x.k] = x.w; });
+    if (t.druk === 'hoog') w.stijl = 'verdedigend';
+    var via = t.linie === 'hoog' ? (set.via === 'vleugels' || t.breedte === 'smal' ? 'vleugels' : 'lang') : (t.linie === 'diep' || t.breedte === 'smal') ? 'vleugels' : t.breedte === 'breed' ? 'midden' : null;
+    if (via) w.via = via;
+    if (t.stijl === 'aanvallend') w.linie = 'diep';
+    else if (t.via === 'lang' && set.linie === 'hoog') w.linie = 'midden';
+    var tekst = [];
+    Object.keys(w).forEach(function(k){ if (set[k] === w[k]) delete w[k]; else tekst.push(C.TACTIEK[k].naam + ': ' + C.TACTIEK[k].keuzes.filter(function(x){ return x[0] === w[k]; })[0][1]); });
+    return tekst.length ? { w: w, tekst: tekst } : null;
   }
   function bewaarOpstelling(){
     clearTimeout(bewaarTimer); var o = $('cbOpgeslagen'); if (o) o.textContent = 'even opslaan...';
@@ -1224,7 +1333,17 @@
   $('cb-opstelling').addEventListener('click', function(e){
     var f = e.target.closest('[data-form]'), tk = e.target.closest('[data-tk]'), p = e.target.closest('[data-plek]'), b = e.target.closest('[data-bank]');
     if (f){ opst.formatie = f.getAttribute('data-form'); opst.basis = herschik(opst.basis, opst.formatie); gekozen = null; }
-    else if (tk){ (opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek)[tk.getAttribute('data-tk')] = tk.getAttribute('data-w'); }
+    else if (tk){ (opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek)[tk.getAttribute('data-tk')] = tk.getAttribute('data-w'); tkAnim = true; }
+    else if (e.target.closest('[data-plan]')){
+      var pid = e.target.closest('[data-plan]').getAttribute('data-plan'), pp = C.PLANNEN.filter(function(x){ return x[0] === pid; })[0];
+      if (pp){ Object.assign(opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, pp[3]); tkAnim = true; tekenOpstelling(); bewaarOpstelling(); focusNa('[data-plan="' + pid + '"]'); }
+      return;
+    }
+    else if (e.target.closest('[data-tipover]')){
+      var tw = tipWijziging(liga && liga.tegen);
+      if (tw){ Object.assign(opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, tw.w); tkAnim = true; melding('Overgenomen: ' + tw.tekst.join(', ') + '.'); tekenOpstelling(); bewaarOpstelling(); focusNa('.cb-tactiekkaart'); }
+      return;
+    }
     else if (e.target.closest('[data-ttab]')){ opstTab = e.target.closest('[data-ttab]').getAttribute('data-ttab'); tekenOpstelling(); focusNa('[data-ttab="' + opstTab + '"]'); return; }
     else if (e.target.closest('[data-bewerk]')){ opst.bewerk = e.target.closest('[data-bewerk]').getAttribute('data-bewerk'); tekenOpstelling(); focusNa('[data-bewerk="' + opst.bewerk + '"]'); return; }
     else if (e.target.closest('[data-focus]')){ opst.focus = e.target.closest('[data-focus]').getAttribute('data-focus'); tekenOpstelling(); bewaarOpstelling(); focusNa('[data-focus="' + opst.focus + '"]'); return; }
@@ -1289,21 +1408,30 @@
       if (od >= 4 && g <= od * 0.2) uit.push(esc(nm[k]) + ' schoot ' + od + ' keer op doel en scoorde ' + (g === 1 ? 'maar een keer' : g ? 'maar ' + g + ' keer' : 'niet') + ': de afwerking was zwak of de keeper sterk.');
       else if (g >= 2 && g >= od * 0.6) uit.push(esc(nm[k]) + ' maakte bijna elke kans af (' + g + ' van ' + od + ' op doel).');
     });
+    /* hoeveel tactiek tegen tactiek scheelde: de kans op een schot per aanval is 0,12 + 0,6 × q, met q ongeveer de helft
+       bij even sterke ploegen. Een factor f maakt de aanval f keer zo zwaar. */
+    function schotKans(f){ return 0.12 + 0.6 * f / (f + 1); }
+    function procent(f){ var p = Math.round((schotKans(f) / schotKans(1) - 1) * 100); return (p > 0 ? '+' : '') + p + '%'; }
+    var extra = [0, 1].map(function(k){ var f = C.tegenFactor(tk[k], tk[1 - k]); return heeftTk && f !== 1 ? sim.schoten[k] * (1 - schotKans(1) / schotKans(f)) : 0; });
     if (heeftTk) [0, 1].forEach(function(k){
       var a = tk[k], d = tk[1 - k], n = esc(nm[k]), m = esc(nm[1 - k]);
-      if (d.linie === 'hoog' && (a.via === 'lang' || a.via === 'vleugels')) uit.push(n + ' speelde ' + (a.via === 'lang' ? 'lange ballen' : 'via de vleugels') + ' achter de hoge linie van ' + m + '. Dat werkte.');
-      if (d.linie === 'diep' && a.via === 'midden') uit.push(n + ' zocht het door het midden, maar ' + m + ' stond diep en dicht.');
-      if (a.stijl === 'verdedigend' && d.druk === 'hoog') uit.push(n + ' liet ' + m + ' komen en counterde op hun hoge druk.');
-      if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open.');
-      if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + '.');
+      if (d.linie === 'hoog' && (a.via === 'lang' || a.via === 'vleugels')) uit.push(n + ' speelde ' + (a.via === 'lang' ? 'lange ballen' : 'via de vleugels') + ' achter de hoge linie van ' + m + '. Dat werkte: ' + procent(1.12) + ' kans op een schot per aanval.');
+      if (d.linie === 'diep' && a.via === 'midden') uit.push(n + ' zocht het door het midden, maar ' + m + ' stond diep en dicht: ' + procent(0.92) + ' kans op een schot per aanval.');
+      if (a.stijl === 'verdedigend' && d.druk === 'hoog') uit.push(n + ' liet ' + m + ' komen en counterde op hun hoge druk: ' + procent(1.1) + ' kans op een schot per aanval.');
+      if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open: ' + procent(1.08) + ' kans op een schot per aanval.');
+      if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + ': ' + procent(1.06) + ' kans op een schot per aanval.');
     });
     sim.momenten.forEach(function(x){
       if (x.s === 'rood') uit.push(esc(x.naam) + ' (' + esc(nm[x.k]) + ') kreeg in minuut ' + x.m + ' rood; daarna speelde ' + esc(nm[x.k]) + ' met tien.');
       if (x.s === 'tactiek') uit.push('Minuut ' + x.m + ': ' + esc(x.tekst));
     });
-    if (sim.moeKost) [0, 1].forEach(function(k){ if (sim.moeKost[k] >= 20) uit.push(esc(nm[k]) + ' liep zich leeg (hoge druk of een snel tempo): de spelers zijn na deze wedstrijd extra moe.'); });
+    /* moe: meer dan bij een gewone druk en een gewoon tempo */
+    if (sim.moeKost) [0, 1].forEach(function(k){ if (sim.moeKost[k] >= R.moe.midden + 4) uit.push(esc(nm[k]) + ' liep zich leeg (hoge druk of een snel tempo): de spelers zijn na deze wedstrijd extra moe.'); });
     if (!uit.length) uit.push('Een gelijkopgaande wedstrijd: geen van beide ploegen had echt een voordeel.');
-    return '<div class="cb-kaart cb-waarom"><h3>Waarom deze uitslag?</h3><ul>' + uit.slice(0, 5).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+    var mk = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1, netto = mk < 0 ? 0 : extra[mk] - extra[1 - mk];
+    var half = Math.round(Math.abs(netto) * 2) / 2, schotTekst = half === 0.5 ? 'een half schot' : String(half).replace('.', ',') + (half === 1 ? ' schot' : ' schoten');
+    var jouw = mk < 0 || !heeftTk ? '' : '<p class="cb-tipregel" style="margin:6px 0 0">' + (half >= 0.5 ? 'Jouw tactiek tegen die van ' + esc(nm[1 - mk]) + ' leverde je ongeveer <b>' + schotTekst + ' ' + (netto > 0 ? 'meer' : 'minder') + '</b> op dan hen.' : !extra[0] && !extra[1] ? 'Jouw tactiek en die van ' + esc(nm[1 - mk]) + ' werkten niet speciaal tegen elkaar: niemand had daar voordeel van.' : 'Jouw tactiek en die van ' + esc(nm[1 - mk]) + ' hieven elkaar ongeveer op.') + ' Kijk bij je opstelling wat sterk en zwak is tegen hun spel.</p>';
+    return '<div class="cb-kaart cb-waarom"><h3>Waarom deze uitslag?</h3><ul>' + uit.slice(0, 5).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + jouw +
       (heeftTk ? '' : '<p class="cb-klein" style="margin:0">Van deze wedstrijd is de tactiek niet bewaard.</p>') + '</div>';
   }
   /* de schotenkaart: waar elke ploeg vandaan schoot, en hoe het afliep. Een ploeg speelt naar rechts (thuis) of links (uit) */
@@ -2612,15 +2740,23 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v577', titel: 'Nieuw in Clubbaas', punten: [
+  var UPDATE = { id: 'v581', titel: 'Nieuw in Clubbaas', punten: [
     ['🔨', 'Maandag 7 december: extra transferdag', 'De transfermarkt is maandag open van 8.00 tot 16.00 uur. Vanaf 8.00 uur kun je kijken en verkopen, kopen en bieden kan vanaf 9.00 uur. Er gaan 4 toppers van 79 tot 85 onder de hamer. Spaar je munten!', Date.parse('2026-12-07T16:00:00+01:00')],
+    ['🧭', 'Kies een plan', 'Bij je opstelling staan nu kant-en-klare plannen: In balans, Bus parkeren, Counteren, Balbezit en Vol gas. Eén klik en je tactiek staat goed, met uitleg wanneer het plan werkt. Daarna kun je nog zelf schuiven.'],
+    ['📊', 'Wat je tactiek doet', 'Meters laten zien wat je tactiek doet met je kansen, de kansen van de tegenstander, je balbezit, de vermoeidheid en de kaarten. Op het veld schuiven je spelers mee en pijlen laten zien hoe je aanvalt.'],
+    ['⚔️', 'Sterk en zwak tegen', 'Bij elke keuze staat waar hij sterk en zwak tegen is. Lange ballen zijn bijvoorbeeld sterk tegen een hoge linie. Heeft je scout een rapport, dan kun je de tip van je assistent in één klik overnemen.'],
+    ['🔎', 'Waarom deze uitslag?', 'Na de wedstrijd zie je hoeveel jouw tactiek tegen die van de tegenstander opleverde, in procenten en in schoten.'],
+    ['🎶', 'Goaltunes', 'De goaltunes duren langer, met gejuich van de tribune eronder. Er zijn drie nieuwe technotunes: Hoogspanning, Stroomstoot en Neonnacht.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Blessures, goaltunes en medische staf', datum: '5 december', punten: [
     ['🏥', 'Medische staf', 'In je clubhuis kun je een medische staf inhuren: een fysiotherapeut, een clubarts en uiteindelijk een medisch centrum. Je spelers herstellen sneller hun fitheid en blessures duren korter. Je hebt de staf meteen, zonder bouwtijd.'],
     ['🩹', 'Blessures', 'Na een competitiewedstrijd kan een speler geblesseerd raken. Hij ligt dan een paar dagen uit de roulatie en speelt niet. Spelers die moe zijn, raken vaker geblesseerd. Je ziet het aan een rood kruisje bij de speler.'],
     ['🎵', 'Goaltune', 'Kies bij Club een eigen deuntje voor als jouw club scoort. Je hoort het in de herhaling, als het geluid aanstaat. Luister eerst, en koop daarna de tune die bij je club past.'],
     ['🟨', 'Kaart en vrije trap', 'Na een kaart krijgt de andere ploeg nu altijd een vrije trap. Was het een verdediger of de keeper, dan wordt het soms een strafschop.'],
-    ['💪', 'Zwaardere wedstrijden', 'Een wedstrijd kost meer fitheid, vooral als je hoog druk zet. Wissel dus slim, of zorg voor een medische staf. Training, het stadion en het trainingscomplex zijn ook wat duurder geworden.']].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ['💪', 'Zwaardere wedstrijden', 'Een wedstrijd kost meer fitheid, vooral als je hoog druk zet. Wissel dus slim, of zorg voor een medische staf. Training, het stadion en het trainingscomplex zijn ook wat duurder geworden.']
+    ] },
     { titel: 'Bieden, huren en nieuwe spelers', datum: '5 december', punten: [
     ['🤝', 'Bod doen bij andere clubs', 'Zit er bij een andere club uit je divisie een speler die je wilt hebben? Ga naar Transfers en doe een bod. De andere club zegt ja, nee of doet een tegenbod. Je munten gaan opzij tot er een antwoord is. Zegt de club nee of komt er binnen een dag geen antwoord, dan krijg je ze terug. Bieden kan alleen als de transfermarkt open is.'],
     ['📅', 'Spelers huren', 'Je kunt een speler ook huren, voor 3, 7 of 14 dagen. Je kiest zelf hoeveel munten je biedt. Een gehuurde speler kun je niet verkopen, en als de huur voorbij is, gaat hij terug naar zijn club.'],

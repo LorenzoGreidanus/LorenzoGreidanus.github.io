@@ -250,11 +250,11 @@
   }
   var TACTIEK = {
     stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou. Sterk om te counteren tegen een ploeg die hoog druk zet.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
-    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers zijn na de wedstrijd minder moe.'], ['midden', 'Midden', 'Normaal: een beetje moe na de wedstrijd.'], ['hoog', 'Hoog', 'Vaker de bal terug, maar je spelers raken sneller moe en krijgen meer kaarten.']] },
+    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers zijn na de wedstrijd minder moe.'], ['midden', 'Midden', 'Een gewone druk: je spelers zijn na de wedstrijd een beetje moe.'], ['hoog', 'Hoog', 'Vaker de bal terug, maar je spelers raken sneller moe en krijgen meer kaarten.']] },
     via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'Sterk als je goed kunt passen.'], ['vleugels', 'Vleugels', 'Sterk als je snel bent, en tegen een smalle ploeg.'], ['lang', 'Lange bal', 'Sterk als je goed kunt schieten, en achter een hoge linie.']] },
-    linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Stevig voor je eigen doel, maar je wint de bal later terug.'], ['midden', 'Midden', 'Normaal.'], ['hoog', 'Hoog', 'Je wint de bal eerder terug, maar lange ballen gaan achter je langs.']] },
-    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit en je spelers worden minder moe, maar minder aanvallen.'], ['normaal', 'Normaal', 'Normaal.'], ['snel', 'Snel', 'Meer aanvallen, maar je verliest de bal vaker en wordt moeier.']] },
-    breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Een dicht middenveld, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Normaal.'], ['breed', 'Breed', 'Ruimte voor je vleugelspelers, maar het hart ligt open.']] },
+    linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Stevig voor je eigen doel, maar je wint de bal later terug.'], ['midden', 'Midden', 'Tussen diep en hoog in: niet extra stevig, niet extra open.'], ['hoog', 'Hoog', 'Je wint de bal eerder terug, maar lange ballen gaan achter je langs.']] },
+    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit en je spelers worden minder moe, maar minder aanvallen.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer aanvallen, maar je verliest de bal vaker en wordt moeier.']] },
+    breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Een dicht middenveld, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Een gewone breedte: de vleugels en het midden zijn allebei redelijk gedekt.'], ['breed', 'Breed', 'Ruimte voor je vleugelspelers, maar het hart ligt open.']] },
     planB: { naam: 'Plan B na een uur', keuzes: [['geen', 'Geen', 'Je speelt de hele wedstrijd zoals je hebt gekozen.'], ['aanvallen', 'Bij achterstand aanvallen', 'Sta je na een uur achter, dan gaat je ploeg vol in de aanval.'], ['verdedigen', 'Bij voorsprong verdedigen', 'Sta je na een uur voor, dan trekt je ploeg zich terug.'], ['beide', 'Allebei', 'Achter: aanvallen. Voor: verdedigen.']] },
     wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels.']] }
   };
@@ -264,6 +264,63 @@
     Object.keys(TACTIEK).forEach(function(s){ uit[s] = TACTIEK[s].keuzes.some(function(k){ return k[0] === t[s]; }) ? t[s] : standaard[s]; });
     return uit;
   }
+  /* wat de tactiek doet in de wedstrijdberekening (server/clubbaas.js, herreken). Ook de uitleg op de pagina
+     rekent hiermee, zodat de meters en de wedstrijd hetzelfde zeggen. */
+  var TKF = {
+    drukF: { laag: 0.92, midden: 1, hoog: 1.12 },
+    stijlAan: { verdedigend: 0.8, gebalanceerd: 1, aanvallend: 1.22 },
+    stijlVer: { verdedigend: 1.2, gebalanceerd: 1, aanvallend: 0.85 },
+    linieC: { diep: 0.95, midden: 1, hoog: 1.06 }, linieV: { diep: 1.08, midden: 1, hoog: 0.95 },
+    tempoC: { rustig: 1.05, normaal: 1, snel: 0.95 },
+    aanvalKans: { rustig: 0.43, normaal: 0.5, snel: 0.58 },
+    moeTempo: { rustig: 0.85, normaal: 1, snel: 1.15 }
+  };
+  /* tactiek tegen tactiek: als de aanval (a) en de verdediging (d) zo spelen, telt de aanval f keer zo zwaar.
+     sterk en zwak zijn de woorden voor de pagina: waar de keuze van a of d tegen werkt. */
+  var TEGEN = [
+    { a: { via: ['lang', 'vleugels'] }, d: { linie: ['hoog'] }, f: 1.12, aSterk: 'een hoge linie', dZwak: 'lange ballen en aanvallen via de vleugels', na: 'achter de hoge linie' },
+    { a: { via: ['midden'] }, d: { linie: ['diep'] }, f: 0.92, aZwak: 'een diepe linie', dSterk: 'aanvallen door het midden', na: 'door het midden tegen een diepe linie' },
+    { a: { stijl: ['verdedigend'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je countert)', dZwak: 'een verdedigende ploeg die countert', na: 'de counter op de hoge druk' },
+    { a: { via: ['vleugels'] }, d: { breedte: ['smal'] }, f: 1.08, aSterk: 'een smalle ploeg', dZwak: 'aanvallen via de vleugels', na: 'via de open vleugels' },
+    { a: { via: ['midden'] }, d: { breedte: ['breed'] }, f: 1.06, aSterk: 'een brede ploeg', dZwak: 'aanvallen door het midden', na: 'door het open midden' }
+  ];
+  function past(eis, tk){ return Object.keys(eis).every(function(k){ return eis[k].indexOf(tk[k]) >= 0; }); }
+  /* welke regels gelden als a aanvalt tegen d, en hoe zwaar dat samen telt */
+  function tegenRegels(a, d){ return TEGEN.filter(function(x){ return past(x.a, a) && past(x.d, d); }); }
+  function tegenFactor(a, d){ return tegenRegels(a, d).reduce(function(f, x){ return f * x.f; }, 1); }
+  /* waar een keuze sterk en zwak tegen is, voor bij de uitleg */
+  function tegenOver(k, w){
+    var sterk = [], zwak = [];
+    TEGEN.forEach(function(x){
+      if (x.a[k] && x.a[k].indexOf(w) >= 0){ if (x.aSterk) sterk.push(x.aSterk); if (x.aZwak) zwak.push(x.aZwak); }
+      if (x.d[k] && x.d[k].indexOf(w) >= 0){ if (x.dSterk) sterk.push(x.dSterk); if (x.dZwak) zwak.push(x.dZwak); }
+    });
+    return { sterk: sterk, zwak: zwak };
+  }
+  /* de meters bij je tactiek: hoeveel meer of minder dan een gebalanceerde tactiek, met dezelfde spelers.
+     goed: 1 als meer beter is, -1 als meer slechter is. */
+  function tactiekMeters(t){
+    var tk = tactiek(t), F = TKF, R = REGELS;
+    var bezit = F.drukF[tk.druk] * F.linieC[tk.linie] * F.tempoC[tk.tempo] * (tk.breedte === 'smal' ? 1.03 : 1);
+    var voor = F.stijlAan[tk.stijl] * (tk.breedte === 'breed' && tk.via === 'vleugels' ? 1.05 : 1) * F.aanvalKans[tk.tempo] / 0.5;
+    var tegen = 1 / (F.stijlVer[tk.stijl] * F.linieV[tk.linie]) / Math.sqrt(bezit);
+    var moe = R.moe[tk.druk] * F.moeTempo[tk.tempo] * (tk.linie === 'hoog' ? 1.05 : 1) / R.moe.midden;
+    var kaart = R.kaartKans[tk.druk] / R.kaartKans.midden;
+    return [['voor', 'Kansen voor jou', voor, 1], ['tegen', 'Kansen tegen jou', tegen, -1], ['bezit', 'Balbezit', bezit, 1], ['moe', 'Vermoeidheid', moe, -1], ['kaart', 'Kaarten', kaart, -1]].map(function(m){
+      var v = m[2], w = Math.max(6, Math.min(94, Math.round(50 + 60 * Math.log(v))));
+      var woord = w >= 65 ? 'veel meer' : w >= 53 ? 'meer' : w <= 35 ? 'veel minder' : w <= 47 ? 'minder' : 'normaal';
+      return { k: m[0], naam: m[1], w: w, woord: woord, goed: woord === 'normaal' ? 0 : (v > 1 ? 1 : -1) * m[3] };
+    });
+  }
+  /* kant-en-klare plannen: alles in een klik, daarna kun je nog zelf schuiven */
+  var PLANNEN = [
+    ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' }],
+    ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' }],
+    ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg die hoog druk zet.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' }],
+    ['bezit', 'Balbezit', 'Veel de bal en je spelers worden minder moe, maar je krijgt minder kansen. Past bij spelers die goed kunnen passen.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'hoog', tempo: 'rustig', breedte: 'smal' }],
+    ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Voor tegen een zwakkere club.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
+  ];
+  function welkPlan(t){ var tk = tactiek(t); return (PLANNEN.filter(function(p){ return Object.keys(p[3]).every(function(k){ return tk[k] === p[3][k]; }); })[0] || [''])[0]; }
 
   /* ---------- spelers ---------- */
   /* Spelersnamen: 1440 echte voetballers, elk op zijn eigen positie. Sterren komen alleen voor bij een
@@ -630,7 +687,7 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek,
+  g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
