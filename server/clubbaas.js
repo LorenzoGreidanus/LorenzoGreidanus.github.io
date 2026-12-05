@@ -1838,9 +1838,9 @@ export class Clubbaas extends DurableObject {
     if (plan && plan.seizoen === this.lg.seizoen) plan.veilingen.forEach(x => { v.lijst.push(Object.assign({}, x, { eind })); this.eig[x.naam] = "veil:" + div; });
     else {
       for (let i = 0, n = ex ? ex.n : R.veilPerDag; i < n; i++) v.lijst.push(Object.assign(this.nieuweVeilSpeler(div, gem, r, ex, "veil:" + div + ":" + vandaag + ":" + i), { eind }));
-      /* easteregg: op dinsdag en donderdag af en toe een docent erbij, als die nog nergens in het spel zit */
-      const wd = new Date(vandaag + "T12:00:00Z").getUTCDay();
-      if ((wd === 2 || wd === 4) && r() < (R.docentKans || 0)){ const d = this.docentVeil(div, r); if (d) v.lijst.push(Object.assign(d, { eind })); }
+      /* easteregg: op dinsdag en donderdag af en toe een docent erbij (niet in een vakantie), als die nog nergens in het spel zit */
+      const tm = Date.parse(vandaag + "T12:00:00Z"), wd = new Date(tm).getUTCDay();
+      if ((wd === 2 || wd === 4) && !C.vakantieVan(tm) && r() < (R.docentKans || 0)){ const d = this.docentVeil(div, r); if (d) v.lijst.push(Object.assign(d, { eind })); }
     }
     v.dag = vandaag;
     v.lijst = v.lijst.filter(x => !x.klaar || nu - x.eind < 2 * 864e5).slice(-20);

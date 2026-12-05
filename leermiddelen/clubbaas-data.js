@@ -166,7 +166,7 @@
     marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
     marktTop: 75,                       /* eenmalig per divisie: van elke positie een speler van 75 of beter op de markt */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
-    veilPerDag: 2, docentKans: 0.15, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
+    veilPerDag: 2, docentKans: 0.25, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
     vsMin: 10, vsMax: 3, vsUren: 24,    /* voorstellen aan klasgenoten: minstens 10 munten, hoogstens 3 tegelijk, een dag om te antwoorden */
     veilExtra: { "2026-12-07": { n: 4, min: 79, max: 85 } },   /* op deze dagen meer spelers onder de hamer, met een vaste kwaliteit */
     marktMaxKw: { "2026-12-07": 78 },   /* op deze dagen staat er niemand boven deze kwaliteit op de gewone markt */
