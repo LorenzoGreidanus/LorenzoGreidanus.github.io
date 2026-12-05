@@ -134,7 +134,7 @@
     medischMax: 4, medischHerstel: [1, 1, 1.2, 1.4, 1.6],
     medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     medischNaam: function(n){ return ['', 'geen medische staf', 'een fysiotherapeut', 'een fysio en een clubarts', 'een medisch centrum'][Math.max(1, Math.min(4, n))]; },
-    training: function(n){ return { munten: 60 * (n - 1), tijd: (n - 1) * 30 * 60000 }; },
+    training: function(n){ return { munten: Math.round((70 * (n - 1) + 4 * (n - 1) * (n - 1)) / 10) * 10, tijd: (n - 1) * 30 * 60000 }; },
     complex: function(n){ return { munten: 500 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
     stadion: function(n){ return { munten: 400 * (n - 1), tijd: (n - 1) * 4 * UUR }; },
     plaatsen: function(n){ return [0, 1200, 3000, 6000, 12000, 25000][Math.max(1, Math.min(5, n))]; },
