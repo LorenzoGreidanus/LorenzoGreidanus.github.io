@@ -663,6 +663,94 @@ export function schrijfTransfer(lijst, record, zaad){
   tekst.push(kies(r, ["Bieden kan in de transfermarkt zolang die open is.", "Wie is de volgende aankoop? De transfermarkt is open zolang de klok loopt."]));
   return { soort: "transfer", kop, intro, tekst, foto: { naam: top.naam, k: 0, bij: top.naam + " in het shirt van " + top.club + "." }, clubs: [{ naam: top.club, k1: top.k1 || "#204ECF", k2: top.k2 || "#FBF6F1" }] };
 }
+/* de cartoon van de week: het gekste moment van de ronde. De pagina tekent hem met gezichtjes en een tekstballon. */
+export function schrijfCartoon(verslagen, ronde, zaad){
+  const r = C.rng(zaad), kand = [];
+  const kit = c => ({ naam: c.naam, k1: c.k1 || "#204ECF", k2: c.k2 || "#FBF6F1" });
+  verslagen.forEach(v => {
+    const s = v.sim, M = s.momenten || [], cl = [v.A, v.B], goals = M.filter(x => x.s === "goal");
+    M.filter(x => x.sh === "pen" && x.s !== "goal").forEach(x => kand.push({ w: 9, scene: "pen", naam: x.naam, club: kit(cl[x.k]), tegen: kit(cl[1 - x.k]), m: x.m, red: x.s === "redding" }));
+    const laatste = goals[goals.length - 1];
+    if (laatste && laatste.m >= 85 && s.score[laatste.k] === s.score[1 - laatste.k] + 1) kand.push({ w: 8, scene: "laat", naam: laatste.naam, club: kit(cl[laatste.k]), tegen: kit(cl[1 - laatste.k]), m: laatste.m });
+    const achter = [0, 0]; goals.forEach(g => [0, 1].forEach(k => { const d = g.stand[1 - k] - g.stand[k]; if (d > achter[k]) achter[k] = d; }));
+    [0, 1].forEach(k => { if (achter[k] >= 2 && s.score[k] >= s.score[1 - k]) kand.push({ w: 7, scene: "comeback", club: kit(cl[k]), tegen: kit(cl[1 - k]), score: [s.score[k], s.score[1 - k]], won: s.score[k] > s.score[1 - k] }); });
+    const per = {}; goals.forEach(g => { const k = g.naam + "|" + g.k; per[k] = (per[k] || 0) + 1; });
+    Object.keys(per).filter(k => per[k] >= 3).forEach(k => { const kk = +k.split("|")[1]; kand.push({ w: 7, scene: "hattrick", naam: k.split("|")[0], club: kit(cl[kk]), tegen: kit(cl[1 - kk]), n: per[k] }); });
+    M.filter(x => x.s === "rood").forEach(x => kand.push({ w: 6, scene: "rood", naam: x.naam, club: kit(cl[x.k]), tegen: kit(cl[1 - x.k]), m: x.m, tweede: !!x.tweede }));
+    const marge = Math.abs(s.score[0] - s.score[1]);
+    if (marge >= 4){ const kk = s.score[0] > s.score[1] ? 0 : 1; kand.push({ w: 5, scene: "groot", club: kit(cl[kk]), tegen: kit(cl[1 - kk]), score: [s.score[kk], s.score[1 - kk]] }); }
+    if (s.score[0] + s.score[1] === 0 && s.schoten[0] + s.schoten[1] >= 14) kand.push({ w: 4, scene: "nul", club: kit(cl[0]), tegen: kit(cl[1]), sch: s.schoten[0] + s.schoten[1] });
+  });
+  if (!kand.length) return null;
+  const top = Math.max(...kand.map(x => x.w)), c = kies(r, kand.filter(x => x.w === top));
+  let ballon = "", spreker = "speler", onder = "";
+  if (c.scene === "pen"){
+    if (c.red){ spreker = "keeper"; ballon = kies(r, ["Deze had ik al zien aankomen.", "Vandaag niet, vriend!", "Links? Rechts? Ik wist het!"]); }
+    else ballon = kies(r, ["Wie heeft dat doel verplaatst?", "Die bal had een eigen wil.", "Ik mikte op de vogels."]);
+    onder = c.naam + " mist een strafschop in minuut " + c.m + " tegen " + c.tegen.naam + ".";
+  } else if (c.scene === "laat"){
+    ballon = kies(r, ["Ik hou het graag spannend!", "Wie gaat er nou al naar huis?", "Altijd doorgaan tot het fluitsignaal!"]);
+    onder = c.naam + " beslist de wedstrijd tegen " + c.tegen.naam + " in minuut " + c.m + ".";
+  } else if (c.scene === "comeback"){
+    ballon = kies(r, ["Wie zei dat we het opgaven?", "Twee achter? Dan beginnen we pas!", "Dit was het plan, echt waar."]);
+    onder = c.club.naam + (c.won ? " wint na een achterstand van twee goals: " : " komt terug van twee goals achter: ") + c.score[0] + "-" + c.score[1] + " tegen " + c.tegen.naam + ".";
+  } else if (c.scene === "hattrick"){
+    ballon = kies(r, ["Mag ik de bal mee naar huis?", "Drie keer raak. Tijd voor een ijsje.", "Mijn kamer is net groot genoeg voor deze bal."]);
+    onder = c.naam + " scoort " + telwoord(c.n) + " keer voor " + c.club.naam + ".";
+  } else if (c.scene === "rood"){
+    spreker = "scheids"; ballon = kies(r, ["Zo is het genoeg. Douchen!", "Dit kaartje is speciaal voor jou.", "Rood! Je mag alvast naar binnen."]);
+    onder = c.naam + " (" + c.club.naam + ") krijgt " + (c.tweede ? "een tweede gele kaart en dus rood" : "rood") + " in minuut " + c.m + ".";
+  } else if (c.scene === "groot"){
+    spreker = "keeper"; ballon = kies(r, ["Is het al rust?", "Ik ben de tel kwijt.", "Wie telt er mee? Ik ben bij vier gestopt."]);
+    onder = c.club.naam + " wint met " + c.score[0] + "-" + c.score[1] + " van " + c.tegen.naam + ".";
+  } else {
+    spreker = "doel"; ballon = kies(r, ["Hallo? Ik ben er ook nog!", "Mag er vandaag nog iemand in?", "Ik voel me een beetje vergeten."]);
+    onder = c.sch + " schoten en toch 0-0 tussen " + c.club.naam + " en " + c.tegen.naam + ".";
+  }
+  return { soort: "cartoon", kop: "De cartoon van de week", intro: onder, cartoon: Object.assign({ ballon, spreker }, c, { w: undefined }) };
+}
+/* de grafiek van de week: elke ronde een ander soort grafiek, met een vraag om hem te leren lezen */
+export function schrijfGrafiek(verslagen, stand, plekVoor, plekNa, ronde, zaad){
+  const r = C.rng(zaad), schud = l => { const x = l.slice(); for (let i = x.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), h = x[i]; x[i] = x[j]; x[j] = h; } return x; };
+  const vraag = (v, goed, fout) => { const o = schud([goed].concat(fout.filter((x, i, a) => x !== goed && a.indexOf(x) === i).slice(0, 3))); return o.length >= 3 ? { v, o, g: o.indexOf(goed) } : null; };
+  const soorten = ["schoten", "stijgers", "goals"];
+  for (let poging = 0; poging < 3; poging++){
+    const soort = soorten[(ronde + poging) % 3];
+    if (soort === "schoten"){
+      const rijen = [];
+      verslagen.forEach(v => [0, 1].forEach(k => { const c = [v.A, v.B][k]; rijen.push({ naam: c.naam, k1: c.k1 || "#204ECF", a: v.sim.schoten[k], b: v.sim.score[k] }); }));
+      if (rijen.length < 4) continue;
+      rijen.sort((x, y) => y.a - x.a);
+      const best = rijen.filter(x => x.a > 0).map(x => Object.assign({ p: x.b / x.a }, x)).sort((x, y) => y.p - x.p || y.b - x.b)[0];
+      const meest = rijen[0];
+      const lv = vraag("Welke club schoot deze ronde het vaakst?", meest.naam, schud(rijen.slice(1).map(x => x.naam)));
+      return { soort: "grafiek", kop: "Grafiek van de week: wie schoot het best raak?", intro: "Hoeveel schoten elke club deze ronde, en hoeveel daarvan waren een doelpunt?",
+        tekst: ["De lichte balk is het aantal schoten, de donkere balk het aantal doelpunten. Hoe dichter de donkere balk bij de lichte komt, hoe beter een club raak schoot." + (best && best.b ? " " + best.naam + " scoorde " + best.b + " keer uit " + best.a + (best.a === 1 ? " schot." : " schoten.") : "")],
+        grafiek: { type: "schoten", a: "schoten", b: "doelpunten", rijen: rijen.slice(0, 12) }, lv };
+    }
+    if (soort === "stijgers"){
+      const rijen = stand.map(c => ({ naam: c.naam, k1: c.k1 || "#204ECF", a: (plekVoor[c.id] || 0) - (plekNa[c.id] || 0), b: plekNa[c.id] || 0 })).filter(x => x.b);
+      if (!rijen.some(x => x.a)) continue;
+      rijen.sort((x, y) => x.b - y.b);
+      const stijg = rijen.slice().sort((x, y) => y.a - x.a)[0], daal = rijen.slice().sort((x, y) => x.a - y.a)[0];
+      const lv = vraag("Welke club steeg deze ronde het meeste plekken?", stijg.naam, schud(rijen.filter(x => x.a < stijg.a).map(x => x.naam)));
+      return { soort: "grafiek", kop: "Grafiek van de week: stijgers en dalers", intro: "Welke clubs gingen omhoog in de stand en welke zakten er?",
+        tekst: ["Een balk naar rechts betekent dat een club plekken steeg, een balk naar links dat hij zakte. De clubs staan op volgorde van de stand." + (stijg.a > 0 ? " " + stijg.naam + " steeg " + stijg.a + (stijg.a === 1 ? " plek" : " plekken") + (daal.a < 0 ? ", " + daal.naam + " zakte er " + (-daal.a) : "") + "." : "")],
+        grafiek: { type: "stijgers", rijen: rijen.slice(0, 14) }, lv };
+    }
+    if (soort === "goals"){
+      const rijen = stand.filter(c => c.g > 0).map(c => ({ naam: c.naam, k1: c.k1 || "#204ECF", a: c.dv, b: c.dt }));
+      if (rijen.length < 4) continue;
+      rijen.sort((x, y) => (y.a - y.b) - (x.a - x.b));
+      const minst = rijen.slice().sort((x, y) => x.b - y.b)[0];
+      const lv = vraag("Welke club kreeg dit seizoen de minste doelpunten tegen?", minst.naam, schud(rijen.filter(x => x.b > minst.b).map(x => x.naam)));
+      return { soort: "grafiek", kop: "Grafiek van de week: aanval en verdediging", intro: "Hoeveel doelpunten maakten de clubs dit seizoen, en hoeveel kregen ze tegen?",
+        tekst: ["Rechts van de lijn staan de doelpunten die een club maakte, links de doelpunten tegen. Bovenaan staat de club met het beste doelsaldo: de meeste doelpunten voor min tegen."],
+        grafiek: { type: "goals", a: "voor", b: "tegen", rijen: rijen.slice(0, 14) }, lv };
+    }
+  }
+  return null;
+}
 /* cijfers van de ronde, voor de kolom naast de krant */
 export function cijfersVan(verslagen, stand, plekVoor, plekNa, ronde){
   const rijen = [];
@@ -2529,6 +2617,51 @@ export class Clubbaas extends DurableObject {
       }
     } catch (e){ console.warn("clubbaas: krant aanvullen mislukt", e && e.message); }
   }
+  /* eenmalig per divisie (v584): de bestaande kranten krijgen alsnog de cartoon en de grafiek van de week,
+     voor elke speelronde die nog in de krant staat. Plek en stand van toen uit de bewaarde uitslagen, per clubnaam. */
+  async krantPlaatjes(div){
+    const lg = this.lg, d = lg.divs[div];
+    if (!d || d.krantPlaatjes >= 1) return;
+    d.krantPlaatjes = 1; this.vies = true;
+    try {
+      const sl = "krant:" + div, l = (await this.ctx.storage.get(sl)) || [];
+      if (!l.length) return;
+      const snap = await this.seizoenTot(div), sorteer = rijen => rijen.slice().sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv || (a.naam < b.naam ? -1 : 1));
+      const dagen = [...new Set(l.filter(a => a.dag && (a.soort === "overzicht" || a.soort === "verslag") && !a.beker).map(a => a.dag))];
+      let erbij = 0;
+      for (const dag of dagen){
+        if (l.some(a => a.dag === dag && (a.soort === "cartoon" || a.soort === "grafiek"))) continue;
+        /* een ronde van een vorig seizoen: alleen de cartoon, de stand van toen is er niet meer */
+        const i = snap.findIndex(s => s.dag === dag), s = i >= 0 ? snap[i] : { x: await this.ctx.storage.get("uit:" + dag + ":" + div) };
+        if (!s.x || !s.x.wedstrijden || !s.x.wedstrijden.length) continue;
+        if (i < 0) s.ronde = s.x.ronde;
+        const verslagen = [], kleur = {};
+        for (const w of s.x.wedstrijden){
+          const wd = await this.ctx.storage.get("wed:" + dag + ":" + div + ":" + w.m);
+          if (!wd || !wd.sim || wd.beker) continue;
+          const A = Object.assign({ id: (wd.ids || [])[0] }, wd.thuis), B = Object.assign({ id: (wd.ids || [])[1] }, wd.uit);
+          verslagen.push({ A, B, sim: wd.sim }); kleur[A.naam] = A.k1; kleur[B.naam] = B.k1;
+        }
+        if (!verslagen.length) continue;
+        const nieuw = [];
+        const ct = schrijfCartoon(verslagen, s.ronde, C.hash(dag + ":cartoon:" + div)); if (ct) nieuw.push(ct);
+        if (i >= 0){
+          const plekVoor = {}, plekNa = {};
+          if (i > 0) sorteer(snap[i - 1].rijen).forEach((c, j) => { plekVoor[c.naam] = j + 1; });
+          const na = sorteer(s.rijen); na.forEach((c, j) => { plekNa[c.naam] = j + 1; });
+          const stand = na.map(c => ({ id: c.naam, naam: c.naam, k1: kleur[c.naam], dv: c.dv, dt: c.dt, g: c.g }));
+          const gf = schrijfGrafiek(verslagen, stand, plekVoor, plekNa, s.ronde, C.hash(dag + ":grafiek:" + div)); if (gf) nieuw.push(gf);
+        }
+        if (!nieuw.length) continue;
+        const bij = l.filter(a => a.dag === dag), t0 = Math.min.apply(null, bij.map(a => a.t || Date.now()));
+        nieuw.forEach((a, k) => { l.push(Object.assign({ t: t0 - 1 - k, id: willekeur(8), ronde: s.ronde, dag, terug: true }, a)); });
+        erbij += nieuw.length;
+      }
+      if (!erbij) return;
+      l.sort((a, b) => (b.t || 0) - (a.t || 0));
+      await this.ctx.storage.put(sl, l.slice(0, 40));
+    } catch (e){ console.warn("clubbaas: cartoon en grafiek aanvullen mislukt", e && e.message); }
+  }
   /* het verloop van het seizoen: de plek van elke club na elke speelronde, bewaard per laatst gespeelde dag */
   async verloop(div){
     const laatst = this.lg.dagen[this.lg.dagen.length - 1] || "", sl = "verloop:" + div;
@@ -3265,6 +3398,12 @@ export class Clubbaas extends DurableObject {
       if (!B || B.bot || B.id === String(o.id || "")) return json({ fout: "kies een andere club uit je divisie" });
       return json({ id: B.id, naam: B.naam });
     }
+    /* het krantarchief: alles wat er van een divisie bewaard is (de laatste 40 artikelen), zonder antwoorden */
+    if (p === "/krantarchief"){
+      const div = +o.div || 1;
+      if (!lg.divs[div]) return json({ fout: "deze divisie is er niet" }, 404);
+      return json({ div, krant: ((await this.ctx.storage.get("krant:" + div)) || []).map(zonderAntwoord) });
+    }
     if (p === "/leescheck"){
       const l = (await this.ctx.storage.get("krant:" + (+o.div || 1))) || [], a = l.find(x => x.id === String(o.art || ""));
       if (!a || !a.lv) return json({ fout: "deze vraag is er niet meer" });
@@ -3430,6 +3569,7 @@ export class Clubbaas extends DurableObject {
       await this.krantNieuw(div);
         await this.bekerKrantOud(div);
       await this.krantExtra(div);
+      await this.krantPlaatjes(div);
       uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16).map(zonderAntwoord);
       { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
       const sc = await this.ctx.storage.get("sc:" + div);
@@ -3526,6 +3666,7 @@ export class Clubbaas extends DurableObject {
         await this.krantNieuw(div);
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
+        await this.krantPlaatjes(div);
         uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16).map(zonderAntwoord);
         uit.poll = await this.pollUit(div, String(o.id || ""));
         try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
@@ -3629,7 +3770,8 @@ export class Clubbaas extends DurableObject {
     }
     /* alleen lokaal: doen alsof er een nieuwe week begint, zodat de speler en het elftal van de week verschijnen */
     if (p === "/svwoud"){ for (const k of Object.keys(lg.divs)){ const x = await this.ctx.storage.get("svw:" + k); if (x){ x.week = "oud"; await this.ctx.storage.put("svw:" + k, x); } } return json({ ok: true }); }
-    if (p === "/krantweg"){ const dv = lg.divs[+o.div || 1]; if (dv){ delete dv.krantTerug; delete dv.krantNieuw; delete dv.bekerKrant; } await this.ctx.storage.delete("krant:" + (+o.div || 1)); await this.bewaarLiga(); return json({ ok: true }); }
+    if (p === "/krantplaatjesweg"){ const dv = lg.divs[+o.div || 1]; if (dv) delete dv.krantPlaatjes; const sl = "krant:" + (+o.div || 1); await this.ctx.storage.put(sl, ((await this.ctx.storage.get(sl)) || []).filter(a => a.soort !== "cartoon" && a.soort !== "grafiek")); await this.bewaarLiga(); return json({ ok: true }); }
+    if (p === "/krantweg"){ const dv = lg.divs[+o.div || 1]; if (dv){ delete dv.krantTerug; delete dv.krantNieuw; delete dv.krantPlaatjes; delete dv.bekerKrant; } await this.ctx.storage.delete("krant:" + (+o.div || 1)); await this.bewaarLiga(); return json({ ok: true }); }
     if (p === "/svwklaar"){ for (const k of Object.keys(lg.divs)){ const s = await this.ctx.storage.get("svw:" + k); if (s){ s.week = "oud"; await this.ctx.storage.put("svw:" + k, s); } } return json({ ok: true }); }
     if (p === "/veilbijna"){ const div = +o.div || 1, v = await this.laadVeil(div); v.lijst.forEach(x => { if (!x.klaar) x.eind = Date.now() + 60000; }); await this.ctx.storage.put("veil:" + div, v); return json({ ok: true }); }
     if (p === "/veilklaar"){ const div = +o.div || 1, v = await this.laadVeil(div); v.lijst.forEach(x => { if (!x.klaar) x.eind = Date.now() - 1000; }); await this.ctx.storage.put("veil:" + div, v); await this.sluitVeilingen(div); return json({ ok: true }); }
@@ -3812,6 +3954,11 @@ export class Clubbaas extends DurableObject {
         /* cijfers van de ronde (in de kolom naast de krant) */
         const stc = c => (c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0();
         art.push(cijfersVan(verslagen, naSort.map(c => { const x = stc(c); return { id: c.id, naam: c.naam, dv: x.dv, dt: x.dt, g: x.w + x.g + x.v }; }), plekVoor, plekNa, lg.ronde + 1));
+        /* de cartoon en de grafiek van de week */
+        try {
+          const ct = schrijfCartoon(verslagen, lg.ronde + 1, C.hash(dag + ":cartoon:" + div)); if (ct) art.push(ct);
+          const gf = schrijfGrafiek(verslagen, naSort.map(c => { const x = stc(c); return { id: c.id, naam: c.naam, k1: c.k1, dv: x.dv, dt: x.dt, g: x.w + x.g + x.v }; }), plekVoor, plekNa, lg.ronde + 1, C.hash(dag + ":grafiek:" + div)); if (gf) art.push(gf);
+        } catch (e){ console.warn("clubbaas: cartoon of grafiek mislukt", e && e.message); }
         /* transfernieuws: de veilingen sinds de vorige ronde */
         const trf = await this.ctx.storage.get("trf:" + div);
         if (trf && trf.lijst && trf.lijst.length){ art.push(schrijfTransfer(trf.lijst, trf.basis || 0, C.hash(dag + ":trf:" + div))); trf.lijst = []; trf.basis = trf.record || 0; await this.ctx.storage.put("trf:" + div, trf); }
@@ -4083,6 +4230,10 @@ export async function behandel(req, env, url, hulp){
     if (!await hulp.magDoor("cb-kijk", 300, 60)) return json({ fout: "even wachten" }, 429);
     return liga.fetch("https://liga/liga/kijk", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
   }
+  if (p === "/krantarchief" && req.method === "GET"){
+    if (!await hulp.magDoor("cb-archief", 120, 60)) return json({ fout: "even wachten" }, 429);
+    return liga.fetch("https://liga/liga/krantarchief", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
+  }
   if (p === "/bord" && req.method === "GET") return liga.fetch("https://liga/liga/bord", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 0 }) });
   if (p === "/wedstrijd" && req.method === "GET"){
     return liga.fetch("https://liga/liga/wedstrijd?dag=" + encodeURIComponent(url.searchParams.get("dag") || "") + "&div=" + encodeURIComponent(url.searchParams.get("div") || "1") + "&m=" + encodeURIComponent(url.searchParams.get("m") || "0") + "&id=" + encodeURIComponent(hulp.id));
@@ -4095,7 +4246,7 @@ export async function behandel(req, env, url, hulp){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/speel", { method: "POST", body: "{}" });
   }
-  if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg") && req.method === "POST"){
+  if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg" || p === "/test/krantplaatjesweg") && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/" + p.slice(6), { method: "POST", body: JSON.stringify(o || {}) });
   }

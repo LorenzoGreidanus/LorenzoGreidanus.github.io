@@ -1041,3 +1041,26 @@ html.cb-lot-open{overflow:hidden}
 @keyframes cbGolf{to{clip-path:inset(0 0 0 0)}}
 @media (max-width:480px){.cb-doelkeus{grid-template-columns:1fr}.cb-szcijfers{grid-template-columns:1fr}.cb-szcijfers b{font-size:1.4rem}}
 @media (max-width:360px){.cb-gemlinies{flex-wrap:wrap;gap:6px 10px}.cb-gemlinies .sel{padding-left:0;border-left:0}}
+/* v584: cartoon, grafiek, voorpagina, moeilijke woorden, voorlezen, archief */
+.kr-cartoon svg text{font-family:Caveat,cursive;font-size:23px;font-weight:600;fill:#14224C}
+.kr-grafiek{background:#FFFFFF;border:1.5px solid rgba(20,34,76,.25);border-radius:10px;padding:10px 10px 6px}.kr-grafiek svg{display:block;width:100%;height:auto}
+.kr-grafiek svg text{font-size:10px;fill:#2A3766}.kr-grafiek svg text.w{font-weight:700;fill:#14224C;font-variant-numeric:tabular-nums}
+.kr-30{margin:0 0 18px;padding:12px 16px 12px;border:2px solid #14224C;border-radius:12px;background:#FFFFFF;position:relative}
+.kr-30 h3{margin:0 0 6px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#F26749}
+.kr-30 ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:k30}
+.kr-30 li{counter-increment:k30;display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:.88rem;line-height:1.45;color:#14224C;font-weight:500}
+.kr-30 li::before{content:counter(k30);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#14224C;color:#FBF6F1;font-weight:700;font-size:.8rem}
+@media(max-width:760px){.kr-30 ol{grid-template-columns:1fr}}
+.kr-woord{all:unset;cursor:pointer;color:inherit;text-decoration:underline dotted #204ECF 2px;text-underline-offset:3px;border-radius:3px}
+.kr-woord:hover,.kr-woord[aria-expanded="true"]{background:#DCE6FC}.kr-woord:focus-visible{outline:2px solid #204ECF;outline-offset:1px}
+#krWoordUitleg{position:absolute;z-index:60;max-width:260px;padding:10px 12px;border-radius:12px;background:#14224C;color:#FBF6F1;font-size:.85rem;line-height:1.45;box-shadow:0 10px 30px rgba(11,16,41,.35)}
+#krWoordUitleg b{display:block;margin-bottom:2px;color:#EA9836;font-weight:600}
+.kr-voorlees{justify-self:start;display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;border-radius:999px;border:1.5px solid #14224C;background:transparent;color:#14224C;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.kr-voorlees:hover{background:#14224C;color:#FBF6F1}.kr-voorlees[aria-pressed="true"]{background:#F26749;border-color:#F26749;color:#FFFFFF}
+.kr-archiefknop{margin-top:10px;padding:5px 14px;border-radius:999px;border:1.5px solid #14224C;background:transparent;color:#14224C;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.kr-archiefknop:hover{background:#14224C;color:#FBF6F1}
+.kr-archief{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:12px}.kr-archief>span{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+.kr-archief button{display:grid;line-height:1.1;padding:5px 12px;border-radius:10px;border:1.5px solid rgba(20,34,76,.35);background:#FFFFFF;color:#14224C;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.kr-archief button small{font-size:.68rem;font-weight:500;color:#5B6380}.kr-archief button[aria-pressed="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1}.kr-archief button[aria-pressed="true"] small{color:#C9D3F2}
+@media(max-width:520px){.kr-archief{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.kr-archief button{flex:none}}
+@media(min-width:900px){.kr-kolommen{grid-auto-flow:row dense}.kr-kolommen .kr-breed{grid-column:span 2}.kr-kolommen .kr-breed .kr-foto{max-width:520px}}
+@media(max-width:520px){.kr-grafiek svg text{font-size:11.5px}}
