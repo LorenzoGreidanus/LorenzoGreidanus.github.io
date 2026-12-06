@@ -1064,6 +1064,11 @@ export class Clubbaas extends DurableObject {
             }
             /* wie speelde, is moe; herstel telt vanaf de wedstrijd */
             tm.spelers.forEach(s => { const f = x.moe[s.id]; if (f){ s.fit = Math.max(0, C.fitNu(s, x.t) - f); s.fitT = x.t; } });
+            if (!x.vrij){
+              const elfNu = (tm.basis || []).map(id => tm.spelers.find(s => s.id === id)).filter(Boolean);
+              const gemNu = elfNu.length ? Math.round(elfNu.reduce((a, s) => a + s.kw, 0) / elfNu.length) : 0;
+              tm.vormlijst = [{ t: x.t, dag: x.dag, r: x.ronde, u: x.u, v: x.voor, tg: x.tegenGoals, naar: x.tegen, th: !!x.thuis, g: gemNu }].concat(tm.vormlijst || []).slice(0, 30);
+            }
             tm.nieuws.unshift({ t: x.t, s: x.vrij ? "vrij" : "wedstrijd", ronde: x.ronde, dag: x.dag, div: x.div, m: x.m, tegen: x.tegen, thuis: x.thuis, voor: x.voor, tegenGoals: x.tegenGoals, u: x.u, munten: x.munten, goals: x.goals || [], derby: !!x.derby });
             /* in de transferperiode biedt soms een computerclub op een van je spelers */
             if (u.open && !tm.bod && Math.random() < 0.35){
@@ -1321,6 +1326,21 @@ export class Clubbaas extends DurableObject {
       await this.bewaarClub(true);
       return json({ club: this.publiek() });
     }
+    /* bewaarde opstellingen: tot drie, elk met een naam, formatie, basis en tactiek */
+    if (p === "/opstsets"){
+      const sets = tm.opstSets = Array.isArray(tm.opstSets) ? tm.opstSets : [];
+      if (o.actie === "weg"){ const i = Math.floor(+o.nr); if (i >= 0 && i < sets.length) sets.splice(i, 1); }
+      else if (o.actie === "bewaar"){
+        const naam = String(o.naam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
+        if (naam.length < 1 || vies(naam)) return json({ fout: "kies een andere naam" }, 400);
+        if (sets.length >= 3 && !sets.some(x => x.naam === naam)) return json({ fout: "je kunt drie opstellingen bewaren; gooi er eerst een weg" }, 409);
+        const nieuw = { naam, formatie: tm.formatie, basis: (tm.basis || []).slice(0, 11), tactiek: C.tactiek(tm.tactiek) };
+        const i = sets.findIndex(x => x.naam === naam);
+        if (i >= 0) sets[i] = nieuw; else sets.push(nieuw);
+      }
+      await this.bewaarClub(true);
+      return json({ club: this.publiek() });
+    }
     /* een andere clubnaam: een keer per maand, door het naamfilter */
     if (p === "/clubnaam"){
       const nu = Date.now(), kan = (tm.naamT || 0) + R.naamWachten * 86400000;
@@ -1420,8 +1440,14 @@ export class Clubbaas extends DurableObject {
       });
       const elf = x.elf || [], gevaar = elf.filter(s => s.pos === "AAN" || s.pos === "MID").sort((a2, b2) => b2.kw - a2.kw)[0];
       const fit = elf.length ? Math.round(elf.reduce((a2, s) => a2 + s.fit, 0) / elf.length / 10) * 10 : null;
+      /* hun gemiddelde kwaliteit als schatting: een betere scout zit er dichter bij */
+      let gem = null;
+      if (elf.length){
+        const echt = elf.reduce((a2, s) => a2 + s.kw, 0) / elf.length, marge = [0, 5, 4, 3, 2, 1][L] + (x.geheim ? 1 : 0), mid = echt + (r() - 0.5) * marge;
+        gem = { laag: Math.round(mid - marge / 2 - 0.5), hoog: Math.round(mid + marge / 2 + 0.5) };
+      }
       tm.munten -= R.scoutPrijs;
-      tm.scoutRapport = { sleutel, tegen: x.naam, niveau: L, items, gevaar: L >= 2 && gevaar ? gevaar.naam : "", fit: L >= 3 ? fit : null, geheim: x.geheim && L >= 4, t: Date.now() };
+      tm.scoutRapport = { sleutel, tegen: x.naam, niveau: L, items, gevaar: L >= 2 && gevaar ? gevaar.naam : "", fit: L >= 3 ? fit : null, geheim: x.geheim && L >= 4, gem, t: Date.now() };
       await this.bewaarClub(false);
       return json({ club: this.publiek() });
     }
@@ -1716,7 +1742,7 @@ export class Clubbaas extends DurableObject {
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw), geel: s.geel || 0, geschorst: s.geschorst || 0, blessure: (s.blessure || 0) > nu ? s.blessure : undefined, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined, huur: s.huur || undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, scout: tm.scout || 1,
-      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel === C.volgendeWedstrijd(nu) ? tm.scoutRapport : null, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
+      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel === C.volgendeWedstrijd(nu) ? tm.scoutRapport : null, vormlijst: tm.vormlijst || [], opstSets: tm.opstSets || [], jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
       fans: tm.fans || R.fansStart, fansVorig: tm.fansVorig || tm.fans || R.fansStart, talentV: tm.talentV || 0,
       rec: tm.rec ? { groot: tm.rec.groot, meeste: tm.rec.meeste, reeks: tm.rec.reeks || 0, top: Object.keys(tm.rec.goals || {}).sort((a, b) => tm.rec.goals[b] - tm.rec.goals[a]).slice(0, 3).map(n => ({ naam: n, g: tm.rec.goals[n] })) } : null,
       pers: tm.pers || null, persWed: (() => { const w = (tm.nieuws || []).filter(n => n.s === "wedstrijd")[0]; return w ? { ronde: w.ronde, u: w.u, tegen: w.tegen, thuis: w.thuis, voor: w.voor, tegenGoals: w.tegenGoals } : null; })(),
@@ -3984,6 +4010,7 @@ export async function behandel(req, env, url, hulp){
   if (p === "/antwoord" && req.method === "POST") return post("/antwoord", { token: o.token, keuze: o.keuze, tekst: typeof o.tekst === "string" ? o.tekst.slice(0, 80) : undefined, job: o.job });
   if (p === "/opstelling" && req.method === "POST") return post("/opstelling", { formatie: o.formatie, basis: o.basis, tactiek: o.tactiek, tactiekUit: o.tactiekUit, specialisten: o.specialisten, focus: o.focus, geheim: o.geheim });
   if (p === "/clubnaam" && req.method === "POST") return post("/clubnaam", { naam: o.naam });
+  if (p === "/opstsets" && req.method === "POST") return post("/opstsets", { actie: o.actie, naam: o.naam, nr: o.nr });
   if (p === "/goaltune" && req.method === "POST") return post("/goaltune", { id: o.id });
   if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor, rug: o.rug });
   if (p === "/markt" && req.method === "GET") return club.fetch("https://club/markt");

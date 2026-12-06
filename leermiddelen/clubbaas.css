@@ -821,7 +821,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-uitlegvenster .cb-tipregel{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:rgba(131,165,242,.16);color:#E3E8F7;font-size:.84rem}
 @media(max-width:640px){.cb-update .cb-uitlegrijen li{grid-template-columns:minmax(0,1fr)}.cb-uitlegrijen em{text-align:left}.cb-update .cb-kalender li{grid-template-columns:90px minmax(0,1fr)}.cb-kalender .cb-klein{display:none}}
 /* opstelling: formatie als keuzelijst, fitheid erbij, de scout compacter */
-.cb-formrij{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center}
+.cb-formrij{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
 .cb-formrij .cb-klein{margin:0}.cb-formkies select{min-height:42px}
 .cb-scout .cb-scoutplaat svg{max-height:120px}
 @media(max-width:720px){.cb-formrij{grid-template-columns:minmax(0,1fr)}}
@@ -989,3 +989,31 @@ html.cb-lot-open{overflow:hidden}
 @keyframes cbTkIn{from{opacity:0}}
 .cb-tklegenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}.cb-tklegenda span{display:inline-flex;align-items:center;gap:6px}.cb-tklegenda i{display:inline-block;width:18px;flex:none}.cb-tklegenda i.pijl{height:3px;border-radius:2px;background:#EA9836}.cb-tklegenda i.lijn{border-top:2px dashed var(--zacht)}
 @media (prefers-reduced-motion:reduce){.cb-tkpijl{animation:none}.cb-tkpijl .bal{display:none}.cb-tkpijl .pass.lang{animation:none}.cb-tkbalk2 i{transition:none}}
+
+/* gemiddelde kwaliteit en fitheid boven het veld (v582) */
+.cb-opststats{display:flex;flex-wrap:wrap;gap:10px}.cb-opststats>.cb-tel{flex:1 1 220px}
+.cb-gemtegel{border-color:rgba(234,152,54,.45);background:rgba(234,152,54,.07);justify-content:space-between}
+.cb-gemlinies{display:flex;gap:12px;text-align:center}.cb-gemlinies b{font-size:.95rem}.cb-gemlinies .sel{padding-left:12px;border-left:1.5px solid var(--rand)}
+
+@media(max-width:480px){.cb-gemtegel{flex-wrap:wrap;gap:6px 10px}.cb-gemlinies{gap:10px}.cb-gemlinies .sel{padding-left:10px}}
+/* tegenstander, vorm, wie past hier, bewaarde opstellingen en de ringkleuren (v582) */
+.cb-opststats>.cb-tel{flex:1 1 180px}.cb-opststats>.cb-gemtegel{flex:2 1 330px;flex-wrap:wrap}
+.cb-gemzonder{flex-basis:100%;font-size:.72rem;color:var(--zacht)}.cb-gemzonder b{display:inline;font-size:.78rem;color:var(--ink)}
+.cb-tegentegel{border-color:rgba(242,103,73,.4);background:rgba(242,103,73,.06)}.cb-tegentegel small{margin-top:2px}
+.cb-vormtegel{justify-content:space-between;flex-wrap:wrap}
+.cb-tel .cb-vormrij{display:flex;gap:4px;margin-top:4px}.cb-vormrij i{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;font:700 .7rem Poppins,sans-serif;font-style:normal;color:#FBF6F1;background:#8F9BC8}.cb-vormrij i.w{background:#204ECF}.cb-vormrij i.g{background:#EA9836}.cb-vormrij i.v{background:#F26749}
+.cb-vormlijn{width:96px;height:36px;overflow:visible}.cb-vormlijn polyline{fill:none;stroke:var(--link);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.cb-vormlijn circle{fill:var(--link)}
+.cb-vormgetal{font-size:.68rem!important}
+.cb-ringlegenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.cb-ringlegenda span{display:inline-flex;align-items:center;gap:5px}.cb-ringlegenda i{width:11px;height:11px;border-radius:50%;flex:none}.cb-ringlegenda i.fout{background:transparent;box-shadow:inset 0 0 0 2px var(--roze)}
+.cb-vergelijk{display:grid;gap:8px;padding:12px;border-radius:14px;border:1.5px solid rgba(131,165,242,.5);background:rgba(131,165,242,.08)}
+.cb-vergelijk .cb-rij b{font-size:.88rem;color:var(--ink)}
+.cb-vgllijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.cb-vglrij{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font-family:Poppins,sans-serif;text-align:left;cursor:pointer}
+.cb-vglrij:hover:not([disabled]){border-color:var(--link)}.cb-vglrij[disabled]{opacity:.5;cursor:not-allowed}
+.cb-vglrij>span:nth-child(2){flex:1;min-width:0}.cb-vglrij b{display:block;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-vglrij small{display:block;font-size:.7rem;color:var(--zacht)}
+.cb-vglkw{font-weight:700;font-size:.9rem;text-align:right}.cb-vglkw em{display:block;font-style:normal;font-size:.7rem;color:var(--zacht)}.cb-vglkw em.plus{color:var(--link)}.cb-vglkw em.min{color:var(--roze)}
+.cb-sets{display:grid;gap:6px;margin-top:4px}.cb-setrij{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cb-set{display:inline-flex;align-items:center}.cb-set .cb-knop small{font-weight:500;opacity:.7;margin-left:4px}
+.cb-setweg{width:30px;height:30px;margin-left:2px;border:0;border-radius:8px;background:transparent;color:var(--zacht);font-size:1.1rem;cursor:pointer}.cb-setweg:hover{color:var(--roze);background:rgb(var(--op) / .08)}
+.cb-setnieuw{display:inline-flex;gap:6px;align-items:center}.cb-setnieuw input{min-height:36px;padding:0 10px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:500 .82rem Poppins,sans-serif;width:200px}
+@media(max-width:480px){.cb-setnieuw{flex-wrap:wrap}.cb-setnieuw input{width:100%}}
