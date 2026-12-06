@@ -658,7 +658,6 @@ window.CBSPELER = function(ctx){
          de keeper staat op de lijn en duikt; de keeper van de schutter wacht naast de zestien */
       if (s.soort === 'pen' || s.soort === 'pens' || (s.soort === 'eind' && sim.pens)){
         bezit = -1;
-        var keeperVan = function(k){ for (var jq = 0; jq < 11; jq++) if (pl[k][jq].pos === 'KEE') return jq; return 0; };
         var rij = [[], []];
         for (var kq = 0; kq < 2; kq++) for (var jq2 = 0; jq2 < 11; jq2++) if (pl[kq][jq2].pos !== 'KEE' && !weg(kq, jq2)) rij[kq].push(jq2);
         [0, 1].forEach(function(kq){ rij[kq].forEach(function(jq, n){ posn[kq][jq] = { x: kq ? 53 : 47, y: 50 + (n - (rij[kq].length - 1) / 2) * 5.6 }; }); });

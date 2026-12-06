@@ -438,6 +438,7 @@
       (r || '<p class="cb-klein" style="margin:0">Na je eerste competitiewedstrijd staan hier je records: je grootste zege, je langste zegereeks en je topscorers aller tijden.</p>') + '</div>';
   }
   function tekenErelijst(){
+    if (!$('cb-erelijst')) return;
     $('cb-erelijst').innerHTML = '<h2 class="sronly">Erelijst</h2>' + tijdlijnKaart() + '<div class="cb-erelijst"><section class="cb-kol" aria-label="Prijzen en records">' + prijzenkast() + recordsKaart() + '</section>' +
       '<section class="cb-kol" aria-label="Geschiedenis en prestaties">' + geschiedenisKaart() + prestatieKaart() + '</section></div>';
   }
@@ -892,6 +893,7 @@
     if (e.target.closest('[data-naartraining]')){ var tr = document.querySelector('.cb-train'); if (tr){ tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('cb-licht'); setTimeout(function(){ tr.classList.remove('cb-licht'); }, 1600); } }
   });
   function tekenHuis(){
+    if (!club) return;
     var t = club, tg = liga && liga.tegen, l = liga || {};
     var stand = l.clubs || [], mij = stand.findIndex(function(x){ return x.jij; }), rij = stand.slice(Math.max(0, mij - 1), Math.max(0, mij - 1) + 3);
     var kerstKaart = '';
@@ -3093,9 +3095,9 @@
         ['Kerstbeker', 'In de kerstvakantie ligt de competitie stil en speelt iedereen in poules.', 'met loting']]);
   }
   function toonUitleg(wat){
-    var oud = $('cbUitleg'); if (oud){ oud.close(); oud.remove(); }
+    var oud = $('cbUitlegVenster'); if (oud){ if (oud.open) oud.close(); oud.remove(); }
     var d = document.createElement('dialog');
-    d.id = 'cbUitleg'; d.className = 'cb-update cb-uitlegvenster'; d.setAttribute('aria-labelledby', 'cbUitlegKop');
+    d.id = 'cbUitlegVenster'; d.className = 'cb-update cb-uitlegvenster'; d.setAttribute('aria-labelledby', 'cbUitlegKop');
     function teken(){
       d.innerHTML = '<div class="cb-rij"><h2 id="cbUitlegKop">Zo werkt Clubbaas</h2><button type="button" class="cb-knop cb-rand cb-smal" data-uitlegdicht="1">Sluiten</button></div>' +
         '<div class="cb-kasttabs" role="tablist"><button type="button" role="tab" data-uitlegtab="munten" aria-selected="' + (wat === 'munten') + '">Munten</button><button type="button" role="tab" data-uitlegtab="seizoen" aria-selected="' + (wat === 'seizoen') + '">Seizoen</button><button type="button" class="cb-link" data-rondleiding="1" data-uitlegdicht="1">rondleiding</button><button type="button" class="cb-link" data-updates="1" data-uitlegdicht="1">updates</button></div>' +
