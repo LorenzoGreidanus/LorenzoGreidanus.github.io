@@ -1066,3 +1066,11 @@ html.cb-lot-open{overflow:hidden}
 @media(max-width:520px){.kr-archief{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.kr-archief button{flex:none}}
 @media(min-width:900px){.kr-kolommen{grid-auto-flow:row dense}.kr-kolommen .kr-breed{grid-column:span 2}.kr-kolommen .kr-breed .kr-foto{max-width:520px}}
 @media(max-width:520px){.kr-grafiek svg text{font-size:11.5px}}
+/* Wat nu?: teller en vinkjes per ronde */
+.cb-watnu-tel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin:-2px 0 10px;font-size:.78rem;color:var(--zacht)}.cb-watnu-tel b{color:var(--ink);font-weight:700}
+.cb-watnu-meter{height:6px;border-radius:999px;background:rgb(var(--op) / .12);overflow:hidden}.cb-watnu-meter i{display:block;height:100%;border-radius:inherit;background:#EA9836;transition:width .4s}
+.cb-watnu ul.cb-watnu-klaar{margin-top:10px;gap:4px}.cb-watnu ul.cb-watnu-klaar li{display:flex;align-items:center;gap:8px;padding:0;border:0;font-size:.8rem;color:var(--stil);text-decoration:line-through;text-decoration-color:rgb(var(--op) / .3)}
+.cb-watnu-klaar li i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#204ECF;color:#FFFFFF;font-style:normal;font-size:.7rem;font-weight:700;text-decoration:none}
+/* selectie vol: eerst verkopen */
+.cb-kv-vol{display:grid;gap:8px;justify-items:start;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);box-shadow:inset 0 0 0 1.5px rgba(234,152,54,.45)}.cb-kv-vol p{margin:0;font-size:.84rem;line-height:1.45}
+.cb-kv-let .cb-link{font-size:inherit;font-weight:700}
