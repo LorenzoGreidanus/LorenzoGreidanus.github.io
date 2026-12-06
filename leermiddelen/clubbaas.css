@@ -196,7 +196,7 @@
 .kr-poule li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kr-poule li svg{flex:none}
 .kr-poule li.jij{font-weight:700;color:#F2D649}
-.kr-ns{font-size:.72rem;font-weight:700;color:#F26749;margin-left:-4px;align-self:center}
+.kr-ns{font-size:.72rem;font-weight:700;color:#B8442A;margin-left:-4px;align-self:center}
 /* de divisie kiezen: een knop die eruitziet als de tekst eromheen, met een eigen menu eronder */
 .cb-divmenu{position:relative;display:inline-block}
 .cb-divsel{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent;border:0;border-bottom:1.5px dashed rgba(242,103,73,.7);border-radius:0;padding:0 18px 0 0;margin:0;cursor:pointer;position:relative}
@@ -566,12 +566,14 @@ html.cb-lot-open{overflow:hidden}
 .cb-pr-beker{display:grid;place-items:center}.cb-pr-naam{display:flex;flex-direction:column;min-width:0}.cb-pr-naam b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-bekerprog .tegen small{font-size:.68rem}
 .cb-kp-plan{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.cb-kp-plan li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;font-size:.86rem;color:var(--ink2)}.cb-kp-plan b{color:#F26749}
 /* de krant: een vel papier in de donkere app */
+/* de krant is altijd licht papier: ook in het donkere thema de lichte kleuren */
+.cb .kr-krant{--bg:#F3EEE7;--kaart:#FFFFFF;--rand:rgba(20,34,76,.14);--ink:#14224C;--zacht:#46527A;--stil:#5F6A8F; --op:20 34 76;--diep:226 232 245;--diep2:255 255 255;--vlak1:#F6F3EE;--vlak2:#FFFFFF;--vlak3:#EEF1F8;--vlak4:#E9EDF6;--lijn1:#C9D1E6;--lijn2:#BFC8E2;--lijn3:#CDD4E6; --ink2:#24305C;--ink3:#3A4670;--link:#204ECF;--geeltekst:#8A6A12;--roze:#B8442A;--stil2:#6B7699;--gloed:rgba(32,78,207,.10);--kies:#14224C;--kiesinkt:#FBF6F1;--veldvlak:#FFFFFF;--okertekst:#9A5410}
 .kr-krant{background:#FBF6F1;color:#14224C;border-radius:16px;padding:22px 26px 26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .kr-kop{display:block;text-align:center;border-bottom:3px double #14224C;padding-bottom:10px;margin-bottom:18px}
 .kr-boven{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(20,34,76,.35);font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .kr-kop h2{margin:0;font-size:clamp(1.8rem,4.6vw,3.1rem);font-weight:600;letter-spacing:-.01em;line-height:1.05;color:#14224C}
 .cb-kol>a.cb-live,.cb-live{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;padding:10px 14px;border-radius:14px;background:#14224C;border:1.5px solid rgba(242,103,73,.6);color:#FBF6F1;font-size:.8rem;font-weight:600;text-decoration:none}.cb-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#F26749;box-shadow:0 0 0 3px rgba(242,103,73,.35)}.cb-kol>a.cb-live:hover{background:#204ECF;color:#FBF6F1}
-.kr-motto{margin:4px 0 0;font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}
+.kr-motto{margin:4px 0 0;font-family:Caveat,cursive;font-size:1.35rem;color:#B8442A}
 .kr-blad{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px}
 .kr-links{display:grid;gap:22px;align-content:start}
 .kr-art{display:grid;gap:8px;align-content:start}.kr-art h3{margin:0;font-size:1.15rem;font-weight:600;line-height:1.2;color:#14224C}.kr-krant h2,.kr-krant h3{color:#14224C}.kr-art p{margin:0;font-size:.9rem;line-height:1.6;color:#2A3766}
@@ -583,13 +585,13 @@ html.cb-lot-open{overflow:hidden}
 .kr-tijd{font-size:.7rem;color:#5A6488}
 .kr-kolommen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px 26px}.kr-kolommen .kr-art{padding-top:12px;border-top:2px solid #14224C}
 .kr-zij{display:grid;gap:20px;align-content:start;border-left:1px solid rgba(20,34,76,.3);padding-left:22px}.kr-zij h3{color:#14224C;margin:0 0 8px;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding-bottom:4px;border-bottom:2px solid #14224C}
-.kr-kort{list-style:none;margin:0;padding:0;display:grid;gap:9px}.kr-kort li{font-size:.82rem;line-height:1.45;color:#2A3766}.kr-kort b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:#F26749}
+.kr-kort{list-style:none;margin:0;padding:0;display:grid;gap:9px}.kr-kort li{font-size:.82rem;line-height:1.45;color:#2A3766}.kr-kort b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:#B8442A}
 .kr-top{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:kr}.kr-top li{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;counter-increment:kr}.kr-top li span::before{content:counter(kr) ". ";font-weight:600}.kr-top small{display:block;color:#5A6488;font-size:.72rem;padding-left:16px}
 .kr-leeg{margin:0;text-align:center;color:#2A3766}
 .cb-verlengd{font-style:normal;font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#FBF6F1;background:#F26749;border-radius:4px;padding:1px 6px;margin-right:4px}
 .cb-dichtklok{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;margin:2px 0 10px;padding:10px 14px;border-radius:12px;background:rgba(242,103,73,.12);box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.55)}
 .cb-dichtklok span{font-size:.82rem;font-weight:600}.cb-dichtklok b{font-size:1.25rem;font-weight:700;color:#F26749;font-variant-numeric:tabular-nums}.cb-dichtklok small{grid-column:1/-1;font-size:.74rem;color:var(--zacht)}
-.cb-opentklok{background:rgba(32,78,207,.10);box-shadow:inset 0 0 0 1.5px rgba(32,78,207,.5)}.cb-opentklok b{color:#204ECF}
+.cb-opentklok{background:rgba(32,78,207,.10);box-shadow:inset 0 0 0 1.5px rgba(32,78,207,.5)}.cb-opentklok b{color:var(--link)}
 .kr-media{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin:4px 0 6px}
 .kr-hoofd>.kr-film,.kr-hoofd>.kr-foto{max-width:560px}
 .kr-foto,.kr-film{margin:0;display:grid;gap:5px}.kr-foto svg{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 0 0 1px rgba(20,34,76,.35)}
@@ -622,7 +624,7 @@ html.cb-lot-open{overflow:hidden}
 .kr-vsp-club svg{flex:none}.kr-vsp-club span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-vsp-club.won span{font-weight:700}
 .kr-vsp-club b{min-width:22px;text-align:center;font-size:.8rem;padding:1px 6px;border-radius:5px;background:#14224C;color:#FBF6F1}
-.kr-indeling{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;background:#14224C;color:#FBF6F1;border-radius:10px;padding:14px 16px;margin:8px 0 12px}.kr-indeling>p{grid-column:1/-1;margin:0 0 4px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#F2D649;font-weight:600}.kr-indeling h4{margin:0 0 6px;font-size:.82rem;color:#FBF6F1}.kr-indeling ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kr-indeling li{display:grid;grid-template-columns:14px 1fr;column-gap:6px;font-size:.8rem;line-height:1.25}.kr-indeling li i{font-style:normal;font-size:.7rem;padding-top:2px}.kr-indeling li i.op{color:#83A5F2}.kr-indeling li i.neer{color:#F26749}.kr-indeling li small{grid-column:2;font-size:.68rem;color:rgba(251,246,241,.7)}
+.kr-indeling{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;background:#14224C;color:#FBF6F1;border-radius:10px;padding:14px 16px;margin:8px 0 12px}.kr-indeling>p{grid-column:1/-1;margin:0 0 4px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#F2D649;font-weight:600}.kr-indeling h4{margin:0 0 6px;font-size:.82rem;color:#FBF6F1}.kr-indeling ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kr-indeling li{display:grid;grid-template-columns:14px 1fr;column-gap:6px;font-size:.8rem;line-height:1.25}.kr-indeling li i{font-style:normal;font-size:.7rem;padding-top:2px}.kr-indeling li i.op{color:#83A5F2}.kr-indeling li i.neer{color:#B8442A}.kr-indeling li small{grid-column:2;font-size:.68rem;color:rgba(251,246,241,.7)}
 .cb-kamp-stip{display:flex;gap:5px;margin:4px 0 8px}.cb-kamp-stip i{flex:1;height:8px;border-radius:4px;background:rgb(var(--op) / .1)}.cb-kamp-stip i.aan{background:#EA9836}
 .cb-zwaklijst{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}.cb-zwaklijst li{display:flex;align-items:center;justify-content:space-between;gap:10px}.cb-zwaklijst li div{display:grid;min-width:0}.cb-zwaklijst small{font-size:.72rem;color:var(--zacht)}.cb-zwaklijst .cb-knop{flex:none;padding:6px 10px;font-size:.78rem}
 .kr-mvdw{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:8px 12px;border-radius:10px;background:#14224C;color:#FBF6F1}.kr-mvdw .kr-gezicht{width:34px;height:34px;flex:none}.kr-mvdw span{color:#FBF6F1;font-weight:600;display:grid;flex:1;min-width:0;font-size:.82rem;line-height:1.25}.kr-mvdw span b{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#F2D649}.kr-mvdw small{color:rgba(251,246,241,.7);font-size:.72rem}.kr-mvdw em{font-style:normal;font-weight:700;font-size:1.25rem;color:#F2D649;font-variant-numeric:tabular-nums}
@@ -651,10 +653,10 @@ html.cb-lot-open{overflow:hidden}
 .kr-vs-vorm{display:inline-flex;gap:3px}.kr-vorm{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;font-style:normal;font-size:.62rem;font-weight:700;color:#14224C}.kr-vorm.w{background:#83A5F2}.kr-vorm.g{background:#EA9836}.kr-vorm.v{background:#F26749;color:#FBF6F1}
 .kr-jouw{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:0 0 18px;padding:10px 14px;border:2px solid #14224C;border-radius:8px;background:#FCDED6}
 .kr-jouw>span{display:grid;gap:1px;line-height:1.2}.kr-jouw b{font-size:1.15rem;font-weight:700;color:#14224C}.kr-jouw small{font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A6488}
-.kr-jouw-kop{font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}.kr-jouw-tekst{font-size:.84rem;color:#14224C;font-weight:500}.kr-jouw-tekst small{display:block}
-.kr-cijfers{margin:0;display:grid;gap:8px}.kr-cijfers div{display:grid;gap:1px}.kr-cijfers dt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F26749}.kr-cijfers dd{margin:0;font-size:.84rem;color:#2A3766}.kr-cijfers dd b{font-size:1rem;color:#14224C;margin-right:6px;font-variant-numeric:tabular-nums}
+.kr-jouw-kop{font-family:Caveat,cursive;font-size:1.35rem;color:#B8442A}.kr-jouw-tekst{font-size:.84rem;color:#14224C;font-weight:500}.kr-jouw-tekst small{display:block}
+.kr-cijfers{margin:0;display:grid;gap:8px}.kr-cijfers div{display:grid;gap:1px}.kr-cijfers dt{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#B8442A}.kr-cijfers dd{margin:0;font-size:.84rem;color:#2A3766}.kr-cijfers dd b{font-size:1rem;color:#14224C;margin-right:6px;font-variant-numeric:tabular-nums}
 .kr-citaat{margin:12px 0;padding:8px 0 8px 14px;border-left:3px solid #F26749}.kr-citaat p{margin:0;font-family:Caveat,cursive;font-size:1.35rem;line-height:1.25;color:#14224C}.kr-citaat cite{display:block;margin-top:2px;font-style:normal;font-size:.72rem;color:#5A6488}
-.kr-pers{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}.kr-pers li{font-size:.84rem;color:#2A3766;line-height:1.35}.kr-pers b{display:block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#F26749}
+.kr-pers{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}.kr-pers li{font-size:.84rem;color:#2A3766;line-height:1.35}.kr-pers b{display:block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#B8442A}
 @media(max-width:620px){.kr-media{grid-template-columns:1fr}.kr-jouw{gap:8px 16px}}
 @media(max-width:900px){.kr-blad{grid-template-columns:1fr}.kr-zij{border-left:0;padding-left:0;border-top:3px double #14224C;padding-top:16px}}
 @media(max-width:520px){.kr-krant{padding:16px 16px 20px;border-radius:12px}.kr-boven{justify-content:center}}
@@ -969,7 +971,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-docent{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:linear-gradient(135deg,#F2D649,#D4A93A);color:#14224C;font-size:.68rem;font-weight:700;letter-spacing:.02em;vertical-align:middle;box-shadow:0 0 0 1px rgba(20,34,76,.15)}
 .cb-medtekst{margin:2px 0 0;font-size:.88rem;line-height:1.45}
 .cb-blessure{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:3px;border-radius:4px;background:#FBF6F1;color:#F26749;font-style:normal;font-weight:800;font-size:.8rem;line-height:1;vertical-align:middle;box-shadow:inset 0 0 0 1.5px #F26749}
-.cb-tunes{margin-top:14px}.cb-tunelijst{list-style:none;margin:10px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.cb-tunelijst li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--cb-vlak,#F4F1EC)}.cb-tunelijst li.aan{box-shadow:inset 0 0 0 2px #EA9836}.cb-tunelijst b{flex:1;font-weight:600;font-size:.92rem;color:#14224C}.cb-tuneplay{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#204ECF;color:#FBF6F1;font-size:.8rem;cursor:pointer}.cb-tuneplay:hover{background:#14224C}.cb-tunegekozen{font-size:.78rem;font-weight:700;color:#EA9836}
+.cb-tunes{margin-top:14px}.cb-tunelijst{list-style:none;margin:10px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.cb-tunelijst li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--cb-vlak,#F4F1EC)}.cb-tunelijst li.aan{box-shadow:inset 0 0 0 2px #EA9836}.cb-tunelijst b{flex:1;font-weight:600;font-size:.92rem;color:#14224C}.cb-tuneplay{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#204ECF;color:#FBF6F1;font-size:.8rem;cursor:pointer}.cb-tuneplay:hover{background:#14224C}.cb-tunegekozen{font-size:.78rem;font-weight:700;color:#9A5410}
 
 /* tactiek uitgelegd: plannen, meters, sterk en zwak, pijlen op het veld (v581) */
 .cb-plannen,.cb-tkmeters{display:grid;gap:6px;margin-top:12px}
@@ -1020,7 +1022,7 @@ html.cb-lot-open{overflow:hidden}
 /* v583: seizoensdoel, snel kiezen, seizoensoverzicht, golfje bij goaltunes */
 .cb-doelkeus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .cb-doelknop{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;padding:9px 11px;border-radius:12px;border:2px solid #E7DFD3;background:#FBF6F1;color:#14224C;font:inherit;cursor:pointer}
-.cb-doelknop b{font-weight:600;font-size:.92rem}.cb-doelknop span{grid-column:1;font-size:.76rem;color:#5B6380}.cb-doelknop em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;font-size:.85rem;color:#EA9836}
+.cb-doelknop b{font-weight:600;font-size:.92rem}.cb-doelknop span{grid-column:1;font-size:.76rem;color:#5B6380}.cb-doelknop em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;font-size:.85rem;color:#9A5410}
 .cb-doelknop:hover,.cb-doelknop:focus-visible{border-color:#83A5F2}.cb-doelknop.aan{border-color:#204ECF;background:#EEF3FE}
 .cb-doelstrook{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:10px 0 8px}
 .cb-doelstrook i{font-style:normal;text-align:center;font-size:.72rem;font-weight:600;padding:6px 0;border-radius:6px;background:#EFE9E0;color:#7A819C;min-width:0;overflow:hidden}
@@ -1046,7 +1048,7 @@ html.cb-lot-open{overflow:hidden}
 .kr-grafiek{background:#FFFFFF;border:1.5px solid rgba(20,34,76,.25);border-radius:10px;padding:10px 10px 6px}.kr-grafiek svg{display:block;width:100%;height:auto}
 .kr-grafiek svg text{font-size:10px;fill:#2A3766}.kr-grafiek svg text.w{font-weight:700;fill:#14224C;font-variant-numeric:tabular-nums}
 .kr-30{margin:0 0 18px;padding:12px 16px 12px;border:2px solid #14224C;border-radius:12px;background:#FFFFFF;position:relative}
-.kr-30 h3{margin:0 0 6px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#F26749}
+.kr-30 h3{margin:0 0 6px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#B8442A}
 .kr-30 ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:k30}
 .kr-30 li{counter-increment:k30;display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:.88rem;line-height:1.45;color:#14224C;font-weight:500}
 .kr-30 li::before{content:counter(k30);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#14224C;color:#FBF6F1;font-weight:700;font-size:.8rem}
