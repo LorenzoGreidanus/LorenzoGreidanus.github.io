@@ -1017,3 +1017,27 @@ html.cb-lot-open{overflow:hidden}
 .cb-setweg{width:30px;height:30px;margin-left:2px;border:0;border-radius:8px;background:transparent;color:var(--zacht);font-size:1.1rem;cursor:pointer}.cb-setweg:hover{color:var(--roze);background:rgb(var(--op) / .08)}
 .cb-setnieuw{display:inline-flex;gap:6px;align-items:center}.cb-setnieuw input{min-height:36px;padding:0 10px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:500 .82rem Poppins,sans-serif;width:200px}
 @media(max-width:480px){.cb-setnieuw{flex-wrap:wrap}.cb-setnieuw input{width:100%}}
+/* v583: seizoensdoel, snel kiezen, seizoensoverzicht, golfje bij goaltunes */
+.cb-doelkeus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cb-doelknop{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;padding:9px 11px;border-radius:12px;border:2px solid #E7DFD3;background:#FBF6F1;color:#14224C;font:inherit;cursor:pointer}
+.cb-doelknop b{font-weight:600;font-size:.92rem}.cb-doelknop span{grid-column:1;font-size:.76rem;color:#5B6380}.cb-doelknop em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;font-size:.85rem;color:#EA9836}
+.cb-doelknop:hover,.cb-doelknop:focus-visible{border-color:#83A5F2}.cb-doelknop.aan{border-color:#204ECF;background:#EEF3FE}
+.cb-doelstrook{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:10px 0 8px}
+.cb-doelstrook i{font-style:normal;text-align:center;font-size:.72rem;font-weight:600;padding:6px 0;border-radius:6px;background:#EFE9E0;color:#7A819C;min-width:0;overflow:hidden}
+.cb-doelstrook i.zone{background:#DCE6FC;color:#204ECF}.cb-doelstrook i.jij{background:#F26749;color:#fff}.cb-doelstrook i.zone.jij{background:#204ECF;color:#fff}
+.cb-doeltekst{margin:0 0 4px;font-size:.88rem;line-height:1.4;color:#14224C}.cb-doelok{color:#204ECF}.cb-doelnog{color:#F26749}
+.cb-huissets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cb-huissets .cb-klein{margin-right:2px}
+.cb-szov{width:min(720px,calc(100% - 24px))}
+.cb-szcijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
+.cb-szcijfers div{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:rgba(251,246,241,.07);box-shadow:inset 0 0 0 1px rgba(131,165,242,.3)}
+.cb-szcijfers span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:#83A5F2;font-weight:600}.cb-szcijfers b{font-size:1.7rem;font-weight:600;color:#FBF6F1;line-height:1.1}
+.cb-szcijfers em{font-style:normal;font-size:.78rem;color:#C9D3F2}.cb-szcijfers small{font-size:.75rem;font-weight:600;color:#C9D3F2}.cb-szcijfers small.op{color:#83A5F2}.cb-szcijfers small.af{color:#F26749}
+.cb-szverder{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(234,152,54,.16);box-shadow:inset 0 0 0 1px rgba(234,152,54,.5);font-size:.9rem;color:#FBF6F1}
+.cb-gs .cb-link{font-size:.78rem;font-weight:500;margin-left:6px}
+.cb-tunenaam{flex:1;display:grid;gap:3px;min-width:0}.cb-tunenaam b{flex:none}
+.cb-golf{position:relative;display:block;width:min(120px,100%);height:22px}.cb-golf svg{display:block;width:100%;height:22px;fill:#AFC0EA}
+.cb-golfvol{position:absolute;inset:0;clip-path:inset(0 100% 0 0)}.cb-golfvol svg{fill:#204ECF}
+.cb-tunelijst li.speelt .cb-golfvol{animation:cbGolf var(--duur,6s) linear forwards}.cb-tunelijst li.speelt .cb-tuneplay{background:#EA9836}
+@keyframes cbGolf{to{clip-path:inset(0 0 0 0)}}
+@media (max-width:480px){.cb-doelkeus{grid-template-columns:1fr}.cb-szcijfers{grid-template-columns:1fr}.cb-szcijfers b{font-size:1.4rem}}
+@media (max-width:360px){.cb-gemlinies{flex-wrap:wrap;gap:6px 10px}.cb-gemlinies .sel{padding-left:0;border-left:0}}

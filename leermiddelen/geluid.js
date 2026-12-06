@@ -935,10 +935,40 @@
     };
   });
 
+  // De vorm van een geluid zonder het af te spelen: een nepstem schrijft elke toon en ruisstoot op,
+  // daarna tellen we per stukje tijd op hoe hard alles samen klinkt. Voor een golfje bij een knop.
+  function golf(naam, n){
+    var g = Object.prototype.hasOwnProperty.call(GELUIDEN, naam) ? GELUIDEN[naam] : null;
+    if (!g) return null;
+    var ev = [];
+    var s = {
+      t: 0, k: 1,
+      toon: function(o){ ev.push([this.t + (o.t || 0), o.duur || 0.2, o.vol == null ? 0.2 : o.vol, o.aanzet == null ? 0.005 : o.aanzet, o.houd || 0]); },
+      ruis: function(o){ ev.push([this.t + (o.t || 0), o.duur || 0.2, (o.vol == null ? 0.2 : o.vol) * 0.6, o.aanzet == null ? 0.003 : o.aanzet, o.houd || 0]); }
+    };
+    try { g.maak(s); } catch (e){ return null; }
+    var lengte = 0;
+    ev.forEach(function(e){ lengte = Math.max(lengte, e[0] + e[1]); });
+    if (!lengte) return null;
+    var w = [], max = 0;
+    for (var i = 0; i < n; i++){
+      var tm = (i + 0.5) / n * lengte, som = 0;
+      ev.forEach(function(e){
+        var d = tm - e[0];
+        if (d < 0 || d > e[1]) return;
+        var top = e[3] + e[4];
+        som += e[2] * (d < e[3] ? d / Math.max(e[3], 0.001) : d <= top ? 1 : Math.pow(1 - (d - top) / Math.max(e[1] - top, 0.001), 3));
+      });
+      w.push(som); max = Math.max(max, som);
+    }
+    return { lengte: lengte, w: w.map(function(x){ return max ? Math.sqrt(x / max) : 0; }) };
+  }
+
   /* ---------- naar buiten ---------- */
 
   window.GELUID = {
     speel: speel,
+    golf: golf,
     aan: function(){ return aanStaat; },
     zetAan: zetAan,
     volume: volume,
