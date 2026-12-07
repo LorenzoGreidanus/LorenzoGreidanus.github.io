@@ -145,128 +145,6 @@ window.CBSPELER = function(ctx){
       });
     }
   }
-  /* het publiek: een levend stadion dat aanzwelt bij een kans. Gemaakt met code, zonder geluidsbestand.
-     Drie lagen: het gebrul (ruis met de klankkleur van een echt stadion: een bult rond 850 Hz, gerommel onderin),
-     de stemmen (losse uithalen) en het leven (trommel, klappen in de maat, een spreekkoor, fluitjes, een toeter, kreten).
-     sterkte 0 is stil, 1 is een juichend stadion. */
-  /*PUB0*/
-  function publiekGolf(sr, sec){
-    var n = Math.floor(sr * sec), over = Math.floor(sr * 0.5), N = n + over, stem = new Float32Array(N), ruis = new Float32Array(N), leven = new Float32Array(n), i, v;
-    function rnd(a, b){ return a + Math.random() * (b - a); }
-    function bq(f, q){ var w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return [al / a0, -2 * Math.cos(w) / a0, (1 - al) / a0]; }
-    function filt(f, q){ var c = bq(f, q), x1 = 0, x2 = 0, y1 = 0, y2 = 0; return function(x){ var y = c[0] * (x - x2) - c[1] * y1 - c[2] * y2; y2 = y1; y1 = y; x2 = x1; x1 = x; return y; }; }
-    /* het gebrul: ruis per band op de sterkte van een echt stadion [van, tot, dB] */
-    var BANDEN = [[60, 125, -11], [125, 250, -22], [250, 500, -17], [500, 750, -7], [750, 1000, -3.4], [1000, 1500, -7.3], [1500, 2000, -13], [2000, 3000, -14], [3000, 4000, -18.5], [4000, 6000, -24]];
-    var band = new Float32Array(N);
-    BANDEN.forEach(function(B){
-      var fc = Math.sqrt(B[0] * B[1]), f1 = filt(fc, fc / (B[1] - B[0]) * 1.6), som = 0;
-      for (i = 0; i < N; i++){ var y = f1(Math.random() * 2 - 1); band[i] = y; som += y * y; }
-      var k = Math.sqrt(Math.pow(10, B[2] / 10) / (som / N));
-      for (i = 0; i < N; i++) ruis[i] += band[i] * k;
-    });
-    /* het gebrul golft: een trage, grillige deining van een paar keer per seconde */
-    var dz = 0, dz2 = 0;
-    for (i = 0; i < N; i++){ dz += ((Math.random() * 2 - 1) - dz) * 0.0016; dz2 += (dz - dz2) * 0.0016; ruis[i] *= 1 + Math.max(-0.6, Math.min(0.9, dz2 * 36)); }
-    /* de stemmen: elk een zaagtand op roephoogte door twee klinkerfilters, in uithalen van wisselende lengte */
-    for (v = 0; v < 44; v++){
-      var f0 = rnd(130, 330), fase = Math.random(), rest = Math.random() * sr * 0.8, aan = false, doel = 0, env = 0, fz = f0, glij = 0;
-      var c1 = bq(700, 4), c2 = bq(1200, 5), x1 = 0, x2 = 0, p1 = 0, p2 = 0, q1 = 0, q2 = 0;
-      for (i = 0; i < N; i++){
-        if (--rest <= 0){
-          aan = !aan; rest = (aan ? rnd(0.25, 1.4) : rnd(0.05, 0.7)) * sr;
-          if (aan){ fz = f0 * rnd(0.9, 1.2); glij = rnd(-0.5, 0.5) * 0.3 / rest; c1 = bq(rnd(520, 900), 4); c2 = bq(rnd(1000, 1700), 5); doel = rnd(0.3, 1); }
-          else doel = 0;
-        }
-        env += (doel - env) * 0.001; fz *= 1 + glij; fase += fz / sr; if (fase >= 1) fase -= 1;
-        var x = (2 * fase - 1) * env;
-        var u1 = c1[0] * (x - x2) - c1[1] * p1 - c1[2] * p2; p2 = p1; p1 = u1;
-        var u2 = c2[0] * (x - x2) - c2[1] * q1 - c2[2] * q2; q2 = q1; q1 = u2;
-        x2 = x1; x1 = x;
-        stem[i] += u1 + 0.5 * u2;
-      }
-    }
-    /* het leven. Elk geluid begint op t (seconden) en blijft binnen de lus. */
-    function zet(t, duur, fn){ var i0 = Math.floor(t * sr), m = Math.floor(duur * sr); for (var j = 0; j < m; j++){ var ix = i0 + j; if (ix >= 0 && ix < n) leven[ix] += fn(j / sr, j); } }
-    function trommel(t, kracht){ var ph = 0; zet(t, 0.34, function(s){ ph += 2 * Math.PI * (48 + 70 * Math.exp(-s / 0.028)) / sr; return Math.sin(ph) * Math.exp(-s / 0.1) * kracht * 1.5 + (s < 0.006 ? (Math.random() * 2 - 1) * 0.3 * kracht : 0); }); }
-    function klap(t, kracht){
-      for (var c = 0; c < 16; c++){ (function(){
-        var f1 = filt(rnd(900, 2100), 2.2), a = rnd(0.25, 0.6) * kracht;
-        zet(t + rnd(-0.035, 0.035), 0.09, function(s){ return f1(Math.random() * 2 - 1) * (Math.exp(-s / 0.007) + 0.12 * Math.exp(-s / 0.04)) * a * 3; });
-      })(); }
-    }
-    /* een toon uit een keel: zaagtand door twee klinkerfilters, met inzet en uitloop */
-    function keel(t, duur, f0, f1, k1, k2, kracht, tril){
-      var ph = Math.random(), a = filt(k1, 4), b2 = filt(k2, 5);
-      zet(t, duur + 0.12, function(s){
-        var f = f0 + (f1 - f0) * Math.min(1, s / duur); if (tril) f *= 1 + 0.012 * Math.sin(2 * Math.PI * 5.5 * s);
-        ph += f / sr; if (ph >= 1) ph -= 1;
-        var e = Math.min(1, s / 0.04) * (s > duur ? Math.max(0, 1 - (s - duur) / 0.12) : 1), x = (2 * ph - 1) * e * kracht;
-        return (a(x) + 0.55 * b2(x)) * 2.2;
-      });
-    }
-    function koor(t, duur, toon){ for (var z = 0; z < 16; z++) keel(t + rnd(-0.04, 0.05), duur * rnd(0.9, 1.08), toon * rnd(0.975, 1.025) * (z % 5 === 4 ? 2 : 1), toon * rnd(0.97, 1.02) * (z % 5 === 4 ? 2 : 1), rnd(480, 620), rnd(850, 1050), 0.2, true); }
-    function fluit(t, duur){ var ph = 0, f = rnd(2700, 3300); zet(t, duur, function(s){ ph += 2 * Math.PI * (f + 130 * Math.sin(2 * Math.PI * 27 * s)) / sr; return Math.sin(ph) * Math.min(1, s / 0.02) * Math.min(1, (duur - s) / 0.04) * 0.16; }); }
-    function toeter(t, duur){ var p1 = 0, p2 = 0, lz = 0; zet(t, duur, function(s){ p1 += 233 / sr; if (p1 >= 1) p1 -= 1; p2 += 236.5 / sr; if (p2 >= 1) p2 -= 1; lz += ((p1 + p2 - 1) - lz) * 0.3; return lz * Math.min(1, s / 0.03) * Math.min(1, (duur - s) / 0.06) * 0.3; }); }
-    /* de maat: boem, boem, boem-boem-boem */
-    var MAAT = [0, 0.5, 1, 1.25, 1.5];
-    [0.6, 4.6].forEach(function(t0){
-      MAAT.forEach(function(d, k){ trommel(t0 + d, k > 1 ? 0.8 : 1); });
-      MAAT.forEach(function(d, k){ klap(t0 + 2 + d, k > 1 ? 0.8 : 1); });
-    });
-    /* een spreekkoor op twee tonen, drie keer, de laatste keer met de trommel eronder */
-    [[8.9, 196], [10.7, 196], [12.5, 220]].forEach(function(z, k){
-      koor(z[0], 0.5, z[1]); koor(z[0] + 0.62, 0.22, z[1] * 0.84); koor(z[0] + 0.92, 0.55, z[1]);
-      if (k === 2){ trommel(z[0], 0.8); trommel(z[0] + 0.62, 0.6); trommel(z[0] + 0.92, 0.8); }
-    });
-    [1.9, 7.7, 11.9, 14.6].forEach(function(t0, k){ fluit(t0, k % 2 ? 0.5 : 0.28); if (k % 2) fluit(t0 + 0.6, 0.22); });
-    toeter(8.2, 0.45); toeter(14.9, 0.3); toeter(15.25, 0.4);
-    /* losse kreten, verspreid over de lus */
-    for (v = 0; v < 14; v++){ var hoog = rnd(190, 340); keel(rnd(0.3, sec - 0.7), rnd(0.14, 0.32), hoog, hoog * rnd(1.1, 1.4), rnd(700, 950), rnd(1250, 1700), rnd(0.3, 0.6), false); }
-    function rond(ruw, golven, diep){
-      var uit = new Float32Array(n), som = 0, j;
-      /* naadloos rond: het begin vloeit uit het stuk na het einde; daaroverheen een trage deining */
-      for (j = 0; j < n; j++){
-        var m = j < over ? j / over : 1, t = 2 * Math.PI * j / n;
-        uit[j] = (ruw[j] * m + (j < over ? ruw[n + j] * (1 - m) : 0)) * (1 + diep * (Math.sin(golven * t) + 0.6 * Math.sin((golven + 3) * t + 1.3) + 0.4 * Math.sin((golven * 2 + 1) * t + 4)));
-        som += uit[j] * uit[j];
-      }
-      var k = 0.2 / Math.sqrt(som / n || 1); for (j = 0; j < n; j++) uit[j] = Math.max(-1, Math.min(1, uit[j] * k));
-      return uit;
-    }
-    var top = 0; for (i = 0; i < n; i++) top = Math.max(top, Math.abs(leven[i]));
-    for (i = 0; i < n; i++) leven[i] *= 0.8 / (top || 1);
-    return { stem: rond(stem, 2, 0.14), ruis: rond(ruis, 3, 0.13), leven: leven };
-  }
-  /* de mix bij een sterkte: [totaal, stemmen, gebrul, leven, bovengrens van het filter in Hz] */
-  function publiekMix(s){ return [0.04 + 0.06 * s, 0.75 + 0.25 * s, 0.2 + 0.5 * s * s, 0.8 - 0.25 * s, 1800 + s * s * 6000]; }
-  /*PUB1*/
-  function publiek(sterkte){
-    var P = window.CBPUB;
-    if (!sterkte){ if (P){ try { P.g.gain.setTargetAtTime(0, P.ac.currentTime, 0.15); } catch (e){} } return; }
-    if (!P){
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      try {
-        var ac = new AC(), SR = 16000, golf = publiekGolf(SR, 16);
-        var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 0.3;
-        var g = ac.createGain(); g.gain.value = 0; lp.connect(g); g.connect(ac.destination);
-        var laag = function(data){
-          var buf = ac.createBuffer(1, data.length, SR); buf.getChannelData(0).set(data);
-          var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
-          var gg = ac.createGain(); gg.gain.value = 0; src.connect(gg); gg.connect(lp); src.start(); return gg;
-        };
-        P = window.CBPUB = { ac: ac, g: g, lp: lp, gv: laag(golf.stem), gr: laag(golf.ruis), gl: laag(golf.leven) };
-      } catch (e){ return; }
-    }
-    try {
-      if (P.ac.state === 'suspended' && P.ac.resume) P.ac.resume();
-      var vol = window.GELUID && GELUID.volume ? GELUID.volume() : 0.6, nu = P.ac.currentTime, mx = publiekMix(sterkte);
-      P.g.gain.setTargetAtTime(mx[0] * vol, nu, 0.35);
-      P.gv.gain.setTargetAtTime(mx[1], nu, 0.35);
-      P.gr.gain.setTargetAtTime(mx[2], nu, 0.3);
-      P.gl.gain.setTargetAtTime(mx[3], nu, 0.35);
-      P.lp.frequency.setTargetAtTime(mx[4], nu, 0.4);
-    } catch (e){}
-  }
   var KANTEL = 32;
   function kantelNu(){ KANTEL = staand() ? 18 : 32; return KANTEL; }
   function startSpeler(w, ring, ploeg, opEind){
@@ -1157,8 +1035,13 @@ window.CBSPELER = function(ctx){
       /* de bal rolt: hij draait met de afstand die hij aflegt */
       var bv0 = st.balVorig2 || balPos; st.balRot = st.snap ? 0 : ((st.balRot || 0) + Math.hypot((balPos.x - bv0.x) * 1.05, (balPos.y - bv0.y) * 0.68) * 38) % 360; st.balVorig2 = { x: balPos.x, y: balPos.y };
       var balS = (1 + hoog * 0.3) * maat;
+      /* in het doel: de bal ligt in het net (iets voor de achterkant, laag, kleiner, met de mazen eroverheen) en niet erbovenop */
+      var inNet = (s.soort === 'kans' && s.mom && s.mom.s === 'goal' || s.soort === 'pen' && s.pen && s.pen.raak) && (balPos.x > 98.3 || balPos.x < 1.7) && Math.abs(balPos.y - 50) < 5.6;
+      var balP = inNet ? { x: balPos.x > 50 ? Math.min(balPos.x, 99.1) : Math.max(balPos.x, 0.9), y: Math.max(46, Math.min(54, balPos.y)) } : balPos;
+      if (inNet) balS *= 0.8;
+      if (inNet !== !!st.inNet){ st.inNet = inNet; bal.classList.toggle('innet', inNet); }
       /* de bal staat rechtop: til hem zijn eigen straal op, anders zakt de onderste helft door het gras */
-      bal.style.transform = tr(balPos) + ' translateZ(' + (hoog * 34 + Math.max(0, 10 * balS - 6)).toFixed(1) + 'px)' + BALRECHT + ' scale(' + balS.toFixed(2) + ') rotate(' + st.balRot.toFixed(0) + 'deg)';
+      bal.style.transform = tr(balP) + ' translateZ(' + (inNet ? 0 : hoog * 34 + Math.max(0, 10 * balS - 6)).toFixed(1) + 'px)' + BALRECHT + ' scale(' + balS.toFixed(2) + ') rotate(' + (inNet ? 0 : st.balRot).toFixed(0) + 'deg)';
       /* een ring op de plek van het schot */
       var pof = $('cbPof'), schiet = (s.soort === 'kans' && f >= 0.62 && f < 0.7 && !pluk) || (s.soort === 'pen' && f >= 0.56 && f < 0.64), pofSl = segNr + (herhaal ? 'h' : '');
       if (pof && schiet && !stil && st.pofSeg !== pofSl){ st.pofSeg = pofSl; pof.style.transform = tr(balPos); pof.classList.remove('ga'); void pof.offsetWidth; pof.classList.add('ga'); }
@@ -1230,10 +1113,6 @@ window.CBSPELER = function(ctx){
         if (s.soort === 'pen'){ if (f >= 0.56) klank('trap', segNr + 't'); if (f >= 0.68) klank(s.pen.raak ? 'juich' : 'oooh', segNr + 'u'); }
         if (s.soort === 'pens') klank('juich', segNr + 'u');
       }
-      /* het publiek op de tribune: zacht geroezemoes dat aanzwelt bij een kans */
-      var pubN = !st.geluid || !st.speelt || document.hidden ? 0 : s.soort === 'intro' || s.soort === 'opst' ? 0.3 : s.soort === 'rust' ? 0.2 : s.soort === 'eind' || s.soort === 'pens' ? 0.7 : s.soort === 'kans' ? (s.mom.s === 'goal' && f >= 0.75 ? 1 : f >= 0.75 ? 0.55 : 0.4 + 0.5 * f) : s.soort === 'pen' ? (f < 0.56 ? 0.25 : 0.8) : s.soort === 'opbouw' ? 0.45 : s.soort === 'aftrap' ? 0.8 - 0.4 * f : 0.35;
-      pubN = Math.round(pubN * 20) / 20;
-      if (pubN !== st.pubN){ st.pubN = pubN; publiek(pubN); }
       /* goal: het publiek springt en er spatten vonken in de kleur van de ploeg (een keer per goal) */
       var juich = s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.75;
       $('cbStadion').classList.toggle('juich', juich);
@@ -1324,7 +1203,7 @@ window.CBSPELER = function(ctx){
       st.snap = false;
     }
     function stap(tijd){
-      if (ctx.huidig() !== st){ if (!ctx.huidig()) publiek(0); return; }
+      if (ctx.huidig() !== st) return;
       var dt = st.laatst ? Math.min(0.1, (tijd - st.laatst) / 1000) : 0; st.laatst = tijd;
       st.dtv = st.speelt ? dt * st.snel : dt * 3;
       if (st.speelt){ st.t = Math.min(st.totaal, st.t + dt * st.snel); if (st.t >= st.totaal){ st.speelt = false; $('cbPauze').textContent = 'Opnieuw'; if (st.opKlaar){ var fk = st.opKlaar; st.opKlaar = null; fk(); } } }
@@ -1441,13 +1320,11 @@ window.CBSPELER = function(ctx){
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); st.t = Math.max(0, Math.min(st.totaal, st.t + (e.key === 'ArrowLeft' ? -5 : 5))); st.regels = -1; st.snap = true; st.klank = {}; st.gevierd = {}; }
       else if ((e.key === 'f' || e.key === 'F') && vk){ e.preventDefault(); vk.click(); }
     };
-    st.stil = function(){ publiek(0); };
     if (!window.CBTOETSL){
       window.CBTOETSL = 1;
       document.addEventListener('keydown', function(e){ if (window.CBTOETS) window.CBTOETS(e); });
       /* het menu Meer klapt dicht bij een klik ernaast */
       document.addEventListener('click', function(e){ var mm = document.querySelector('details.cb-wmenu[open]'); if (mm && !mm.contains(e.target)) mm.removeAttribute('open'); });
-      document.addEventListener('visibilitychange', function(){ var P = window.CBPUB; if (document.hidden && P){ try { P.g.gain.setTargetAtTime(0, P.ac.currentTime, 0.1); } catch (e2){} } else if (window.CBWED) window.CBWED.pubN = -1; });
     }
     $('cbSchuif').oninput = function(){ st.t = +this.value / 1000 * st.totaal; st.regels = -1; st.gevierd = {}; st.snap = true; st.klank = {}; };
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ st.kansen = true; tijden(); $('cbKansen').setAttribute('aria-pressed', 'true'); }

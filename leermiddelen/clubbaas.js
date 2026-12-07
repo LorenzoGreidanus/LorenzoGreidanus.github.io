@@ -1569,7 +1569,7 @@
 
   /* ---------- de wedstrijd terugkijken ---------- */
   var wedKeuze = null, wed = null, speler2 = null;
-  function stopWedstrijd(){ if (speler2){ cancelAnimationFrame(speler2.raf); if (speler2.stil) speler2.stil(); speler2 = null; } }
+  function stopWedstrijd(){ if (speler2){ cancelAnimationFrame(speler2.raf); speler2 = null; } }
   function laatsteWedstrijd(){ var n = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); })[0]; return n ? { dag: n.dag, div: n.div, m: n.m } : null; }
   function tekenWedstrijd(){
     stopWedstrijd();
@@ -3177,7 +3177,6 @@
   var UPDATE = { id: 'v596', titel: 'Kijken als in het stadion', punten: [
     ['📋', 'Opstellingen en cijfers', 'Voor de aftrap zie je beide opstellingen. Na het eindsignaal komt de man van de wedstrijd in beeld, en naast het veld staan de cijfers van alle spelers.'],
     ['⚽', 'Nieuwe momenten', 'Een een-tweetje, een steekpass, een schot van afstand, een verdediger die een schot blokt en een scrimmage voor het doel. Spelers komen rustiger op gang en remmen af.'],
-    ['🔊', 'Het publiek', 'Zet het geluid aan via Meer, onder het veld. Je hoort het publiek, dat harder wordt bij een kans en juicht bij een goal.'],
     ['👆', 'Spring naar een moment', 'Klik in het verslag op een regel en je ziet dat moment terug. In de krant staat bij een goal de knop Bekijk deze goal.'],
     ['⌨️', 'Sneller bedienen', 'Onder de scorebalk staat wie er scoorde. Spatie is pauze, de pijltjes spoelen en F is volledig scherm. De overige knoppen staan onder Meer.']
   ].filter(function(p){ return !p[3] || nu() < p[3]; }) };

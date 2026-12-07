@@ -1237,3 +1237,6 @@ html.cb-volopen{overflow:hidden}
 /* (v598) de tribunes groeien mee met het veld: in volledig scherm en op het digibord bleven ze even klein als op een laptop */
 .cb-lens{container-type:inline-size}
 @media(min-width:721px){.cb-lens .cb-stadion.cb-3dst{perspective:max(1100px,139.24cqw)}.cb-lens .cb-3dst{--d:max(64px,8.1cqw)}.cb-lens .cb-3dst.niv4{--d:max(74px,9.37cqw)}.cb-lens .cb-3dst.niv5{--d:max(86px,10.9cqw)}}
+/* (v600) de bal in het doel: de mazen van het net lopen over de bal */
+.cb-bal.innet::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(0deg,rgba(251,246,241,.85) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(251,246,241,.85) 0 1px,transparent 1px 4px)}
+.cb-bal.innet{box-shadow:none;filter:brightness(.88)}
