@@ -2679,26 +2679,27 @@
   /* ---------- voorstellen aan klasgenoten: kopen of huren ---------- */
   var vsData = null, vsClub = '', vsOpen = '', vsSoort = 'koop', vsDagen = 7;
   function vsWaarde(kw){ return C.waarde(kw); }
-  function vsVoorstel(sp){ var w = vsWaarde(sp.kw); return vsSoort === 'huur' ? Math.max(R.vsMin, Math.round(w * 0.15 * vsDagen / 7 / 10) * 10) : w; }
-  function vsTekst(x, ik){ return (x.soort === 'huur' ? 'huren voor ' + x.dagen + ' dagen' : 'kopen') + ' voor ' + munt(x.status === 'tegen' || x.status === 'akkoord' ? x.tegen : x.bedrag) + ' munten'; }
+  function vsVoorstel(sp){ var w = vsWaarde(sp.kw); return vsSoort === 'huur' ? Math.max(R.vsMin, Math.round(w * 0.15 * (vsDagen || 28) / 7 / 10) * 10) : w; }
+  function huurDuur(d){ return d ? 'voor ' + d + ' dagen' : 'voor de rest van het seizoen'; }
+  function vsTekst(x, ik){ return (x.soort === 'huur' ? 'huren ' + huurDuur(x.dagen) : 'kopen') + ' voor ' + munt(x.status === 'tegen' || x.status === 'akkoord' ? x.tegen : x.bedrag) + ' munten'; }
   function vsAndereKaart(){
     if (!vsData) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Even laden...</p></section>';
     var clubs = vsData.clubs || [];
     if (!clubs.length) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Er zitten nog geen andere leerlingenclubs in je divisie.</p></section>';
     if (!clubs.some(function(c){ return c.id === vsClub; })) vsClub = clubs[0].id;
-    var c = clubs.filter(function(x){ return x.id === vsClub; })[0], kv = C.koopVanaf(nu()), lopend = {};
+    var c = clubs.filter(function(x){ return x.id === vsClub; })[0], lopend = {};
     (vsData.uit || []).forEach(function(x){ lopend[x.speler.id] = 1; });
     var rijen = c.spelers.slice().sort(function(a, b){ return b.kw - a.kw; }).map(function(sp){
-      var knop = sp.huur ? '<span class="cb-tekort">gehuurd</span>' : lopend[sp.id] ? '<span class="cb-tekort">voorstel loopt</span>' : kv ? '<span class="cb-tekort">vanaf ' + kv.uur + '</span>' : !vsData.open ? '' :
+      var knop = sp.huur ? '<span class="cb-tekort">gehuurd</span>' : lopend[sp.id] ? '<span class="cb-tekort">voorstel loopt</span>' :
         '<button type="button" class="cb-knop ' + (vsOpen === sp.id ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-vsopen="' + esc(sp.id) + '" aria-expanded="' + (vsOpen === sp.id) + '">Bod doen</button>';
       var form = vsOpen !== sp.id ? '' : '<div class="cb-vsform"><div class="cb-seg" role="group" aria-label="Kopen of huren"><button type="button" data-vssoort="koop" aria-pressed="' + (vsSoort === 'koop') + '">Kopen</button><button type="button" data-vssoort="huur" aria-pressed="' + (vsSoort === 'huur') + '">Huren</button></div>' +
-        (vsSoort === 'huur' ? '<label class="cb-veld"><span>Hoe lang</span><select id="cbVsDagen">' + [3, 7, 14].map(function(d){ return '<option value="' + d + '"' + (d === vsDagen ? ' selected' : '') + '>' + d + ' dagen</option>'; }).join('') + '</select></label>' : '') +
+        (vsSoort === 'huur' ? '<label class="cb-veld"><span>Hoe lang</span><select id="cbVsDagen">' + [3, 7, 14, 0].map(function(d){ return '<option value="' + d + '"' + (d === vsDagen ? ' selected' : '') + '>' + (d ? d + ' dagen' : 'rest van het seizoen') + '</option>'; }).join('') + '</select></label>' : '') +
         '<label class="cb-veld"><span>Jouw bod in munten</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + R.vsMin + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, vsVoorstel(sp)) + '"></label>' +
         '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + esc(sp.id) + '">Voorstel sturen</button>' +
         '<p class="cb-klein">Hij is ' + munt(vsWaarde(sp.kw)) + ' munten waard. Je munten gaan opzij tot ' + esc(c.naam) + ' antwoordt; zegt de club nee of antwoordt hij niet binnen een dag, dan krijg je ze terug.' + (vsSoort === 'huur' ? ' Na de huur gaat hij vanzelf terug.' : '') + '</p></div>';
       return '<div class="cb-vsrij">' + gezicht(sp.naam, 28, sp.pos) + '<div><b>' + esc(sp.naam) + '</b><small>' + rolTag(sp) + ' · kwaliteit ' + sp.kw + ' · waard ' + munt(vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
     }).join('');
-    return '<section class="cb-kaart"><div class="cb-rij"><h2>Spelers van andere clubs</h2><span class="cb-klein">kopen of huren, de andere club beslist</span></div>' +
+    return '<section class="cb-kaart"><div class="cb-rij"><h2>Spelers van andere clubs</h2><span class="cb-klein">altijd kopen of huren, de andere club beslist</span></div>' +
       '<label class="cb-veld cb-vsclubs"><span>Club</span><select id="cbVsClub">' + clubs.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === vsClub ? ' selected' : '') + '>' + esc(x.naam) + ' (' + x.spelers.length + ' spelers)</option>'; }).join('') + '</select></label>' +
       '<div class="cb-vslijst">' + rijen + '</div></section>';
   }
@@ -2709,7 +2710,7 @@
     var nog = function(x){ var u = Math.max(0, Math.round((x.tot - nu()) / 3600000)); return u >= 1 ? 'nog ' + u + ' uur' : 'nog even'; };
     var rij = function(x, isIn){
       if (isIn){
-        if (x.status === 'tegen') return '<li><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'huren voor ' + x.dagen + ' dagen' : 'kopen') + '. Jij vroeg ' + munt(x.tegen) + ' munten in plaats van ' + munt(x.bedrag) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></li>';
+        if (x.status === 'tegen') return '<li><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'huren ' + huurDuur(x.dagen) : 'kopen') + '. Jij vroeg ' + munt(x.tegen) + ' munten in plaats van ' + munt(x.bedrag) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></li>';
         if (x.status === 'akkoord') return '<li><b>' + esc(x.vanNaam) + '</b> zegt ja op je tegenbod voor ' + esc(x.speler.naam) + '. De ' + (x.soort === 'huur' ? 'huur' : 'verkoop') + ' gaat nu door.</li>';
         return '<li class="cb-vsvraag"><span><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + vsTekst(x) + '. Hij is ' + munt(vsWaarde(x.speler.kw)) + ' waard. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span></span>' +
           '<span class="cb-vsknoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-vsant="' + esc(x.id) + '|ja">Ja</button><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Nee</button>' +
@@ -2777,7 +2778,7 @@
     var selectie = '<div class="cb-kaart' + (open ? '' : ' cb-selbreed') + '" id="cbSelectie"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + plaatsenNu() + ' van ' + R.selectieMax(club.complex) + ' plekken</span></div><div class="cb-selgroepen">' + groepen + '</div>' +
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div>';
     $('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart(vn) +
-      '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' + (open ? vsAndereKaart() : '') +
+      '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' + vsAndereKaart() +
       '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.midden ? 'alleen open tot de volgende speelronde' : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.opentExtra && vn.opent ? 'dicht tot ' + tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (!open && vn.opent && vn.opent > nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + duur(vn.opent - nu()) + '</b><small>' + tijdTekst(vn.opent) + ' uur' + (vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
       (open && C.koopVanaf(nu()) ? '<div class="cb-dichtklok cb-opentklok"><span>Kopen en bieden kan over</span><b data-eind="' + C.koopVanaf(nu()).t + '">' + duur(C.koopVanaf(nu()).t - nu()) + '</b><small>Om ' + C.koopVanaf(nu()).uur + ' uur. Tot die tijd kun je rondkijken, spelers volgen en verkopen.</small></div>' : '') +
@@ -3186,7 +3187,7 @@
     ] },
     { titel: 'Bieden, huren en nieuwe spelers', datum: '5 december', punten: [
     ['🤝', 'Bod doen bij andere clubs', 'Zit er bij een andere club uit je divisie een speler die je wilt hebben? Ga naar Transfers en doe een bod. De andere club zegt ja, nee of doet een tegenbod. Je munten gaan opzij tot er een antwoord is. Zegt de club nee of komt er binnen een dag geen antwoord, dan krijg je ze terug. Bieden kan alleen als de transfermarkt open is.'],
-    ['📅', 'Spelers huren', 'Je kunt een speler ook huren, voor 3, 7 of 14 dagen. Je kiest zelf hoeveel munten je biedt. Een gehuurde speler kun je niet verkopen, en als de huur voorbij is, gaat hij terug naar zijn club.'],
+    ['📅', 'Spelers huren', 'Je kunt een speler ook huren, voor 3, 7 of 14 dagen of voor de rest van het seizoen. Kopen en huren bij andere clubs kan altijd, ook als de transfermarkt dicht is. Je kiest zelf hoeveel munten je biedt. Een gehuurde speler kun je niet verkopen, en als de huur voorbij is, gaat hij terug naar zijn club.'],
     ['⚽', 'Bijna 300 nieuwe spelers', 'Er zitten bijna 300 nieuwe spelers in het spel, vooral bekende namen van de laatste vijftien jaar. Je komt ze tegen op de transfermarkt en bij de computerclubs.'],
     ['🥅', 'Oefenwedstrijd: verlenging of strafschoppen', 'Speel je gelijk in een oefenwedstrijd, dan kies je vooraf of er verlenging komt of meteen strafschoppen. Beide oefenwedstrijden van de dag kun je terugkijken.']] },
     { titel: 'Clubbaas 1.0', datum: '4 december', punten: [
