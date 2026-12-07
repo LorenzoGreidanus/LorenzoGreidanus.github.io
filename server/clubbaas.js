@@ -2216,6 +2216,14 @@ export class Clubbaas extends DurableObject {
       await this.ctx.storage.put("trf:" + div, tr);
     } catch (e){}
   }
+  /* eenmalig per divisie (v590): de veilingen van de extra transferdag van 7 december sloten voor v588,
+     dus hun transfernieuws wachtte nog op de krant van de volgende ronde. Nu meteen een artikel. */
+  async trfInhalen(div){
+    const d = this.lg.divs[div];
+    if (!d || d.trfInhalen >= 1) return;
+    d.trfInhalen = 1; this.vies = true;
+    await this.transferKrant(div);
+  }
   /* het transfernieuws nu in de krant: alles sinds het vorige transferartikel */
   async transferKrant(div){
     try {
@@ -3665,7 +3673,7 @@ export class Clubbaas extends DurableObject {
       await this.krantNieuw(div);
         await this.bekerKrantOud(div);
       await this.krantExtra(div);
-      await this.krantPlaatjes(div);
+      await this.krantPlaatjes(div); await this.trfInhalen(div);
       uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16).map(zonderAntwoord);
       { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
       const sc = await this.ctx.storage.get("sc:" + div);
@@ -3762,7 +3770,7 @@ export class Clubbaas extends DurableObject {
         await this.krantNieuw(div);
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
-        await this.krantPlaatjes(div);
+        await this.krantPlaatjes(div); await this.trfInhalen(div);
         uit.krant = ((await this.ctx.storage.get("krant:" + div)) || []).slice(0, 16).map(zonderAntwoord);
         uit.poll = await this.pollUit(div, String(o.id || ""));
         try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
