@@ -201,7 +201,7 @@ window.CBSPELER = function(ctx){
     /* het titelkaartje van de samenvatting: in de gewone herhaling duurt het niets */
     segs.push({ m: 1, soort: 'intro', duur: 0, duurS: 2.4 });
     /* voor de aftrap: beide opstellingen in beeld */
-    segs.push({ m: 1, soort: 'opst', duur: 4 });
+    segs.push({ m: 1, soort: 'opst', duur: 6 });
     for (var m = 1; m <= eindM; m++){
       segs.push({ m: m, soort: 'rust0', duur: 0.9 });
       sim.momenten.filter(function(x){ return x.m === m; }).forEach(function(x){
@@ -487,9 +487,21 @@ window.CBSPELER = function(ctx){
     function paneelHtml(soort, s, nr){
       var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0];
       segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kans'){ sch[x.mom.k]++; if (x.mom.s !== 'naast') od[x.mom.k]++; } if (x.soort === 'kaart') krt[x.mom.k]++; });
-      if (soort === 'opst') return '<span class="cb-tv-kop">Opstellingen</span><div class="cb-tv-opst">' + [0, 1].map(function(k){
-        return '<div><b>' + lgo(k, 26) + '<span>' + esc(ploeg[k].naam) + '<small>' + esc(sim.formatie[k]) + '</small></span></b><ol>' + sim.elf[k].map(function(e2){ return '<li><i>' + e2.pos + '</i>' + esc(e2.naam) + '</li>'; }).join('') + '</ol></div>';
-      }).join('') + '</div>';
+      if (soort === 'opst'){
+        /* de opstellingen als op tv: een plat veld, thuis links en uit rechts, elk gezichtje op zijn plek */
+        var clubT = function(k){ return '<span class="cb-tvo-club' + (k ? ' uit' : '') + '">' + lgo(k, 30) + '<span><b>' + esc(ploeg[k].naam) + '</b><small><i style="background:' + ring[k] + '"></i>' + esc(sim.formatie[k]) + '</small></span></span>'; };
+        var mannen = [0, 1].map(function(k){
+          return sim.elf[k].map(function(e2, i){
+            var q = pl[k][i] || { x: 50, y: 50 }, la = q.x < 10 ? 4.5 : Math.min(45, 14 + (q.x - 20) * 0.56), lb = 50 + (q.y - 50) * 1.2;
+            var lm = { KEE: 4.5, VER: 17, MID: 30, AAN: 43 }[e2.pos] || la;
+            if (k){ la = 100 - la; lb = 100 - lb; lm = 100 - lm; }
+            var delen = String(e2.naam).split(' '), kort = delen.length > 1 ? delen.slice(1).join(' ') : e2.naam;
+            return '<span class="cb-tvo-man" style="--a:' + la.toFixed(1) + '%;--am:' + lm.toFixed(1) + '%;--b:' + lb.toFixed(1) + '%;--ring:' + ring[k] + ';--d:' + (k * 11 + i) * 28 + 'ms">' + gz(e2.naam, k, i) + '<em>' + esc(kort) + '</em></span>';
+          }).join('');
+        }).join('');
+        return '<div class="cb-tvo-kop">' + clubT(0) + '<span class="cb-tv-kop">Opstellingen</span>' + clubT(1) + '</div>' +
+          '<div class="cb-tvo-veld"><i class="cb-tvo-l m"></i><i class="cb-tvo-l c"></i><i class="cb-tvo-l s0"></i><i class="cb-tvo-l s1"></i>' + mannen + '</div>';
+      }
       var rij = function(l, naam, r){ return '<div class="cb-tv-rij"><b>' + l + '</b><span>' + naam + '</span><b>' + r + '</b></div>'; };
       return '<span class="cb-tv-kop">' + (soort === 'intro' ? 'Samenvatting' : soort === 'rust' ? 'Rust' : sim.verlengd ? 'Einde na verlenging' : 'Einde') + '</span>' +
         '<div class="cb-tv-stand"><span>' + lgo(0, 40) + esc(ploeg[0].naam) + '</span><b>' + (soort === 'intro' ? 'tegen' : sc[0] + ' - ' + sc[1]) + '</b><span>' + lgo(1, 40) + esc(ploeg[1].naam) + '</span></div>' +

@@ -1146,14 +1146,14 @@ html.cb-volopen{overflow:hidden}
 .cb-bugm span>i{display:inline-block;vertical-align:-2px;width:4px;height:11px;margin-right:5px;border-radius:2px}
 .cb-bugm em{font-style:normal;margin-left:7px;white-space:nowrap;color:#FCDED6}
 .cb-bugrood{display:inline-block;vertical-align:-2px;width:8px;height:11px;margin-right:4px;border-radius:2px;background:#F26749;box-shadow:0 0 0 1px rgba(251,246,241,.5)}
-.cb-tvstats.breed{width:min(470px,94%);padding:12px 16px 10px}
-.cb-tv-opst{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:9px;text-align:left}
-.cb-tv-opst>div{min-width:0}
-.cb-tv-opst b{display:flex;align-items:center;gap:6px;font-size:.82rem;line-height:1.2}.cb-tv-opst b i{flex:none;width:5px;height:14px;border-radius:2px}
-.cb-tv-opst small{display:block;margin:1px 0 5px 11px;color:#83A5F2;font-size:.66rem;font-weight:600;letter-spacing:.06em}
-.cb-tv-opst ol{list-style:none;margin:0;padding:0;display:grid;gap:1px;font-size:.72rem;line-height:1.35}
-.cb-tv-opst li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cb-tv-opst li i{display:inline-block;width:29px;font-style:normal;font-size:.58rem;font-weight:700;color:#F2D649;letter-spacing:.04em}
+
+
+
+
+
+
+
+
 .cb-tv-mvp{display:flex;align-items:center;gap:10px;margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(242,214,73,.12);border:1px solid rgba(242,214,73,.5);text-align:left}
 .cb-tv-mvp svg{flex:none;width:34px;height:34px}
 .cb-tv-mvp span{display:grid;min-width:0;flex:1}.cb-tv-mvp small{color:#F2D649;font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
@@ -1180,7 +1180,7 @@ html.cb-volopen{overflow:hidden}
 .cb-tv.vol .cb-wmenulijst{background:#0B1029;border-color:rgba(251,246,241,.3)}.cb-tv.vol .cb-wmenulijst p{color:#C9D2EE}.cb-tv.vol .cb-wmenu[open]>summary{background:#204ECF}
 @media(hover:none){.cb-wmenulijst p{display:none}}
 @media(min-width:721px){.cb-lens .cb-bugm{font-size:calc(.66rem * var(--vols,1));top:calc(10px + 32px * var(--vols,1))}}
-@media(max-width:720px){.cb-bugm{left:6px;top:32px;font-size:.58rem;max-width:60%}.cb-lens .cb-bugm:not([hidden])~.cb-roep{top:80px}.cb-bediening{position:relative}.cb-wmenu{position:static}.cb-wmenulijst{left:0;right:0;width:auto;max-width:none}.cb-tv-opst{gap:8px}.cb-tv-opst ol{font-size:.66rem}.cb-tv-opst li i{width:25px}.cb-tvstats.breed{padding:10px 10px 8px}}
+@media(max-width:720px){.cb-bugm{left:6px;top:32px;font-size:.58rem;max-width:60%}.cb-lens .cb-bugm:not([hidden])~.cb-roep{top:80px}.cb-bediening{position:relative}.cb-wmenu{position:static}.cb-wmenulijst{left:0;right:0;width:auto;max-width:none}}
 /* het digibord: de grote klok voor de aftrap, Alle wedstrijden en de uitslagen na afloop (v596) */
 .cb-bord-knoppen{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.cb-bord-knoppen .cb-bord-lot{margin-left:0}
 .cb-bordaf,.cb-borduit{position:fixed;inset:0;z-index:1002;display:grid;place-content:center;justify-items:center;gap:1vh;padding:4vh 4vw;box-sizing:border-box;background:#0B1029;color:#FBF6F1;text-align:center}
@@ -1204,9 +1204,31 @@ html.cb-volopen{overflow:hidden}
 /* clublogo's in de uitzending: scorebalk, rust- en eindbord, opstellingen (v596) */
 .cb-bug-t svg{flex:none;width:20px;height:20px}
 .cb-tv-stand span{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center!important;line-height:1.2;overflow-wrap:anywhere}.cb-tv-stand svg{flex:none}
-.cb-tv-opst b svg{flex:none}.cb-tv-opst b span{min-width:0;overflow-wrap:anywhere}.cb-tv-opst b small{margin:0}
+
 .cb-tv-mvp>svg:not(:first-child){width:26px;height:26px}
 @media(min-width:721px){.cb-lens .cb-bug-t svg{width:calc(20px * var(--vols,1));height:calc(20px * var(--vols,1))}}
 @media(max-width:720px){.cb-bug-t svg{width:15px;height:15px}}
-@media(max-width:720px){.cb-tv-mvp b{white-space:normal;overflow-wrap:anywhere;font-size:.82rem;line-height:1.2}.cb-tv-opst ol{margin-top:5px}}
-.cb-tv-opst ol{margin-top:6px}
+@media(max-width:720px){.cb-tv-mvp b{white-space:normal;overflow-wrap:anywhere;font-size:.82rem;line-height:1.2}}
+/* (v597) de opstellingen als op tv: een plat veld met elk gezichtje op zijn plek */
+.cb-tvstats.breed{width:min(760px,96%);padding:12px 14px 14px}
+.cb-tvo-kop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.cb-tvo-club{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}.cb-tvo-club.uit{flex-direction:row-reverse;text-align:right}
+.cb-tvo-club svg{flex:none}.cb-tvo-club>span{display:grid;min-width:0}
+.cb-tvo-club b{font-size:.92rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-tvo-club small{display:flex;align-items:center;gap:5px;color:#83A5F2;font-size:.68rem;font-weight:700;letter-spacing:.08em}.cb-tvo-club.uit small{flex-direction:row-reverse}
+.cb-tvo-club small i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px rgba(251,246,241,.5)}
+.cb-tvo-veld{position:relative;margin-top:10px;aspect-ratio:2/1;border-radius:10px;border:1.5px solid rgba(251,246,241,.28);overflow:hidden;background:repeating-linear-gradient(90deg,rgba(131,165,242,.10) 0 10%,rgba(131,165,242,.04) 10% 20%),#14224C}
+.cb-tvo-l{position:absolute;border:0 solid rgba(251,246,241,.28);box-sizing:border-box}
+.cb-tvo-l.m{left:50%;top:0;bottom:0;border-left-width:1.5px}
+.cb-tvo-l.c{left:50%;top:50%;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);border-width:1.5px;border-radius:50%}
+.cb-tvo-l.s0,.cb-tvo-l.s1{top:24%;bottom:24%;width:10%;border-width:1.5px}.cb-tvo-l.s0{left:0;border-left-width:0}.cb-tvo-l.s1{right:0;border-right-width:0}
+.cb-tvo-man{position:absolute;left:var(--a);top:var(--b);transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;width:78px;animation:cb-tvoin .32s ease-out var(--d,0ms) backwards}
+.cb-tvo-man svg{display:block;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 2px var(--ring,#83A5F2),0 3px 8px rgba(5,8,26,.55)}
+.cb-tvo-man em{max-width:100%;padding:0 5px;border-radius:4px;background:rgba(11,16,41,.82);font-style:normal;font-size:.62rem;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes cb-tvoin{from{opacity:0;scale:.6}}
+@media(prefers-reduced-motion:reduce){.cb-tvo-man{animation:none}}
+@media(max-width:720px){.cb-tvstats.breed{width:96%;padding:9px 8px 9px}.cb-tvo-kop{gap:6px}.cb-tvo-club{gap:5px}.cb-tvo-club svg{width:22px;height:22px}.cb-tvo-club b{font-size:.7rem;white-space:normal;overflow-wrap:anywhere}.cb-tvo-club small{font-size:.58rem}
+.cb-tvo-veld{margin-top:7px;aspect-ratio:4/5;background:repeating-linear-gradient(180deg,rgba(131,165,242,.10) 0 10%,rgba(131,165,242,.04) 10% 20%),#14224C}
+.cb-tvo-l.m{left:0;right:0;top:50%;bottom:auto;border-left-width:0;border-top-width:1.5px}.cb-tvo-l.c{width:24%}
+.cb-tvo-l.s0,.cb-tvo-l.s1{left:24%;right:24%;width:auto;height:10%;border-width:1.5px}.cb-tvo-l.s0{top:0;bottom:auto;border-top-width:0}.cb-tvo-l.s1{bottom:0;top:auto;border-bottom-width:0}
+.cb-tvo-man{left:var(--b);top:calc(5% + var(--am)*.9);width:58px;gap:2px}.cb-tvo-man svg{width:24px;height:24px}.cb-tvo-man em{font-size:.52rem;padding:0 3px}}
