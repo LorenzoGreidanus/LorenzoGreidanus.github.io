@@ -461,6 +461,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
   .lijsttabel tbody td:nth-child(n+3)::before{content:attr(data-k) ': ';color:var(--muted)}
 }
 @media(prefers-reduced-motion:reduce){.zij{transition:none}}
+.cbinhaal{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.72rem;font-weight:600;background:#FCDED6;color:#14224C}
 </style>
 <script src="/vangnet.js" defer></script>
 <script src="/leermiddelen/merk.js" defer></script>
@@ -875,6 +876,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
   }
   /* ---------- Clubbaas: divisies bekijken en clubs aanpassen ---------- */
   var cbData = null, cbDiv = 0, cbKies = null;
+  function cbGetal(x){ return x == null ? '–' : String(x).replace('.', ','); }
   function cbTijd(t){
     if (!t) return 'nog niet';
     var m = Math.round((Date.now() - t) / 60000);
@@ -894,10 +896,10 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + '>Divisie ' + d.div + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
     if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }
-    $('cbLijst').innerHTML = '<table class="klik"><thead><tr><th>Club</th><th>Stadion</th><th>Sponsor</th><th>Letters</th><th>Rugnaam</th><th class="getal">Punten</th><th>Laatst</th></tr></thead><tbody>' +
+    $('cbLijst').innerHTML = '<p class="tip">Teamgemiddelde van de divisie (basiself, clubs van leerlingen): <b>' + cbGetal(d.gem) + '</b>. Wie 3 of meer punten lager zit, krijgt de inhaalregeling.</p><table class="klik"><thead><tr><th>Club</th><th>Stadion</th><th>Sponsor</th><th>Letters</th><th>Rugnaam</th><th class="getal">Punten</th><th class="getal" title="gemiddelde kwaliteit van de basiself">Elf</th><th class="getal" title="gemiddelde kwaliteit van de hele selectie">Selectie</th><th class="getal" title="verschil met het gemiddelde van de divisie">Verschil</th><th>Laatst</th></tr></thead><tbody>' +
       d.clubs.map(function(c){
         return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + '</span></td>' +
-          '<td>' + schoon(c.stadionNaam || '–') + '</td><td>' + schoon(c.sponsor || '–') + '</td><td>' + schoon(c.letters || '–') + '</td><td>' + schoon(c.rugnaam || '–') + '</td><td class="getal">' + c.p + '</td><td>' + cbTijd(c.gezien) + '</td></tr>';
+          '<td>' + schoon(c.stadionNaam || '–') + '</td><td>' + schoon(c.sponsor || '–') + '</td><td>' + schoon(c.letters || '–') + '</td><td>' + schoon(c.rugnaam || '–') + '</td><td class="getal">' + c.p + '</td><td class="getal">' + cbGetal(c.kw) + '</td><td class="getal">' + cbGetal(c.sel) + '</td><td class="getal">' + (c.verschil > 0 ? '+' : '') + cbGetal(c.verschil) + (c.inhaal ? ' <span class="cbinhaal" title="krijgt de inhaalregeling: korting op de markt en inhaalgroei">inhaal</span>' : '') + '</td><td>' + cbTijd(c.gezien) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   function cbOpen(id){

@@ -167,6 +167,12 @@
     scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
     transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen, en halverwege middenRondes speelrondes */
     middenRondes: 3,
+    /* clubs die achter staan: wie tegen een sterkere ploeg (gemiddelde kwaliteit van de elf) wint of gelijkspeelt, krijgt
+       per punt verschil extra munten (bij gelijk de helft) en bij winst extra supporters (procent) */
+    underdogVanaf: 4, underdogPer: 15, underdogMax: 200, underdogFans: 4,
+    /* inhaalgroei en marktkorting voor een club waarvan de elf zoveel onder het gemiddelde van de klasgenoten in de divisie zit:
+       elke inhaalPer goede antwoorden een punt erbij voor de zwakste basisspeler (tot dat gemiddelde), en korting op de markt */
+    achterstand: 3, inhaalPer: 8, marktKorting: 0.25,
     /* de grootte van de markt groeit mee met het aantal clubs in de divisie */
     marktStart: function(clubs){ return Math.max(16, 2 * clubs); },          /* aan het begin van het seizoen, en de markt vult elke dag aan tot hier */
     marktPerDag: function(clubs){ return Math.max(3, Math.ceil(clubs / 2)); }, /* zoveel nieuwe spelers per dag zolang de markt open is */

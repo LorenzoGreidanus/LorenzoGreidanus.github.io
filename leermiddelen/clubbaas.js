@@ -259,7 +259,7 @@
   }
   function nieuwsRegel(n){
     if (ongezien(n)) return nietGezienRegel(n);
-    if (n.s === 'wedstrijd') return '<li>' + (n.derby ? '<b class="cb-derbyteken">Derby</b> ' : '') + (n.u === 'w' ? 'Gewonnen' : n.u === 'g' ? 'Gelijk' : 'Verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ': ' + (n.thuis ? n.voor + '-' + n.tegenGoals : n.tegenGoals + '-' + n.voor) + '.' + (n.mvdw ? ' Man van de wedstrijd: ' + esc(n.mvdw.naam) + ' (' + esc(n.mvdw.club) + ', ' + String(n.mvdw.cijfer).replace('.', ',') + ').' : '') + ' +' + n.munten + ' munten. <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|' + n.div + '|' + n.m + '">Terugkijken</button></li>';
+    if (n.s === 'wedstrijd') return '<li>' + (n.derby ? '<b class="cb-derbyteken">Derby</b> ' : '') + (n.u === 'w' ? 'Gewonnen' : n.u === 'g' ? 'Gelijk' : 'Verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ': ' + (n.thuis ? n.voor + '-' + n.tegenGoals : n.tegenGoals + '-' + n.voor) + '.' + (n.mvdw ? ' Man van de wedstrijd: ' + esc(n.mvdw.naam) + ' (' + esc(n.mvdw.club) + ', ' + String(n.mvdw.cijfer).replace('.', ',') + ').' : '') + ' +' + n.munten + ' munten' + (n.underdog ? ', waarvan ' + n.underdog + ' underdogbonus omdat de tegenstander sterker was' : '') + '. <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|' + n.div + '|' + n.m + '">Terugkijken</button></li>';
     if (n.s === 'vrij') return '<li>Vrij in ronde ' + n.ronde + ': vriendschappelijk tegen ' + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + ' (telt niet mee). +' + n.munten + ' munten. <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|' + n.div + '|' + n.m + '">Terugkijken</button></li>';
     if (n.s === 'beker' && n.troost) return '<li>' + (n.kerst ? 'Kerstbeker' : 'Klassenbeker') + ', troostfinale: ' + (n.walk ? 'derde zonder te spelen' : (n.door ? 'gewonnen, je wordt derde' : 'verloren, je wordt vierde') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.plek === 3 ? ' Brons in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'beker' && n.playoff) return '<li>' + esc(n.rondeNaam) + ': ' + (n.walk ? 'gewonnen zonder te spelen' : (n.door ? 'gewonnen' : 'verloren') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.divNaar ? ' Volgend seizoen speel je in de ' + esc(C.divNaam(n.divNaar)) + '.' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
@@ -271,6 +271,7 @@
     if (n.s === 'svw') return '<li><i class="cb-legendeteken">&#9733;</i> ' + esc(n.naam) + ' is de speler van de week van je divisie (' + n.g + (n.g === 1 ? ' goal' : ' goals') + ', ' + n.a + (n.a === 1 ? ' assist' : ' assists') + '). Dat staat nu in je prijzenkast.</li>';
     if (n.s === 'voorspeld') return '<li>Voorspellingen ronde ' + n.ronde + ': ' + n.goed + ' van de ' + n.van + ' goed. +' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'jeugd') return '<li>Uit je jeugdopleiding: ' + n.namen.map(esc).join(' en ') + ' ' + (n.namen.length === 1 ? 'komt' : 'komen') + ' bij de selectie. Laat ze spelen en beantwoord vragen goed, dan worden ze beter.</li>';
+    if (n.s === 'inhaal') return '<li>Inhaalgroei: door je goede antwoorden groeit ' + esc(n.naam) + ' naar kwaliteit ' + n.kw + '.</li>';
     if (n.s === 'talent') return '<li>' + (n.vraag ? 'Door je goede antwoorden groeit talent ' : 'Talent ') + esc(n.naam) + (n.klaar ? ' is uitgegroeid tot kwaliteit ' + n.kw + '.' : ' groeit: nu kwaliteit ' + n.kw + '.') + '</li>';
     if (n.s === 'aanvul') return '<li>Aangevuld: je krijgt ' + munt(n.munten) + ' munten, omdat je ' + (n.dagen === 1 ? 'een dag' : n.dagen + ' dagen') + ' minder dan ' + R.dagMinimum + ' munten verdiende met vragen. Zo raak je niet ver achter.</li>';
     if (n.s === 'overboden') return '<li>Overboden: ' + esc(n.door || 'een andere club') + ' biedt meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
@@ -1079,6 +1080,7 @@
     api('/antwoord', { token: v.token, keuze: k, tekst: tekst, job: versnelJob }).then(function(j){
       if (v.open && $('cbTypIn')) $('cbTypIn').classList.add(j.goed ? 'goed' : 'fout');
       if (j.club){ club = j.club; tekenBalk(); }
+      if (j.inhaal) melding('Inhaalgroei: door je goede antwoorden groeit ' + j.inhaal.naam + ' naar kwaliteit ' + j.inhaal.kw + '.');
       if (j.talent) melding('Door je goede antwoorden groeit talent ' + j.talent.naam + ': nu kwaliteit ' + j.talent.kw + (j.talent.klaar ? ', uitgegroeid!' : '.'));
       if (j.kamp) melding('Trainingskamp! ' + R.kampReeks + ' goed op rij: je hele selectie krijgt +' + R.kampFit + ' fitheid.');
       if (j.zwakKlaar) melding('Oefenset ' + (j.zwakKlaar.deel || '') + ' klaar: ' + j.zwakKlaar.goed + ' van de ' + j.zwakKlaar.van + ' goed.');
@@ -2661,7 +2663,7 @@
     var actie = kv ? '<span class="cb-tekort">kopen vanaf ' + kv.uur + '</span>' : vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + munt(s.prijs - t.munten) + ' munten nodig</span>' :
       '<span class="cb-koopknoppen"><button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '">' + (s.club ? 'Kopen' : 'Contract geven') + '</button></span>';
     var ster = '<button type="button" class="cb-ster" data-volg="' + s.id + '" aria-pressed="' + gevolgd + '" title="' + (gevolgd ? 'Van je volglijst halen' : 'Op je volglijst zetten') + '" aria-label="' + esc(s.naam) + (gevolgd ? ' van je volglijst halen' : ' volgen') + '">' + (gevolgd ? '★' : '☆') + '</button>';
-    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + docentTag(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + munt(s.prijs) + '</b>' + actie + ster + '</div>';
+    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + gezicht(s.naam, 30, s.pos) + '<div><b>' + esc(s.naam) + docentTag(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + (s.was ? '<s class="cb-was">' + munt(s.was) + '</s> ' : '') + munt(s.prijs) + '</b>' + actie + ster + '</div>';
   }
   /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
   function selectieRij(s, per, open){
@@ -2781,6 +2783,7 @@
       '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' + vsAndereKaart() +
       '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.midden ? 'halverwege open tot en met speelronde ' + vn.tot : 'open tot en met speelronde ' + vn.tot) + ' · elke dag nieuwe spelers' : vn.opentExtra && vn.opent ? 'dicht tot ' + tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
       (!open && vn.opent && vn.opent > nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + duur(vn.opent - nu()) + '</b><small>' + tijdTekst(vn.opent) + ' uur' + (vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
+      (club.achter && club.achter.korting ? '<div class="cb-inhaal"><b>Inhaalregeling</b><p>De elf van ' + esc(club.naam) + ' is gemiddeld ' + String(club.achter.verschil).replace('.', ',') + ' punten zwakker dan die van je klasgenoten in de divisie. Daarom koop je spelers op de markt met ' + Math.round(club.achter.korting * 100) + '% korting, en laat elke ' + R.inhaalPer + ' goede antwoorden je zwakste basisspeler een punt groeien.</p></div>' : '') +
       (open && C.koopVanaf(nu()) ? '<div class="cb-dichtklok cb-opentklok"><span>Kopen en bieden kan over</span><b data-eind="' + C.koopVanaf(nu()).t + '">' + duur(C.koopVanaf(nu()).t - nu()) + '</b><small>Om ' + C.koopVanaf(nu()).uur + ' uur. Tot die tijd kun je rondkijken, spelers volgen en verkopen.</small></div>' : '') +
       (open && vn.dicht && vn.dicht > nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + duur(vn.dicht - nu()) + '</b><small>' + dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
@@ -3092,6 +3095,8 @@
       '<h3>Het ritme</h3>' + uitlegRijen([
         ['Competitie', 'Dinsdag, donderdag en zaterdag om 12.00. Na het seizoen gaan de beste ' + R.promotie + ' een divisie omhoog en de laatste ' + R.promotie + ' omlaag.', rondes() + ' rondes'],
         ['Klassenbeker', 'Alle clubs uit alle divisies. Wie verliest, ligt eruit.', 'vrijdag 12.00'],
+        ['Underdog', 'Win of speel gelijk tegen een ploeg die minstens ' + R.underdogVanaf + ' punten sterker is: extra munten, en bij winst extra supporters.', 'tot ' + R.underdogMax + ' munten'],
+        ['Inhaalregeling', 'Is je elf ' + R.achterstand + ' punten of meer zwakker dan het gemiddelde van je klasgenoten, dan krijg je ' + Math.round(R.marktKorting * 100) + '% korting op de markt en groeit je zwakste basisspeler door goede antwoorden.', 'elke ' + R.inhaalPer + ' goed'],
         ['Transfermarkt', 'Open aan het begin van het seizoen tot en met ronde ' + R.transferTot + ', en halverwege het seizoen ' + R.middenRondes + ' speelrondes.', 'elke dag nieuwe spelers'],
         ['Kerstbeker', 'In de kerstvakantie ligt de competitie stil en speelt iedereen in poules.', 'met loting']]);
   }
@@ -3147,17 +3152,23 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v584', titel: 'Nieuw in de krant', punten: [
-    ['🔨', 'Maandag 7 december: extra transferdag', 'De transfermarkt is maandag open van 8.00 tot 16.00 uur. Vanaf 8.00 uur kun je kijken en verkopen, kopen en bieden kan vanaf 9.00 uur. Er gaan 4 toppers van 79 tot 85 onder de hamer. Spaar je munten!', Date.parse('2026-12-07T16:00:00+01:00')],
+  var UPDATE = { id: 'v591', titel: 'Iedereen kan meedoen', punten: [
+    ['💪', 'Underdogbonus', 'Win of speel gelijk tegen een ploeg die duidelijk sterker is. Dan krijg je extra munten: hoe groter het verschil, hoe meer. Bij winst komen er ook extra supporters.'],
+    ['📈', 'Inhaalregeling', 'Is je elf veel zwakker dan die van je klasgenoten? Dan koop je spelers op de transfermarkt met korting, en groeit je zwakste basisspeler door je goede antwoorden.'],
+    ['🤝', 'Altijd kopen en huren bij klasgenoten', 'Een speler van een andere club kopen of huren kan nu altijd, ook als de transfermarkt dicht is. Huren kan ook voor de rest van het seizoen.'],
+    ['📰', 'Transfernieuws', 'Na de veilingen en na elke koop tussen klasgenoten staat er meteen een artikel in de krant, over de bijzonderste transfer.'],
+    ['🛒', 'Markt halverwege langer open', 'Halverwege het seizoen is de transfermarkt nu ' + R.middenRondes + ' speelrondes open.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Nieuw in de krant', datum: '6 december', punten: [
     ['🗞️', 'Een nieuwe voorpagina', 'Bovenaan de krant staat nu Deze week in 30 seconden: de drie belangrijkste dingen van de ronde in een paar zinnen. Elke krant heeft een editienummer.'],
     ['✏️', 'Cartoon van de week', 'Elke ronde tekent de krant het gekste moment: een gemiste strafschop, een rode kaart, een winnende goal in de laatste minuten of een grote uitslag.'],
     ['📊', 'Grafiek van de week', 'Elke ronde een andere grafiek: wie schoot het best raak, wie steeg en zakte in de stand, en hoe sterk elke aanval en verdediging is. Met een grafiekvraag voor extra munten.'],
     ['📖', 'Moeilijke woorden', 'Woorden met een stippellijn eronder kun je aantikken. Je ziet dan wat ze betekenen, zoals doelsaldo, degradatie of balbezit.'],
     ['🔊', 'Voorlezen', 'Bij elk artikel staat een knop Lees voor. De computer leest het artikel dan hardop voor.'],
     ['🗂️', 'Eerdere kranten', 'Met Eerdere kranten blader je terug naar de krant van vorige speelrondes.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'Seizoensdoel en seizoensoverzicht', datum: '6 december', punten: [
     ['🎯', 'Seizoensdoel', 'Kies in je clubhuis wat je dit seizoen wilt bereiken: kampioen, bij de bovenste twee, in de bovenste helft of handhaven. Een strook laat zien waar je staat en waar je doel ligt. Haal je het, dan krijg je munten. Kiezen kan tot en met speelronde ' + R.doelTot + '.'],
     ['📜', 'Seizoensoverzicht', 'Na het seizoen zie je je eindplek, punten, doelpunten, topscorer, grootste zege en duurste aankoop, vergeleken met vorig seizoen. Bij de clubgeschiedenis kun je het terugzien.'],

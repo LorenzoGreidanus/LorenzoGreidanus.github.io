@@ -1027,7 +1027,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-doelstrook{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:10px 0 8px}
 .cb-doelstrook i{font-style:normal;text-align:center;font-size:.72rem;font-weight:600;padding:6px 0;border-radius:6px;background:#EFE9E0;color:#7A819C;min-width:0;overflow:hidden}
 .cb-doelstrook i.zone{background:#DCE6FC;color:#204ECF}.cb-doelstrook i.jij{background:#F26749;color:#fff}.cb-doelstrook i.zone.jij{background:#204ECF;color:#fff}
-.cb-doeltekst{margin:0 0 4px;font-size:.88rem;line-height:1.4;color:#14224C}.cb-doelok{color:#204ECF}.cb-doelnog{color:#F26749}
+.cb-doeltekst{margin:0 0 4px;font-size:.88rem;line-height:1.4;color:var(--ink)}.cb-doelok{color:var(--link)}.cb-doelnog{color:#F26749}
 .cb-huissets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cb-huissets .cb-klein{margin-right:2px}
 .cb-szov{width:min(720px,calc(100% - 24px))}
 .cb-szcijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
@@ -1074,3 +1074,6 @@ html.cb-lot-open{overflow:hidden}
 /* selectie vol: eerst verkopen */
 .cb-kv-vol{display:grid;gap:8px;justify-items:start;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);box-shadow:inset 0 0 0 1.5px rgba(234,152,54,.45)}.cb-kv-vol p{margin:0;font-size:.84rem;line-height:1.45}
 .cb-kv-let .cb-link{font-size:inherit;font-weight:700}
+/* inhaalregeling: uitleg boven de markt en de oude prijs */
+.cb-inhaal{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);box-shadow:inset 0 0 0 1.5px rgba(32,78,207,.35)}.cb-inhaal b{font-size:.86rem}.cb-inhaal p{margin:4px 0 0;font-size:.82rem;line-height:1.45}
+.cb-mprijs .cb-was{font-weight:500;color:var(--stil);font-size:.8em}
