@@ -165,7 +165,8 @@
     naamWachten: 30,
     /* de scout: een rapport over de volgende tegenstander, en wat een beter scoutniveau kost (index = niveau) */
     scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
-    transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen, en halverwege een speeldag */
+    transferTot: 2,                     /* de transfermarkt is open tot en met speelronde 2 van een seizoen, en halverwege middenRondes speelrondes */
+    middenRondes: 3,
     /* de grootte van de markt groeit mee met het aantal clubs in de divisie */
     marktStart: function(clubs){ return Math.max(16, 2 * clubs); },          /* aan het begin van het seizoen, en de markt vult elke dag aan tot hier */
     marktPerDag: function(clubs){ return Math.max(3, Math.ceil(clubs / 2)); }, /* zoveel nieuwe spelers per dag zolang de markt open is */
@@ -385,15 +386,19 @@
   function waarde(kw){ return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40) / 10) * 10); }
   /* fitheid nu: na een wedstrijd herstelt een speler elk uur een beetje */
   function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel * (s.herst || 1)))); }
-  /* de beste elf voor een formatie: per plek de beste fitte speler, het liefst op zijn eigen positie */
+  /* de beste elf voor een formatie: elke plek de beste fitte speler voor die positie. Niet per plek om de beurt
+     (dan pakt de eerste plek een sterke speler uit een andere linie weg), maar steeds het beste paar van plek en
+     speler over alle plekken. Op zijn eigen positie telt een speler voor 100%, elders in zijn linie voor 93%,
+     in een andere linie voor 60% en een keeper in het veld (of andersom) voor 10%. */
   function besteElf(spelers, formatie, t){
     /* wie geschorst of geblesseerd is, speelt niet */
-    var vrij = spelers.filter(function(s){ return !s.geschorst && !((s.blessure || 0) > (t || 0)); }), uit = [];
-    plekken(formatie).forEach(function(p){
-      var score = function(s){ return s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * pasBij(rolVan(s), p.rol); };
-      vrij.sort(function(a, b){ return score(b) - score(a); });
-      var s = vrij.shift(); uit.push(s ? s.id : '');
-    });
+    var vrij = spelers.filter(function(s){ return !s.geschorst && !((s.blessure || 0) > (t || 0)); });
+    var pl = plekken(formatie), uit = pl.map(function(){ return ''; }), paren = [];
+    var voorkeur = function(a, b){ if (a === b) return 1; if (a === 'K' || b === 'K') return 0.1; return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 0.93 : 0.6; };
+    pl.forEach(function(p, i){ vrij.forEach(function(s){ paren.push([s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * voorkeur(rolVan(s), p.rol), i, s.id]); }); });
+    paren.sort(function(a, b){ return b[0] - a[0] || a[1] - b[1]; });
+    var bezet = {};
+    paren.forEach(function(x){ if (!uit[x[1]] && !bezet[x[2]]){ uit[x[1]] = x[2]; bezet[x[2]] = 1; } });
     return uit;
   }
 

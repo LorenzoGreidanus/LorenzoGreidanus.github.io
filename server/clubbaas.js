@@ -1957,13 +1957,14 @@ export class Clubbaas extends DurableObject {
   geefNaam(rol, kw, wie, zaad){ const k = C.kiesNaam(rol, kw, this.eig, zaad); if (!this.eig[k.naam]) this.eig[k.naam] = wie; return k; }
   laatLos(wie){ for (const n of Object.keys(this.eig)) if (this.eig[n] === wie) delete this.eig[n]; }
   /* is de transfermarkt open? Aan het begin van het seizoen tot en met speelronde transferTot,
-     en halverwege een speeldag lang (lg.midden: na die ronde open tot de volgende is gespeeld) */
+     en halverwege R.middenRondes speelrondes lang (lg.midden: na die ronde open tot er nog R.middenRondes zijn gespeeld) */
   marktOpen(){ return this.gewoonOpen() || !!C.extraVenster(Date.now()); }
   /* het gewone venster, zonder de extra transferperiodes (C.MARKTEXTRA) */
-  gewoonOpen(){ const lg = this.lg; return lg.ronde < R.transferTot || (!!lg.midden && lg.ronde === lg.midden); }
+  gewoonOpen(){ const lg = this.lg; return lg.ronde < R.transferTot || this.inMidden(); }
+  inMidden(){ const lg = this.lg; return !!lg.midden && lg.ronde >= lg.midden && lg.ronde < lg.midden + (R.middenRondes || 1); }
   venster(){
-    const lg = this.lg, nu = Date.now(), open = this.marktOpen(), midden = !!lg.midden && lg.ronde === lg.midden, extra = !this.gewoonOpen() && !!C.extraVenster(nu), op = this.marktOpent(nu);
-    return { open, seizoen: lg.seizoen, midden, extra, tot: midden ? lg.midden + 1 : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
+    const lg = this.lg, nu = Date.now(), open = this.marktOpen(), midden = this.inMidden(), extra = !this.gewoonOpen() && !!C.extraVenster(nu), op = this.marktOpent(nu);
+    return { open, seizoen: lg.seizoen, midden, extra, tot: midden ? lg.midden + (R.middenRondes || 1) : R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
   }
   /* het moment waarop een dichte markt weer opengaat: de speelronde waarna lg.ronde halverwege is (lg.midden),
      of de laatste speelronde van het seizoen (dan begint het nieuwe seizoen met ronde 0). 0 als hij open is. */
@@ -1982,7 +1983,7 @@ export class Clubbaas extends DurableObject {
   marktDicht(nu){
     if (!this.marktOpen()) return 0;
     if (!this.gewoonOpen()) return C.extraVenster(nu)[1];
-    const lg = this.lg, tot = !!lg.midden && lg.ronde === lg.midden ? lg.midden + 1 : R.transferTot;
+    const lg = this.lg, tot = this.inMidden() ? lg.midden + (R.middenRondes || 1) : R.transferTot;
     let x = C.volgendeWedstrijd(nu);
     for (let i = lg.ronde + 1; i < tot; i++) x = C.volgendeWedstrijd(x + 60000);
     return x;
@@ -4085,7 +4086,7 @@ export class Clubbaas extends DurableObject {
     if (!Object.keys(lg.divs).some(k => lg.divs[k].clubs.length && (lg.divs[k].rest || []).length)) await this.seizoenKlaar(nu);
     else if (!lg.midden && lg.ronde > R.transferTot && lg.ronde >= Math.floor(this.rondes() / 2)){
       lg.midden = lg.ronde;
-      await this.nieuwsOveral("transfer", "De transfermarkt is weer open, maar alleen tot de volgende speelronde. Er staan nieuwe spelers op.");
+      await this.nieuwsOveral("transfer", "De transfermarkt is weer open, voor " + (R.middenRondes || 1) + " speelrondes. Er staan nieuwe spelers op.");
     }
     await this.werkRondes(); this.vies = false;
     await this.bewaarLiga();
