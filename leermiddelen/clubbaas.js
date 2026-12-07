@@ -794,6 +794,9 @@
     if ((club.dag || 0) < R.dagMax) uit.push(['vragen', 'Je kunt vandaag nog ' + (R.dagMax - (club.dag || 0)) + ' munten verdienen met vragen.', 'Vragen beantwoorden', 'data-naar="vragen"']);
     if (club.bod) uit.push(['bod', esc(club.bod.club) + ' biedt ' + munt(club.bod.prijs) + ' munten op ' + esc(club.bod.naam) + '.', 'Bekijk het bod', 'data-naar="transfers"']);
     if (l.vs && l.vs.in) uit.push(['vs', l.vs.in === 1 ? 'Een andere club wil een van je spelers kopen of huren.' : l.vs.in + ' voorstellen van andere clubs voor je spelers.', 'Bekijk het voorstel', 'data-naar="transfers"']);
+    /* een uitnodiging voor een oefenwedstrijd van een klasgenoot: meteen accepteren kan hier ook */
+    { var oo = club.oefen && club.oefen.d === C.dagVan(nu()) ? club.oefen : null, oefOver = R.oefenPerDag - (oo ? oo.n || 1 : 0), un = ((l.oefen || {}).uitnodigingen || []);
+      if (un.length && oefOver > 0) uit.push(['oefen', esc(un[0].naam) + ' nodigt je uit voor een oefenwedstrijd' + (un.length > 1 ? ' (en nog ' + (un.length - 1) + ' ' + (un.length > 2 ? 'andere clubs' : 'andere club') + ')' : '') + '. Hij telt niet mee en kost geen fitheid.', 'Accepteren', 'data-oefenja="' + esc(un[0].code) + '"']); }
     if (l.vs && l.vs.tegen) uit.push(['tegen', 'Je kreeg een tegenbod op je voorstel.', 'Bekijk het tegenbod', 'data-naar="transfers"']);
     if (l.voorspel && l.voorspel.wedstrijden.length && l.voorspel.wedstrijden.some(function(w){ return !w.k; })) uit.push(['voorspel', 'Voorspel de uitslagen van ronde ' + l.voorspel.ronde + ' en verdien munten.', 'Voorspellen', 'data-naar="stand"']);
     if (!club.doel && (club.szRonde || 0) < R.doelTot) uit.push(['doel', 'Kies een doel voor dit seizoen. Haal je het, dan krijg je munten.', 'Doel kiezen', 'data-doelnaar="1"']);
@@ -817,7 +820,7 @@
     return '<div class="cb-kaart cb-watnu">' + kop + tel + '<div class="cb-watnu-eerst"><p class="cb-watnu-groot">' + eerst[1] + '</p><button type="button" class="cb-knop cb-koraal" ' + eerst[3] + '>' + eerst[2] + '</button></div>' +
       (uit.length > 1 ? '<ul>' + uit.slice(1, 4).map(function(x){ return '<li><span>' + x[1] + '</span><button type="button" class="cb-knop cb-rand cb-smal" ' + x[3] + '>' + x[2] + '</button></li>'; }).join('') + '</ul>' : '') + vinkjes + '</div>';
   }
-  var WATNU_KLAAR = { schorst: 'Je elftal kan spelen', moe: 'Je elftal is fit genoeg', kijk: 'Wedstrijd teruggekeken', vragen: 'Munten van vandaag verdiend', bod: 'Bod op je speler afgehandeld', vs: 'Voorstel afgehandeld', tegen: 'Tegenbod afgehandeld', voorspel: 'Uitslagen voorspeld', doel: 'Seizoensdoel gekozen', training: 'Trainingsvelden bezet' };
+  var WATNU_KLAAR = { schorst: 'Je elftal kan spelen', moe: 'Je elftal is fit genoeg', kijk: 'Wedstrijd teruggekeken', vragen: 'Munten van vandaag verdiend', bod: 'Bod op je speler afgehandeld', vs: 'Voorstel afgehandeld', oefen: 'Uitnodiging voor een oefenwedstrijd beantwoord', tegen: 'Tegenbod afgehandeld', voorspel: 'Uitslagen voorspeld', doel: 'Seizoensdoel gekozen', training: 'Trainingsvelden bezet' };
   /* het seizoensdoel: kiezen tot en met ronde doelTot, daarna een strook met de stand en waar je doel ligt */
   var doelKies = false;
   function doelKaart(){
