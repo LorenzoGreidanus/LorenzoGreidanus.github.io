@@ -238,7 +238,7 @@ window.CBSPELER = function(ctx){
     return { stem: rond(stem, 2, 0.14), ruis: rond(ruis, 3, 0.13), leven: leven };
   }
   /* de mix bij een sterkte: [totaal, stemmen, gebrul, leven, bovengrens van het filter in Hz] */
-  function publiekMix(s){ return [0.07 + 0.12 * s, 0.75 + 0.25 * s, 0.3 + 0.75 * s * s, 0.8 - 0.25 * s, 1800 + s * s * 6000]; }
+  function publiekMix(s){ return [0.04 + 0.06 * s, 0.75 + 0.25 * s, 0.2 + 0.5 * s * s, 0.8 - 0.25 * s, 1800 + s * s * 6000]; }
   /*PUB1*/
   function publiek(sterkte){
     var P = window.CBPUB;
