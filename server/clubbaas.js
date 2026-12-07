@@ -3806,7 +3806,13 @@ export class Clubbaas extends DurableObject {
         const w = bb.lijst.slice().sort((a, b) => punt(b) - punt(a) || a.m - b.m)[0];
         topper = { wed: { dag: bb.dag, div: 0, m: w.m }, kop: w.beker + (w.rondeNaam ? ", " + w.rondeNaam : "") + ": " + w.namen[0] + " - " + w.namen[1], beker: w.beker, t: bb.t };
       }
-      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper, kerst: kov && kov.loting && kov.loting.length && !kov.klaar ? kov : null });
+      /* de hele speelronde van de topper, voor Alle wedstrijden op het digibord */
+      let alle = null;
+      if (topper && topper.wed.div){
+        const x = await this.ctx.storage.get("uit:" + topper.wed.dag + ":" + topper.wed.div);
+        if (x && x.wedstrijden && x.wedstrijden.length) alle = { dag: topper.wed.dag, div: topper.wed.div, ronde: x.ronde, wedstrijden: x.wedstrijden.map(w => ({ m: w.m, t: w.t, u: w.u, s: w.s })) };
+      }
+      return json({ div, divisies: divs, volgende: C.volgendeWedstrijd(Date.now()), ronde: lg.ronde, topper, alle, kerst: kov && kov.loting && kov.loting.length && !kov.klaar ? kov : null });
     }
     if (p === "/stand"){
       if (o.id) await this.zieGezien(String(o.id));
