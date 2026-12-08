@@ -138,7 +138,7 @@
     /* (v604) de academie: een speler gaat academieDagen dagen weg en komt academiePlus beter terug. Het niveau bepaalt
        tot welke kwaliteit je een speler mag sturen; er kan een speler tegelijk heen */
     academieMax: 4, academieTot: [0, 60, 70, 80, 90], academieDagen: 7, academiePlus: 2, academiePrijs: 150,
-    academie: function(n){ return { munten: [0, 0, 400, 500, 625][Math.max(1, Math.min(4, n))], tijd: 0 }; },
+    academie: function(n){ return { munten: [0, 0, 500, 1100, 1900][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     academieNaam: function(n){ return ['', 'een oefenveld', 'een academie met een trainer', 'een academie met een fitnesszaal', 'een topacademie'][Math.max(1, Math.min(4, n))]; },
     medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     medischNaam: function(n){ return ['', 'geen medische staf', 'een fysiotherapeut', 'een fysio en een clubarts', 'een medisch centrum'][Math.max(1, Math.min(4, n))]; },
