@@ -47,11 +47,12 @@
   function volg(s){ return LINIEVOLG[linie(s)]; }
   /* gele kaarten van dit seizoen en een schorsing, als kaartjes */
   /* wie niet kan spelen: geschorst of nog geblesseerd */
-  function weg(s){ return !!(s && (s.geschorst || (s.blessure || 0) > nu())); }
-  function redenUit(s){ return s.geschorst ? 'geschorst' : 'geblesseerd'; }
+  function weg(s){ return !!(s && (s.geschorst || (s.blessure || 0) > nu() || (s.academie || 0) > nu())); }
+  function redenUit(s){ return s.geschorst ? 'geschorst' : (s.academie || 0) > nu() ? 'op de academie' : 'geblesseerd'; }
   function kaartjes(s){
     var lg = s.legende ? ' <i class="cb-legendeteken" title="Legende">&#9733;</i>' : '';
     if ((s.blessure || 0) > nu()) lg += ' <i class="cb-blessure" title="Geblesseerd tot ' + dagKort(s.blessure) + '">+</i>';
+    if ((s.academie || 0) > nu()) lg += ' <i class="cb-academieteken" title="Op de academie tot ' + dagKort(s.academie) + '">A</i>';
     if (s.geschorst) return lg + ' <i class="cb-kaartje rood" title="Geschorst: speelt de volgende competitiewedstrijd niet"></i>';
     var g = ''; for (var i = 0; i < (s.geel || 0); i++) g += '<i class="cb-kaartje" title="' + s.geel + ' gele kaart' + (s.geel > 1 ? 'en' : '') + ' dit seizoen; bij ' + R.geelSchorsing + ' ben je een wedstrijd geschorst"></i>';
     return lg + (g ? ' ' + g : '');
@@ -82,7 +83,7 @@
   var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   function dagKort(t){ var d = new Date(t); return DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()].slice(0, 3); }
   function uurTekst(t){ var d = new Date(t); return d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); }
-  function watTekst(wat){ var m = /^tr\.(\w+)$/.exec(wat); if (m){ var t = C.TRAINING.filter(function(x){ return x.id === m[1]; })[0]; return 'Training ' + (t ? t.naam.toLowerCase() : m[1]); } return wat === 'complex' ? 'Trainingscomplex' : wat === 'stadion' ? 'Stadion' : wat === 'medisch' ? 'Medische staf' : wat; }
+  function watTekst(wat){ var m = /^tr\.(\w+)$/.exec(wat); if (m){ var t = C.TRAINING.filter(function(x){ return x.id === m[1]; })[0]; return 'Training ' + (t ? t.naam.toLowerCase() : m[1]); } return wat === 'complex' ? 'Trainingscomplex' : wat === 'stadion' ? 'Stadion' : wat === 'medisch' ? 'Medische staf' : wat === 'academie' ? 'Academie' : wat; }
   /* een gezichtje met de ring van zijn plek; spelers van je eigen club dragen het clubshirt (de keeper het keepersshirt) */
   function eigenKit(naam, pos){
     if (!club || !(club.spelers || []).some(function(s){ return s.naam === naam; })) return null;
@@ -201,6 +202,33 @@
 
   /* ---------- clubhuis ---------- */
   function pips(n, max){ var s = ''; for (var i = 1; i <= 10; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van 10">' + s + '</span>'; }
+  /* (v604) de academie: een speler gaat een week weg en komt beter terug; het niveau bepaalt tot welke kwaliteit */
+  function academieKaart(t){
+    var n = t.academie || 1, naar = n + 1, tot = R.academieTot[n], bezig = (t.spelers || []).filter(function(s){ return (s.academie || 0) > nu(); })[0];
+    var knop = naar > R.academieMax ? '' : '<button type="button" class="cb-knop cb-oker" data-up="academie"' + (t.munten < R.academie(naar).munten ? ' disabled title="Niet genoeg munten"' : '') + '>Niveau ' + naar + ' · ' + munt(R.academie(naar).munten) + ' munten</button>';
+    var midden;
+    if (bezig){
+      var dagen = Math.max(1, Math.round((bezig.academie - nu()) / 864e5));
+      midden = '<div class="cb-acbezig"><span><b>' + esc(bezig.naam) + '</b> traint op de academie. Hij is terug op ' + dagKort(bezig.academie) + ' (nog ' + dagen + (dagen === 1 ? ' dag' : ' dagen') + ') en is dan ' + Math.min(99, bezig.kw + R.academiePlus) + ' in plaats van ' + bezig.kw + '.</span>' +
+        '<button type="button" class="cb-link" data-acterug="' + esc(bezig.id) + '">Eerder terughalen</button></div>';
+    } else {
+      var kan = (t.spelers || []).filter(function(s){ return !s.huur && !((s.blessure || 0) > nu()) && s.kw < 99; }).sort(function(a, b){ return b.kw - a.kw; });
+      var mag = kan.filter(function(s){ return s.kw <= tot; });
+      midden = mag.length ? '<div class="cb-ackies"><label for="cbAcSpeler">Wie stuur je?</label><select id="cbAcSpeler">' + mag.map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.naam) + ' · ' + esc(C.rolVan(s)) + ' · ' + s.kw + ' wordt ' + Math.min(99, s.kw + R.academiePlus) + '</option>'; }).join('') + '</select>' +
+        '<button type="button" class="cb-knop cb-koraal" id="cbAcStuur"' + (t.munten < R.academiePrijs ? ' disabled title="Niet genoeg munten"' : '') + '>Stuur ' + R.academieDagen + ' dagen · ' + R.academiePrijs + ' munten</button></div>' :
+        '<p class="cb-klein" style="margin:0">Al je spelers zijn beter dan ' + tot + '. Bouw je academie uit om ze te trainen.</p>';
+    }
+    return '<div class="cb-kaart cb-bouwkaart cb-academie"><div class="cb-rij"><h3>Academie</h3><span class="cb-klein">niveau ' + n + ' van ' + R.academieMax + '</span></div><div class="cb-stadionplaat">' + window.CBTEKEN.academieSvg(n, t) + '</div>' +
+      '<p class="cb-medtekst">Je hebt ' + R.academieNaam(n) + '. Stuur een speler tot kwaliteit ' + tot + ' weg: hij is ' + R.academieDagen + ' dagen niet beschikbaar en komt ' + R.academiePlus + ' beter terug. Er kan een speler tegelijk heen.</p>' + midden +
+      '<span class="cb-klein">' + (naar <= R.academieMax ? 'Niveau ' + naar + ': ' + R.academieNaam(naar) + ', voor spelers tot kwaliteit ' + R.academieTot[naar] + '. Meteen geregeld, je hoeft niet te wachten.' : 'Je academie is compleet.') + '</span>' + knop + '</div>';
+  }
+  document.addEventListener('click', function(e){
+    var st = e.target.closest('#cbAcStuur'), tr = e.target.closest('[data-acterug]'); if (!st && !tr) return;
+    var b = st || tr; if (b.disabled) return;
+    if (tr && !window.confirm('Haal je hem nu terug? Dan wordt hij niet beter en krijg je de munten niet terug.')) return;
+    var sel = document.getElementById('cbAcSpeler'); b.disabled = true;
+    api('/academie', st ? { id: sel && sel.value } : { id: tr.getAttribute('data-acterug'), terug: true }).then(function(j){ if (j.club){ club = j.club; tekenBalk(); tekenHuis(); melding(st ? 'Hij is vertrokken naar de academie.' : 'Hij is terug bij de selectie.'); } else { melding(j.fout || 'Dat lukte niet.'); b.disabled = false; } });
+  });
   /* de medische staf: meteen ingehuurd, dus geen bouwtijd */
   function medischKaart(t){
     var n = t.medisch || 1, naar = n + 1, extra = function(m){ return Math.round((R.medischHerstel[m] - 1) * 100); };
@@ -285,6 +313,9 @@
     if (n.s === 'naamvast') return '<li>Je docent heeft je clubnaam veranderd in ' + esc(n.naam) + ' (eerst ' + esc(n.oud) + ').' + (n.vast === false ? '' : ' Deze naam staat vast.') + '</li>';
     if (n.s === 'beheer') return '<li>Je docent heeft de teksten van je club aangepast, zoals je stadionnaam, sponsor of rugnaam.</li>';
     if (n.s === 'naam') return '<li>Je club heet voortaan ' + esc(n.naam) + ' (eerst ' + esc(n.oud) + ').</li>';
+    if (n.s === 'academie') return '<li><i class="cb-academieteken">A</i> ' + esc(n.naam) + ' is terug van de academie en is beter geworden: van ' + n.van + ' naar ' + n.kw + '.</li>';
+    if (n.s === 'academieheen') return '<li><i class="cb-academieteken">A</i> ' + esc(n.naam) + ' is naar de academie. Hij is terug op ' + dagKort(n.tot) + '.</li>';
+    if (n.s === 'academieterug') return '<li><i class="cb-academieteken">A</i> Je hebt ' + esc(n.naam) + ' eerder teruggehaald van de academie. Hij is niet beter geworden.</li>';
     if (n.s === 'klaar') return '<li>Klaar: ' + esc(watTekst(n.wat)) + ' is nu niveau ' + n.naar + '.</li>';
     if (n.s === 'koop') return '<li>Gekocht: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten.</li>';
     if (n.s === 'overgenomen') return '<li>Gekocht van ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten. Hij staat in je selectie.</li>';
@@ -300,6 +331,23 @@
   }
   /* ---------- de Klassenbeker ---------- */
   function bekerIcoon(maat, kleur){ return '<svg viewBox="0 0 24 24" width="' + maat + '" height="' + maat + '" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0z" fill="' + (kleur || '#EA9836') + '"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3" fill="none" stroke="' + (kleur || '#EA9836') + '" stroke-width="1.6"/><path d="M11 12h2v4h-2z" fill="' + (kleur || '#EA9836') + '"/><path d="M8 17h8v3H8z" fill="' + (kleur || '#EA9836') + '"/></svg>'; }
+  /* de grote beker voor de loting: goud met glans, oren, een ster op de kelk, een voet met plaatje en fonkels eromheen */
+  var bekerNr = 0;
+  function bekerGroot(maat){
+    var id = 'cbbk' + (++bekerNr), ster = function(x, y, r, k){ return '<path class="cb-fonkel' + (k || '') + '" d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'z" fill="#FBF6F1"/>'; };
+    return '<svg class="cb-bekergroot" viewBox="0 0 140 150" width="' + maat + '" height="' + Math.round(maat * 150 / 140) + '" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + id + 'a" x1="0" x2="1"><stop offset="0" stop-color="#A8761F"/><stop offset=".28" stop-color="#F2D649"/><stop offset=".46" stop-color="#FFF3B8"/><stop offset=".68" stop-color="#D4A93A"/><stop offset="1" stop-color="#8F6418"/></linearGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8F6418"/><stop offset="1" stop-color="#D4A93A"/></linearGradient></defs>' +
+      '<path d="M38 30C10 28 10 66 46 70M102 30c28-2 28 36-8 40" fill="none" stroke="url(#' + id + 'a)" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M36 20h68c0 40-12 62-34 67-22-5-34-27-34-67z" fill="url(#' + id + 'a)" stroke="#8F6418" stroke-width="1.5"/>' +
+      '<ellipse cx="70" cy="20" rx="34" ry="7" fill="url(#' + id + 'b)" stroke="#FFF3B8" stroke-width="2"/>' +
+      '<path d="M45 28c1 24 7 40 17 50" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".45"/>' +
+      '<path d="M70 34l5.3 10.7 11.8 1.7-8.5 8.3 2 11.8L70 61l-10.6 5.5 2-11.8-8.5-8.3 11.8-1.7z" fill="#FBF6F1" stroke="#A8761F" stroke-width="1.2"/>' +
+      '<path d="M63 86h14l2 16H61z" fill="url(#' + id + 'a)"/><ellipse cx="70" cy="95" rx="13" ry="4.5" fill="url(#' + id + 'a)" stroke="#8F6418" stroke-width="1"/>' +
+      '<path d="M50 102h40l7 14H43z" fill="url(#' + id + 'a)" stroke="#8F6418" stroke-width="1.2"/>' +
+      '<rect x="34" y="116" width="72" height="22" rx="4" fill="#14224C" stroke="#D4A93A" stroke-width="2"/><rect x="52" y="122" width="36" height="10" rx="2" fill="url(#' + id + 'a)"/>' +
+      ster(18, 16, 9) + ster(124, 50, 7, ' b') + ster(112, 8, 5, ' c') + ster(22, 92, 5, ' b') + '</svg>';
+  }
   /* elke vrijdag om 12.00, tenzij de volgende ronde op een andere tijd is (C.BEKERANDERS) */
   function bekerTijd(){
     var dag = C.dagVan(C.volgendeBeker(Date.now())), a = (C.BEKERANDERS || {})[dag];
@@ -498,8 +546,8 @@
       '<div class="cb-lot-podium">' +
         '<div class="cb-lot-potten">' + Object.keys(potten).map(function(p){ return '<div class="cb-lot-pot" data-pot="' + p + '"><span>Pot ' + p + '</span><div class="cb-lot-bol">' + potten[p].map(function(){ return '<i class="cb-lot-balletje"></i>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
         '<div class="cb-lot-midden"><div class="cb-lot-spot" id="cbLotSpot"><p class="cb-lot-uitleg">Alle clubs zijn naar sterkte verdeeld over ' + aantalPotten + ' potten. Uit elke pot komt een club in elke poule.</p></div></div>' +
-        '<div class="cb-lot-groepen">' + groepen.map(function(g){ var n = perGroep[g]; return '<div class="cb-lot-groep"><h3>Poule ' + g + '</h3>' + Array.apply(null, Array(n)).map(function(x, i){ return '<div class="cb-lot-plek" data-g="' + g + '" data-i="' + i + '"><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div>' +
-      '</div><p class="cb-lot-regel" id="cbLotRegel" aria-live="polite"></p>';
+        '<div class="cb-lot-groepen">' + groepen.map(function(g){ var n = perGroep[g]; return '<div class="cb-lot-groep" data-groep="' + esc(g) + '"><h3>Poule ' + g + '</h3>' + Array.apply(null, Array(n)).map(function(x, i){ return '<div class="cb-lot-plek" data-g="' + g + '" data-i="' + i + '"><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div>' +
+      '</div><p class="cb-lot-regel" id="cbLotRegel" aria-live="polite"></p><div class="cb-lot-voortgang" aria-hidden="true"><i id="cbLotVoort"></i></div>';
     /* sneeuw die rustig naar beneden valt */
     var sneeuw = document.createElement('div'); sneeuw.className = 'cb-lot-sneeuw'; sneeuw.setAttribute('aria-hidden', 'true');
     for (var sn = 0; sn < 42; sn++){ var vl = document.createElement('i'); var gr = 2 + (sn * 7) % 5; vl.style.cssText = 'left:' + ((sn * 37) % 100) + '%;width:' + gr + 'px;height:' + gr + 'px;animation-duration:' + (9 + (sn * 13) % 9) + 's;animation-delay:-' + ((sn * 29) % 17) + 's;opacity:' + (0.35 + ((sn * 11) % 6) / 10); sneeuw.appendChild(vl); }
@@ -516,8 +564,8 @@
     var klank = function(n){ try { if (window.GELUID && GELUID.aan()) GELUID.speel(n); } catch (e){} };
     var vulPlek = function(x){
       var i = lot.gevuld[x.groep] = (lot.gevuld[x.groep] || 0), plek = el.querySelector('.cb-lot-plek[data-g="' + x.groep + '"][data-i="' + i + '"]');
-      lot.gevuld[x.groep]++; lot.gedaan = (lot.gedaan || 0) + 1;
-      if (plek){ plek.innerHTML = '<span>' + (i + 1) + '</span>' + lotKop(x.club, 18) + '<b>' + esc(x.club.naam) + '</b>'; plek.classList.add('vol'); if (x.club.jij) plek.classList.add('jij'); }
+      lot.gevuld[x.groep]++; lot.gedaan = (lot.gedaan || 0) + 1; var vg = $('cbLotVoort'); if (vg) vg.style.width = (lot.gedaan / k.loting.length * 100) + '%';
+      if (plek){ plek.innerHTML = '<span>' + (i + 1) + '</span>' + lotKop(x.club, 22) + '<b>' + esc(x.club.naam) + '</b>'; plek.classList.add('vol'); if (x.club.jij) plek.classList.add('jij'); }
       return plek;
     };
     el.querySelector('#cbLotKlaar').onclick = function(){
@@ -527,11 +575,19 @@
       rest.forEach(vulPlek);
       $('cbLotSpot').innerHTML = '<p class="cb-lot-uitleg">De poules zijn compleet. Succes!</p>';
       this.disabled = true;
-      $('cbLotRegel').textContent = ''; el.querySelectorAll('.cb-lot-pot').forEach(function(p){ p.classList.remove('aan'); }); el.querySelectorAll('.cb-lot-kaart').forEach(function(c){ c.remove(); });
+      $('cbLotRegel').textContent = ''; el.classList.remove('span', 'rad'); el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.remove('kans', 'doel'); }); el.querySelectorAll('.cb-lot-titel').forEach(function(t){ t.remove(); }); el.querySelectorAll('.cb-lot-pot').forEach(function(p){ p.classList.remove('aan'); }); el.querySelectorAll('.cb-lot-kaart').forEach(function(c){ c.remove(); });
     };
     el.querySelector('#cbLotSluit').focus();
     var rustig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* vonken rond het balletje als het opengaat */
+    var vonken = function(op, n){ if (rustig) return; var kl = ['#F2D649', '#F26749', '#FBF6F1', '#EA9836', '#83A5F2']; for (var i = 0; i < n; i++){ var v = document.createElement('i'); v.className = 'cb-lot-vonk'; v.style.cssText = '--a:' + Math.round(360 * i / n + (i % 3) * 9) + 'deg;--d:' + (120 + (i * 37) % 80) + 'px;background:' + kl[i % kl.length]; op.appendChild(v); } };
     (async function(){
+      /* de openingstitel: eerst de beker groot in beeld, dan pas het podium */
+      var titel = document.createElement('div'); titel.className = 'cb-lot-titel';
+      titel.innerHTML = bekerGroot(200) + '<p>de loting van de</p><h2>Kerstbeker</h2><span>' + k.loting.length + ' clubs · ' + groepen.length + ' poules · ' + aantalPotten + ' potten</span>';
+      el.appendChild(titel); klank('ronde');
+      await wacht(rustig ? 1200 : 2800); titel.classList.add('weg'); await wacht(450); titel.remove();
+      if (!lot || lot.over) return;
       await wacht(1600);
       if (lot && !lot.over) $('cbLotSpot').innerHTML = '';
       for (var s = 0; s < k.loting.length; s++){
@@ -549,7 +605,7 @@
           if (!lot || lot.over) return;
           $('cbLotSpot').innerHTML = '';
         }
-        $('cbLotRegel').textContent = 'Uit pot ' + x.pot + '...';
+        $('cbLotRegel').textContent = 'Bal ' + (s + 1) + ' van ' + k.loting.length + ' · uit pot ' + x.pot + '...';
         klank('klik');
         /* een balletje komt uit de pot en draait in de spot open */
         var bal = pot.querySelector('.cb-lot-balletje'), spot = $('cbLotSpot');
@@ -557,9 +613,9 @@
         if (bal) bal.remove();
         var kaart = document.createElement('div');
         kaart.className = 'cb-lot-kaart' + (x.club.jij ? ' jij' : '');
-        kaart.innerHTML = '<div class="cb-lot-voor"><i></i></div><div class="cb-lot-achter">' + lotKop(x.club, 56) + '<b>' + esc(x.club.naam) + '</b>' + (x.club.div ? '<em>' + esc(C.divNaam(x.club.div)) + '</em>' : '') + '<small>Pot ' + x.pot + '</small></div><span class="cb-lot-knal"></span>';
+        kaart.innerHTML = '<div class="cb-lot-voor"><i></i></div><div class="cb-lot-achter">' + lotKop(x.club, 72) + '<b>Wie is dit?</b>' + (x.club.div ? '<em>' + esc(C.divNaam(x.club.div)) + '</em>' + (x.club.plek ? '<em class="st">nummer ' + x.club.plek + ' · ' + x.club.p + ' punten</em>' : '') : '') + '<small>Pot ' + x.pot + '</small></div><span class="cb-lot-knal"></span>';
         el.appendChild(kaart);
-        var kb = 190, cx = doel.left + doel.width / 2 - kb / 2, cy = doel.top + doel.height / 2 - kb / 2;
+        var kb = 220, cx = doel.left + doel.width / 2 - kb / 2, cy = doel.top + doel.height / 2 - kb / 2;
         var vx = van.left + van.width / 2 - kb / 2, vy = van.top + van.height / 2 - kb / 2, mx = (vx + cx) / 2, my = Math.min(vy, cy) - 120;
         if (!rustig) await kaart.animate([
           { transform: 'translate(' + vx + 'px,' + vy + 'px) scale(.12) rotate(0deg)' },
@@ -568,14 +624,50 @@
           { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(1) rotate(360deg)' }], { duration: 900 / lot.snel, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).finished.catch(function(){});
         else kaart.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
         if (!lot || lot.over){ kaart.remove(); return; }
-        /* even wiebelen, dan open */
-        if (!rustig){ kaart.classList.add('wiebel'); await wacht(520 / lot.snel); kaart.classList.remove('wiebel'); }
+        /* spanning: de rest van het podium wordt donker en het balletje trilt, dan pas gaat het open */
+        el.classList.add('span');
+        kaart.classList.add('raad');
+        if (!rustig){
+          kaart.classList.add('wiebel');
+          var trom = x.club.jij || x.pot === 1 ? 1500 : 900 + (s * 137) % 500, tikken = Math.floor(trom / 150);
+          for (var ti = 0; ti < tikken; ti++){ if (!lot || lot.over) break; if (ti % 2 === 0) klank('klik'); await wacht(150); }
+          kaart.classList.remove('wiebel');
+        }
         if (!lot || lot.over){ kaart.remove(); return; }
-        kaart.classList.add('open'); klank('plop');
-        $('cbLotRegel').innerHTML = '<b>' + esc(x.club.naam) + '</b>' + (x.club.jij ? ' (jouw club!)' : '') + ' gaat naar <b>poule ' + esc(x.groep) + '</b>';
-        var doelG = el.querySelector('.cb-lot-plek[data-g="' + x.groep + '"]'); doelG = doelG && doelG.parentNode;
+        /* de onthulling in drie stappen, zodat de klas kan raden: eerst de schim van het logo en de divisie, dan de kleuren, dan de naam */
+        kaart.classList.add('open'); klank('klik');
+        $('cbLotRegel').innerHTML = x.club.div ? (x.club.plek ? 'De <b>nummer ' + x.club.plek + '</b> van de <b>' : 'Een club uit de <b>') + esc(C.divNaam(x.club.div)) + '</b>. Wie is het?' : 'Wie is het?';
+        await wacht(x.club.jij ? 1500 : 1100);
+        if (!lot || lot.over){ kaart.remove(); return; }
+        kaart.classList.add('kleur'); klank('klik');
+        await wacht(x.club.jij ? 1300 : 900);
+        if (!lot || lot.over){ kaart.remove(); return; }
+        var nm = kaart.querySelector('.cb-lot-achter b'); if (nm) nm.textContent = x.club.naam;
+        kaart.classList.remove('raad'); kaart.classList.add('naam'); klank('plop'); vonken(kaart, x.club.jij ? 24 : 14);
+        $('cbLotRegel').innerHTML = '<b>' + esc(x.club.naam) + '</b>' + (x.club.jij ? ' (jouw club!)' : '') + ' gaat naar...';
+        await wacht(x.club.jij ? 1300 : 800);
+        if (!lot || lot.over){ kaart.remove(); return; }
+        /* het rad: het licht springt langs de poules die voor deze pot nog een plek hebben, steeds trager, en blijft dan staan */
+        el.classList.remove('span'); el.classList.add('rad');
+        var gehad = {}; k.loting.slice(0, s).forEach(function(y){ if (y.pot === x.pot) gehad[y.groep] = 1; });
+        var kand = groepen.filter(function(g){ return !gehad[g]; }), gEl = function(g){ return el.querySelector('.cb-lot-groep[data-groep="' + g + '"]'); };
+        var doelG = gEl(x.groep);
+        if (kand.length > 1 && !rustig){
+          var nT = 8 + (s * 7) % 5 + (x.club.jij ? 5 : 0), tIdx = kand.indexOf(x.groep), begin = ((tIdx - (nT - 1)) % kand.length + kand.length) % kand.length, vorig = null;
+          for (var q = 0; q < nT; q++){
+            if (!lot || lot.over) break;
+            if (vorig) vorig.classList.remove('kans');
+            vorig = gEl(kand[(begin + q) % kand.length]); if (vorig) vorig.classList.add('kans'); klank('klik');
+            await wacht(80 + 330 * Math.pow(q / (nT - 1), 2.6));
+          }
+          if (vorig) vorig.classList.remove('kans');
+        } else if (kand.length === 1 && !rustig){ $('cbLotRegel').innerHTML = 'Nog één plek over voor <b>' + esc(x.club.naam) + '</b>...'; await wacht(600); }
+        el.classList.remove('rad');
+        if (!lot || lot.over){ kaart.remove(); return; }
         if (doelG) doelG.classList.add('doel');
-        await wacht((x.club.jij ? 1900 : 1150) / lot.snel);
+        var bij = k.loting.slice(0, s).filter(function(y){ return y.groep === x.groep; }).map(function(y){ return esc(y.club.naam); });
+        $('cbLotRegel').innerHTML = '<b>' + esc(x.club.naam) + '</b>' + (x.club.jij ? ' (jouw club!)' : '') + ' gaat naar <b>poule ' + esc(x.groep) + '</b>' + (bij.length ? ', bij <b>' + (bij.length > 1 ? bij.slice(0, -1).join(', ') + ' en ' + bij[bij.length - 1] : bij[0]) + '</b>' : '');
+        await wacht((x.club.jij ? 1500 : 850) + (bij.length ? 500 : 0));
         if (!lot || lot.over){ kaart.remove(); return; }
         /* naar de poule */
         var plek = el.querySelector('.cb-lot-plek[data-g="' + x.groep + '"][data-i="' + (lot.gevuld[x.groep] || 0) + '"]'), pr = plek ? plek.getBoundingClientRect() : doel;
@@ -589,9 +681,21 @@
       }
       if (lot && !lot.over){
         el.querySelectorAll('.cb-lot-pot').forEach(function(p){ p.classList.remove('aan'); }); el.querySelector('#cbLotKlaar').disabled = true;
-        $('cbLotSpot').innerHTML = '<div class="cb-lot-slot">' + bekerIcoon(64, '#D4A93A') + '<b>De poules zijn compleet!</b><span>Succes in de Kerstbeker</span></div>';
+        /* een rondgang: elke poule komt even groot in de spot */
+        for (var ri = 0; ri < groepen.length; ri++){
+          if (!lot || lot.over) return;
+          var rg = groepen[ri], rEl = el.querySelector('.cb-lot-groep[data-groep="' + rg + '"]');
+          el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.toggle('doel', g === rEl); });
+          $('cbLotSpot').innerHTML = '<div class="cb-lot-recap"><b>Poule ' + esc(rg) + '</b><ul>' + k.loting.filter(function(y){ return y.groep === rg; }).map(function(y){ return '<li' + (y.club.jij ? ' class="jij"' : '') + '>' + lotKop(y.club, 26) + '<span>' + esc(y.club.naam) + '</span>' + (y.club.plek ? '<small>' + y.club.plek + 'e div. ' + y.club.div + '</small>' : '') + '</li>'; }).join('') + '</ul></div>';
+          $('cbLotRegel').textContent = 'Poule ' + rg + ' · ' + (ri + 1) + ' van ' + groepen.length; klank('klik');
+          await wacht(2000);
+        }
+        if (!lot || lot.over) return;
+        el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.remove('doel'); });
+        $('cbLotSpot').innerHTML = '<div class="cb-lot-slot">' + bekerGroot(120) + '<b>De poules zijn compleet!</b><span>Succes in de Kerstbeker</span></div>';
         $('cbLotRegel').textContent = 'Zo zien de ' + groepen.length + ' poules eruit';
         klank('gewonnen'); el.classList.add('klaar');
+        if (!rustig){ var cf = document.createElement('div'); cf.className = 'cb-lot-confetti'; cf.setAttribute('aria-hidden', 'true'); for (var ci = 0; ci < 70; ci++){ var snip = document.createElement('i'); snip.style.cssText = 'left:' + ((ci * 53) % 100) + '%;background:' + ['#F2D649', '#F26749', '#FBF6F1', '#EA9836', '#83A5F2', '#D4A93A'][ci % 6] + ';animation-duration:' + (2.4 + ((ci * 7) % 20) / 10) + 's;animation-delay:' + (((ci * 11) % 14) / 10) + 's'; cf.appendChild(snip); } el.appendChild(cf); }
         var gs = el.querySelectorAll('.cb-lot-groep');
         for (var gi = 0; gi < gs.length && !rustig; gi++){ if (!lot || lot.over) return; gs[gi].classList.add('glans'); await wacht(180); }
       }
@@ -956,7 +1060,7 @@
       '<div class="cb-huis">' +
         '<section class="cb-kol cb-midden" aria-label="Training en bouw">' + persKaart() +
           '<div class="cb-kaart"><div class="cb-rij"><h3>Training</h3><span class="cb-klein">geldt voor het hele elftal · ' + velden + (velden === 1 ? ' trainingsveld' : ' trainingsvelden') + '</span></div><div class="cb-train">' + training + '</div><div class="cb-jobs">' + jobs + '</div></div>' +
-          '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + '</div></section>' +
+          '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + academieKaart(t) + '</div></section>' +
         '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
           (nieuws ? '<div class="cb-kaart"><div class="cb-rij"><h3>Nieuws van je club</h3><button type="button" class="cb-link" data-naar="krant">krant</button></div><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') + '</section></div>';
     persKoppel();
@@ -2254,6 +2358,39 @@
     if (uit.length < 2) return '';
     return '<section class="kr-30" aria-label="' + (oud ? 'Die week' : 'Deze week') + ' in 30 seconden"><h3>' + (oud ? 'Die week' : 'Deze week') + ' in 30 seconden</h3><ol>' + uit.map(function(z){ return '<li>' + esc(z) + '</li>'; }).join('') + '</ol></section>';
   }
+  /* (v604) rubrieken: elk soort artikel heeft een vaste plek, zodat je het elftal, de speler en de grafiek van de week meteen vindt */
+  var krantRub = 'voor';
+  var RUBRIEKEN = [['voor', 'Voorpagina'], ['wed', 'Wedstrijden'], ['elftal', 'Elftal van de week'], ['svw', 'Speler van de week'], ['grafiek', 'Grafiek van de week'], ['transfer', 'Transfers'], ['beker', 'Beker'], ['meer', 'Meedoen en column']];
+  function rubVan(a){
+    var x = a.soort;
+    if (x === 'elftal' || x === 'svw' || x === 'grafiek' || x === 'transfer') return x;
+    if (x === 'beker' || (x === 'verslag' && a.beker)) return 'beker';
+    if (x === 'verslag' || x === 'overzicht' || x === 'voorbeschouwing' || x === 'fotoweek' || x === 'cartoon') return 'wed';
+    return 'meer';
+  }
+  function rubBalk(lijst){
+    var n = {}; lijst.forEach(function(a){ var r = rubVan(a); n[r] = (n[r] || 0) + 1; });
+    return '<nav class="kr-rub" aria-label="Rubrieken">' + RUBRIEKEN.filter(function(r){ return r[0] === 'voor' || n[r[0]]; }).map(function(r){
+      return '<button type="button" data-rub="' + r[0] + '" aria-pressed="' + (krantRub === r[0]) + '">' + r[1] + '</button>';
+    }).join('') + '</nav>';
+  }
+  function alleenSvg(h){ return String(h || '').replace(/^<figure[^>]*>/, '').replace(/<figcaption>[\s\S]*$/, '').replace(/<\/figure>\s*$/, ''); }
+  function eersteZin(t){ var m = String(t || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ''); }
+  /* de drie vaste rubrieken op de voorpagina: de nieuwste speler, het nieuwste elftal en de nieuwste grafiek */
+  function vasteRubrieken(lijst){
+    var eerste = function(x){ return lijst.filter(function(a){ return a.soort === x; })[0]; }, sv = eerste('svw'), el = eerste('elftal'), gr = eerste('grafiek'), uit = '';
+    var tegel = function(rub, label, a, beeld, kop, onder){ return '<button type="button" class="kr-vast-tegel kr-vast-' + rub + '" data-rub="' + rub + '"><span class="kr-vast-label">' + label + '</span><span class="kr-vast-beeld">' + beeld + '</span><b>' + esc(kop) + '</b><span class="kr-vast-onder">' + esc(onder) + '</span><i>Bekijk <small>' + dagKort(a.t) + '</small></i></button>'; };
+    if (sv){ var nm = String(sv.kop || '').replace(/ is de speler van de week$/, ''); uit += tegel('svw', 'Speler van de week', sv, gezichtMini(nm, '#D4A93A'), nm, eersteZin(sv.intro)); }
+    if (el && el.elf && el.elf.length === 11) uit += tegel('elftal', 'Elftal van de week', el, alleenSvg(elftalBeeld(el)), el.kop, el.elf.filter(function(x){ return x.club === (club && club.naam); }).length ? 'Met een speler van jouw club.' : eersteZin(el.intro));
+    if (gr && gr.grafiek) uit += tegel('grafiek', 'Grafiek van de week', gr, alleenSvg(grafiekBeeld(gr)), gr.kop, gr.lv && gr.id && !((club && club.gelezen) || []).some(function(x){ return x.id === gr.id; }) ? 'Met een grafiekvraag: +' + R.leesGoed + ' munten.' : eersteZin(gr.intro));
+    return uit ? '<section class="kr-vast" aria-label="Vaste rubrieken">' + uit + '</section>' : '';
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-rub]'); if (!b) return;
+    stopVoorlezen(); krantRub = b.getAttribute('data-rub'); tekenKrant();
+    var k = document.querySelector('.kr-rub'); if (k && b.classList.contains('kr-vast-tegel')) k.scrollIntoView({ block: 'start', behavior: rustig() ? 'auto' : 'smooth' });
+    var f = document.querySelector('.kr-rub [aria-pressed="true"]'); if (f) f.focus({ preventScroll: true });
+  });
   function artSleutel(a){ return String(a.id || (a.live ? 'live|' + a.kop : (a.t || 0) + '|' + a.kop)); }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-krantopen]');
@@ -2287,15 +2424,26 @@
     var oud = !!ed, alle = ed ? ed.art : l.krant || [], kort = l.nieuws || [], top = (l.topscorers || []).slice(0, 5);
     var cijfers = alle.filter(function(a){ return a.soort === 'cijfers'; })[0], art = alle.filter(function(a){ return a.soort !== 'cijfers'; });
     var lv = kijk || oud ? null : liveVoorspel(l), lp = kijk || oud ? null : livePoll(l);
-    var hoofd = art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0], rest = art.filter(function(a){ return a !== hoofd; });
-    if (lp) rest.unshift(lp);
-    if (lv) rest.unshift(lv);
     krantLijst = art.concat(lp ? [lp] : [], lv ? [lv] : []);
+    var balkLijst = krantLijst;
+    if (krantRub !== 'voor' && !balkLijst.some(function(a){ return rubVan(a) === krantRub; })) krantRub = 'voor';
+    var voor = krantRub === 'voor', vast = voor ? vasteRubrieken(art) : '', hoofd, rest;
+    if (voor){
+      hoofd = art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0];
+      /* wat een vaste rubriek heeft, staat niet nog eens tussen het nieuws */
+      rest = art.filter(function(a){ return a !== hoofd && !(vast && /^(svw|elftal|grafiek)$/.test(a.soort)); });
+      if (lp) rest.unshift(lp);
+      if (lv) rest.unshift(lv);
+    } else {
+      var inRub = balkLijst.filter(function(a){ return rubVan(a) === krantRub; });
+      hoofd = inRub.filter(function(a){ return !a.live; })[0] || inRub[0]; rest = inRub.filter(function(a){ return a !== hoofd; });
+    }
+    var alles = krantAlles || oud || !voor;
     var editie = oud ? ed.ronde : (l.ronde || 0);
     $('cb-krant').innerHTML = '<div class="kr-krant"><header class="kr-kop"><p class="kr-boven"><span>' + divKeuze('krant') + '</span><span>' + krantDatum(nu()) + '</span><span>editie ' + editie + (oud ? '' : ' · seizoen ' + (l.seizoen || 1)) + '</span></p>' +
-      '<h2>De Clubbaas Courant</h2><p class="kr-motto">' + (oud ? 'uit het archief: de krant na speelronde ' + ed.ronde : 'het laatste nieuws uit ' + 'de ' + C.divNaam(l.div || 1)) + '</p>' + toeschouwer(l) + archiefBalk(l) + '</header>' +
-      (kijk || oud ? '' : jouwKrant(l)) + kortWeek(art, oud) + (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + (krantAlles || oud ? rest : rest.slice(0, 6)).map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' +
-        (rest.length > 6 && !oud ? '<button type="button" class="kr-kijk kr-alles" id="cbKrantAlles">' + (krantAlles ? 'Alleen het nieuwste' : 'Eerder in de krant: nog ' + (rest.length - 6) + ' artikelen') + '</button>' : '') : '') + '</div>' +
+      '<h2>De Clubbaas Courant</h2><p class="kr-motto">' + (oud ? 'uit het archief: de krant na speelronde ' + ed.ronde : 'het laatste nieuws uit ' + 'de ' + C.divNaam(l.div || 1)) + '</p>' + toeschouwer(l) + archiefBalk(l) + '</header>' + (art.length ? rubBalk(balkLijst) : '') +
+      (voor ? (kijk || oud ? '' : jouwKrant(l)) + kortWeek(art, oud) + vast : '') + (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + (alles ? rest : rest.slice(0, 6)).map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' +
+        (rest.length > 6 && !oud && voor ? '<button type="button" class="kr-kijk kr-alles" id="cbKrantAlles">' + (krantAlles ? 'Alleen het nieuwste' : 'Eerder in de krant: nog ' + (rest.length - 6) + ' artikelen') + '</button>' : '') : '') + '</div>' +
         '<aside class="kr-zij">' + (oud ? '' : '<section><h3>Kort nieuws</h3><ul class="kr-kort">' + kort.slice(0, 10).map(function(n){ return '<li><b>' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</b> ' + esc(n.tekst) + '</li>'; }).join('') + '</ul></section>') +
         (cijfers && cijfers.rijen && cijfers.rijen.length ? '<section><h3>' + esc(cijfers.kop) + '</h3><dl class="kr-cijfers">' + cijfers.rijen.map(function(c){ return '<div><dt>' + esc(c.l) + '</dt><dd><b>' + esc(c.w) + '</b>' + esc(c.c) + '</dd></div>'; }).join('') + '</dl></section>' : '') +
         (oud ? '' : persRuimte(l, kijk)) +
@@ -3087,6 +3235,7 @@
         ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + R.training(10).munten],
         ['Trainingscomplex', 'Hogere training, meer trainingsvelden en meer plekken in je selectie.', R.complex(2).munten + ' tot ' + munt(R.complex(R.complexMax).munten)],
         ['Stadion', 'Meer plaatsen, meer supporters en meer kaartverkoop.', R.stadion(2).munten + ' tot ' + munt(R.stadion(R.stadionMax).munten)],
+        ['Academie', 'Stuur een speler ' + R.academieDagen + ' dagen weg en hij komt ' + R.academiePlus + ' beter terug. Een hoger niveau traint betere spelers, tot kwaliteit ' + R.academieTot[R.academieMax] + '.', R.academiePrijs + ' per speler, uitbouwen ' + R.academie(2).munten + ' tot ' + munt(R.academie(R.academieMax).munten)],
         ['Medische staf', 'Je spelers herstellen sneller hun fitheid, tot ' + Math.round((R.medischHerstel[R.medischMax] - 1) * 100) + '% sneller.', R.medisch(2).munten + ' tot ' + munt(R.medisch(R.medischMax).munten)],
         ['Spelers', 'Van de transfermarkt, op een veiling of de legende van de dag.', 'wisselt'],
         ['Scout', 'Een rapport over je volgende tegenstander.', R.scoutPrijs + ' per rapport'],
@@ -3176,14 +3325,20 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v596', titel: 'Kijken als in het stadion', punten: [
+  var UPDATE = { id: 'v604', titel: 'De academie en een krant met rubrieken', punten: [
+    ['🎓', 'De academie', 'In je clubhuis staat nu een academie. Stuur er een speler heen: hij is ' + R.academieDagen + ' dagen niet beschikbaar en komt ' + R.academiePlus + ' beter terug. Dat kost ' + R.academiePrijs + ' munten en er kan een speler tegelijk heen.'],
+    ['🏗️', 'Academie uitbouwen', 'Met niveau 1 train je spelers tot kwaliteit ' + R.academieTot[1] + '. Bouw je academie uit en je kunt ook betere spelers sturen, tot kwaliteit ' + R.academieTot[R.academieMax] + '.'],
+    ['🗞️', 'Krant met rubrieken', 'Bovenaan de krant kies je een rubriek. De speler, het elftal en de grafiek van de week staan altijd op de voorpagina, zodat je ze niet hoeft te zoeken.'],
+    ['🏆', 'Loting van de Kerstbeker', 'De loting is spannender: je ziet eerst uit welke divisie een club komt en hoe hij ervoor staat, daarna pas de naam en de poule.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Kijken als in het stadion', datum: '7 december', punten: [
     ['📋', 'Opstellingen en cijfers', 'Voor de aftrap zie je beide opstellingen. Na het eindsignaal komt de man van de wedstrijd in beeld, en naast het veld staan de cijfers van alle spelers.'],
     ['⚽', 'Nieuwe momenten', 'Een een-tweetje, een steekpass, een schot van afstand, een verdediger die een schot blokt en een scrimmage voor het doel. Spelers komen rustiger op gang en remmen af.'],
     ['👆', 'Spring naar een moment', 'Klik in het verslag op een regel en je ziet dat moment terug. In de krant staat bij een goal de knop Bekijk deze goal.'],
     ['⌨️', 'Sneller bedienen', 'Onder de scorebalk staat wie er scoorde. Spatie is pauze, de pijltjes spoelen en F is volledig scherm. De overige knoppen staan onder Meer.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'De herhaling als op tv', datum: '7 december', punten: [
     ['📺', 'Kijken als op tv', 'In de herhaling zie je nu een scorebalk met een lopende klok, en onderin staat commentaar bij wat er gebeurt. Een goal zie je nog een keer vertraagd, met een gele lijn langs het schot.'],
     ['⏱️', 'Samenvatting', 'Weinig tijd? Klik onder het veld op Samenvatting. Dan zie je in ongeveer een minuut alle goals en de mooiste momenten.'],

@@ -135,6 +135,11 @@
     medischMax: 4, medischHerstel: [1, 1, 1.2, 1.4, 1.6],
     /* blessures: kans per competitiewedstrijd dat een van je spelers geblesseerd raakt, hoeveel dagen, en hoeveel korter met de medische staf */
     blessureKans: 0.15, blessureDagen: [2, 6], medischBlessure: [1, 1, 0.8, 0.65, 0.5],
+    /* (v604) de academie: een speler gaat academieDagen dagen weg en komt academiePlus beter terug. Het niveau bepaalt
+       tot welke kwaliteit je een speler mag sturen; er kan een speler tegelijk heen */
+    academieMax: 4, academieTot: [0, 60, 70, 80, 90], academieDagen: 7, academiePlus: 2, academiePrijs: 150,
+    academie: function(n){ return { munten: [0, 0, 400, 500, 625][Math.max(1, Math.min(4, n))], tijd: 0 }; },
+    academieNaam: function(n){ return ['', 'een oefenveld', 'een academie met een trainer', 'een academie met een fitnesszaal', 'een topacademie'][Math.max(1, Math.min(4, n))]; },
     medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     medischNaam: function(n){ return ['', 'geen medische staf', 'een fysiotherapeut', 'een fysio en een clubarts', 'een medisch centrum'][Math.max(1, Math.min(4, n))]; },
     training: function(n){ return { munten: Math.round((70 * (n - 1) + 4 * (n - 1) * (n - 1)) / 10) * 10, tijd: (n - 1) * 30 * 60000 }; },
@@ -406,7 +411,7 @@
      in een andere linie voor 60% en een keeper in het veld (of andersom) voor 10%. */
   function besteElf(spelers, formatie, t){
     /* wie geschorst of geblesseerd is, speelt niet */
-    var vrij = spelers.filter(function(s){ return !s.geschorst && !((s.blessure || 0) > (t || 0)); });
+    var vrij = spelers.filter(function(s){ return !s.geschorst && !((s.blessure || 0) > (t || 0)) && !((s.academie || 0) > (t || 0)); });
     var pl = plekken(formatie), uit = pl.map(function(){ return ''; }), paren = [];
     var voorkeur = function(a, b){ if (a === b) return 1; if (a === 'K' || b === 'K') return 0.1; return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 0.93 : 0.6; };
     pl.forEach(function(p, i){ vrij.forEach(function(s){ paren.push([s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * voorkeur(rolVan(s), p.rol), i, s.id]); }); });

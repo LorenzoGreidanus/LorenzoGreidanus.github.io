@@ -374,5 +374,62 @@ window.CBTEKEN = (function(){
     s += boom(78, 4) + boom(-4, 56) + (n < 4 ? boom(76, 56) : '');
     return s + '</svg>';
   }
-  return { stadionSvg: stadionSvg, isoSet: isoSet, stationSvg: stationSvg, vitrineSvg: vitrineSvg, scoutSvg: scoutSvg, complexSvg: complexSvg, medischSvg: medischSvg };
+  /* (v604) de academie: niveau 1 een oefenveldje met pionnen, 2 een gebouwtje met een trainersbord, 3 een fitnesszaal erbij,
+     4 een hoog gebouw met een vlag en een tweede veld */
+  function academieSvg(n, c){
+    var t1 = (c && c.k1) || '#F26749';
+    n = Math.max(1, Math.min(4, n || 1));
+    function p(x, y, z){ return (146 + (x - y) * 1.7).toFixed(1) + ',' + (70 + (x + y) * 0.85 - (z || 0) * 1.6).toFixed(1); }
+    function xy(x, y, z){ return p(x, y, z).split(',').map(Number); }
+    function vlak(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
+    function lijn(a, b, kleur, dik){ var A = xy(a[0], a[1], a[2]), B = xy(b[0], b[1], b[2]); return '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="' + kleur + '" stroke-width="' + (dik || 1) + '" stroke-linecap="round"/>'; }
+    function blok(x0, y0, x1, y1, h, kl, z0){
+      kl = kl || {}; z0 = z0 || 0;
+      return vlak([[x0, y1, z0], [x1, y1, z0], [x1, y1, h], [x0, y1, h]], kl.voor || '#1B2452') +
+        vlak([[x1, y0, z0], [x1, y1, z0], [x1, y1, h], [x1, y0, h]], kl.zij || '#141B3E') +
+        vlak([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], kl.dak || '#2A3572');
+    }
+    function ramenVoor(x0, x1, y, z0, z1, aantal, kleur){ var s = '', w = (x1 - x0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x0 + i * w + w * 0.2, y, z0], [x0 + i * w + w * 0.8, y, z0], [x0 + i * w + w * 0.8, y, z1], [x0 + i * w + w * 0.2, y, z1]], kleur || '#83A5F2', ' opacity=".75"'); return s; }
+    function ramenZij(y0, y1, x, z0, z1, aantal, kleur){ var s = '', w = (y1 - y0) / aantal; for (var i = 0; i < aantal; i++) s += vlak([[x, y0 + i * w + w * 0.2, z0], [x, y0 + i * w + w * 0.8, z0], [x, y0 + i * w + w * 0.8, z1], [x, y0 + i * w + w * 0.2, z1]], kleur || '#83A5F2', ' opacity=".6"'); return s; }
+    function boom(x, y){ var a = xy(x, y, 0), b = xy(x, y, 9); return '<ellipse cx="' + a[0] + '" cy="' + a[1] + '" rx="4" ry="2" fill="#0B1029" opacity=".4"/>' + lijn([x, y, 0], [x, y, 5], '#3A2A1E', 1.4) + '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="5" fill="#2A3572"/><circle cx="' + (b[0] - 1.5) + '" cy="' + (b[1] - 1.5) + '" r="2.6" fill="#3B4A92"/>'; }
+    function pion(x, y){ var a = xy(x, y, 0), b = xy(x, y, 3.4); return '<ellipse cx="' + a[0] + '" cy="' + a[1] + '" rx="2.4" ry="1.1" fill="#0B1029" opacity=".4"/><polygon points="' + (a[0] - 2) + ',' + a[1] + ' ' + (a[0] + 2) + ',' + a[1] + ' ' + b[0] + ',' + b[1] + '" fill="#EA9836"/>'; }
+    function bal(x, y){ var a = xy(x, y, 0.8); return '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="2" fill="#FBF6F1" stroke="#14224C" stroke-width=".6"/>'; }
+    function veld(x0, y0, x1, y1){
+      var s = vlak([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], '#2353D6') + vlak([[x0, y0, 0], [(x0 + x1) / 2, y0, 0], [(x0 + x1) / 2, y1, 0], [x0, y1, 0]], '#1E4BC9');
+      s += '<polygon points="' + [p(x0, y0, 0), p(x1, y0, 0), p(x1, y1, 0), p(x0, y1, 0)].join(' ') + '" fill="none" stroke="#FBF6F1" stroke-opacity=".6" stroke-width="1"/>';
+      s += lijn([(x0 + x1) / 2, y0, 0], [(x0 + x1) / 2, y1, 0], 'rgba(251,246,241,.6)', 1);
+      /* een doeltje aan de korte kant */
+      var my = (y0 + y1) / 2;
+      s += lijn([x1, my - 4, 0], [x1, my - 4, 5], '#FBF6F1', 1.2) + lijn([x1, my + 4, 0], [x1, my + 4, 5], '#FBF6F1', 1.2) + lijn([x1, my - 4, 5], [x1, my + 4, 5], '#FBF6F1', 1.2);
+      return s;
+    }
+    var s = '<svg viewBox="0 0 320 214" role="img" aria-label="Je academie, niveau ' + n + '">';
+    s += vlak([[-8, -8, 0], [84, -8, 0], [84, 66, 0], [-8, 66, 0]], 'rgba(251,246,241,.05)');
+    s += veld(2, 34, 50, 62);
+    s += pion(10, 40) + pion(18, 46) + pion(26, 40) + pion(34, 46) + bal(14, 54) + bal(38, 56);
+    if (n === 1){
+      s += '<polygon points="' + [p(4, 2, 0), p(44, 2, 0), p(44, 26, 0), p(4, 26, 0)].join(' ') + '" fill="rgba(234,152,54,.08)" stroke="#EA9836" stroke-width="1" stroke-dasharray="3 2"/>';
+      s += boom(78, 4) + boom(70, 56);
+      return s + '</svg>';
+    }
+    /* het academiegebouw met een band in de clubkleur en een trainersbord */
+    s += blok(2, 0, 40, 24, n >= 4 ? 13 : 12, { dak: '#2A3572' }) + ramenVoor(4, 28, 24, 4, 9, 4) + vlak([[31, 24, 0], [36, 24, 0], [36, 24, 8.5], [31, 24, 8.5]], '#0B1029') + ramenZij(2, 22, 40, 4, 9, 3);
+    s += vlak([[2, 24, 10.5], [40, 24, 10.5], [40, 24, 12], [2, 24, 12]], t1);
+    s += lijn([56, 30, 0], [56, 30, 9], '#A9B4D6', 1) + lijn([64, 30, 0], [64, 30, 9], '#A9B4D6', 1) + vlak([[54, 30, 4], [66, 30, 4], [66, 30, 11], [54, 30, 11]], '#FBF6F1') + lijn([56, 30, 6], [60, 30, 9], '#204ECF', 1) + lijn([60, 30, 9], [64, 30, 6.5], '#F26749', 1);
+    if (n >= 3){
+      /* de fitnesszaal: een vleugel met grote ramen en gewichten buiten */
+      s += blok(44, 0, 70, 18, 10, { dak: '#3A4A8E' }) + ramenVoor(46, 68, 18, 2.5, 8, 3, '#B9CCF7') + ramenZij(2, 16, 70, 2.5, 8, 2, '#B9CCF7');
+      s += lijn([72, 38, 1.5], [80, 38, 1.5], '#A9B4D6', 1.4) + blok(71, 36.5, 73, 39.5, 3, { voor: '#14224C', zij: '#0B1029', dak: '#2A3572' }) + blok(79, 36.5, 81, 39.5, 3, { voor: '#14224C', zij: '#0B1029', dak: '#2A3572' });
+    }
+    if (n >= 4){
+      /* een glazen verdieping, een vlag in de clubkleur en een tweede veld */
+      s += blok(4, 2, 38, 22, 23, { voor: '#2B3B7E', zij: '#1E2A63', dak: '#E3E8F7' }, 13) + ramenVoor(5, 37, 22, 15, 21, 1, '#B9CCF7') + ramenZij(3, 21, 38, 15, 21, 1, '#B9CCF7');
+      s += vlak([[4, 22, 21.5], [38, 22, 21.5], [38, 22, 23], [4, 22, 23]], t1);
+      s += lijn([21, 12, 23], [21, 12, 34], '#FBF6F1', 1.2) + vlak([[21, 12, 34], [29, 12, 32], [21, 12, 30]], t1);
+      s += veld(56, 44, 82, 62);
+    }
+    s += boom(78, 4) + (n < 4 ? boom(70, 56) : '') + boom(-4, 20);
+    return s + '</svg>';
+  }
+  return { stadionSvg: stadionSvg, isoSet: isoSet, stationSvg: stationSvg, vitrineSvg: vitrineSvg, scoutSvg: scoutSvg, complexSvg: complexSvg, medischSvg: medischSvg, academieSvg: academieSvg };
 })();

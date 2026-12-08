@@ -1297,3 +1297,90 @@ html.cb-volopen{overflow:hidden}
 .cb-bordaf .cb-intro-tel b{display:grid;place-items:center;width:min(70vh,70vw);height:min(70vh,70vw);border-radius:50%;border:1.6vh solid #F26749;font:800 clamp(8rem,46vh,34rem)/1 Poppins,sans-serif;color:#F2D649;animation:cb-intro-tel 1s cubic-bezier(.2,.9,.2,1) both}
 @keyframes cb-intro-tel{from{transform:scale(1.7);opacity:0}25%{opacity:1}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.cb-intro *{animation:none!important}}
+
+/* (v604) de loting van de Kerstbeker met meer spanning: openingstitel, het podium wordt donker als een balletje opengaat, een rad van licht langs de poules, vonken, confetti en een voortgangsbalk */
+.cb-lot-titel{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:.6vh;text-align:center;background:radial-gradient(ellipse at 50% 45%,#24357A 0,#14224C 45%,#0B1029 100%);transition:opacity .45s,transform .45s}
+.cb-lot-titel.weg{opacity:0;transform:scale(1.08)}
+.cb-lot-titel svg{width:clamp(90px,22vh,220px);height:auto;filter:drop-shadow(0 0 5vh rgba(212,169,58,.65));animation:cbLotTitelBeker 1.1s cubic-bezier(.2,1.3,.4,1) both}
+.cb-lot-titel p{margin:1vh 0 0;font-family:Caveat,cursive;font-size:clamp(1.4rem,3.2vw,3rem);color:#F26749;animation:cbLotIn .5s .5s both}
+.cb-lot-titel h2{margin:0;font:800 clamp(3rem,10vw,9rem)/1 Poppins,sans-serif;letter-spacing:-.02em;color:#FBF6F1;text-shadow:0 .6vh 0 #204ECF;animation:cbLotTitelNaam .7s .7s cubic-bezier(.2,1.2,.4,1) both}
+.cb-lot-titel span{font-size:clamp(.95rem,1.8vw,1.7rem);font-weight:600;color:#C9D2EE;animation:cbLotIn .5s 1.3s both}
+@keyframes cbLotTitelBeker{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}}
+@keyframes cbLotTitelNaam{from{transform:scale(2.6);opacity:0}}
+/* grotere potten en mooiere ballen */
+.cb-lot-pot.aan{transform:scale(1.12)}
+.cb-lot-balletje{width:18px;height:18px;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 14%,transparent 30%),linear-gradient(180deg,#FBF6F1 0 44%,#D4A93A 44% 56%,#F26749 56%)}
+.cb-lot-pot.aan .cb-lot-balletje{animation:cbLotSchud2 .32s ease-in-out infinite alternate}.cb-lot-pot.aan .cb-lot-balletje:nth-child(3n){animation-duration:.26s}
+@keyframes cbLotSchud2{from{transform:translate(-3px,3px) rotate(-30deg)}to{transform:translate(3px,-5px) rotate(40deg)}}
+.cb-lot-kaart{width:220px;height:220px}
+.cb-lot-voor{background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0 9%,transparent 26%),linear-gradient(180deg,#FBF6F1 0 43%,#D4A93A 43% 57%,#F26749 57%)}.cb-lot-voor i{display:none}
+.cb-lot-achter{box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 5px #D4A93A,0 0 60px rgba(242,214,73,.55)}.cb-lot-achter b{font-size:1.15rem}
+.cb-lot-kaart.wiebel{animation:cbLotHart .3s ease-in-out infinite alternate}
+@keyframes cbLotHart{from{filter:drop-shadow(0 0 0 rgba(242,214,73,0))}to{filter:drop-shadow(0 0 26px rgba(242,214,73,.9))}}
+.cb-lot-vonk{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:2px;animation:cbLotVonk .85s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes cbLotVonk{from{transform:rotate(var(--a)) translateY(-60px) scale(1);opacity:1}to{transform:rotate(var(--a)) translateY(calc(-60px - var(--d))) scale(.3);opacity:0}}
+/* spanning: alles behalve het balletje wordt donker */
+.cb-lot-potten,.cb-lot-groepen{transition:opacity .35s,filter .35s}
+.cb-lot.span .cb-lot-potten,.cb-lot.span .cb-lot-groepen,.cb-lot.rad .cb-lot-potten{opacity:.28;filter:saturate(.5)}
+.cb-lot.span .cb-lot-midden::before{background:linear-gradient(180deg,rgba(242,214,73,.42),rgba(251,246,241,0) 88%);animation:cbLotBundel .5s ease-in-out infinite alternate}
+@keyframes cbLotBundel{from{opacity:.65}to{opacity:1}}
+/* het rad van licht langs de poules */
+.cb-lot.rad .cb-lot-groep{opacity:.5}
+.cb-lot.rad .cb-lot-groep.kans{opacity:1;border-color:#FBF6F1;box-shadow:0 0 0 2px #FBF6F1,0 0 30px rgba(131,165,242,.8);transform:scale(1.05);transition:none}
+.cb-lot-groep.doel{border-color:#F2D649;box-shadow:0 0 0 3px #F2D649,0 0 40px rgba(242,214,73,.7);transform:scale(1.06);animation:cbLotDoel .45s ease-out}
+@keyframes cbLotDoel{from{transform:scale(1.2)}}
+.cb-lot-plek{min-height:32px}
+/* voortgang onderin */
+.cb-lot-voortgang{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(251,246,241,.08);z-index:2}.cb-lot-voortgang i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F26749,#F2D649);transition:width .5s}
+/* het slot: confetti */
+.cb-lot-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.cb-lot-confetti i{position:absolute;top:-4vh;width:10px;height:16px;border-radius:2px;animation:cbLotConfetti linear both}.cb-lot-confetti i:nth-child(3n){width:8px;height:8px;border-radius:50%}
+@keyframes cbLotConfetti{from{transform:translateY(0) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}
+.cb-lot-slot svg{filter:drop-shadow(0 0 30px rgba(212,169,58,.8));animation:cbLotTitelNaam .6s cubic-bezier(.2,1.3,.4,1) both}.cb-lot-slot b{font-size:2rem}
+@media(prefers-reduced-motion:reduce){.cb-lot-titel *,.cb-lot-kaart.wiebel,.cb-lot-groep.doel,.cb-lot-slot svg{animation:none}.cb-lot-titel,.cb-lot-potten,.cb-lot-groepen{transition:none}}
+/* (v604) de onthulling in stappen: eerst de schim van het logo, dan de kleuren, dan de naam */
+.cb-lot-achter svg{transition:filter .5s,opacity .5s,transform .5s}
+.cb-lot-kaart.raad .cb-lot-achter svg{filter:brightness(0);opacity:.55;transform:scale(1.25)}
+.cb-lot-kaart.raad.kleur .cb-lot-achter svg{filter:none;opacity:1;transform:scale(1.35)}
+.cb-lot-kaart.raad .cb-lot-achter b{font-family:Caveat,cursive;font-size:1.35rem;color:#F26749}.cb-lot-kaart.raad .cb-lot-achter small{visibility:hidden}
+.cb-lot-kaart.naam .cb-lot-achter b{animation:cbLotTitelNaam .45s cubic-bezier(.2,1.3,.4,1) both}
+/* de rondgang langs de poules aan het slot */
+.cb-lot-recap{display:grid;justify-items:center;gap:8px;animation:cbLotIn .35s ease-out}.cb-lot-recap>b{font-size:2.4rem;line-height:1;color:#F2D649}
+.cb-lot-recap ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;min-width:230px}
+.cb-lot-recap li{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:rgba(251,246,241,.12);font-size:1.05rem;font-weight:600;animation:cbLotIn .35s ease-out both}.cb-lot-recap li:nth-child(2){animation-delay:.12s}.cb-lot-recap li:nth-child(3){animation-delay:.24s}.cb-lot-recap li:nth-child(4){animation-delay:.36s}
+.cb-lot-recap li.jij{background:#F26749}
+@media(prefers-reduced-motion:reduce){.cb-lot-recap,.cb-lot-recap li,.cb-lot-kaart.naam .cb-lot-achter b{animation:none}.cb-lot-achter svg{transition:none}}
+.cb-lot-recap li small{margin-left:auto;padding-left:12px;font-size:.72rem;font-weight:600;color:#C9D2EE;white-space:nowrap}
+.cb-lot-achter em.st{color:#14224C;font-weight:700}.cb-lot-achter{gap:4px}
+/* de grote beker: fonkels en een rustige glans */
+.cb-fonkel{transform-box:fill-box;transform-origin:center;animation:cbFonkel 1.6s ease-in-out infinite}.cb-fonkel.b{animation-delay:-.5s}.cb-fonkel.c{animation-delay:-1.1s}
+@keyframes cbFonkel{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.cb-lot-titel svg.cb-bekergroot{width:auto;height:clamp(130px,34vh,330px)}.cb-lot-slot svg.cb-bekergroot{width:auto;height:clamp(90px,20vh,170px)}
+@media(prefers-reduced-motion:reduce){.cb-fonkel{animation:none}}
+
+/* (v604) de krant in rubrieken: een balk met vaste plekken en drie vaste rubrieken op de voorpagina */
+.kr-rub{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid rgba(20,34,76,.18)}
+.kr-rub button{padding:7px 13px;border-radius:999px;border:1.5px solid rgba(20,34,76,.35);background:#FFFFFF;color:#14224C;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+.kr-rub button:hover{border-color:#14224C}.kr-rub button[aria-pressed="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1}
+.kr-rub button:focus-visible,.kr-vast-tegel:focus-visible{outline:3px solid #F26749;outline-offset:2px}
+.kr-vast{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:0 0 20px}
+.kr-vast-tegel{display:grid;grid-template-rows:auto 150px auto auto 1fr;gap:6px;align-content:start;text-align:left;padding:12px 14px;border:2px solid #14224C;border-radius:12px;background:#FFFFFF;color:#14224C;font:inherit;cursor:pointer;box-shadow:0 3px 0 #14224C;transition:transform .12s,box-shadow .12s}
+.kr-vast-tegel:hover{transform:translateY(-2px);box-shadow:0 5px 0 #14224C}
+.kr-vast-label{justify-self:start;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#14224C;background:#F2D649;border-radius:4px;padding:2px 7px}
+.kr-vast-beeld{display:grid;place-items:center;height:150px;overflow:hidden;border-radius:8px;background:#F3EEE7}
+.kr-vast-beeld svg{width:auto;max-width:100%;height:150px;display:block}.kr-vast-svw .kr-vast-beeld{background:#14224C}.kr-vast-svw .kr-vast-beeld svg{height:118px;width:118px}
+.kr-vast-grafiek .kr-vast-beeld svg{height:auto;max-height:150px;width:100%}
+.kr-vast-tegel b{font-size:1rem;font-weight:600;line-height:1.25}.kr-vast-onder{font-size:.82rem;line-height:1.4;color:#46527A;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kr-vast-tegel i{align-self:end;font-style:normal;font-weight:700;font-size:.82rem;color:#204ECF;display:flex;justify-content:space-between;align-items:baseline}.kr-vast-tegel i small{font-weight:500;color:#5F6A8F}
+@media(max-width:520px){.kr-rub{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.kr-rub button{flex:none}}
+@media(prefers-reduced-motion:reduce){.kr-vast-tegel{transition:none}.kr-vast-tegel:hover{transform:none}}
+
+/* (v604) de academie */
+.cb-academieteken{display:inline-grid;place-items:center;width:1.15em;height:1.15em;border-radius:4px;background:#204ECF;color:#FBF6F1;font-style:normal;font-weight:700;font-size:.72em;line-height:1;vertical-align:middle}
+.cb-ackies{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.cb-ackies label{grid-column:1/-1;font-size:.8rem;font-weight:600}
+.cb-ackies select{min-width:0;padding:9px 10px;border-radius:10px;border:1.5px solid #83A5F2;background:#14224C;color:#FBF6F1;font:inherit;font-size:.88rem}
+.cb-acbezig{padding:10px 12px;border-radius:10px;background:#204ECF;color:#FBF6F1;font-size:.88rem;line-height:1.45;display:grid;gap:6px}.cb-acbezig .cb-link{justify-self:start;color:#FCDED6}
+@media(max-width:520px){.cb-ackies{grid-template-columns:minmax(0,1fr)}}
+
+/* (v604) lange clubnamen in een poule: afkappen in plaats van over de rand */
+.cb-lot-groep,.cb-lot-plek{min-width:0}.cb-lot-plek b{min-width:0;flex:1 1 0}
