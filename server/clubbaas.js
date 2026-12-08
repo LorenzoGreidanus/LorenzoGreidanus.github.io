@@ -503,7 +503,7 @@ export function kiesElftal(spelers){
     rij.forEach(s => gekozen.add(s));
     /* te weinig op deze plek: de beste van de rest erbij (geen keeper in het veld) */
     while (rij.length < n){ const x = lijst.find(s => !gekozen.has(s) && (pos === "KEE") === (s.pos === "KEE")) || lijst.find(s => !gekozen.has(s)); if (!x) break; gekozen.add(x); rij.push(x); }
-    rij.forEach(s => elf.push({ naam: s.naam, club: s.club, pos, k1: s.k1 || "#204ECF", k2: s.k2 || "#FBF6F1", p: score(s), g: s.g, a: s.a }));
+    rij.forEach(s => elf.push({ naam: s.naam, club: s.club, pos, k1: s.k1 || "#204ECF", k2: s.k2 || "#FBF6F1", logo: s.logo || "", vorm: s.vorm || "", letters: s.letters || "", p: score(s), g: s.g, a: s.a }));
   });
   return elf.length === 11 ? elf : null;
 }
@@ -1030,6 +1030,14 @@ const MARKT = ["K", "LA", "CV", "CV", "RA", "VM", "CM", "CM", "AM", "LB", "RB", 
 function troostVan(halve){
   const l = halve.filter(w => w.a && w.b && w.door && !w.walk).map(w => w.door === w.a ? w.b : w.a);
   return l.length ? { a: l[0], b: l[1] || null } : null;
+}
+/* (v608) elftallen van de week van voor het logo: het clublogo erbij uit de clubs van de divisie (op clubnaam), bij het lezen */
+function elfLogo(lijst, clubs){
+  const per = {}; (clubs || []).forEach(c => { if (c && c.naam) per[c.naam] = c; });
+  return lijst.map(a => {
+    if (a.soort !== "elftal" || !a.elf || a.elf.every(s => s.logo)) return a;
+    return Object.assign({}, a, { elf: a.elf.map(s => { const c = per[s.club]; return s.logo || !c || !c.logo ? s : Object.assign({}, s, { logo: c.logo, vorm: c.vorm || "", letters: c.letters || "" }); }) });
+  });
 }
 /* (v604) de krant voor de client: de 16 nieuwste artikelen, plus altijd de nieuwste speler, het nieuwste elftal en de nieuwste grafiek van de week */
 function krantVoor(lijst){
@@ -3772,7 +3780,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/krantarchief"){
       const div = +o.div || 1;
       if (!lg.divs[div]) return json({ fout: "deze divisie is er niet" }, 404);
-      return json({ div, krant: ((await this.ctx.storage.get("krant:" + div)) || []).map(zonderAntwoord) });
+      return json({ div, krant: elfLogo((await this.ctx.storage.get("krant:" + div)) || [], await this.deelnemers(div)).map(zonderAntwoord) });
     }
     if (p === "/leescheck"){
       const l = (await this.ctx.storage.get("krant:" + (+o.div || 1))) || [], a = l.find(x => x.id === String(o.art || ""));
@@ -3965,7 +3973,7 @@ export class Clubbaas extends DurableObject {
         await this.bekerKrantOud(div);
       await this.krantExtra(div);
       await this.krantPlaatjes(div); await this.trfInhalen(div);
-      uit.krant = krantVoor((await this.ctx.storage.get("krant:" + div)) || []).map(zonderAntwoord);
+      uit.krant = elfLogo(krantVoor((await this.ctx.storage.get("krant:" + div)) || []), uit.clubs).map(zonderAntwoord);
       { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
       const sc = await this.ctx.storage.get("sc:" + div);
       uit.topscorers = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g || y.a - x.a).slice(0, 10) : [];
@@ -4101,7 +4109,7 @@ export class Clubbaas extends DurableObject {
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
         await this.krantPlaatjes(div); await this.trfInhalen(div);
-        uit.krant = krantVoor((await this.ctx.storage.get("krant:" + div)) || []).map(zonderAntwoord);
+        uit.krant = elfLogo(krantVoor((await this.ctx.storage.get("krant:" + div)) || []), uit.clubs).map(zonderAntwoord);
         uit.poll = await this.pollUit(div, String(o.id || ""));
         try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
         { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
@@ -4296,7 +4304,7 @@ export class Clubbaas extends DurableObject {
       const svwTel = (sim, A, B) => {
         [A, B].forEach((c, k) => (sim.elf[k] || []).forEach((sp, i) => {
           const key = sp.naam + "|" + c.naam, r = svw.spelers[key] = svw.spelers[key] || { naam: sp.naam, club: c.naam, clubId: c.bot ? null : c.id, p: 0, g: 0, a: 0, n: 0, c: 0 };
-          r.n++; r.pos = sp.pos; r.k1 = c.k1; r.k2 = c.k2;
+          r.n++; r.pos = sp.pos; r.k1 = c.k1; r.k2 = c.k2; r.logo = c.logo; r.vorm = c.vorm; r.letters = c.letters;
           if (sim.score[k] > sim.score[1 - k]) r.p += 1;
           if (sim.score[1 - k] === 0 && (sp.pos === "KEE" || sp.pos === "VER")) r.cs = (r.cs || 0) + 1;
           if (sp.pos === "KEE" && sim.score[1 - k] === 0){ r.p += 3; r.c++; }

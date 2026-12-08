@@ -2072,10 +2072,13 @@
     var e = a.elf; if (!e || e.length !== 11) return '';
     var rijen = [[e[0]], e.slice(1, 5), e.slice(5, 8), e.slice(8, 11)], ys = [236, 178, 118, 58], g = '';
     var kort = function(n){ n = String(n || ''); var d = n.split(' '); n = d.length > 1 ? d[d.length - 1] : n; return n.length > 12 ? n.slice(0, 11) + '.' : n; };
+    var standClub = {}; try { ((ligaNu() || {}).clubs || []).forEach(function(c){ if (c && c.naam && c.logo) standClub[c.naam] = c; }); } catch (e){}
     rijen.forEach(function(rij, ri){
       rij.forEach(function(sp, i){
         var x = Math.round((i + 1) * 320 / (rij.length + 1)), y = ys[ri];
-        g += gezichtSvg(sp.naam, x, y, 15, sp.k1 || '#204ECF', 'blij') +
+        /* (v608) het clublogo rechtsonder bij het gezicht; oudere artikelen zonder logo zoeken het op in de stand */
+        var cl = sp.logo ? sp : standClub[sp.club] || null;
+        g += gezichtSvg(sp.naam, x, y, 15, sp.k1 || '#204ECF', 'blij') + (cl && cl.logo ? '<g transform="translate(' + (x + 7) + ' ' + (y + 1) + ')"><circle cx="8" cy="8" r="9.5" fill="#0B1029" opacity=".55"/>' + C.logoSvg(cl.logo, cl.k1, cl.k2, 16, '', cl.vorm, cl.letters) + '</g>' : '') +
           '<rect x="' + (x - 34) + '" y="' + (y + 19) + '" width="68" height="14" rx="4" fill="#0B1029" opacity=".82"/>' +
           '<text x="' + x + '" y="' + (y + 29.5) + '" text-anchor="middle" fill="#FBF6F1" font-size="8.5" font-weight="600">' + esc(kort(sp.naam)) + '</text>';
       });
