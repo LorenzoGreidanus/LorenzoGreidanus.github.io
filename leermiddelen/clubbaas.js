@@ -2610,7 +2610,7 @@
       '<div class="cb-kv-invoer"><label for="cbBod_' + v.id + '">Jouw bod</label><input type="number" inputmode="numeric" id="cbBod_' + v.id + '" data-veil="' + v.id + '" min="' + min + '" max="' + club.munten + '" step="10" value="' + min + '"><button type="button" class="cb-knop cb-oker" data-bied="' + v.id + '">Bied ' + munt(min) + '</button></div>' +
       '<p class="cb-kv-over" id="cbOver_' + v.id + '">Daarna heb je nog ' + munt(club.munten - min) + ' munten.</p></div>';
     return '<article class="cb-kavel kv-' + st + (slot ? ' kv-slot' : '') + '" aria-label="' + esc(v.naam) + '">' +
-      '<div class="cb-kv-kop">' + gezicht(v.naam, 52, v.pos) + '<div><b>' + esc(v.naam) + docentTag(v.naam) + '</b><small>' + rolTag(v) + ' · waard ' + munt(w) + ' munten</small>' + vergelijk(v, per) + '</div><span class="cb-kv-kw" title="kwaliteit">' + v.kw + '</span></div>' +
+      '<div class="cb-kv-kop">' + gezicht(v.naam, 52, v.pos) + '<div><b>' + esc(v.naam) + docentTag(v.naam) + '</b><small>' + (v.inhaal ? '<i class="cb-verlengd" title="Alleen clubs met de inhaalregeling kunnen bieden">inhaalveiling</i> ' : '') + rolTag(v) + ' · waard ' + munt(w) + ' munten</small>' + vergelijk(v, per) + '</div><span class="cb-kv-kw" title="kwaliteit">' + v.kw + '</span></div>' +
       '<div class="cb-kv-band">' + band + '</div>' +
       '<div class="cb-kv-tijd"><span>' + (v.verlengd ? '<i class="cb-verlengd" title="Er kwam een bod in de laatste minuten">verlengd</i> ' : '') + 'sluit over <b data-eind="' + v.eind + '">' + duur(rest) + '</b></span><span>' + (v.bieders ? v.bieders + (v.bieders === 1 ? ' club biedt' : ' clubs bieden') : 'nog geen bieders') + (pct ? ' · ' + pct + '% van zijn waarde' : '') + '</span></div>' +
       hist + bied + '</article>';
