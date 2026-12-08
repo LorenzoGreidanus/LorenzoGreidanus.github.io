@@ -3093,9 +3093,8 @@ export class Clubbaas extends DurableObject {
       g.ids.forEach(id => { st[id] = { g: 0, w: 0, gl: 0, v: 0, dv: 0, dt: 0, p: 0 }; });
     });
     const dagen = C.kerstDagen(v);
-    let q = ids.length >= 32 ? 16 : ids.length >= 16 ? 8 : ids.length >= 8 ? 4 : 2;
-    while (q > 2 && dagen.length < 3 + Math.log2(q)) q /= 2;
-    lg.kerst = { test: !!test, v: v[0], eind: v[1], nr: ((lg.kerst && lg.kerst.nr) || 0) + 1, dagen, groepen, st, q, ko: [], gespeeld: {}, klaar: false, winnaar: null };
+    lg.kerst = { test: !!test, v: v[0], eind: v[1], nr: ((lg.kerst && lg.kerst.nr) || 0) + 1, dagen, groepen, st, q: 2, ko: [], gespeeld: {}, klaar: false, winnaar: null };
+    this.kerstQ(lg.kerst);
     this.vies = true;
     try { await this.kerstLotingKrant(lg.kerst); } catch (e){}
     return lg.kerst;
@@ -3120,13 +3119,25 @@ export class Clubbaas extends DurableObject {
         return lijstje(eigen) + (eigen.length === 1 ? " zit" : " zitten") + " in poule " + pNaam(g) + (anders.length ? " met " + lijstje(anders) : "") + ".";
       });
       if (dagen.length >= 3) tekst.push("De poulewedstrijden zijn op " + wanneer(dagen[0]) + ", " + wanneer(dagen[1]) + " en " + wanneer(dagen[2]) + ", telkens om 12.00. Elke club speelt drie keer.");
-      tekst.push("De beste " + k.q + " clubs gaan door naar de " + C.bekerRonde(k.q) + ". Daarna is het winnen of eruit, tot de finale in de laatste week van de vakantie.");
+      tekst.push((k.q >= 2 * k.groepen.length ? "De nummers 1 en 2 van elke poule gaan door" + (k.q > 2 * k.groepen.length ? ", samen met de beste " + (k.q - 2 * k.groepen.length === 1 ? "nummer 3" : (k.q - 2 * k.groepen.length) + " nummers 3") : "") : "De beste " + k.q + " clubs gaan door") + " naar de " + C.bekerRonde(k.q) + ". Daarna is het winnen of eruit, tot de finale in de laatste week van de vakantie.");
       const eenClub = mijn.length === 1 && mijn[0].ids.filter(id => hier.indexOf(id) >= 0).length === 1 ? kop[mijn[0].ids.filter(id => hier.indexOf(id) >= 0)[0]].naam : "";
       await this.krant(div, [{ soort: "beker", beker: "Kerstbeker", rondeNaam: "loting", dag,
         kop: eenClub ? eenClub + " kent de tegenstanders in de Kerstbeker" : "Loting Kerstbeker: dit zijn de poules",
         intro: "De loting voor de Kerstbeker is verricht. " + aantal + " clubs uit alle divisies zijn naar sterkte verdeeld over " + k.groepen.length + " poules" + (k.groepen.length === 1 ? "." : k.groepen.every(g => g.ids.length === 4) ? " van vier." : " van drie of vier."),
         tekst, div, poules: mijn.map(g => ({ naam: pNaam(g), clubs: g.ids.map(id => kop[id]) })) }]);
     }
+  }
+  /* (v607) hoeveel clubs er doorgaan: de nummers 1 en 2 van elke poule, aangevuld met de beste nummers 3 tot een macht
+     van twee. Minder als er te weinig clubs of speeldagen zijn. Een Kerstbeker van voor deze regel wordt een keer
+     bijgewerkt, zolang de knock-out nog niet is ingedeeld. */
+  kerstQ(k){
+    if (!k || k.qv === 2 || (k.ko && k.ko.length)) return;
+    const G = k.groepen.length, n = k.groepen.reduce((a, g) => a + g.ids.length, 0);
+    let q = 2;
+    while (q < 2 * G) q *= 2;
+    while (q > 2 && q > n) q /= 2;
+    while (q > 2 && k.dagen.length < 3 + Math.log2(q)) q /= 2;
+    k.q = q; k.qv = 2; this.vies = true;
   }
   /* welke stap hoort bij een speeldag: 0..2 de poules, daarna de knock-outrondes op de laatste dagen */
   kerstStap(k, x){
@@ -3142,6 +3153,7 @@ export class Clubbaas extends DurableObject {
   async kerstSpelen(nu, test){
     const lg = this.lg, k = await this.zorgKerst(nu, test);
     if (!k || k.klaar) return;
+    this.kerstQ(k);
     let stap = -1;
     if (test){ for (let s = 0; s < 3 + Math.log2(k.q); s++) if (!k.gespeeld[s]){ stap = s; break; } }
     else stap = this.kerstStap(k, C.speeldagenRond(nu).filter(x => x <= nu + 60000 && x > nu - 3 * 3600000)[0] || 0);
@@ -3232,6 +3244,7 @@ export class Clubbaas extends DurableObject {
   async kerstOverzicht(mijnId){
     const k = this.lg.kerst && this.lg.kerst.test ? this.lg.kerst : await this.zorgKerst(Date.now(), false);
     if (!k) return null;
+    this.kerstQ(k);
     const kopjes = {}, standen = {};
     /* de plek en de punten van een club in zijn divisie (computerclubs tellen mee, zoals in de stand) */
     const inStand = (dv, id) => {
@@ -3247,10 +3260,16 @@ export class Clubbaas extends DurableObject {
       if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); let dv = 0; for (const d of Object.keys(this.lg.divs)) if (this.lg.divs[d].clubs.indexOf(id) >= 0) dv = +d; kopjes[id] = s ? Object.assign({ naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, div: dv }, inStand(dv, id) || {}) : { naam: "gestopte club", weg: true }; }
       return Object.assign({ jij: id === mijnId }, kopjes[id]);
     };
+    /* (v607) wie er nu voor staat om door te gaan: dezelfde volgorde als bij de knock-out (plek in de poule, dan punten, saldo, goals) */
+    const doorNu = new Set(); let pouleKlaar = true, pouleBegonnen = false;
+    { const plekken = [];
+      k.groepen.forEach(g => { this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: k.st[id] || { p: 0, dv: 0, dt: 0 } })); g.rondes.forEach(r => r.forEach(w => { if (w[2]) pouleBegonnen = true; else pouleKlaar = false; })); });
+      plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
+      if (pouleBegonnen) plekken.slice(0, k.q).forEach(x => doorNu.add(x.id)); }
     const groepen = [];
     for (const g of k.groepen){
       const tabel = [];
-      for (const id of this.kerstStand(k, g)) tabel.push(Object.assign({ club: await kop(id) }, k.st[id]));
+      for (const id of this.kerstStand(k, g)) tabel.push(Object.assign({ club: await kop(id), door: doorNu.has(id) }, k.st[id]));
       const wedstrijden = [];
       for (let r = 0; r < g.rondes.length; r++) for (const w of g.rondes[r]) wedstrijden.push({ ronde: r + 1, a: await kop(w[0]), b: await kop(w[1]), s: w[2] ? w[2].s : null, dag: w[2] ? w[2].dag : "", m: w[2] ? w[2].m : 0, t: k.dagen[r] });
       groepen.push({ naam: g.naam, tabel, wedstrijden, mijn: g.ids.indexOf(mijnId) >= 0 });
@@ -3273,7 +3292,7 @@ export class Clubbaas extends DurableObject {
     for (let i = ko.length; i < koStappen; i++) nog.push({ naam: C.bekerRonde(k.q / Math.pow(2, i)), t: k.dagen[k.dagen.length - koStappen + i] });
     const volgende = k.klaar ? null : C.volgendeKerst(Date.now());
     const tr = k.troost ? { a: await kop(k.troost.a), b: await kop(k.troost.b), s: k.troost.s || null, p: k.troost.p || null, door: k.troost.door ? (k.troost.door === k.troost.a ? "a" : "b") : null, walk: !!k.troost.walk, dag: k.troost.dag || "", m: k.troost.m } : null;
-    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, groepen, ko, nog, loting, klaar: k.klaar, troost: tr, tweede: await kop(k.tweede), derde: await kop(k.derde), winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
+    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, pouleKlaar: pouleBegonnen && pouleKlaar, groepen, ko, nog, loting, klaar: k.klaar, troost: tr, tweede: await kop(k.tweede), derde: await kop(k.derde), winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
   }
   /* ---------- de Supercup: aan het begin van een seizoen de kampioen tegen de bekerwinnaar ---------- */
   /* het digibord: de bekerwedstrijden van de laatste bekerdag, zodat de klas er een kan kijken */

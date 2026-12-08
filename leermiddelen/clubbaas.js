@@ -703,21 +703,33 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('#cbLoting') && liga && liga.kerst && liga.kerst.loting) startLoting(liga.kerst); });
   function kerstHtml(k){
+    /* (v607) een poule als kaart: een donkere kop met de letter, de stand met logo's en daaronder de wedstrijden met een scorevak */
+    var lg = function(c, m){ return c && c.logo ? C.logoSvg(c.logo, c.k1, c.k2, m, '', c.vorm, c.letters) : '<i class="cb-pl-leeg"></i>'; };
     var poules = k.groepen.map(function(g){
-      var rijen = g.tabel.map(function(r, i){ return '<tr class="' + (r.club && r.club.jij ? 'mijn' : '') + '"><td>' + (i + 1) + '</td><td>' + (r.club && r.club.logo ? C.logoSvg(r.club.logo, r.club.k1, r.club.k2, 16, '', r.club.vorm, r.club.letters) : '') + esc((r.club || {}).naam || '') + '</td><td class="r">' + r.g + '</td><td class="r">' + (r.dv - r.dt > 0 ? '+' : '') + (r.dv - r.dt) + '</td><td class="r"><b>' + r.p + '</b></td></tr>'; }).join('');
-      var weds = g.wedstrijden.map(function(w){
-        var inhoud = '<span>' + esc((w.a || {}).naam || '') + '</span><b>' + (w.s ? w.s[0] + ' - ' + w.s[1] : dagKort(w.t)) + '</b><span>' + esc((w.b || {}).naam || '') + '</span>';
-        return '<li>' + (w.s ? '<button type="button" data-kijk="' + esc(w.dag) + '|0|' + w.m + '">' + inhoud + '</button>' : '<div class="cb-kp-komt">' + inhoud + '</div>') + '</li>';
+      var gespeeld = g.wedstrijden.filter(function(w){ return w.s; }).length;
+      var rijen = g.tabel.map(function(r, i){
+        var c = r.club || {}, saldo = r.dv - r.dt;
+        return '<tr class="' + (c.jij ? 'mijn' : '') + (r.door ? ' door' : '') + '"><td><span class="cb-pl-nr">' + (i + 1) + '</span></td><td class="cb-pl-club">' + lg(c, 22) + '<span>' + esc(c.naam || '') + '</span>' + (r.door ? '<i class="cb-pl-door" title="' + (k.pouleKlaar ? 'Gaat door naar de knock-out' : 'Staat er nu voor om door te gaan') + '">' + (k.pouleKlaar ? 'door' : 'gaat door') + '</i>' : '') + '</td><td class="r">' + r.g + '</td><td class="r">' + (saldo > 0 ? '+' : '') + saldo + '</td><td class="r"><b>' + r.p + '</b></td></tr>';
       }).join('');
-      return '<div class="cb-poule' + (g.mijn ? ' mijn' : '') + '"><h3>Poule ' + g.naam + '</h3><table class="cb-tabel"><thead><tr><th>#</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r" title="doelsaldo">+/-</th><th class="r" title="punten">P</th></tr></thead><tbody>' + rijen + '</tbody></table><ul class="cb-kp-weds">' + weds + '</ul></div>';
+      var weds = g.wedstrijden.map(function(w){
+        var A = w.a || {}, B = w.b || {}, win = w.s ? (w.s[0] > w.s[1] ? 0 : w.s[1] > w.s[0] ? 1 : -1) : -1;
+        var inhoud = '<span class="cb-pl-t' + (win === 0 ? ' win' : '') + (A.jij ? ' jij' : '') + '"><em>' + esc(A.naam || '') + '</em>' + lg(A, 18) + '</span>' +
+          (w.s ? '<b class="cb-pl-score">' + w.s[0] + '<i>-</i>' + w.s[1] + '</b>' : '<b class="cb-pl-dag">' + dagKort(w.t) + '</b>') +
+          '<span class="cb-pl-u' + (win === 1 ? ' win' : '') + (B.jij ? ' jij' : '') + '">' + lg(B, 18) + '<em>' + esc(B.naam || '') + '</em></span>';
+        return '<li>' + (w.s ? '<button type="button" data-kijk="' + esc(w.dag) + '|0|' + w.m + '" title="Kijk deze wedstrijd terug">' + inhoud + '</button>' : '<div class="cb-kp-komt">' + inhoud + '</div>') + '</li>';
+      }).join('');
+      return '<section class="cb-poule' + (g.mijn ? ' mijn' : '') + '"><header class="cb-pl-kop"><span class="cb-pl-letter">' + esc(g.naam) + '</span><h3>Poule ' + esc(g.naam) + '</h3>' + (g.mijn ? '<span class="cb-pl-jouw">jouw poule</span>' : '') + '<small>' + gespeeld + ' van ' + g.wedstrijden.length + ' gespeeld</small></header>' +
+        '<table class="cb-tabel"><thead><tr><th>#</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r" title="doelsaldo">+/-</th><th class="r" title="punten">P</th></tr></thead><tbody>' + rijen + '</tbody></table><ul class="cb-kp-weds">' + weds + '</ul></section>';
     }).join('');
+    var G2 = 2 * k.groepen.length, wieDoor = k.q >= G2 ? 'de nummers 1 en 2 van elke poule' + (k.q > G2 ? ' en de beste ' + (k.q - G2 === 1 ? 'nummer 3' : (k.q - G2) + ' nummers 3') : '') : 'de beste ' + k.q + ' clubs';
     var status = k.klaar ? (k.winnaar ? (k.winnaar.jij ? 'Jij hebt de Kerstbeker gewonnen!' : esc(k.winnaar.naam) + ' heeft de Kerstbeker gewonnen.') : 'De Kerstbeker is klaar.') + podium(k) :
       (k.volgende ? 'Volgende ronde ' + tijdTekst(k.volgende) + '.' : '');
     return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker ' + (k.nr > 1 ? k.nr : '') + '</h2>' + (k.loting && k.loting.length ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLoting">Bekijk de loting</button><a class="cb-knop cb-rand cb-smal cb-lot-bordlink" href="clubbaas.html?bord=1&amp;loting=1" target="_blank" rel="noopener">Met de klas op het digibord</a>' : '<span class="cb-klein">di, do en za om 12.00 in de kerstvakantie</span>') + '</div>' +
       '<p class="cb-bk-status">' + status + '</p>' +
       '<div class="cb-poules">' + poules + '</div>' +
+      (k.groepen.some(function(g){ return g.tabel.some(function(r){ return r.door; }); }) ? '<p class="cb-pl-uitleg"><i class="cb-pl-door">' + (k.pouleKlaar ? 'door' : 'gaat door') + '</i> ' + (k.pouleKlaar ? 'Deze ' + k.q + ' clubs zijn door naar de knock-out: ' + wieDoor + '.' : 'Door gaan ' + wieDoor + '. Deze ' + k.q + ' clubs staan er nu voor.') + '</p>' : '') +
       '<h3 class="cb-kp-kop">Knock-out vanaf ' + dagKort(k.koStart) + '</h3><div class="cb-bk-schema">' + koKolommen(k.ko, k.nog, k.volgende, k.troost) + '</div>' +
-      '<p class="cb-klein">In de kerstvakantie ligt de competitie stil. Alle clubs zijn ingeloot in poules van vier, naar sterkte verdeeld. Elke club speelt drie poulewedstrijden; daarna gaan de beste ' + k.q + ' door naar de knock-out. Winst in de poule is 3 punten, gelijk 1. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast. De verliezers van de halve finale spelen op de dag van de finale de troostfinale om de derde plek. Nummer twee krijgt ' + R.kerstZilver + ' munten, nummer drie ' + R.kerstBrons + '; allebei krijgen ze een prijs in de prijzenkast.</p></div>';
+      '<p class="cb-klein">In de kerstvakantie ligt de competitie stil. Alle clubs zijn ingeloot in poules van vier, naar sterkte verdeeld. Elke club speelt drie poulewedstrijden; daarna gaan ' + wieDoor + ' door naar de knock-out. Winst in de poule is 3 punten, gelijk 1. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast. De verliezers van de halve finale spelen op de dag van de finale de troostfinale om de derde plek. Nummer twee krijgt ' + R.kerstZilver + ' munten, nummer drie ' + R.kerstBrons + '; allebei krijgen ze een prijs in de prijzenkast.</p></div>';
   }
   /* de play-offs na het seizoen: per wedstrijd de twee clubs, thuis bij de club van de hogere divisie */
   function playoffHtml(p){

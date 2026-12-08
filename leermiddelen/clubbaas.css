@@ -1384,3 +1384,42 @@ html.cb-volopen{overflow:hidden}
 
 /* (v604) lange clubnamen in een poule: afkappen in plaats van over de rand */
 .cb-lot-groep,.cb-lot-plek{min-width:0}.cb-lot-plek b{min-width:0;flex:1 1 0}
+
+/* (v607) de poules van de Kerstbeker: kaarten met een donkere kop, logo's in de stand en een scorevak per wedstrijd */
+.cb-poules{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin:10px 0 18px}
+.cb-poule{padding:0;overflow:hidden;border:1.5px solid rgba(131,165,242,.35);border-radius:14px;display:flex;flex-direction:column;min-width:0}
+.cb-poule.mijn{border-color:#F26749;box-shadow:0 0 0 2px rgba(242,103,73,.25)}
+.cb-pl-kop{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#14224C;color:#FBF6F1}
+.cb-poule .cb-pl-kop h3{margin:0;font-size:1rem;font-weight:600;color:#FBF6F1}
+.cb-pl-letter{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#D4A93A;color:#14224C;font-weight:700;font-size:1rem;flex:none}
+.cb-poule.mijn .cb-pl-letter{background:#F26749}
+.cb-pl-jouw{font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#F26749;color:#14224C;border-radius:4px;padding:2px 7px}
+.cb-pl-kop small{margin-left:auto;font-size:.72rem;color:#83A5F2;white-space:nowrap}
+.cb-poule .cb-tabel{width:100%;table-layout:fixed;margin:4px 0 0}
+.cb-poule .cb-tabel th:first-child,.cb-poule .cb-tabel td:first-child{width:34px;padding-left:12px}
+.cb-poule .cb-tabel th.r,.cb-poule .cb-tabel td.r{width:38px}.cb-poule .cb-tabel th:last-child,.cb-poule .cb-tabel td:last-child{padding-right:14px;width:44px}
+.cb-poule .cb-tabel td,.cb-poule .cb-tabel th{padding:7px 6px;font-size:.84rem}
+.cb-poule .cb-tabel td:last-child b{font-size:.98rem}
+.cb-pl-nr{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:.72rem;font-weight:700;background:rgba(131,165,242,.22)}
+.cb-poule tr.kop .cb-pl-nr{background:#D4A93A;color:#14224C}
+.cb-pl-club{display:flex;align-items:center;gap:8px;min-width:0}.cb-poule .cb-tabel .cb-pl-club svg{flex:none;margin:0;vertical-align:0}
+.cb-pl-club span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.cb-poule tr.mijn .cb-pl-club span{font-weight:700}
+.cb-pl-leeg{display:inline-block;width:18px;height:18px;border-radius:50%;background:rgba(131,165,242,.25);flex:none}
+.cb-poule .cb-kp-weds{margin:6px 0 0;padding:10px 10px 12px;gap:5px;border-top:1px dashed rgba(131,165,242,.4)}
+.cb-poule .cb-kp-weds button,.cb-poule .cb-kp-komt{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;font-size:.8rem;padding:5px 8px;border-radius:9px;background:rgba(131,165,242,.1)}
+.cb-poule .cb-kp-weds button{cursor:pointer}.cb-poule .cb-kp-weds button:hover{background:rgba(131,165,242,.22)}
+.cb-poule .cb-kp-weds button:focus-visible{outline:3px solid #F26749;outline-offset:1px}
+.cb-pl-t,.cb-pl-u{display:flex;align-items:center;gap:6px;min-width:0}.cb-pl-t{justify-content:flex-end;text-align:right}
+.cb-pl-t em,.cb-pl-u em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-pl-t svg,.cb-pl-u svg{flex:none}.cb-pl-t.win em,.cb-pl-u.win em{font-weight:700}.cb-pl-t.jij em,.cb-pl-u.jij em{color:#F26749;font-weight:700}
+.cb-pl-score{display:inline-flex;align-items:center;gap:4px;min-width:50px;justify-content:center;padding:3px 8px;border-radius:7px;background:#14224C;color:#FBF6F1;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums}
+.cb-pl-score i{font-style:normal;opacity:.6}
+.cb-pl-dag{min-width:50px;text-align:center;padding:3px 8px;border-radius:7px;border:1.5px dashed rgba(131,165,242,.6);font-weight:600;font-size:.72rem;white-space:nowrap}
+@media(max-width:520px){.cb-poules{grid-template-columns:minmax(0,1fr)}.cb-pl-kop small{display:none}}
+.cb-poule .cb-kp-weds .cb-pl-score{color:#FBF6F1;text-align:center}.cb-poule .cb-kp-weds .cb-pl-dag{color:inherit}
+.cb-poules{align-items:start}
+/* (v607) wie doorgaat uit de poules */
+.cb-poule tr.door .cb-pl-nr{background:#D4A93A;color:#14224C}.cb-poule tr.door td:first-child{box-shadow:inset 4px 0 0 #D4A93A}
+.cb-pl-door{flex:none;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#D4A93A;color:#14224C;border-radius:4px;padding:2px 6px;white-space:nowrap}
+.cb-pl-uitleg{margin:-6px 0 16px;font-size:.84rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cb-pl-score{border:1px solid rgba(131,165,242,.5)}.cb-pl-kop{border-bottom:1px solid rgba(131,165,242,.35)}
