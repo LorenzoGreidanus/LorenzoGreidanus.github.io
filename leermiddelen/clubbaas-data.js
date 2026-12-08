@@ -91,6 +91,8 @@
     maxDivisie: 16,                     /* zoveel echte clubs passen er hoogstens in een divisie */
     rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
+    doelOpenTot: '2026-12-12',          /* (v609) tot en met deze dag mag elke club zijn doel nog kiezen of wijzigen, ook na speelronde doelTot */
+    doelKan: function(gespeeld, t){ return (gespeeld || 0) < REGELS.doelTot || (!!REGELS.doelOpenTot && dagVan(t) <= REGELS.doelOpenTot); },
     doelTot: 3,                         /* je seizoensdoel kiezen of wijzigen kan tot en met deze speelronde */
     dagMax: 300,                        /* munten per dag uit vragen */
     dagMinimum: 150,
@@ -138,6 +140,8 @@
     /* (v604) de academie: een speler gaat academieDagen dagen weg en komt academiePlus beter terug. Het niveau bepaalt
        tot welke kwaliteit je een speler mag sturen; er kan een speler tegelijk heen */
     academieMax: 4, academieTot: [0, 60, 70, 80, 90], academieDagen: 7, academiePlus: 2, academiePrijs: 150,
+    /* (v609) vanaf niveau 3 kunnen er twee spelers tegelijk heen */
+    academiePlekken: function(n){ return (n || 1) >= 3 ? 2 : 1; },
     academie: function(n){ return { munten: [0, 0, 500, 1100, 1900][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     academieNaam: function(n){ return ['', 'een oefenveld', 'een academie met een trainer', 'een academie met een fitnesszaal', 'een topacademie'][Math.max(1, Math.min(4, n))]; },
     medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },

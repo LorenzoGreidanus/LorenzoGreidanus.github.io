@@ -1024,6 +1024,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-doelstrook i{font-style:normal;text-align:center;font-size:.72rem;font-weight:600;padding:6px 0;border-radius:6px;background:#EFE9E0;color:#7A819C;min-width:0;overflow:hidden}
 .cb-doelstrook i.zone{background:#DCE6FC;color:#204ECF}.cb-doelstrook i.jij{background:#F26749;color:#fff}.cb-doelstrook i.zone.jij{background:#204ECF;color:#fff}
 .cb-doeltekst{margin:0 0 4px;font-size:.88rem;line-height:1.4;color:var(--ink)}.cb-doelok{color:var(--link)}.cb-doelnog{color:#F26749}
+.cb-doelwin{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:#FBEFD9;color:#14224C;font-size:.84rem;line-height:1.4;font-weight:500}
 .cb-huissets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cb-huissets .cb-klein{margin-right:2px}
 .cb-szov{width:min(720px,calc(100% - 24px))}
 .cb-szcijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 12px}
@@ -1423,3 +1424,6 @@ html.cb-volopen{overflow:hidden}
 .cb-pl-door{flex:none;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#D4A93A;color:#14224C;border-radius:4px;padding:2px 6px;white-space:nowrap}
 .cb-pl-uitleg{margin:-6px 0 16px;font-size:.84rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cb-pl-score{border:1px solid rgba(131,165,242,.5)}.cb-pl-kop{border-bottom:1px solid rgba(131,165,242,.35)}
+.cb-acbezig+.cb-acbezig,.cb-acbezig+.cb-ackies{margin-top:2px}
+/* (v609) een regel per oefenwedstrijd van vandaag */
+.cb-oefenrij{display:grid;gap:6px}.cb-oefenrij+.cb-oefenrij{padding-top:10px;border-top:1px dashed rgba(131,165,242,.4)}

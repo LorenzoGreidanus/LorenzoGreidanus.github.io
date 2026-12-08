@@ -1453,7 +1453,7 @@ export class Clubbaas extends DurableObject {
         return json({ club: this.publiek() });
       }
       const niveau = tm.academie || 1, tot = R.academieTot[niveau];
-      if (tm.spelers.some(s => (s.academie || 0) > nu)) return json({ fout: "er zit al een speler op de academie" }, 409);
+      { const plekken = R.academiePlekken(niveau); if (tm.spelers.filter(s => (s.academie || 0) > nu).length >= plekken) return json({ fout: plekken > 1 ? "er zitten al " + plekken + " spelers op de academie" : "er zit al een speler op de academie" }, 409); }
       if (sp.huur) return json({ fout: sp.naam + " is gehuurd en kan niet naar de academie" }, 409);
       if ((sp.blessure || 0) > nu) return json({ fout: sp.naam + " is geblesseerd: wacht tot hij hersteld is" }, 409);
       if (sp.kw > tot) return json({ fout: "je academie traint spelers tot kwaliteit " + tot + ": bouw hem eerst uit" }, 409);
@@ -1638,8 +1638,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/doel"){
       if (!C.doel(o.k)) return json({ fout: "kies een doel" }, 400);
       const gespeeld = tm.szRonde && tm.szRonde.seizoen === tm.seizoen ? tm.szRonde.r : 0;
-      if (gespeeld >= R.doelTot && tm.doel && tm.doel.seizoen === tm.seizoen) return json({ fout: "je doel staat vast: na speelronde " + R.doelTot + " kun je het niet meer wijzigen" }, 409);
-      if (gespeeld >= R.doelTot) return json({ fout: "na speelronde " + R.doelTot + " kun je dit seizoen geen doel meer kiezen" }, 409);
+      if (!R.doelKan(gespeeld, Date.now())) return json({ fout: tm.doel && tm.doel.seizoen === tm.seizoen ? "je doel staat vast: je kunt het niet meer wijzigen" : "je kunt dit seizoen geen doel meer kiezen" }, 409);
       tm.doel = { seizoen: tm.seizoen, k: o.k, t: Date.now() };
       await this.bewaarClub(true);
       return json({ club: this.publiek() });
@@ -2053,7 +2052,14 @@ export class Clubbaas extends DurableObject {
   /* een gespeelde oefenwedstrijd (van de liga) in de club en het nieuws zetten, een keer */
   oefenGespeeld(x){
     const tm = this.tm;
-    if (!x || (tm.oefen && tm.oefen.sleutel === x.sleutel)) return false;
+    if (!x || (tm.oefen && (tm.oefen.sleutel === x.sleutel || (tm.oefen.vorige && tm.oefen.vorige.sleutel === x.sleutel)))) return false;
+    /* (v609) de eerdere oefenwedstrijd van dezelfde dag blijft erbij, zodat je ze allebei kunt terugkijken */
+    { const oud = tm.oefen; x = Object.assign({}, x);
+      if (!x.vorige && oud && oud.d === x.d && oud.sleutel){ const v = Object.assign({}, oud); delete v.vorige; x.vorige = v; }
+      if (!x.vorige) delete x.vorige;
+      /* de eerste is gespeeld terwijl deze club niet keek: die komt dan ook nog in het nieuws */
+      const v = x.vorige;
+      if (v && !(oud && oud.sleutel === v.sleutel) && !tm.nieuws.some(n => n.s === "oefen" && n.sl === v.sleutel)) tm.nieuws.unshift({ t: v.t, s: "oefen", sl: v.sleutel, tegen: v.tegen, voor: v.voor, tegenGoals: v.tegenGoals, u: v.u, pens: v.pens || null, verl: !!v.verl }); }
     tm.oefen = x;
     tm.nieuws.unshift({ t: x.t, s: "oefen", sl: x.sleutel, tegen: x.tegen, voor: x.voor, tegenGoals: x.tegenGoals, u: x.u, pens: x.pens || null, verl: !!x.verl }); tm.nieuws = tm.nieuws.slice(0, 12);
     return true;
@@ -2587,7 +2593,9 @@ export class Clubbaas extends DurableObject {
     Object.keys(lg.uitn).forEach(k => { lg.uitn[k] = lg.uitn[k].filter(x => x.d === vandaag && x.van !== A.id && x.van !== B.id); if (!lg.uitn[k].length || k === A.id || k === B.id) delete lg.uitn[k]; });
     /* n: de hoeveelste oefenwedstrijd vandaag; eerder: de sleutels van de eerdere, om morgen op te ruimen */
     const vorig = id => lg.oefen[id] && lg.oefen[id].d === vandaag ? lg.oefen[id] : null;
-    const s = sim.score, ps = sim.pens ? sim.pens.stand : null, uit = (z) => { const v = vorig((z ? B : A).id); return { d: vandaag, t: nu, sleutel, tegen: (z ? A : B).naam, voor: s[z], tegenGoals: s[1 - z], u: s[z] > s[1 - z] ? "w" : s[z] < s[1 - z] ? "v" : ps ? (ps[z] > ps[1 - z] ? "w" : "v") : "g", pens: ps ? [ps[z], ps[1 - z]] : null, verl: !!sim.verlengd, thuis: !z, n: v ? (v.n || 1) + 1 : 1, eerder: v ? (v.eerder || []).concat(v.sleutel) : [] }; };
+    /* (v609) de eerdere oefenwedstrijd van vandaag gaat mee, zodat een club ze allebei kan terugkijken */
+    const kaal = v => { const k = Object.assign({}, v); delete k.vorige; delete k.eerder; return k; };
+    const s = sim.score, ps = sim.pens ? sim.pens.stand : null, uit = (z) => { const v = vorig((z ? B : A).id); return { d: vandaag, t: nu, sleutel, tegen: (z ? A : B).naam, voor: s[z], tegenGoals: s[1 - z], u: s[z] > s[1 - z] ? "w" : s[z] < s[1 - z] ? "v" : ps ? (ps[z] > ps[1 - z] ? "w" : "v") : "g", pens: ps ? [ps[z], ps[1 - z]] : null, verl: !!sim.verlengd, thuis: !z, n: v ? (v.n || 1) + 1 : 1, eerder: v ? (v.eerder || []).concat(v.sleutel) : [], vorige: v ? kaal(v) : null }; };
     lg.oefen[A.id] = uit(0);
     if (!B.bot) lg.oefen[B.id] = uit(1);
     await this.bewaarLiga();
