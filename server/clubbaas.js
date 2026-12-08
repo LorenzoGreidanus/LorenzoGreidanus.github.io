@@ -944,6 +944,7 @@ const INHAALVEIL = [
 ];
 /* op zo'n dag komen er op de markt van de divisies in divs n nieuwe spelers, die de n zwakste van de markt vervangen (een keer per divisie) */
 const MARKTVERS = [
+  { id: "m2026-12-08", dag: "2026-12-08", divs: [1, 2], n: 6 },
   { id: "m2026-12-09", dag: "2026-12-09", divs: [1, 2], n: 6 }
 ];
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
@@ -2140,8 +2141,9 @@ export class Clubbaas extends DurableObject {
   }
   nieuweMarktSpeler(div, rol, gem, r, zaad, dag, vastKw){
     const kwMax = (R.marktMaxKw || {})[dag || C.dagVan(Date.now())] || 99;
-    /* van R.marktOnder onder tot R.marktBoven boven het gemiddelde van de divisie */
-    const kw = Math.min(kwMax, vastKw || klem(Math.round(gem - R.marktOnder + r() * (R.marktOnder + R.marktBoven)), 45, 85)), k = this.geefNaam(rol, kw, "markt:" + div, zaad);
+    /* een vaste kwaliteit per divisie (R.marktVast), anders van R.marktOnder onder tot R.marktBoven boven het gemiddelde van de divisie */
+    const vast = (R.marktVast || {})[div];
+    const kw = Math.min(kwMax, vastKw || (vast ? vast[0] + Math.floor(r() * (vast[1] - vast[0] + 1)) : klem(Math.round(gem - R.marktOnder + r() * (R.marktOnder + R.marktBoven)), 45, 85))), k = this.geefNaam(rol, kw, "markt:" + div, zaad);
     const sp = { id: "m" + willekeur(7), naam: k.naam, rol: k.rol, pos: C.ROLLEN[k.rol][1], kw, prijs: C.waarde(kw), club: r() < 0.3 ? "" : C.BOTCLUBS[Math.floor(r() * C.BOTCLUBS.length)] };
     if (dag) sp.dag = dag;
     return sp;
@@ -2412,7 +2414,7 @@ export class Clubbaas extends DurableObject {
     }
     if (m && m.seizoen === lg.seizoen && div > 1 && !(await this.ctx.storage.get("marktlaag:" + div))){
       /* eenmalig (marktlaag:<div>): onder de hoogste divisie gaat van de markt wie meer dan R.marktBoven boven het gemiddelde zit */
-      const grens = Math.round(await this.gemKw(div)) + R.marktBoven;
+      const grens = Math.max(Math.round(await this.gemKw(div)) + R.marktBoven, ((R.marktVast || {})[div] || [0, 0])[1]);
       await this.laadEig();
       for (const s of m.spelers) if (s.kw > grens && this.eig[s.naam] === "markt:" + div) delete this.eig[s.naam];
       m.spelers = m.spelers.filter(s => s.kw <= grens);

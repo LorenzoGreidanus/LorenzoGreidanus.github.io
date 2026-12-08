@@ -181,6 +181,8 @@
     marktTop: 75,                       /* eenmalig per divisie: van elke positie een speler van 75 of beter op de markt */
     /* de gewone markt volgt de divisie: van 8 onder tot 6 boven het gemiddelde van de clubs in die divisie */
     marktOnder: 8, marktBoven: 6,
+    /* vaste kwaliteit voor nieuwe spelers op de markt, per divisie: [van, tot en met]. Andere divisies volgen het gemiddelde. */
+    marktVast: { 1: [75, 80], 2: [70, 75] },
     veilKwLaag: 79,                     /* onder de hoogste divisie is een speler onder de hamer hoogstens 79 */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     tunePrijs: 150,
