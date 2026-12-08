@@ -3044,6 +3044,15 @@ var SPELLEN = [
       if (o.spel === 'dictee') return dicteeStuk(o, nu);
       if (o.spel === 'tafeltoets') return tafelStuk(o, nu);
       if (o.spel === 'leerroute') return routeStuk(o, nu);
+      /* (v611) een tijdlijn maken en inleveren: geen aantal, wel wat de docent erbij schreef */
+      if (o.spel === 'tijdlijn'){
+        var tlAf = o.tot < nu;
+        return '<div class="opstuk' + (o.gehaald || tlAf ? ' af' : '') + '">' +
+          '<b>' + schoon(o.naam && o.naam !== 'Tijdlijnmaker' ? o.naam : 'Tijdlijnmaker') + ': maak de tijdlijn en lever hem in</b>' +
+          '<span>' + (tlAf ? 'De tijd was tot ' : 'Tot ') + new Date(o.tot).toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + '.' + (o.tekst ? ' ' + schoon(o.tekst) : '') + '</span>' +
+          (o.gehaald ? '<span class="klaar">Ingeleverd ✓</span>' : '<span class="nog">' + (tlAf ? 'Verlopen.' : 'Nog te doen.') + '</span>') +
+          '<a class="knop" href="tijdlijn.html?' + (o.kz ? o.kz + '&' : '') + 'start=1">' + (o.gehaald ? 'Verder werken' : 'Naar de Tijdlijnmaker') + '</a></div>';
+      }
       var oef = !OP_SPEL[o.spel] && oefSpel(o);
       var sp = oef ? [o.naam || oef.naam, oef.bestand, 'goed'] : OP_SPEL[o.spel], verlopen = o.tot < nu, maat = o.deel ? 'goed' : sp[2] || 'rondes';
       /* een losse oefening: de keuzes van de docent in de link, en start=1 zodat hij meteen begint */

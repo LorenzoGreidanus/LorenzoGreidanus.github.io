@@ -407,6 +407,9 @@
     toonKlaar();
     if (docent){
       var ob = $('oneindigBtn'); if (ob) ob.classList.add('hide');
+      /* de tekst van de docent heeft zijn eigen aantal zinnen: de keuze voor het aantal (of zonder eind) geldt hier niet */
+      CFG.geenOneindig = true;
+      var ka = $('keuze-aantal'); if (ka){ var kab = ka.closest('.keuzeblok') || ka.parentNode; if (kab) kab.classList.add('hide'); }
       var sb = $('startBtn'); if (sb) sb.textContent = 'Start het dictee';
       var kn = $('keuze-niveau'); if (kn) kn.addEventListener('click', function(){ setTimeout(toonKlaar, 0); });
     }

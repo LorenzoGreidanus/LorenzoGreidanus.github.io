@@ -3365,7 +3365,7 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
   function isOefening(spel){ return spel !== 'leerroute' && !OP_SPEL[spel] && !!SPELVAK[spel] && !GEEN_OEFENING[spel]; }
   /* "a, b en c" */
   function enLijst(l){ return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1]; }
-  function oefNaam(spel){ var x = KLASSPELLEN.filter(function(k){ return k[0] === spel; })[0]; return x ? x[1] : spel; }
+  function oefNaam(spel){ var x = KLASSPELLEN.filter(function(k){ return k[0] === spel; })[0]; return x ? x[1] : SPELLEN[spel] || spel; }
   (function(){
     var sel = $('opSpel'), vaste = sel.innerHTML;
     var oef = KLASSPELLEN.filter(function(k){ return isOefening(k[0]); }).sort(function(a, b){ return (VAKKEN[SPELVAK[a[0]]] || '').localeCompare(VAKKEN[SPELVAK[b[0]]] || '', 'nl') || a[1].localeCompare(b[1], 'nl'); });
@@ -3373,10 +3373,12 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
     sel.innerHTML = '<optgroup label="Spellen met een vak naar keuze">' + vaste + '</optgroup>' +
       /* een rekenmanier of een ander doel uit de leerroute, stap voor stap (zie lrTeken) */
       '<optgroup label="Stap voor stap in de leerroute"><option value="leerroute" data-lr="rekenen">Een rekenmanier, zoals de staartdeling of rijgen</option><option value="leerroute">Een doel uit de leerroute, elk vak</option></optgroup>' +
+      /* (v611) de Tijdlijnmaker: leerlingen maken een tijdlijn en leveren hem in; de opdracht staat bij hen bovenaan */
+      '<optgroup label="Maken en inleveren"><option value="tijdlijn">Tijdlijnmaker</option></optgroup>' +
       Object.keys(perVak).map(function(v){ return '<optgroup label="Oefening ' + schoon(VAKKEN[v] || v) + '">' + perVak[v].map(function(k){ return '<option value="' + k[0] + '">' + schoon(k[1]) + '</option>'; }).join('') + '</optgroup>'; }).join('');
   })();
   /* de keuzes van een vakspel ophalen: het spel in een verborgen kader, zoals het werkblad */
-  var oefKeuzes = {}, oefKader = null, oefWacht = null;
+  var oefKeuzes = { tijdlijn:{ k:[] } }, oefKader = null, oefWacht = null;
   /* keuzes die al vastliggen, zoals de eigen topografie uit ?topo=CODE (maken.html) */
   var oefVoorkeur = null;
   /* alleen het eigen, verborgen kader mag antwoorden: een ander venster (een pagina die deze opende) niet */
@@ -3408,7 +3410,7 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
       }).join('');
       var aantallen = info.aantallen || [10, 20, 30];
       if (keuzes && keuzes.length && aantallen.length) h += '<label class="minlabel">ronde van <select class="veld" data-kz="aantal">' + aantallen.map(function(n){ return '<option value="' + n + '"' + (n === 20 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select> opgaven</label>';
-      vak.innerHTML = h || '<span class="tip">Dit spel heeft geen keuzes om vast te zetten; de leerling begint gewoon.</span>';
+      vak.innerHTML = h || (spel === 'tijdlijn' ? '<span class="tip">Leerlingen maken een tijdlijn in de Tijdlijnmaker en leveren hem in bij de klas. Schrijf in het bericht hieronder waar de tijdlijn over gaat. Wil je kaartjes die ze zelf op de goede plek leggen? Maak de opdracht dan in de <a href="tijdlijn.html">Tijdlijnmaker</a> zelf, met de knop Maak er een opdracht van.</span>' : '<span class="tip">Dit spel heeft geen keuzes om vast te zetten; de leerling begint gewoon.</span>');
       /* onder de vinkjes in een zin wat de leerling krijgt */
       [].forEach.call(vak.querySelectorAll('[data-kzl]'), function(g){
         function zeg(){
@@ -3755,6 +3757,9 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
     /* bij een losse oefening liggen vak en onderdeel vast in het spel */
     if (!dictee && isOefening($('opSpel').value)){ $('opVak').classList.add('hide'); $('opDeel').classList.add('hide'); }
     $('opKeuzes').classList.toggle('hide', dictee || !isOefening($('opSpel').value));
+    /* een tijdlijn lever je een keer in: geen aantal */
+    if ($('opSpel').value === 'tijdlijn') $('opMin').closest('label').classList.add('hide');
+    $('opTekst').placeholder = $('opSpel').value === 'tijdlijn' ? 'bijvoorbeeld: maak een tijdlijn van de Tweede Wereldoorlog' : 'bijvoorbeeld: oefen dit voor de toets van vrijdag';
     /* een doel uit de leerroute: beheersen heeft geen aantal, alleen een datum */
     var lrNu = $('opSpel').value === 'leerroute';
     $('opRoute').classList.toggle('hide', !lrNu);
@@ -4240,7 +4245,7 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
   /* ---------- nieuw: kiezen met zoeken en tegels in plaats van een lange keuzelijst ---------- */
   var OP_UITLEG = { race:'Vragen uit de bank, zo veel mogelijk goed', toren:'Vragen beantwoorden om de toren te houden', zwaard:'Goede antwoorden geven kracht in het gevecht',
     mijnwerker:'Met goede antwoorden dieper de mijn in', poortrace:'Door de poort met het goede antwoord', kaarttoren:'Elke goede vraag een verdieping erbij',
-    dictee:'De tekst van de week, een tekst uit de lijst of een eigen dictee', tafeltoets:'Elke week de tafels, met de tijd erbij' };
+    tijdlijn:'Een tijdlijn maken en inleveren bij de klas', dictee:'De tekst van de week, een tekst uit de lijst of een eigen dictee', tafeltoets:'Elke week de tafels, met de tijd erbij' };
   var OP_SOORTEN = [['alles', 'Alles'], ['spel', 'Spellen'], ['elke week', 'Elke week'], ['leerroute', 'Leerroute'], ['oefening', 'Oefeningen']];
   function opOpties(){
     return [].map.call($('opSpel').options, function(o, i){
@@ -4338,6 +4343,7 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
     } else if (isOefening(spel)){
       sub = VAKKEN[SPELVAK[spel]] || '';
       zin = naam + (sub ? ', ' + sub : '') + ': minstens ' + min + ' ' + $('opMaat').textContent + ', vóór ' + datum + '.';
+      if (spel === 'tijdlijn'){ stand = 'inleveren'; zin = 'Tijdlijnmaker: een tijdlijn maken en inleveren, vóór ' + datum + '.'; }
     } else {
       var deelOpt = $('opDeel').options[$('opDeel').selectedIndex];
       sub = (VAKKEN[$('opVak').value] || '') + ' · ' + ($('opDeel').value && deelOpt ? deelOpt.textContent : 'alle onderdelen');
@@ -4394,7 +4400,7 @@ body>header.wrap,body>footer.wrap{width:min(100% - 24px,1360px)}
       var oz = oefKz();
       /* in een ronde van tien kun je er niet vijftien goed hebben */
       if (oz.aantal && (parseInt($('opMin').value, 10) || 1) > oz.aantal){ $('opFout').textContent = 'In een ronde van ' + oz.aantal + ' opgaven kan een leerling er hoogstens ' + oz.aantal + ' goed hebben. Kies een grotere ronde of een lager aantal.'; return; }
-      zetOpdracht({ spel:$('opSpel').value, vak:SPELVAK[$('opSpel').value], deel:'', min:parseInt($('opMin').value, 10) || 1, tot:tot.getTime(), tekst:$('opTekst').value.trim(), kz:oz.kz, naam:oz.naam });
+      zetOpdracht({ spel:$('opSpel').value, vak:SPELVAK[$('opSpel').value], deel:'', min:$('opSpel').value === 'tijdlijn' ? 1 : parseInt($('opMin').value, 10) || 1, tot:tot.getTime(), tekst:$('opTekst').value.trim(), kz:oz.kz, naam:oz.naam });
       return;
     }
     zetOpdracht({ spel:$('opSpel').value, vak:$('opVak').value, deel:$('opDeel').value, deelNaam:$('opDeel').value ? $('opDeel').options[$('opDeel').selectedIndex].textContent : '', min:parseInt($('opMin').value, 10) || 1, tot:tot.getTime(), tekst:$('opTekst').value.trim() });

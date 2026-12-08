@@ -354,7 +354,8 @@ window.VAKSPEL = (function(){
   }
   function start(zo){
     begUit();
-    oneindig = !!zo;
+    /* (v611) een dictee dat de docent klaarzette is nooit zonder eind, ook niet als de leerling dat eerder koos: anders telt het niet als gemaakt */
+    oneindig = !!zo && !cfg.geenOneindig;
     if (!cfg.vastAantal) cfg.aantal = rondeAantal();
     nivNu = keuze.niveau || null; nivReeks = 0;
     nr = 0; goed = 0; fout = 0; punten = 0; reeks = 0; besteReeks = 0; od = {}; missers = []; perDeel = {}; goudBonus = 0; goudNu = false;
