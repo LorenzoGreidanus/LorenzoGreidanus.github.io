@@ -2599,7 +2599,7 @@
     } else if (ks){
       ks.dagen.forEach(function(t, i){
         var ko = ks.dagen.length - i;
-        rij({ soort: 'Kerstbeker', kleur: '#F26749', ronde: i < 3 ? 'poule, ronde ' + (i + 1) : ko <= 3 ? ['finale', 'halve finale', 'kwartfinale'][ko - 1] : 'rustdag', t: t, open: i < 3 ? 'loting ' + lotTekst(ks.loting) : 'als je doorgaat', rust: i >= 3 && ko > 3 });
+        rij({ soort: 'Kerstbeker', kleur: '#F26749', ronde: i < 3 ? 'poule, ronde ' + (i + 1) : ko <= 4 ? ['finale', 'halve finale', 'kwartfinale', 'achtste finale'][ko - 1] : 'rustdag', t: t, open: i < 3 ? 'loting ' + lotTekst(ks.loting) : 'als je doorgaat', rust: i >= 3 && ko > 4 });
       });
     }
     return rijen.filter(function(r){ return !r.rust; });
@@ -2628,13 +2628,13 @@
   function kerstAankondiging(){
     var ks = kerstStraks();
     if (!ks || (liga && liga.kerst)) return '';
-    var d = ks.dagen, ko = d.slice(-3);
+    var d = ks.dagen, ko = d.slice(3), koNaam = ['finale', 'halve finale', 'kwartfinale', 'achtste finale'];
     return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + bekerIcoon(22, '#F26749') + ' Kerstbeker</h2><span class="cb-klein">loting ' + lotTekst(ks.loting) + '</span></div>' +
       '<p class="cb-bk-status">In de kerstvakantie (' + dagKort(Date.parse(ks.v[0] + 'T12:00:00Z')) + ' tot en met ' + dagKort(ks.eind) + ') ligt de competitie stil. Dan speelt iedereen de Kerstbeker.</p>' + lotKlok(ks) +
       '<ul class="cb-kp-plan"><li><b>Loting</b><span>' + lotTekst(ks.loting) + ': alle clubs naar sterkte verdeeld over poules van vier</span></li>' +
       '<li><b>Poules</b><span>' + d.slice(0, 3).map(dagKort).join(', ') + ', om 12.00</span></li>' +
-      '<li><b>Knock-out</b><span>kwartfinale ' + dagKort(ko[0]) + ', halve finale ' + dagKort(ko[1]) + ', finale ' + dagKort(ko[2]) + '</span></li></ul>' +
-      '<p class="cb-klein">Elke club speelt drie poulewedstrijden; de beste acht gaan door. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast.</p></div>';
+      '<li><b>Knock-out</b><span>' + ko.map(function(t, i){ return (koNaam[ko.length - 1 - i] || 'ronde ' + (i + 1)) + ' ' + dagKort(t); }).join(', ') + '</span></li></ul>' +
+      '<p class="cb-klein">Elke club speelt drie poulewedstrijden; uit elke poule gaan de nummers 1 en 2 door naar de knock-out. De winnaar krijgt ' + R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast.</p></div>';
   }
   /* wat de klas koos: een balk in drie delen (thuis, gelijk, uit), met de uitslag gemarkeerd als die er is */
   function klasBalk(n, t, u, uit, mijn){
