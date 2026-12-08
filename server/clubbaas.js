@@ -922,7 +922,9 @@ export function herbouwRecords(oud, lijst, geschiedenis){
 const GIFTEN = [
   { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
   { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" },
-  { id: "g2026-12-03-girls4thewin", naam: "fc girls4thewin", munten: 250, voor: 1796298115877, tot: "2026-12-17", stil: true }
+  { id: "g2026-12-03-girls4thewin", naam: "fc girls4thewin", munten: 250, voor: 1796298115877, tot: "2026-12-17", stil: true },
+  /* (v605) een stille gift: de club alleen als hash van de naam in kleine letters */
+  { id: "g2026-12-08-a", hash: 1720470605, munten: 350, voor: 1796751450049, tot: "2026-12-22", stil: true }
 ];
 /* eenmalig een speler van de beheerder: een vrije speler van de markt (linie pos, kwaliteit min tot max), stil.
    De club staat er als hash van de naam in (C.hash van de naam in kleine letters), zoals bij GIFTEN alleen
@@ -1130,7 +1132,7 @@ export class Clubbaas extends DurableObject {
     for (const g of GIFTEN){
       tm.giften = tm.giften || [];
       if (tm.giften.indexOf(g.id) >= 0 || C.dagVan(nu) > g.tot) continue;
-      if (String(tm.naam || "").trim().toLowerCase() !== g.naam || (tm.naamT && tm.naamT > g.voor)) continue;
+      { const nm = String(tm.naam || "").trim().toLowerCase(); if ((g.hash ? C.hash(nm) !== g.hash : nm !== g.naam) || (tm.naamT && tm.naamT > g.voor)) continue; }
       tm.giften.push(g.id); tm.munten += g.munten; iets = true;
       if (!g.stil) tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });   /* stil: zonder bericht in het clubnieuws */
     }
