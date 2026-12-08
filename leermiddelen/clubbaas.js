@@ -1135,7 +1135,7 @@
     var pool = basis.map(speler).filter(Boolean), uit = [];
     var pl = C.plekken(formatie);
     /* eerst wie precies op die plek hoort, dan wie er het best past */
-    [1, 0.9, 0.8].forEach(function(drempel){ pl.forEach(function(p, i){ if (uit[i]) return; var k = pool.filter(function(s){ return C.pasBij(rol(s), p.rol) >= drempel; }).sort(function(a, b){ return b.kw - a.kw; })[0]; if (k){ uit[i] = k.id; pool.splice(pool.indexOf(k), 1); } }); });
+    [1, 0.9, 0.8].forEach(function(drempel){ pl.forEach(function(p, i){ if (uit[i]) return; var k = pool.filter(function(s){ return C.pasBij(rol(s), p.rol, p.pos) >= drempel; }).sort(function(a, b){ return b.kw - a.kw; })[0]; if (k){ uit[i] = k.id; pool.splice(pool.indexOf(k), 1); } }); });
     pl.forEach(function(p, i){ if (!uit[i]){ var k = pool.shift(); uit[i] = k ? k.id : ''; } });
     return uit;
   }
@@ -1228,13 +1228,13 @@
     if (gekozen.veld){
       var p = pl[gekozen.i], nu1 = speler(opst.basis[gekozen.i]); if (!p || !nu1) return '';
       kop = 'Wie kan er staan op de plek van ' + esc(nu1.naam) + ' (' + nu1.kw + ', fit ' + fitAftrap(nu1) + '%)?';
-      rijen = club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && C.pasBij(rol(c), p.rol) >= 0.8; })
+      rijen = club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && C.pasBij(rol(c), p.rol, p.pos) >= 0.8; })
         .sort(function(a, b){ return b.kw * (0.4 + 0.6 * fitAftrap(b) / 100) - a.kw * (0.4 + 0.6 * fitAftrap(a) / 100); }).slice(0, 5)
-        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(C.pasBij(rol(c), p.rol))) + ' · fit ' + fitAftrap(c) + '%</small></span><span class="cb-vglkw">' + c.kw + verschil(c.kw, nu1.kw) + '</span></button>'; });
+        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(C.pasBij(rol(c), p.rol, p.pos))) + ' · fit ' + fitAftrap(c) + '%</small></span><span class="cb-vglkw">' + c.kw + verschil(c.kw, nu1.kw) + '</span></button>'; });
     } else {
       var b = speler(gekozen.id); if (!b) return '';
       kop = 'Waar kan ' + esc(b.naam) + ' (' + b.kw + ', fit ' + fitAftrap(b) + '%) staan?';
-      rijen = pl.map(function(p, i){ return { p: p, i: i, s: speler(opst.basis[i]), past: C.pasBij(rol(b), p.rol) }; }).filter(function(x){ return x.s && x.past >= 0.8; })
+      rijen = pl.map(function(p, i){ return { p: p, i: i, s: speler(opst.basis[i]), past: C.pasBij(rol(b), p.rol, p.pos) }; }).filter(function(x){ return x.s && x.past >= 0.8; })
         .sort(function(a, c){ return (b.kw - c.s.kw) - (b.kw - a.s.kw) || c.past - a.past; }).slice(0, 5)
         .map(function(x){ return '<button type="button" class="cb-vglrij" data-ruil="' + x.i + '|' + b.id + '"' + (weg(b) ? ' disabled' : '') + '>' + gezicht(x.s.naam, 28, x.p.pos) + '<span><b>Voor ' + esc(x.s.naam) + '</b><small>' + pastTekst(x.past) + ' · ' + esc(x.s.naam.split(' ').slice(-1)[0]) + ' is ' + fitAftrap(x.s) + '% fit</small></span><span class="cb-vglkw">' + x.s.kw + verschil(b.kw, x.s.kw) + '</span></button>'; });
     }
@@ -1272,7 +1272,7 @@
     if (tkAnim) [].forEach.call(document.querySelectorAll('#cbVeld [data-plek]'), function(el){ var r = el.getBoundingClientRect(); oud[el.getAttribute('data-plek')] = [r.left, r.top]; });
     var plekken = pl.map(function(p, i){
       var s = speler(opst.basis[i]); if (!s) return '';
-      var past = C.pasBij(rol(s), p.rol), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i;
+      var past = C.pasBij(rol(s), p.rol, p.pos), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i;
       return '<button type="button" draggable="true" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" title="' + esc(s.naam) + ': ' + linie(s) + ', kwaliteit ' + s.kw + ', fit ' + s.fit + '% nu en ' + fitAftrap(s) + '% bij de aftrap" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + ', fit ' + s.fit + ' procent">' +
         '<span class="cb-gzw">' + gezicht(s.naam, rechtop ? 32 : 40, p.pos) + '<b class="cb-kwb' + (s.kw >= 75 ? ' top' : '') + '" aria-hidden="true">' + s.kw + '</b></span><span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (fout ? '<small>' + (weg(s) ? redenUit(s) : 'geen ' + LINIE[p.pos]) + '</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
     }).join('');
@@ -1283,7 +1283,7 @@
     var perLinie = ['VER', 'MID', 'AAN'].map(function(pos){ return [pos, gem(pl.map(function(p, i){ return p.pos === pos ? speler(opst.basis[i]) : null; }).filter(Boolean))]; }).filter(function(x){ return x[1]; });
     /* 6. een linie die duidelijk zwakker is dan de rest */
     var lijnSort = perLinie.slice().sort(function(a, b){ return a[1] - b[1]; }), zwakLinie = lijnSort.length > 1 && lijnSort[lijnSort.length - 1][1] - lijnSort[0][1] >= 5 ? lijnSort : null;
-    var moe = opst.basis.map(speler).filter(function(s){ return s && fitAftrap(s) < 70; }), verkeerd = pl.filter(function(p, i){ var s = speler(opst.basis[i]); return s && C.pasBij(rol(s), p.rol) < 1; }).length;   /* op de positie van de plek (een linksbuiten op LB in een 4-4-2 staat goed), niet op de rij */
+    var moe = opst.basis.map(speler).filter(function(s){ return s && fitAftrap(s) < 70; }), verkeerd = pl.filter(function(p, i){ var s = speler(opst.basis[i]); return s && C.pasBij(rol(s), p.rol, p.pos) < 1; }).length;   /* op de positie van de plek (een linksbuiten op LB in een 4-4-2 staat goed), niet op de rij */
     var geschorst = opst.basis.map(speler).filter(function(s){ return s && weg(s); });
     var gemMoe = moe.length ? Math.round(moe.reduce(function(a, s){ return a + fitAftrap(s); }, 0) / moe.length) : 0;
     var advies = geschorst.length ? [geschorst.map(function(s){ return s.naam + ' is ' + redenUit(s); }).join(', ') + ' en kan de volgende wedstrijd niet spelen.', 'geschorst', 'Zet een vervanger neer'] :
@@ -1365,7 +1365,7 @@
     var pl = C.plekken(opst.formatie), uit = [];
     function vervanger(i, eis){
       var p = pl[i];
-      return club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && !weg(c) && fitAftrap(c) >= eis && C.pasBij(rol(c), p.rol) >= 0.9; })
+      return club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && !weg(c) && fitAftrap(c) >= eis && C.pasBij(rol(c), p.rol, p.pos) >= 0.9; })
         .sort(function(a, b){ return b.kw * (0.4 + 0.6 * fitAftrap(b) / 100) - a.kw * (0.4 + 0.6 * fitAftrap(a) / 100); })[0];
     }
     var volgorde = opst.basis.map(function(id, i){ return i; }).filter(function(i){ var s = speler(opst.basis[i]); return s && (wat === 'geschorst' ? weg(s) : fitAftrap(s) < 70); })
@@ -1673,7 +1673,9 @@
         '<canvas class="cb-doek" id="cbDoek" aria-hidden="true"></canvas>' +
         '<span class="cb-stadionnaam">' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span>' +
       '<i class="cb-mast lb"></i><i class="cb-mast rb"></i><i class="cb-mast lo"></i><i class="cb-mast ro"></i>' +
-      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld" style="transform:rotateX(' + kantelNu() + 'deg)"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<svg class="cb-passlijn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g id="cbLinG"></g><line id="cbPassL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/><line id="cbBuitenL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/><line id="cbSchotL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/></svg><div id="cbMannen"></div>' +
+      '<div class="cb-veldvak cb-3d' + (staand() ? ' staand' : '') + '" id="cbWedVeld" style="transform:rotateX(' + kantelNu() + 'deg)"><div class="cb-wand n"></div><div class="cb-wand z"></div><div class="cb-wand w"></div><div class="cb-wand o"></div>' + veldLijnen(staand()) + '<svg class="cb-passlijn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g id="cbLinG"></g><line id="cbPassL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/><line id="cbBuitenL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/><line id="cbSchotL" x1="0" y1="0" x2="0" y2="0" vector-effect="non-scaling-stroke"/></svg>' +
+        /* de doelen in 3D: palen en lat, een dak, een achterkant en twee zijkanten van net */
+        [staand() ? 'o' : 'l', staand() ? 'b' : 'r'].map(function(k){ return '<div class="cb-doel3d ' + k + '" aria-hidden="true"><i class="dak"></i><i class="achter"></i><i class="zij a"></i><i class="zij b"></i><i class="voor"></i></div>'; }).join('') + '<div id="cbMannen"></div>' +
         '<i class="cb-spoor" id="cbSpoor0"></i><i class="cb-spoor" id="cbSpoor1"></i><i class="cb-spoor" id="cbSpoor2"></i><i class="cb-spoor" id="cbSpoor3"></i>' +
         '<i class="cb-balschaduw" id="cbBalSchaduw"></i><i class="cb-bal" id="cbBal"></i><span class="cb-naamkaart" id="cbNaamkaart" hidden></span><i class="cb-net" id="cbNet"></i><i class="cb-vlag" id="cbVlag" hidden><b></b></i><i class="cb-pof" id="cbPof"></i><div id="cbVonken"></div></div></div><span class="cb-herhaal" id="cbHerhaal" hidden>Herhaling</span><div class="cb-wisselbord" id="cbWbord" hidden></div><div class="cb-pensbord" id="cbPensBord" hidden></div>' +
         '<i class="cb-letter" aria-hidden="true"></i><div class="cb-conf" id="cbConf" aria-hidden="true"></div><i class="cb-wipe" id="cbWipe" aria-hidden="true"></i>' +
@@ -3433,15 +3435,43 @@
     bordAfTeken();
     if (bordFase === 'wacht' && Date.now() - bordPeil > 4000) bordLaad(false);
   }
+  /* de aftelling als tv-intro: de wedstrijden van straks komen een voor een in beeld met de clublogo's, onderin loopt
+     een band met alle clubs, en de laatste tien tellen vullen het scherm. Het geraamte staat er een keer; elke seconde
+     verandert alleen de klok, zodat de bewegingen doorlopen. */
+  var bordDuel = -2;
   function bordAfTeken(){
     var el = $('cbBordAf'); if (!el) return;
-    if (!bordFase){ el.hidden = true; bordAfSl = ''; return; }
+    if (!bordFase){ el.hidden = true; bordAfSl = ''; el.classList.remove('cb-introaan', 'slot'); return; }
     var s = Math.max(0, Math.ceil((bordAftrap - nu()) / 1000)), sl = bordFase === 'af' ? 'af' + s : 'wacht';
     if (sl === bordAfSl) return;
     bordAfSl = sl; el.hidden = false;
-    el.innerHTML = '<span class="cb-hand">' + C.divNaam(bordDiv) + '</span>' + (bordFase === 'af' ?
-      '<p>Aftrap over</p><b>' + Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60) + '</b><small>De wedstrijd van de ronde begint vanzelf. De uitslag zie je pas aan het eind.</small>' :
-      '<p>De wedstrijden worden gespeeld</p><i class="cb-bordaf-bal"></i><small>Nog even geduld, de wedstrijd van de ronde komt eraan.</small>');
+    if (bordFase !== 'af'){
+      el.classList.remove('cb-introaan', 'slot');
+      el.innerHTML = '<span class="cb-hand">' + C.divNaam(bordDiv) + '</span><p>De wedstrijden worden gespeeld</p><i class="cb-bordaf-bal"></i><small>Nog even geduld, de wedstrijd van de ronde komt eraan.</small>';
+      return;
+    }
+    var st = (bordJ && bordJ.straks) || {}, weds = st.wedstrijden || [], clubs = (st.clubs || []).slice();
+    if (!el.querySelector('.cb-intro')){
+      weds.forEach(function(w){ w.forEach(function(c){ if (!clubs.some(function(x){ return x.naam === c.naam; })) clubs.push(c); }); });
+      var band = clubs.slice(); while (band.length && band.length < 18) band = band.concat(clubs);
+      var rij = band.map(function(c){ return logo(c, 84); }).join('');
+      bordDuel = -2; el.classList.add('cb-introaan'); el.classList.remove('slot');
+      el.innerHTML = '<div class="cb-intro' + (st.beker ? ' beker' : '') + '"><i class="cb-intro-licht a"></i><i class="cb-intro-licht b"></i>' +
+        '<header><span class="cb-intro-live"><i></i>' + (st.beker ? esc(st.beker) + ' live' : 'Clubbaas live') + '</span><span class="cb-hand">' + (st.beker ? (st.rondeNaam ? esc(st.rondeNaam.charAt(0).toUpperCase() + st.rondeNaam.slice(1)) + ' · winnen of eruit' : 'Winnen of eruit') : C.divNaam(bordDiv) + (weds.length && st.ronde ? ' · speelronde ' + st.ronde : '')) + '</span></header>' +
+        '<div class="cb-intro-duel" id="cbIntroDuel"></div>' +
+        '<div class="cb-intro-klok"><span>Aftrap over</span><b id="cbIntroKlok"></b></div>' +
+        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div>' + rij + rij + '</div></div>' : '') +
+        '<div class="cb-intro-tel" id="cbIntroTel" aria-hidden="true"></div></div>';
+    }
+    $('cbIntroKlok').textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+    var i = weds.length ? Math.floor(Math.max(0, 300 - s) / 6) % weds.length : -1;
+    if (i !== bordDuel){
+      bordDuel = i;
+      var kant = function(c, k){ return '<div class="cb-intro-club ' + k + '">' + logo(c, 300) + '<b>' + esc(c.naam) + '</b></div>'; };
+      $('cbIntroDuel').innerHTML = i < 0 ? '<p>' + (st.beker ? 'De bekerwedstrijden beginnen zo.' : 'De wedstrijd van de ronde begint vanzelf.') + '</p>' :
+        kant(weds[i][0], 'l') + '<em>VS</em>' + kant(weds[i][1], 'r') + '<small>' + (st.beker ? 'Bekerwedstrijd ' : 'Wedstrijd ') + (i + 1) + ' van ' + weds.length + ' · de uitslag zie je pas aan het eind</small>';
+    }
+    if (s <= 10 && s > 0){ el.classList.add('slot'); $('cbIntroTel').innerHTML = '<b>' + s + '</b>'; } else el.classList.remove('slot');
   }
   /* Alle wedstrijden: de hele speelronde achter elkaar als samenvatting, de wedstrijd van de ronde als laatste */
   function confStart(){

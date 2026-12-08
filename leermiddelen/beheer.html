@@ -714,6 +714,12 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       <div id="cbLijst" style="overflow-x:auto"></div>
     </div>
     <div class="kaart" style="margin-top:16px">
+      <h2>Transfermarkt nu</h2>
+      <p class="tip">Wat er op dit moment op de markt en onder de hamer staat in de gekozen divisie, en of de markt open is. Een markt die dicht is, laat zien wat er bij het sluiten nog stond.</p>
+      <p class="tip" id="cbNuStatus" role="status" aria-live="polite"></p>
+      <div id="cbNuLijst" style="overflow-x:auto"></div>
+    </div>
+    <div class="kaart" style="margin-top:16px">
       <h2>Winkans volgende speelronde</h2>
       <p class="tip">De server speelt elke wedstrijd van de gekozen divisie 200 keer, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd. Er wordt niets bewaard en niets aan de competitie veranderd. Wat een club voor de wedstrijd nog verandert, telt niet mee.</p>
       <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button><button class="knop stil" id="cbKansBeker" type="button">Bekerronde</button></div>
@@ -891,8 +897,21 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       cbTeken();
     }).catch(function(){ $('cbStatus').textContent = 'Geen verbinding.'; });
   }
+  /* de transfermarkt van dit moment in de gekozen divisie */
+  function cbNuTeken(){
+    var d = cbData && cbData.divs.filter(function(x){ return x.div === cbDiv; })[0], m = d && d.markt;
+    if (!m){ $('cbNuStatus').textContent = ''; $('cbNuLijst').innerHTML = '<p class="tip">Geen markt in deze divisie.</p>'; return; }
+    var wanneer = function(t){ var x = new Date(t); return x.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + x.getHours() + '.' + String(x.getMinutes()).padStart(2, '0') + ' uur'; };
+    var vl = (cbData.verleng || [])[0];
+    $('cbNuStatus').textContent = 'Divisie ' + d.div + ': de markt is ' + (m.open ? 'open' + (m.extra ? ' (extra transferdag)' : '') + (m.dicht ? ' tot ' + wanneer(m.dicht) : '') : 'dicht' + (m.opent ? ', weer open op ' + wanneer(m.opent) : '')) + '. ' + m.veilingen.length + ' veilingen en ' + m.spelers.length + ' spelers op de markt.' + (vl ? ' Verlengde markt voor clubs met de inhaalregeling en ' + vl.clubs + ' gekozen clubs, tot ' + wanneer(vl.tot) + '.' : '');
+    if (!m.veilingen.length && !m.spelers.length){ $('cbNuLijst').innerHTML = '<p class="tip">Er staat nu niemand op de markt.</p>'; return; }
+    $('cbNuLijst').innerHTML = '<table><thead><tr><th>Speler</th><th>Positie</th><th class="getal">Kwaliteit</th><th class="getal">Munten</th><th>Soort</th></tr></thead><tbody>' +
+      m.veilingen.map(function(s){ return '<tr><td><b>' + schoon(s.naam) + '</b></td><td>' + schoon(CBPOS[s.pos] || CBPLEK[s.rol] || s.pos || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + (s.bod ? s.bod : 'start ' + s.start) + '</td><td>veiling' + (s.bod ? ', hoogste bod van ' + schoon(s.doorNaam || 'een club') : ', nog geen bod') + (s.eind ? ', tot ' + wanneer(s.eind) : '') + '</td></tr>'; }).join('') +
+      m.spelers.map(function(s){ return '<tr><td>' + schoon(s.naam) + '</td><td>' + schoon(CBPOS[s.pos] || CBPLEK[s.rol] || s.pos || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + s.prijs + '</td><td>' + (s.club ? 'van ' + schoon(s.club) : 'vrije speler') + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
   function cbTeken(){
     if (!cbData) return;
+    cbNuTeken();
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + '>Divisie ' + d.div + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
     if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }

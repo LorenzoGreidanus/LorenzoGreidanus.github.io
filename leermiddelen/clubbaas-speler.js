@@ -512,6 +512,8 @@ window.CBSPELER = function(ctx){
       var W = veld.clientWidth, H = veld.clientHeight, op = veld.classList.contains('staand');
       /* op een groot scherm (volledig scherm, digibord) groeien de spelers, de bal en de teksten mee met het veld */
       var maat = Math.max(1, Math.min(2.4, W / (op ? 400 : 700))), maatT = maat > 1.02 ? ' scale(' + maat.toFixed(2) + ')' : '';
+      /* de hoogte van het doel: een derde van de breedte, iets ruimer zodat het leest */
+      var doelH = Math.round((op ? W : H) * 0.108 / 2.5); if (st.doelH !== doelH){ st.doelH = doelH; veld.style.setProperty('--dh', doelH + 'px'); }
       if (st.maat !== maat){ st.maat = maat; var lz = $('cbLens'); if (lz) lz.style.setProperty('--vols', maat.toFixed(2)); }
       /* rechtop: de thuisploeg speelt naar boven */
       function tr(p){ return op ? 'translate(' + (p.y / 100 * W).toFixed(1) + 'px,' + ((100 - p.x) / 100 * H).toFixed(1) + 'px)' : 'translate(' + (p.x / 100 * W).toFixed(1) + 'px,' + (p.y / 100 * H).toFixed(1) + 'px)'; }

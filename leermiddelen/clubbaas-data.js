@@ -179,6 +179,9 @@
     marktMidden: function(clubs){ return Math.max(8, clubs); },              /* zoveel nieuwe spelers als de markt halverwege opengaat */
     marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
     marktTop: 75,                       /* eenmalig per divisie: van elke positie een speler van 75 of beter op de markt */
+    /* de gewone markt volgt de divisie: van 8 onder tot 6 boven het gemiddelde van de clubs in die divisie */
+    marktOnder: 8, marktBoven: 6,
+    veilKwLaag: 79,                     /* onder de hoogste divisie is een speler onder de hamer hoogstens 79 */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     tunePrijs: 150,
     veilPerDag: 2, docentKans: 0.25, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
@@ -212,9 +215,12 @@
      aanvaller). Zijn eigen linie 1, een andere linie 0,8, een keeper in het veld (of andersom) 0,3.
      De echte posities (ROLLEN) bepalen alleen welke namen bij een linie horen. */
   var NABIJ = {}; ['LA-CV', 'CV-RA', 'LA-RA', 'CV-VM', 'VM-CM', 'CM-AM', 'AM-SP', 'AM-LB', 'AM-RB', 'LB-RB', 'LB-SP', 'RB-SP', 'LA-LB', 'RA-RB'].forEach(function(p){ var a = p.split('-'); NABIJ[a[0] + a[1]] = NABIJ[a[1] + a[0]] = 1; });
-  function pasBij(a, b){
+  function pasBij(a, b, rij){
     if (a === b) return 1;
     if (a === 'K' || b === 'K') return 0.3;
+    /* rij: de linie waarin de plek staat. In een 4-4-2 staan de buitenspelers op het middenveld:
+       daar past een linksbuiten (zijn positie) en ook elke middenvelder (zijn linie). */
+    if (rij && ROLLEN[a] && ROLLEN[a][1] === rij) return 1;
     return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
   }
   /* de formaties: per linie hoeveel spelers (voor de motor), en per rij de plek (x) en de posities van links naar rechts */
@@ -405,6 +411,8 @@
     paren.sort(function(a, b){ return b[0] - a[0] || a[1] - b[1]; });
     var bezet = {};
     paren.forEach(function(x){ if (!uit[x[1]] && !bezet[x[2]]){ uit[x[1]] = x[2]; bezet[x[2]] = 1; } });
+    /* te weinig fitte spelers: de lege plekken gaan naar wie er nog is, zodat er altijd elf namen staan */
+    uit.forEach(function(id, i){ if (id) return; var r = spelers.filter(function(s){ return !bezet[s.id]; }).sort(function(x, y){ return y.kw - x.kw; })[0]; if (r){ uit[i] = r.id; bezet[r.id] = 1; } });
     return uit;
   }
 
