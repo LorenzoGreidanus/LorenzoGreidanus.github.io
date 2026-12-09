@@ -2255,6 +2255,19 @@
           (x.b ? '<rect x="' + L + '" y="' + (y + 3) + '" width="' + (x.b / max * B).toFixed(1) + '" height="13" rx="3" fill="#204ECF"/>' : '') +
           '<text x="' + (L + x.a / max * B + 5).toFixed(1) + '" y="' + (y + 13) + '" class="w">' + x.b + ' / ' + x.a + '</text>';
       });
+    } else if (g.type === 'sterkte'){
+      /* de ranglijst van de sterkste elftallen: de balk begint niet bij nul, anders lijken alle clubs even sterk */
+      var lo = 1e9, hi = 0; g.rijen.forEach(function(x){ lo = Math.min(lo, x.a); hi = Math.max(hi, x.a); });
+      lo = Math.max(0, Math.floor(lo) - 6);
+      var B3 = W - L - 34, komma = function(n){ return String(n).replace('.', ','); };
+      leg = '<text x="' + L + '" y="17">gemiddelde sterkte van de basis</text>';
+      g.rijen.forEach(function(x, i){
+        var y = top + i * rij, ik = x.naam === mijn, w = Math.max(3, (x.a - lo) / Math.max(1, hi - lo) * B3);
+        uit += '<text x="' + (L - 8) + '" y="' + (y + 13) + '" text-anchor="end"' + (ik ? ' font-weight="700" fill="#14224C"' : '') + '>' + (i + 1) + '. ' + esc(kort(x.naam)) + '</text>' +
+          '<rect x="' + L + '" y="' + (y + 3) + '" width="' + w.toFixed(1) + '" height="13" rx="3" fill="' + (i < 3 ? '#D4A93A' : '#204ECF') + '"/>' +
+          '<text x="' + (L + w + 5).toFixed(1) + '" y="' + (y + 13) + '" class="w">' + komma(x.a) + '</text>';
+      });
+      if (g.gem > lo && g.gem < hi){ var gx = L + (g.gem - lo) / Math.max(1, hi - lo) * B3; uit = '<path d="M' + gx.toFixed(1) + ' ' + (top - 2) + 'V' + (H - 8) + '" stroke="#F26749" stroke-width="1.5" stroke-dasharray="4 3" opacity=".7"/>' + uit; }
     } else if (g.type === 'stijgers'){
       var mid = L + (W - L) / 2, half = (W - L) / 2 - 22;
       leg = '<text x="' + (mid - 6) + '" y="17" text-anchor="end" fill="#F26749">gezakt</text><text x="' + (mid + 6) + '" y="17" fill="#204ECF">gestegen</text>';
@@ -2278,7 +2291,7 @@
     }
     var band = ''; g.rijen.forEach(function(x, i){ if (x.naam === mijn) band = '<rect x="0" y="' + (top + i * rij) + '" width="' + W + '" height="' + rij + '" rx="5" fill="#F2D649" opacity=".45"/>'; });
     return '<figure class="kr-foto kr-grafiek"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(a.kop) + '">' + band + leg + uit + '</svg>' +
-      '<figcaption>' + (band ? 'Jouw club heeft een gele achtergrond. ' : '') + '<i>Bron: Clubbaas Courant</i></figcaption></figure>';
+      '<figcaption>' + (g.type === 'sterkte' ? 'De top drie is goud. De stippellijn is het gemiddelde van de divisie. ' : '') + (band ? 'Jouw club heeft een gele achtergrond. ' : '') + '<i>Bron: Clubbaas Courant</i></figcaption></figure>';
   }
   /* ---------- moeilijke woorden: tik erop voor de uitleg ---------- */
   var WOORDEN = {
