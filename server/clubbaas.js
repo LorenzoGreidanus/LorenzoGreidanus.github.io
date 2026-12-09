@@ -37,10 +37,23 @@ import { veiligSvg } from "./kamer.js";
 import { magMunten, noteerVak, vakInfo, weekVan } from "./vakregels.js";
 import { laadOpen, kanOpen, openVraag, keurOpen, kenmerk, rekenHulp } from "./typen-server.js";
 import CLUBBAAS from "../leermiddelen/clubbaas-data.js";
+import { geldig as pushGeldig, openbaar as pushOpenbaar, stuur as pushStuur } from "./push.js";
 
 const C = CLUBBAAS, R = C.REGELS;
 /* een club zonder gebruik is na twee jaar weg (net als een account); met het account gaat hij meteen mee */
 const TERMIJN = 730 * 24 * 3600 * 1000;
+/* het vroegste moment waarop een seizoen zijn eerste speelronde speelt: seizoen 2 vanaf maandag 1 maart 2027 (de eerste speeldag is dinsdag 2 maart) */
+const SEIZOEN_VANAF = { 2: Date.UTC(2027, 1, 28, 23) };
+/* pushmeldingen (server/push.js): een herinnering PUSH_VOOR voor de aftrap van een speelronde, en elke dag om
+   16.30 uur (PUSH_VRAGEN_MIN, minuten na middernacht; ook in het weekend en in vakanties) een seintje voor wie die dag nog geen vraag heeft beantwoord */
+const PUSH_VOOR = 3600000, PUSH_VRAGEN_MIN = 16 * 60 + 30, PUSH_MARGE = 20 * 60000;
+const pushVragenMoment = nu => {
+  for (let i = 0; i < 3; i++){
+    let t = Date.parse(C.dagVan(nu + i * 864e5) + "T00:00:00Z") + PUSH_VRAGEN_MIN * 60000; t -= C.verschil(t);
+    if (t > nu + 60000) return t;
+  }
+  return nu + 864e5;
+};
 function json(o, status){ return new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }); }
 function willekeur(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); }
 const klem = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -1192,6 +1205,25 @@ export class Clubbaas extends DurableObject {
     if (p === "/weg") return json(await this.weg());
     /* alleen voor de liga: de stand van de club van dit moment (de basiself zoals hij nu staat) */
     if (p === "/snapnu"){ if (tm && this.talentGift()) await this.ctx.storage.put("club", tm); return json(tm ? snap(tm) : {}); }
+    /* alleen voor de liga: een pushmelding naar de apparaten van deze club */
+    if (p === "/pushnu") return json(tm ? await this.pushNu(o) : { geen: true });
+    /* meldingen aan of uit op een apparaat, en welke soorten de club wil */
+    if (p === "/push"){
+      if (!tm) return json({ fout: "je hebt nog geen club" });
+      if (!pushOpenbaar(this.env)) return json({ fout: "meldingen staan nog niet aan op de server" });
+      let subs = (await this.ctx.storage.get("push")) || [];
+      const eerst = subs.length;
+      if (o.sub){
+        const x = pushGeldig(o.sub);
+        if (!x) return json({ fout: "dit apparaat kan geen meldingen krijgen" });
+        subs = subs.filter(y => y.e !== x.e); x.t = Date.now(); subs.push(x); subs = subs.slice(-5);
+      }
+      if (typeof o.uit === "string") subs = subs.filter(y => y.e !== o.uit);
+      if (o.sub || typeof o.uit === "string") await this.ctx.storage.put("push", subs);
+      if (o.soort && typeof o.soort === "object"){ tm.pushSoort = { wed: o.soort.wed !== false, vragen: o.soort.vragen !== false }; await this.ctx.storage.put("club", tm); }
+      if (!!eerst !== !!subs.length || o.sub){ try { await this.naarLiga("pushclub", { id: tm.id, aan: subs.length > 0 }); } catch (e){} }
+      return json({ ok: true, n: subs.length, soort: tm.pushSoort || { wed: true, vragen: true } });
+    }
     if (p === "/termijn"){ if (tm && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + TERMIJN); return json({ ok: true }); }
     if (tm) await this.houdVast();
     /* de beheerder (docent) past een club aan: naam (en vastzetten), stadionnaam, sponsor, letters, rugnaam */
@@ -2103,6 +2135,7 @@ export class Clubbaas extends DurableObject {
     zorgElf(tm);
     const goed = (tm.hist.match(/1/g) || []).length;
     return { naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, tenues: C.tenues(tm), bezit: tm.bezit || [], ...uiterlijk(tm), munten: tm.munten, complex: tm.complex, medisch: tm.medisch || 1, academie: tm.academie || 1, goaltune: tm.goaltune || "", stadion: tm.stadion, tr: tm.tr,
+      push: { sleutel: pushOpenbaar(this.env), soort: tm.pushSoort || { wed: true, vragen: true } },
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: C.waarde(s.kw), geel: s.geel || 0, geschorst: s.geschorst || 0, blessure: (s.blessure || 0) > nu ? s.blessure : undefined, academie: (s.academie || 0) > nu ? s.academie : undefined, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined, huur: s.huur || undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, scout: tm.scout || 1,
@@ -2123,6 +2156,20 @@ export class Clubbaas extends DurableObject {
     await this.ctx.storage.setAlarm(nu + TERMIJN);
   }
   /* de club weg: eerst uit de liga, dan alles van dit object */
+  /* de melding van de liga naar elk apparaat van de club. De club beslist zelf: staat deze soort aan, en
+     (bij de vragen) is er vandaag nog niets beantwoord? Een abonnement dat niet meer bestaat, gaat weg. */
+  async pushNu(o){
+    const tm = this.tm, soort = tm.pushSoort || {};
+    if (o.soort !== "wed" && o.soort !== "vragen") return { n: 0 };
+    if (soort[o.soort] === false) return { n: 0 };
+    if (o.soort === "vragen" && tm.dag && tm.dag.d === C.dagVan(Date.now())) return { n: 0, gedaan: true };
+    let subs = (await this.ctx.storage.get("push")) || [];
+    if (!subs.length) return { geen: true };
+    const st = await Promise.all(subs.map(x => pushStuur(this.env, x, { titel: String(o.titel || "Clubbaas").slice(0, 80), tekst: String(o.tekst || "").slice(0, 200), tag: "cb-" + o.soort }, o.ttl)));
+    const weg = subs.filter((x, i) => st[i] === 404 || st[i] === 410).map(x => x.e);
+    if (weg.length){ subs = subs.filter(x => weg.indexOf(x.e) < 0); await this.ctx.storage.put("push", subs); }
+    return { n: st.filter(x => x >= 200 && x < 300).length, weg: weg.length, geen: !subs.length };
+  }
   async weg(){
     const tm = await this.laadClub();
     if (tm && tm.div){ try { await this.naarLiga("uit", { id: tm.id }); } catch (e){ console.warn("clubbaas: liga niet bereikt bij wissen", e && e.message); } }
@@ -3574,6 +3621,18 @@ export class Clubbaas extends DurableObject {
   }
   async ligaFetch(p, o, url){
     const lg = await this.laadLiga();
+    /* een club zet meldingen aan of uit: de liga houdt bij wie hij een seintje moet sturen, en zet de klok erop */
+    if (p === "/pushclub"){
+      const id = String(o.id || ""); lg.push = lg.push || {};
+      if (id && !!lg.push[id] !== !!o.aan){
+        if (o.aan) lg.push[id] = 1; else delete lg.push[id];
+        await this.bewaarLiga();
+        await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now()));
+      }
+      return json({ ok: true });
+    }
+    /* alleen lokaal (via /test/pushnu): een ronde meldingen nu versturen */
+    if (p === "/pushnu") return json(await this.pushRonde(Date.now(), ["wed", "beker", "kerst"].indexOf(o.soort) >= 0 ? o.soort : "vragen"));
     /* beheer: de winkansen van de volgende speelronde in een divisie. Elke wedstrijd 200 keer gespeeld in het
        geheugen, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd.
        Er wordt niets bewaard en niets aan de competitie veranderd. */
@@ -4315,15 +4374,103 @@ export class Clubbaas extends DurableObject {
     if (C.bekerNetGeweest(nu)) try { await this.bekerSpelen(nu, false); } catch (e){ console.error("clubbaas: bekerronde mislukt", e && e.stack || e); }
     if (C.kerstNetGeweest(nu)) try { await this.kerstSpelen(nu, false); } catch (e){ console.error("clubbaas: kerstbeker mislukt", e && e.stack || e); }
     if (this.lg.supercup && !this.lg.supercup.klaar && nu >= this.lg.supercup.t - 60000) try { await this.superSpelen(nu, false); } catch (e){ console.error("clubbaas: supercup mislukt", e && e.stack || e); }
+    try { await this.pushRonde(nu); } catch (e){ console.error("clubbaas: meldingen mislukt", e && e.stack || e); }
     await this.ctx.storage.setAlarm(this.volgendAlarm(nu));
   }
   volgendAlarm(nu){
     const sc = this.lg.supercup, kerst = C.volgendeKerst(nu + 60000);
-    return Math.min(C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity);
+    /* zijn er clubs met meldingen, dan loopt de klok ook af een uur voor een speelronde of bekerronde en om half vijf 's middags */
+    const meld = this.lg.push && Object.keys(this.lg.push).length ? Math.min(Math.min(C.volgendeWedstrijd(nu + PUSH_VOOR + 60000), C.volgendeBeker(nu + PUSH_VOOR + 60000), C.volgendeKerst(nu + PUSH_VOOR + 60000) || Infinity) - PUSH_VOOR, pushVragenMoment(nu)) : Infinity;
+    return Math.min(C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity, meld);
+  }
+  /* de meldingen van dit moment: een uur voor de aftrap (competitie, Klassenbeker, Kerstbeker) wie tegen wie speelt, en om half vijf wie zijn vragen nog niet deed.
+     Elke soort gaat een keer per moment de deur uit (lg.pushGedaan, vooraf gezet: liever een keer niet dan twee keer).
+     Komt de klok te laat (meer dan PUSH_MARGE), dan slaat hij over. dwing: alleen voor de lokale test. */
+  async pushRonde(nu, dwing){
+    const lg = this.lg, uit = { wed: 0, vragen: 0 };
+    lg.push = lg.push || {};
+    if (!Object.keys(lg.push).length) return uit;
+    lg.pushGedaan = lg.pushGedaan || {};
+    const naar = (id, body) => Promise.race([
+      this.env.CLUBBAAS.get(this.env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/pushnu", { method: "POST", body: JSON.stringify(body) }).then(r => r.json()).catch(() => null),
+      new Promise(klaar => setTimeout(() => klaar(null), 12000))
+    ]).then(r => { if (r && r.geen) delete lg.push[id]; return r; });
+    /* een uur voor de aftrap: de competitie, de Klassenbeker en de Kerstbeker, elk met zijn eigen paren */
+    const klok = t => { const x = new Date(t + C.verschil(t)); return x.getUTCHours() + "." + String(x.getUTCMinutes()).padStart(2, "0"); };
+    const naamVan = async id => { const x = await this.ctx.storage.get("snap:" + id); return x ? x.naam : ""; };
+    const soorten = {
+      wed: { t: C.volgendeWedstrijd(nu), kop: "Aftrap", paren: async () => {
+        if (lg.playoff && !lg.playoff.klaar) return [];
+        const lijst = [];
+        for (const k of Object.keys(lg.divs)){
+          const div = +k, d = lg.divs[div];
+          if (!d.clubs.some(id => lg.push[id])) continue;
+          await this.zorgRest(div);
+          (this.plan(d.rest)[0] || []).forEach(x => lijst.push({ a: x[0], b: x[1], div }));
+        }
+        /* de namen van computerclubs staan niet in de opslag: die komen uit de deelnemers van de divisie */
+        const namen = {};
+        for (const div of new Set(lijst.map(x => x.div))) (await this.deelnemers(div)).forEach(x => { namen[x.id] = x.naam; });
+        return lijst.map(x => ({ a: x.a, b: x.b, an: namen[x.a], bn: namen[x.b] }));
+      } },
+      beker: { t: C.volgendeBeker(nu), kop: "Klassenbeker", paren: async () => {
+        const b = await this.zorgBeker();
+        if (!b || b.klaar || !b.rondes || !b.rondes.length) return [];
+        const ronde = b.rondes[b.rondes.length - 1], naam = C.bekerRonde(ronde.length * 2);
+        return ronde.filter(x => !x.door && x.a && x.b).map(x => ({ a: x.a, b: x.b, ronde: naam }));
+      } },
+      kerst: { t: C.volgendeKerst(nu) || 0, kop: "Kerstbeker", paren: async t => {
+        const k = lg.kerst && lg.kerst.test ? lg.kerst : await this.zorgKerst(nu, false);
+        if (!k || k.klaar) return [];
+        this.kerstQ(k);
+        const stap = this.kerstStap(k, t);
+        if (stap < 0 || k.gespeeld[stap]) return [];
+        if (stap < 3){ const lijst = []; k.groepen.forEach(g => (g.rondes[stap] || []).forEach(x => lijst.push({ a: x[0], b: x[1], ronde: "Poule " + g.naam }))); return lijst; }
+        if (!k.gespeeld[2]) return [];
+        let ronde = k.ko.length ? k.ko[k.ko.length - 1] : null;
+        if (!ronde){
+          /* de eerste knock-outronde wordt pas bij het spelen vastgelegd: hier dezelfde berekening, zonder iets te bewaren */
+          const plekken = [];
+          k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: k.st[id] })));
+          plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
+          const door = plekken.slice(0, k.q).map(x => x.id); ronde = [];
+          for (let i = 0; i < door.length / 2; i++) ronde.push({ a: door[i], b: door[door.length - 1 - i] });
+        }
+        const naam = C.bekerRonde(ronde.length * 2);
+        return ronde.filter(x => !x.door && x.a && x.b).map(x => ({ a: x.a, b: x.b, ronde: naam.charAt(0).toUpperCase() + naam.slice(1) }));
+      } }
+    };
+    for (const wat of Object.keys(soorten)){
+      const so = soorten[wat], over = so.t - nu;
+      if (!(dwing === wat || (!dwing && so.t && over <= PUSH_VOOR + 60000 && over > PUSH_VOOR - PUSH_MARGE && lg.pushGedaan[wat] !== so.t))) continue;
+      lg.pushGedaan[wat] = so.t; await this.bewaarLiga();
+      const werk = [];
+      for (const x of await so.paren(so.t)){
+        for (const z of [0, 1]){
+          const id = z ? x.b : x.a, ander = z ? x.a : x.b;
+          if (!lg.push[id]) continue;
+          const tegen = (z ? x.an : x.bn) || await naamVan(ander);
+          if (!tegen) continue;
+          werk.push(naar(id, { soort: "wed", titel: so.kop + " om " + klok(so.t) + " uur", tekst: (x.ronde ? x.ronde.charAt(0).toUpperCase() + x.ronde.slice(1) + ": " + (z ? "uit tegen " : "thuis tegen ") : (z ? "Uit tegen " : "Thuis tegen ")) + tegen + ". Staat je opstelling goed?", ttl: 3600 }));
+        }
+      }
+      (await Promise.all(werk)).forEach(r => { uit.wed += (r && r.n) || 0; });
+      await this.bewaarLiga();
+    }
+    const kl = new Date(nu + C.verschil(nu)), min = kl.getUTCHours() * 60 + kl.getUTCMinutes(), dag = C.dagVan(nu);
+    if (dwing === "vragen" || (!dwing && min >= PUSH_VRAGEN_MIN && min < PUSH_VRAGEN_MIN + PUSH_MARGE / 60000 && lg.pushGedaan.vragen !== dag)){
+      lg.pushGedaan.vragen = dag; await this.bewaarLiga();
+      const r = await Promise.all(Object.keys(lg.push).map(id => naar(id, { soort: "vragen", titel: "Je vragen van vandaag", tekst: "Je hebt vandaag nog geen vragen beantwoord. Verdien munten voor je club.", ttl: 4 * 3600 })));
+      r.forEach(x => { uit.vragen += (x && x.n) || 0; });
+      await this.bewaarLiga();
+    }
+    return uit;
   }
   /* een speelronde in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
   async spelen(nu, test){
     if (this.lg.playoff && !this.lg.playoff.klaar){ await this.playoffSpelen(nu, test); return; }
+    /* een nieuw seizoen begint niet voor het moment in SEIZOEN_VANAF (seizoen 2: na de voorjaarsvakantie) */
+    if (!test && SEIZOEN_VANAF[this.lg.seizoen] && nu < SEIZOEN_VANAF[this.lg.seizoen]) return;
     const lg = this.lg, dag = C.dagVan(nu - 3600000) + (test ? "-t" + lg.seizoen + "." + (lg.ronde + 1) : "");
     if (lg.dagen.indexOf(dag) >= 0) return;
     const res = {};
@@ -4709,6 +4856,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/opstelling" && req.method === "POST") return post("/opstelling", { formatie: o.formatie, basis: o.basis, tactiek: o.tactiek, tactiekUit: o.tactiekUit, specialisten: o.specialisten, focus: o.focus, geheim: o.geheim });
   if (p === "/clubnaam" && req.method === "POST") return post("/clubnaam", { naam: o.naam });
   if (p === "/opstsets" && req.method === "POST") return post("/opstsets", { actie: o.actie, naam: o.naam, nr: o.nr });
+  if (p === "/push" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-push", 20, 600)) return json({ fout: "even wachten" }, 429);
+    return post("/push", { sub: o.sub && typeof o.sub === "object" ? { endpoint: o.sub.endpoint, keys: o.sub.keys } : undefined, uit: typeof o.uit === "string" ? o.uit.slice(0, 600) : undefined, soort: o.soort && typeof o.soort === "object" ? { wed: o.soort.wed !== false, vragen: o.soort.vragen !== false } : undefined });
+  }
   if (p === "/doel" && req.method === "POST") return post("/doel", { k: o.k });
   if (p === "/goaltune" && req.method === "POST") return post("/goaltune", { id: o.id });
   if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor, rug: o.rug });
@@ -4782,7 +4933,7 @@ export async function behandel(req, env, url, hulp){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/speel", { method: "POST", body: "{}" });
   }
-  if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg" || p === "/test/krantplaatjesweg") && req.method === "POST"){
+  if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg" || p === "/test/krantplaatjesweg" || p === "/test/pushnu") && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/" + p.slice(6), { method: "POST", body: JSON.stringify(o || {}) });
   }

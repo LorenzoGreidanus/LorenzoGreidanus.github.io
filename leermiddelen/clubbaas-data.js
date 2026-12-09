@@ -34,6 +34,9 @@
   /* een bekerronde op een andere tijd: { 'jjjj-mm-dd': [uur, minuut] } in Nederlandse tijd */
   var BEKERANDERS = { '2026-12-04': [9, 55] };
   function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0; }
+  /* extra speeldagen van de competitie, om 12.00 uur: drie woensdagen, zodat seizoen 1 (31 speelrondes en de play-offs)
+     op zaterdag 20 februari 2027 klaar is, voor de voorjaarsvakantie */
+  var EXTRADAGEN = ['2027-01-13', '2027-01-27', '2027-02-10'];
   function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
@@ -42,11 +45,15 @@
       if (anders) x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dag + s[0] + 7 * w, anders[0], anders[1], 0);
       uit.push(x - verschil(x));
     });
+    /* de extra speeldagen van de competitie (EXTRADAGEN) die in de buurt van t liggen */
+    if (!lijst) EXTRADAGEN.forEach(function(s){ var x = lokaal(s + 'T12:00'); if (Math.abs(x - t) < 9 * 864e5) uit.push(x); });
     return uit.sort(function(a, b){ return a - b; });
   }
   /* schoolvakanties zonder competitie en Klassenbeker: [eerste dag, eerste dag erna] in Nederlandse tijd.
      In de kerstvakantie speelt iedereen op de gewone speeldagen de Kerstbeker. */
-  var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst']];
+  /* [eerste dag, de dag erna (die telt niet meer mee), soort]. Voorjaarsvakantie 2027: zaterdag 20 februari wordt nog gespeeld,
+     de eerste speeldag daarna is dinsdag 2 maart */
+  var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst'], ['2027-02-21', '2027-03-01', 'voorjaar']];
   /* extra transferperiodes buiten het gewone venster: [van, tot, kopen vanaf] in Nederlandse tijd.
      Voor kopen vanaf kun je alleen kijken en verkopen; kopen en bieden kan daarna. */
   var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00', '2026-12-07T09:00']];

@@ -20,7 +20,7 @@
 
    Wat hij niet aanraakt: de spelkamers en het klassement (/api/, /ws/, /q),
    want die moeten altijd live zijn. */
-var VERSIE = "v622";
+var VERSIE = "v623";
 /* KERN en VAST horen bij een versie. VOORRAAD niet: daar staan de pagina's en
    scripts die van het net kwamen, en die worden bij elk bezoek ververst (eerst
    het net). Vroeger hoorde ook die bij een versie, en dan was na elke nieuwe
@@ -56,6 +56,26 @@ function vast(url){
          /\.json$/i.test(url.pathname) && url.pathname !== "/manifest.json";
 }
 
+/* Pushmeldingen (Clubbaas): de server stuurt { titel, tekst, tag, url }. Een tik op de melding opent de pagina,
+   of haalt hem naar voren als hij al open staat. Alleen adressen op deze site. */
+self.addEventListener("push", function(e){
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x){ d = {}; }
+  var pad = typeof d.url === "string" && d.url.charAt(0) === "/" && d.url.charAt(1) !== "/" ? d.url : "/leermiddelen/clubbaas.html";
+  e.waitUntil(self.registration.showNotification(String(d.titel || "Clubbaas").slice(0, 80), {
+    body: String(d.tekst || "").slice(0, 200), icon: "/clubbaas-192.png", badge: "/clubbaas-192.png", tag: String(d.tag || "clubbaas").slice(0, 40), data: { pad: pad }
+  }));
+});
+self.addEventListener("notificationclick", function(e){
+  e.notification.close();
+  var pad = (e.notification.data && e.notification.data.pad) || "/leermiddelen/clubbaas.html";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(lijst){
+    for (var i = 0; i < lijst.length; i++){
+      if (new URL(lijst[i].url).pathname === pad && lijst[i].focus) return lijst[i].focus();
+    }
+    return self.clients.openWindow(pad);
+  }));
+});
 self.addEventListener("fetch", function(e){
   var req = e.request;
   if (req.method !== "GET") return;

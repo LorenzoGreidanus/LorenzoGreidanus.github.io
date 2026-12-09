@@ -906,6 +906,78 @@
     }
     if (e.target.closest('[data-appweg]')){ ls('cb-app-weg', String(nu())); var k = document.querySelector('.cb-appkaart'); if (k) k.remove(); }
   });
+  /* ---------- meldingen: een seintje voor de aftrap en voor de vragen van vandaag (server/push.js) ----------
+     Alleen als de browser het kan (op een iPhone pas als Clubbaas op het beginscherm staat) en de server een sleutel heeft.
+     In localStorage staat het adres van het abonnement van dit apparaat (cb-push). */
+  function pushKan(){ return !bordModus && !!club && !!club.push && !!club.push.sleutel && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pushStaatAan(){ return pushKan() && Notification.permission === 'granted' && !!ls('cb-push'); }
+  function pushSleutel(){ var t = atob(club.push.sleutel.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+  function meldKaart(){
+    if (!pushKan() || Notification.permission === 'denied') return '';
+    if (pushStaatAan()){
+      var so = club.push.soort || {};
+      return '<details class="cb-kaart cb-meldkaart"><summary>Meldingen staan aan op dit apparaat</summary>' +
+        '<label class="cb-meldkeuze"><input type="checkbox" data-meldsoort="wed"' + (so.wed !== false ? ' checked' : '') + '><span>Een uur voor de aftrap, ook in de beker: tegen wie je speelt</span></label>' +
+        '<label class="cb-meldkeuze"><input type="checkbox" data-meldsoort="vragen"' + (so.vragen !== false ? ' checked' : '') + '><span>Om half vijf, als je die dag nog geen vragen hebt gedaan</span></label>' +
+        '<button type="button" class="cb-link" data-meld="uit">Meldingen uitzetten op dit apparaat</button></details>';
+    }
+    if (nu() - Number(ls('cb-push-weg') || 0) < 14 * 864e5) return '';
+    return '<div class="cb-kaart cb-appkaart cb-meldkaart"><div class="cb-rij"><div class="cb-appkop"><img src="/clubbaas-192.png" alt=""><h3>Meldingen van je club</h3></div><button type="button" class="cb-link" data-meld="weg">niet nu</button></div>' +
+      '<p class="cb-klein" style="margin:0">Krijg een seintje een uur voor de aftrap. En om half vijf, als je die dag nog geen vragen hebt gedaan.</p>' +
+      '<button type="button" class="cb-knop cb-oker" data-meld="aan">Meldingen aan</button></div>';
+  }
+  /* het abonnement bij de browser halen en naar de server brengen */
+  function pushAbonneer(opnieuw){
+    return navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushSleutel() }).catch(function(f){
+        /* een oud abonnement met een andere sleutel: eerst weg, dan opnieuw */
+        if (opnieuw) throw f;
+        return reg.pushManager.getSubscription().then(function(oud){ if (!oud) throw f; return oud.unsubscribe().then(function(){ return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushSleutel() }); }); });
+      });
+    }).then(function(sub){
+      return api('/push', { sub: sub.toJSON() }).then(function(j){
+        if (!j.ok){ return sub.unsubscribe().catch(function(){}).then(function(){ throw new Error(j.fout || 'Dat lukte niet.'); }); }
+        ls('cb-push', sub.endpoint); if (j.soort) club.push.soort = j.soort;
+      });
+    });
+  }
+  /* een keer per bezoek: staat het aan, dan moet het abonnement er nog zijn (de browser kan het vernieuwen of weggooien) */
+  var pushGekeken = false;
+  function pushBijhouden(){
+    if (pushGekeken || !pushStaatAan()) return;
+    pushGekeken = true;
+    navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){
+      if (sub && sub.endpoint === ls('cb-push')) return;
+      var oud = ls('cb-push');
+      return pushAbonneer(true).then(function(){ if (oud && oud !== ls('cb-push')) api('/push', { uit: oud }); });
+    }).catch(function(){});
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-meld]'); if (!b) return;
+    var wat = b.getAttribute('data-meld');
+    if (wat === 'weg'){ ls('cb-push-weg', String(nu())); var k = b.closest('.cb-meldkaart'); if (k) k.remove(); return; }
+    if (wat === 'aan'){
+      b.disabled = true;
+      Promise.resolve(Notification.requestPermission()).then(function(mag){
+        if (mag !== 'granted') throw new Error('Je hebt meldingen niet toegestaan. Je kunt het later nog aanzetten in de instellingen van je browser.');
+        return pushAbonneer();
+      }).then(function(){ melding('Meldingen staan aan op dit apparaat.'); if (scherm === 'huis') tekenHuis(); })
+        .catch(function(f){ melding((f && f.message && /[.!]$/.test(f.message) ? f.message : '') || 'Meldingen aanzetten lukte niet op dit apparaat.'); if (scherm === 'huis') tekenHuis(); });
+      return;
+    }
+    if (wat === 'uit'){
+      var adres = ls('cb-push') || '';
+      ls('cb-push', '');
+      navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){ if (sub){ adres = sub.endpoint; return sub.unsubscribe(); } }).catch(function(){})
+        .then(function(){ if (adres) api('/push', { uit: adres }); melding('Meldingen staan uit op dit apparaat.'); if (scherm === 'huis') tekenHuis(); });
+    }
+  });
+  document.addEventListener('change', function(e){
+    if (!e.target.matches || !e.target.matches('[data-meldsoort]')) return;
+    var so = {};
+    document.querySelectorAll('[data-meldsoort]').forEach(function(x){ so[x.getAttribute('data-meldsoort')] = x.checked; });
+    api('/push', { soort: so }).then(function(j){ if (j.ok && club.push) club.push.soort = j.soort; else melding(j.fout || 'Dat lukte niet.'); });
+  });
   function watNu(){
     var l = liga || {}, uit = [], z = basisZorgen(), sp = spoiler('competitie') || spoiler('beker');
     if (z.geschorst.length) uit.push(['schorst', 'In je basis staat een speler die niet kan spelen: ' + esc(z.geschorst[0].naam) + ' is ' + redenUit(z.geschorst[0]) + '.', 'Beste elf kiezen', 'data-huisbeste="1"']);
@@ -1074,7 +1146,7 @@
       supportersKort(t) + '<span class="cb-klein">Elke thuiswedstrijd: +' + R.recette(t.stadion) + ' munten. ' + volgendStadion + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>';
     var complex = '<div class="cb-kaart cb-bouwkaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + ' · ' + velden + (velden === 1 ? ' veld' : ' velden') + '</span></div><div class="cb-stadionplaat">' + complexSvg(t.complex, t, tjobs.length, !!(bjob && bjob.wat === 'complex')) + '</div>' +
       '<span class="cb-klein">' + (t.complex < R.complexMax ? 'Niveau ' + (t.complex + 1) + ': training tot ' + R.maxTraining(t.complex + 1) + (R.trainingen(t.complex + 1) > velden ? ', een veld erbij' : '') + ' en ' + R.selectieMax(t.complex + 1) + ' plekken in je selectie.' : 'Je complex is af.') + '</span>' + upgradeKnop('complex', t.complex) + '</div>';
-    $('cb-huis').innerHTML = '<h2 class="sronly">Clubhuis</h2>' + appKaart() +
+    $('cb-huis').innerHTML = '<h2 class="sronly">Clubhuis</h2>' + appKaart() + (pushStaatAan() ? '' : meldKaart()) +
       '<div class="cb-huiskop">' + watNu() + wedstrijd + elftalKaart() + '</div>' +
       '<div class="cb-huis">' +
         '<section class="cb-kol cb-midden" aria-label="Training en bouw">' + persKaart() +
@@ -1082,6 +1154,8 @@
           '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + academieKaart(t) + '</div></section>' +
         '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
           (nieuws ? '<div class="cb-kaart"><div class="cb-rij"><h3>Nieuws van je club</h3><button type="button" class="cb-link" data-naar="krant">krant</button></div><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') + '</section></div>';
+    if (pushStaatAan()) $('cb-huis').insertAdjacentHTML('beforeend', meldKaart());
+    pushBijhouden();
     persKoppel();
     if (!club.rivaal) rivaalKeuze();
   }
@@ -2747,7 +2821,7 @@
       gesp.map(function(x){ return regel(x, false); }).join('') + komt.map(function(x, i){ return regel(x, i === 0); }).join('');
     var gespeeld = l.ronde || 0;
     return '<div class="cb-kaart cb-prog"><div class="cb-rij"><h2>Mijn programma</h2><button type="button" class="cb-link" data-naar="beker">bekerschema</button></div>' +
-      '<p class="cb-klein" style="margin:0 0 8px">Competitie en bekers samen, op datum. De competitie speelt di, do en za om 12.00.</p>' +
+      '<p class="cb-klein" style="margin:0 0 8px">Competitie en bekers samen, op datum. De competitie speelt di, do en za om 12.00, en op drie woensdagen (13 en 27 januari, 10 februari). Zo is het seizoen op 20 februari klaar.</p>' +
       (comp.length ? '<div class="cb-prog-voortgang"><div class="cb-meter"><i style="width:' + (gespeeld / rondes() * 100).toFixed(1) + '%;background:#F26749"></i></div><span class="cb-klein">competitie: ' + gespeeld + ' van ' + rondes() + ' gespeeld</span></div>' : '') +
       (verborgen ? '<button type="button" class="cb-link" id="cbProgAlles">Toon ook de ' + verborgen + ' eerdere wedstrijden</button>' : programmaAlles ? '<button type="button" class="cb-link" id="cbProgAlles">Alleen de laatste wedstrijden</button>' : '') +
       '<ol class="cb-programma cb-bekerprog">' + li + '</ol>' + (later ? '<button type="button" class="cb-link" id="cbProgLater">Toon ook de ' + later + ' wedstrijden daarna</button>' : '') + '<p class="cb-klein">Klik een uitslag om de wedstrijd terug te kijken.</p></div>';
