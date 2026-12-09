@@ -961,6 +961,10 @@ const VERLENG = [
   { van: Date.UTC(2026, 11, 10, 15), tot: Date.UTC(2026, 11, 15, 15), namen: [819625987, 3509391419] }
 ];
 const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
+/* clubs (als hash van de naam) voor wie de verlengde transferdagen en de veilingen voor inhalers dicht zijn,
+   ook als ze op een lijst staan of de inhaalregeling hebben */
+const VERLENG_UIT = [4236863407];
+const verlengUit = tm => naamIn(VERLENG_UIT, tm && tm.naam);
 /* veilingen alleen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam): op zo'n dag komen er n spelers
    onder de hamer in divisie div, van van tot tot. Andere clubs zien deze veilingen niet en kunnen er niet op bieden. */
 const INHAALVEIL = [
@@ -1110,12 +1114,14 @@ export class Clubbaas extends DurableObject {
   verlengd(){
     const tm = this.tm;
     let tot = 0;
+    if (verlengUit(tm)) return 0;
     for (const g of verlengNu(Date.now())) if (achter(tm) || (naamIn(g.namen, tm.naam) && elfKw(snap(tm)) < LIJST_TOT_KW)) tot = Math.max(tot, g.tot);
     return tot;
   }
   /* mag deze club nu meedoen aan een veiling voor inhalers? */
   inhaalVeil(){
     const tm = this.tm;
+    if (verlengUit(tm)) return false;
     return inhaalVeilNu(Date.now()).some(g => g.div === (tm.div || 1) && (achter(tm) || (naamIn(g.namen, tm.naam) && elfKw(snap(tm)) < LIJST_TOT_KW)));
   }
   /* de stand van de liga aanvullen met de verlengde transferdag van deze club */
