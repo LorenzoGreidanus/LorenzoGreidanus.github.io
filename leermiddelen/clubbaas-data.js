@@ -52,7 +52,7 @@
   var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00', '2026-12-07T09:00']];
   function lokaal(s){ var x = Date.parse(s + ':00Z'); return x - verschil(x); }
   /* de loting van de Kerstbeker: een week voor de vakantie om 0.00, tenzij hier een ander moment staat (Nederlandse tijd) */
-  var KERSTLOTING = { '2026-12-19': '2026-12-11T14:00' };
+  var KERSTLOTING = { '2026-12-19': '2026-12-11T13:50' };
   function kerstLoting(v){ return lokaal(KERSTLOTING[v[0]] || new Date(Date.parse(v[0] + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10) + 'T00:00'); }
   function extraVenster(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var a = lokaal(MARKTEXTRA[i][0]), b = lokaal(MARKTEXTRA[i][1]); if (t >= a && t < b) return [a, b]; } return null; }
   /* nog niet kopen: { t, uur } als t in een extra transferperiode voor het koopmoment valt, anders null */
