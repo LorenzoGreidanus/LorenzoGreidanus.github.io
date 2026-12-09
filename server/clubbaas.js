@@ -1070,6 +1070,17 @@ export class Clubbaas extends DurableObject {
     await this.ctx.storage.put("club", this.tm);
     if (stuurLiga && this.tm.div){ try { const r = await this.naarLiga("zet", snap(this.tm)); if (r && r.gem && r.gem !== this.tm.divGem){ this.tm.divGem = r.gem; await this.ctx.storage.put("club", this.tm); } } catch (e){ console.warn("clubbaas: liga niet bereikt", e && e.message); } }
   }
+  /* eenmalig (v615) voor een club (de hash van de naam): aanvullen tot twee talenten, en de twee beste talenten naar 71.
+     Zonder melding in het clubnieuws. Ook als de liga om de stand vraagt, zodat de ranglijst in de krant ermee rekent. */
+  talentGift(){
+    const tm = this.tm;
+    if (!tm || !tm.spelers || tm.talentGift || C.hash(String(tm.naam || "").trim().toLowerCase()) !== 428618952) return false;
+    const bezet = {}; tm.spelers.forEach(s => { bezet[s.naam] = 1; });
+    for (let i = tm.spelers.filter(s => s.jeugd).length; i < 2; i++){ const t2 = maakTalent(tm.id + ":gift:" + i, bezet); bezet[t2.naam] = 1; tm.spelers.push(t2); }
+    tm.spelers.filter(s => s.jeugd).sort((x, y) => y.kw - x.kw).slice(0, 2).forEach(s => { if (s.kw < 71){ s.kw = 71; if (!s.pot || s.pot < 76) s.pot = 76; } });
+    tm.talentGift = 1;
+    return true;
+  }
   /* tot wanneer deze club een verlengde transferdag heeft (0 = geen) */
   verlengd(){
     const tm = this.tm, h = C.hash(String(tm.naam || "").trim().toLowerCase());
@@ -1168,7 +1179,7 @@ export class Clubbaas extends DurableObject {
     const tm = await this.laadClub();
     if (p === "/weg") return json(await this.weg());
     /* alleen voor de liga: de stand van de club van dit moment (de basiself zoals hij nu staat) */
-    if (p === "/snapnu") return json(tm ? snap(tm) : {});
+    if (p === "/snapnu"){ if (tm && this.talentGift()) await this.ctx.storage.put("club", tm); return json(tm ? snap(tm) : {}); }
     if (p === "/termijn"){ if (tm && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + TERMIJN); return json({ ok: true }); }
     if (tm) await this.houdVast();
     /* de beheerder (docent) past een club aan: naam (en vastzetten), stadionnaam, sponsor, letters, rugnaam */
@@ -1337,6 +1348,7 @@ export class Clubbaas extends DurableObject {
           if (!tm.potV){ tm.spelers.forEach(s => { if (s.jeugd && (s.pot < 76 || s.pot > 84)) s.pot = 76 + C.hash(s.id + ":pot") % 9; }); tm.potV = 1; veranderd = true; }
           /* herstel: een talent dat voor v601 werd gekocht of gehuurd, hield zijn plafond maar was geen talent meer */
           tm.spelers.forEach(s => { if (s.pot && !s.jeugd){ s.jeugd = true; s.groei = s.groei || 0; veranderd = true; } });
+          if (this.talentGift()) veranderd = true;
           /* eenmalig: de supporters uitrekenen over de competitiewedstrijden die al gespeeld zijn */
           /* eenmalig (v561): de clubrecords opnieuw opbouwen uit alle bewaarde competitiewedstrijden */
           if (!tm.recHer){
@@ -2863,20 +2875,33 @@ export class Clubbaas extends DurableObject {
     } catch (e){}
   }
   /* eenmalig per divisie (v614): de ranglijst van de sterkste elftallen in de krant. Sterkte = het gemiddelde van de basiself. */
+  /* (v615) op de achtergrond, en de vlag pas als het artikel er staat: het laden van de krant wacht er niet op, en een
+     afgebroken verzoek laat geen vlag zonder artikel achter. Hooguit drie pogingen per keer dat de liga wakker is. */
   async krantSterkte(div){
+    const d = this.lg.divs[div], bezig = this.sterkteBezig || (this.sterkteBezig = {}), poging = this.sterktePoging || (this.sterktePoging = {});
+    if (!d || d.krantSterkte >= 2 || bezig[div] || (poging[div] || 0) >= 3) return;
+    bezig[div] = 1; poging[div] = (poging[div] || 0) + 1;
+    this.ctx.waitUntil(this.schrijfSterkte(div).catch(e => { console.warn("clubbaas: ranglijst elftallen mislukt", e && e.message); }).then(() => { delete bezig[div]; }));
+  }
+  async schrijfSterkte(div){
     const lg = this.lg, d = lg.divs[div];
-    if (!d || d.krantSterkte) return;
-    d.krantSterkte = 1; this.vies = true;
-    try {
-      let rijen = [];
-      for (const id of d.clubs){
-        /* vers van de club zelf: de bewaarde stand loopt achter als er sinds de laatste melding gekocht of getraind is */
+    {
+      /* vers van de club zelf: de bewaarde stand loopt achter als er sinds de laatste melding gekocht of getraind is.
+         Alle clubs tegelijk, elk hooguit vijf seconden; wie niet antwoordt, telt met zijn bewaarde stand. */
+      const vraag = async id => {
         let s = null;
-        try { const v = await (await this.env.CLUBBAAS.get(this.env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/snapnu", { method: "POST", body: "{}" })).json(); if (v && v.id === id && (v.elf || []).length){ s = v; await this.ctx.storage.put("snap:" + id, v); } } catch (e){}
+        try {
+          const r = await Promise.race([this.env.CLUBBAAS.get(this.env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/snapnu", { method: "POST", body: "{}" }), new Promise(ok => setTimeout(() => ok(null), 5000))]);
+          const v = r ? await r.json() : null;
+          if (v && v.id === id && (v.elf || []).length){ s = v; await this.ctx.storage.put("snap:" + id, v); }
+        } catch (e){}
         if (!s) s = await this.ctx.storage.get("snap:" + id);
-        if (s && elfKw(s) > 0) rijen.push({ naam: s.naam, k1: s.k1 || "#204ECF", a: Math.round(elfKw(s) * 10) / 10, b: 0 });
-      }
-      if (rijen.length < 4) return;
+        return s && elfKw(s) > 0 ? { naam: s.naam, k1: s.k1 || "#204ECF", a: Math.round(elfKw(s) * 10) / 10, b: 0 } : null;
+      };
+      let rijen = (await Promise.all(d.clubs.map(vraag))).filter(Boolean);
+      const klaar = async () => { d.krantSterkte = 2; await this.bewaarLiga(); };
+      if (rijen.length < 4) return klaar();
+      { const sl = "krant:" + div, l = (await this.ctx.storage.get(sl)) || [], zonder = l.filter(x => !(x.grafiek && x.grafiek.type === "sterkte")); if (zonder.length !== l.length) await this.ctx.storage.put(sl, zonder); }
       rijen.sort((x, y) => y.a - x.a || (x.naam < y.naam ? -1 : 1));
       const n = rijen.length, gem = Math.round(rijen.reduce((t, x) => t + x.a, 0) / n * 10) / 10, kom = x => String(x).replace(".", ","), top = rijen[0], r = C.rng(C.hash("sterkte:" + div + ":" + lg.seizoen));
       const fout = rijen.slice(1).map(x => x.naam); for (let i = fout.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), h = fout[i]; fout[i] = fout[j]; fout[j] = h; }
@@ -2887,7 +2912,8 @@ export class Clubbaas extends DurableObject {
         tekst: ["De balk laat zien hoe sterk de elf spelers in de basis gemiddeld zijn. Het gemiddelde van alle clubs in de " + C.divNaam(div) + " is " + kom(gem) + "." + (rijen[2] ? " Achter " + top.naam + " volgen " + rijen[1].naam + " (" + kom(rijen[1].a) + ") en " + rijen[2].naam + " (" + kom(rijen[2].a) + ")." : ""),
           "Een sterk elftal wint niet vanzelf: vorm, opstelling en tactiek tellen ook mee. Sta je lager op deze lijst, dan kun je stijgen door te trainen en slim te kopen op de transfermarkt."],
         grafiek: { type: "sterkte", gem, rijen }, lv: { v: "Welke club heeft het sterkste elftal van de " + C.divNaam(div) + "?", o, g: o.indexOf(top.naam) } }]);
-    } catch (e){ console.warn("clubbaas: ranglijst elftallen mislukt", e && e.message); }
+      await klaar();
+    }
   }
   async krantOveral(artikel){ for (const k of Object.keys(this.lg.divs)) if (this.lg.divs[k].clubs.length) await this.krant(+k, [artikel]); }
   async krant(div, artikelen){
