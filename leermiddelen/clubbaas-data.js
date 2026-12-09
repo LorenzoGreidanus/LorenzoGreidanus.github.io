@@ -32,7 +32,7 @@
   /* de Klassenbeker: elke vrijdag om 12.00 een bekerronde, de eerste op vrijdag 4 december 2026 (zo is hij voor de kerstvakantie klaar) */
   var BEKERDAG = [[4, 12, 0]], BEKERSTART = Date.UTC(2026, 11, 4, 11, 0, 0);
   /* een bekerronde op een andere tijd: { 'jjjj-mm-dd': [uur, minuut] } in Nederlandse tijd */
-  var BEKERANDERS = { '2026-12-04': [9, 55] };
+  var BEKERANDERS = { '2026-12-04': [9, 55], '2026-12-18': [10, 0] };
   function bekerWeek(x){ var w = Math.round((x - BEKERSTART) / (7 * DAG)); return w >= 0; }
   /* extra speeldagen van de competitie, om 12.00 uur: drie woensdagen, zodat seizoen 1 (31 speelrondes en de play-offs)
      op zaterdag 20 februari 2027 klaar is, voor de voorjaarsvakantie */
