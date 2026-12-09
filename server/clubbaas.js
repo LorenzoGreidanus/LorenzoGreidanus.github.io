@@ -936,6 +936,9 @@ const SPELERGIFTEN = [
    voor een naam die alleen afgekort bekend is */
 /* een club op zo'n lijst mag alleen mee zolang zijn basiself gemiddeld onder deze kwaliteit zit (het getal van de ranglijst in de krant) */
 const LIJST_TOT_KW = 71;
+/* de ranglijst van de sterkste elftallen in de krant: dit nummer ophogen laat hem voor elke divisie opnieuw schrijven
+   met de stand van dat moment (de vorige gaat eruit) */
+const STERKTE_NR = 3;
 const naamIn = (namen, naam) => { const n = String(naam || "").trim().toLowerCase(); return namen.indexOf(C.hash(n)) >= 0 || namen.indexOf(C.hash(n.slice(0, 14))) >= 0; };
 /* verlengde transferdagen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam):
    kopen en verkopen op de markt kan voor hen van van tot tot, zonder nieuwe veilingen */
@@ -2884,7 +2887,7 @@ export class Clubbaas extends DurableObject {
      afgebroken verzoek laat geen vlag zonder artikel achter. Hooguit drie pogingen per keer dat de liga wakker is. */
   async krantSterkte(div){
     const d = this.lg.divs[div], bezig = this.sterkteBezig || (this.sterkteBezig = {}), poging = this.sterktePoging || (this.sterktePoging = {});
-    if (!d || d.krantSterkte >= 2 || bezig[div] || (poging[div] || 0) >= 3) return;
+    if (!d || d.krantSterkte >= STERKTE_NR || bezig[div] || (poging[div] || 0) >= 3) return;
     bezig[div] = 1; poging[div] = (poging[div] || 0) + 1;
     this.ctx.waitUntil(this.schrijfSterkte(div).catch(e => { console.warn("clubbaas: ranglijst elftallen mislukt", e && e.message); }).then(() => { delete bezig[div]; }));
   }
@@ -2904,7 +2907,7 @@ export class Clubbaas extends DurableObject {
         return s && elfKw(s) > 0 ? { naam: s.naam, k1: s.k1 || "#204ECF", a: Math.round(elfKw(s) * 10) / 10, b: 0 } : null;
       };
       let rijen = (await Promise.all(d.clubs.map(vraag))).filter(Boolean);
-      const klaar = async () => { d.krantSterkte = 2; await this.bewaarLiga(); };
+      const klaar = async () => { d.krantSterkte = STERKTE_NR; await this.bewaarLiga(); };
       if (rijen.length < 4) return klaar();
       { const sl = "krant:" + div, l = (await this.ctx.storage.get(sl)) || [], zonder = l.filter(x => !(x.grafiek && x.grafiek.type === "sterkte")); if (zonder.length !== l.length) await this.ctx.storage.put(sl, zonder); }
       rijen.sort((x, y) => y.a - x.a || (x.naam < y.naam ? -1 : 1));
