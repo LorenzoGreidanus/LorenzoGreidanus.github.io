@@ -964,8 +964,10 @@ const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
 const DIVMARKT = [
-  { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21" }
+  { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 18, 15) }
 ];
+/* het eigen venster van een divisie sluit uiterlijk op dit moment (dicht in DIVMARKT), en telt dan in plaats van het aantal speelrondes; 0 = geen eindmoment */
+const divDicht = div => { let t = 0; DIVMARKT.forEach(g => { if (g.div === div && g.dicht) t = Math.max(t, g.dicht); }); return t; };
 /* eenmalig een kwaliteitsgift van de beheerder: elke eigen speler (geen huur) met kwaliteit tot en met max krijgt er
    min tot en met plus punten bij (per speler vast gekozen). De club als hash van de naam, zoals bij SPELERGIFTEN; stil. */
 const KWGIFTEN = [
@@ -2165,7 +2167,7 @@ export class Clubbaas extends DurableObject {
   /* het gewone venster, zonder de extra transferperiodes (C.MARKTEXTRA) */
   gewoonOpen(div){ const lg = this.lg; return lg.ronde < R.transferTot || this.inMidden() || this.inDiv(div); }
   /* een eigen venster voor een divisie (DIVMARKT) */
-  inDiv(div){ const lg = this.lg, o = div && lg.divOpen && lg.divOpen[div]; return !!o && o.seizoen === lg.seizoen && lg.ronde < o.tot; }
+  inDiv(div){ const lg = this.lg, o = div && lg.divOpen && lg.divOpen[div]; const dd = divDicht(div); return !!o && o.seizoen === lg.seizoen && (dd ? Date.now() < dd : lg.ronde < o.tot); }
   /* tot welke ronde het gewone venster loopt (de ronde waarna hij dichtgaat) */
   openTot(div){
     const lg = this.lg; let tot = lg.ronde < R.transferTot ? R.transferTot : 0;
@@ -2176,7 +2178,7 @@ export class Clubbaas extends DurableObject {
   inMidden(){ const lg = this.lg; return !!lg.midden && lg.ronde >= lg.midden && lg.ronde < lg.midden + (R.middenRondes || 1); }
   venster(div){
     const lg = this.lg, nu = Date.now(), open = this.marktOpen(div), eigen = this.inDiv(div), midden = this.inMidden() && !eigen, extra = !this.gewoonOpen(div) && !!C.extraVenster(nu), op = this.marktOpent(nu, div);
-    return { open, seizoen: lg.seizoen, midden, extra, tot: this.openTot(div) || R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu, div), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
+    return { open, seizoen: lg.seizoen, midden, extra, tot: this.openTot(div) || R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu, div), totDag: this.divTotDag(div), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
   }
   /* het moment waarop een dichte markt weer opengaat: de speelronde waarna lg.ronde halverwege is (lg.midden),
      of de laatste speelronde van het seizoen (dan begint het nieuwe seizoen met ronde 0). 0 als hij open is. */
@@ -2192,11 +2194,14 @@ export class Clubbaas extends DurableObject {
     return x;
   }
   /* het moment waarop de markt dichtgaat: de speelronde waarna lg.ronde de grens haalt (0 als hij al dicht is) */
+  divTotDag(div){ const lg = this.lg; return this.inDiv(div) && !(lg.ronde < R.transferTot) && !this.inMidden() ? divDicht(div) : 0; }
   marktDicht(nu, div){
     if (!this.marktOpen(div)) return 0;
     if (!this.gewoonOpen(div)) return C.extraVenster(nu)[1];
     const lg = this.lg, tot = this.openTot(div);
     let x = C.volgendeWedstrijd(nu);
+    /* alleen open door het eigen venster van de divisie, met een eindmoment: dan sluit hij op dat moment */
+    const dd = this.divTotDag(div); if (dd) return dd;
     for (let i = lg.ronde + 1; i < tot; i++) x = C.volgendeWedstrijd(x + 60000);
     return x;
   }
