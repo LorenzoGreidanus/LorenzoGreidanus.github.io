@@ -3578,7 +3578,8 @@
     kop.innerHTML = '<div><span class="cb-hand">' + (bordConf ? 'alle wedstrijden, ' + (bordConf.i + 1) + ' van ' + bordConf.lijst.length : j.topper && j.topper.beker ? esc(j.topper.beker) : 'wedstrijd van de ronde') + '</span><h1>Clubbaas live</h1></div><span class="cb-bord-knoppen">' +
       (n > 1 ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordConf">' + (bordConf ? 'Stop alle wedstrijden' : 'Alle wedstrijden (' + n + ')') + '</button>' : '') +
       '<button type="button" class="cb-knop cb-bord-lot" id="cbBordVol">Volledig scherm</button>' +
-      (bordKerst ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLot">' + bekerIcoon(18, '#F26749') + ' Loting Kerstbeker</button>' : '') + '</span>' +
+      (bordKerst ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLot">' + bekerIcoon(18, '#F26749') + ' Loting Kerstbeker</button>' : '') +
+      (lotAfMoment() ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLotAf">' + bekerIcoon(18, '#F26749') + ' Aftellen naar de loting</button>' : '') + '</span>' +
       (j.divisies && j.divisies.length > 1 ? '<label class="cb-bord-div"><select id="cbBordDiv" aria-label="Divisie">' + j.divisies.map(function(d){ return '<option value="' + d + '"' + (d === j.div ? ' selected' : '') + '>' + C.divNaam(d) + '</option>'; }).join('') + '</select></label>' : '<span class="cb-bord-div">' + C.divNaam(j.div) + '</span>');
   }
   function bordSpeel(t){
@@ -3591,7 +3592,10 @@
       if (j._status === 401){ tekenInloggen(); return; }
       bordDiv = j.div; bordJ = j;
       bordKerst = j.kerst || null; bordAlle = j.alle || null;
-      if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
+      if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfStop(); startLoting(bordKerst); }
+      else if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
+      /* nog geen loting: aftellen met ?loting=1, en anders vanzelf in de laatste tien minuten */
+      else if (!lotAf.aan && !lotAf.dicht){ var lm = lotAfMoment(); if (lm && (bordLotVanzelf || lm - nu() <= 10 * 60000)) lotAfStart(); }
       bordKop();
       var t = j.topper, sleutel = t ? t.wed.dag + '|' + t.wed.div + '|' + t.wed.m : '';
       var vers = t && Date.now() - t.t < 3 * 3600000;
@@ -3663,6 +3667,48 @@
     }
     if (s <= 10 && s > 0){ el.classList.add('slot'); $('cbIntroTel').innerHTML = '<b>' + s + '</b>'; } else el.classList.remove('slot');
   }
+  /* ---------- aftellen naar de loting van de Kerstbeker op het digibord ----------
+     Hetzelfde decor als de tv-intro. Het geraamte staat er een keer; alleen de klok verandert. Op het moment zelf
+     vraagt het bord om de paar seconden of de loting er is, en begint hem dan vanzelf. */
+  var lotAf = { aan: false, t: 0, klok: 0, peil: 0, sl: '', dicht: false };
+  function lotAfMoment(){ if (bordKerst) return 0; var ks = kerstStraks(); return ks && ks.loting && nu() < ks.loting + 6 * 3600000 ? ks.loting : 0; }
+  function lotAfStart(){
+    var t = lotAfMoment(); if (lotAf.aan || !t) return;
+    lotAf.aan = true; lotAf.t = t; lotAf.sl = ''; lotAf.dicht = false;
+    clearInterval(lotAf.klok); lotAf.klok = setInterval(lotAfTeken, 250); lotAfTeken();
+  }
+  function lotAfStop(){ lotAf.aan = false; clearInterval(lotAf.klok); var el = $('cbLotAf'); if (el) el.remove(); }
+  function lotAfTeken(){
+    if (!lotAf.aan) return;
+    var el = $('cbLotAf');
+    if (!el){
+      var clubs = ((bordJ && bordJ.straks && bordJ.straks.clubs) || []).slice(), band = clubs.slice(); while (band.length && band.length < 18) band = band.concat(clubs);
+      var rij = band.map(function(c){ return logo(c, 84); }).join('');
+      el = document.createElement('div'); el.id = 'cbLotAf'; el.className = 'cb-bordaf cb-introaan cb-lotaf';
+      el.innerHTML = '<div class="cb-intro beker"><i class="cb-intro-licht a"></i><i class="cb-intro-licht b"></i>' +
+        '<header><span class="cb-intro-live"><i></i>Kerstbeker</span><span class="cb-hand">de loting met de hele klas</span></header>' +
+        '<div class="cb-lotaf-mid">' + bekerGroot(300) + '<p id="cbLotAfZin"></p></div>' +
+        '<div class="cb-intro-klok"><span id="cbLotAfLabel"></span><b id="cbLotAfKlok"></b></div>' +
+        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div>' + rij + rij + '</div></div>' : '<span></span>') +
+        '<div class="cb-intro-tel" id="cbLotAfTel" aria-hidden="true"></div>' +
+        '<button type="button" class="cb-lotaf-dicht" id="cbLotAfDicht">Sluiten</button></div>';
+      document.body.appendChild(el);
+    }
+    var s = Math.ceil((lotAf.t - nu()) / 1000), sl = s <= 0 ? 'nu' : s > 3600 ? 'ver' + Math.floor(s / 60) : 'af' + s;
+    if (s <= 0 && Date.now() - lotAf.peil > 3000){ lotAf.peil = Date.now(); bordLaad(false); }
+    if (sl === lotAf.sl) return;
+    lotAf.sl = sl;
+    var zin = $('cbLotAfZin'), label = $('cbLotAfLabel'), klok = $('cbLotAfKlok');
+    if (s <= 0){
+      el.classList.remove('slot'); label.textContent = 'De loting'; klok.textContent = 'begint nu';
+      zin.textContent = 'De balletjes gaan in de potten. Nog heel even.';
+      return;
+    }
+    zin.textContent = 'Alle clubs gaan in potten. Wie komt bij wie in de poule?';
+    if (s > 3600){ label.textContent = tijdTekst(lotAf.t) + ' · nog'; var dg = Math.floor(s / 86400), ur = Math.floor((s % 86400) / 3600), mn = Math.floor((s % 3600) / 60); klok.textContent = dg ? dg + (dg === 1 ? ' dag' : ' dagen') + (ur ? ' en ' + ur + ' uur' : '') : ur + ' uur' + (mn ? ' en ' + mn + ' min' : ''); }
+    else { label.textContent = 'De loting begint over'; klok.textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+    if (s <= 10){ el.classList.add('slot'); $('cbLotAfTel').innerHTML = '<b>' + s + '</b>'; } else el.classList.remove('slot');
+  }
   /* Alle wedstrijden: de hele speelronde achter elkaar als samenvatting, de wedstrijd van de ronde als laatste */
   function confStart(){
     if (!bordAlle || !bordJ || !bordJ.topper) return;
@@ -3697,6 +3743,10 @@
     document.addEventListener('change', function(e){ if (e.target.id === 'cbBordDiv'){ bordDiv = +e.target.value; bordGezien = ''; bordLaad(true); } });
     /* de loting van de Kerstbeker met de klas: met de knop, of vanzelf via ?loting=1 */
     document.addEventListener('click', function(e){ if (e.target.closest('#cbBordLot') && bordKerst) startLoting(bordKerst); });
+    document.addEventListener('click', function(e){
+      if (e.target.closest('#cbBordLotAf')) lotAfStart();
+      if (e.target.closest('#cbLotAfDicht')){ lotAf.dicht = true; bordLotVanzelf = false; lotAfStop(); }
+    });
     /* de wedstrijd schermvullend op het digibord: dezelfde knop als onder het veld */
     document.addEventListener('click', function(e){ if (e.target.closest('#cbBordVol')){ var k = $('cbVol'); if (k) k.click(); } });
     /* onthouden of het veld schermvullend staat, zodat de volgende wedstrijd zo verdergaat */

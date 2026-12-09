@@ -1297,6 +1297,14 @@ html.cb-volopen{overflow:hidden}
 .cb-bordaf.slot .cb-intro-tel{display:grid}
 .cb-bordaf .cb-intro-tel b{display:grid;place-items:center;width:min(70vh,70vw);height:min(70vh,70vw);border-radius:50%;border:1.6vh solid #F26749;font:800 clamp(8rem,46vh,34rem)/1 Poppins,sans-serif;color:#F2D649;animation:cb-intro-tel 1s cubic-bezier(.2,.9,.2,1) both}
 @keyframes cb-intro-tel{from{transform:scale(1.7);opacity:0}25%{opacity:1}to{transform:scale(1)}}
+/* (v619) aftellen naar de loting van de Kerstbeker op het digibord: de beker in het midden, de klok eronder */
+.cb-lotaf-mid{display:grid;justify-items:center;align-content:center;gap:2vh;min-height:0}
+.cb-lotaf-mid svg{width:auto;height:clamp(110px,34vh,380px);filter:drop-shadow(0 1.6vh 3vh rgba(0,0,0,.55));animation:cb-lotaf-zweef 3.2s ease-in-out infinite alternate}
+@keyframes cb-lotaf-zweef{from{transform:translateY(-1vh) rotate(-2deg)}to{transform:translateY(1vh) rotate(2deg)}}
+.cb-bordaf .cb-lotaf-mid p{font:600 clamp(1.1rem,2.6vw,2.6rem)/1.25 Poppins,sans-serif;color:#FBF6F1;max-width:28ch}
+.cb-lotaf .cb-intro-klok{flex-wrap:wrap;justify-content:center}
+.cb-lotaf-dicht{position:absolute!important;z-index:4!important;top:2vh;right:2vw;padding:.5em 1.1em;border-radius:999px;border:1.5px solid rgba(251,246,241,.45);background:transparent;color:#FBF6F1;font:600 clamp(.8rem,1.1vw,1.05rem) Poppins,sans-serif;cursor:pointer}
+.cb-lotaf-dicht:hover,.cb-lotaf-dicht:focus-visible{background:rgba(251,246,241,.14);outline:none}
 @media (prefers-reduced-motion:reduce){.cb-intro *{animation:none!important}}
 
 /* (v604) de loting van de Kerstbeker met meer spanning: openingstitel, het podium wordt donker als een balletje opengaat, een rad van licht langs de poules, vonken, confetti en een voortgangsbalk */
