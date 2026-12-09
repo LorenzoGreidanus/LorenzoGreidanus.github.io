@@ -943,7 +943,9 @@ const naamIn = (namen, naam) => { const n = String(naam || "").trim().toLowerCas
 /* verlengde transferdagen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam):
    kopen en verkopen op de markt kan voor hen van van tot tot, zonder nieuwe veilingen */
 const VERLENG = [
-  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 15, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214, 819625987, 3509391419, 2775994215, 341021846, 2290449828, 2247171162] }
+  /* tot donderdag 10 december 16.00 uur de hele lijst; daarna tot dinsdag 15 december 16.00 uur alleen nog twee clubs (en wie de inhaalregeling heeft) */
+  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 10, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214, 819625987, 3509391419, 2775994215, 341021846, 2290449828, 2247171162] },
+  { van: Date.UTC(2026, 11, 10, 15), tot: Date.UTC(2026, 11, 15, 15), namen: [819625987, 3509391419] }
 ];
 const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
 /* veilingen alleen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam): op zo'n dag komen er n spelers
