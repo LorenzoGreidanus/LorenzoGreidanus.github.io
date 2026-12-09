@@ -932,17 +932,22 @@ const GIFTEN = [
 const SPELERGIFTEN = [
   { id: "s2026-12-07-a", h: 1257823738, pos: "VER", min: 60, max: 65, voor: 1796659066249, tot: "2026-12-21" }
 ];
+/* staat deze clubnaam in een lijst met hashes? De hele naam (kleine letters, getrimd) of alleen de eerste 14 tekens,
+   voor een naam die alleen afgekort bekend is */
+/* een club op zo'n lijst mag alleen mee zolang zijn basiself gemiddeld onder deze kwaliteit zit (het getal van de ranglijst in de krant) */
+const LIJST_TOT_KW = 71;
+const naamIn = (namen, naam) => { const n = String(naam || "").trim().toLowerCase(); return namen.indexOf(C.hash(n)) >= 0 || namen.indexOf(C.hash(n.slice(0, 14))) >= 0; };
 /* verlengde transferdagen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam):
    kopen en verkopen op de markt kan voor hen van van tot tot, zonder nieuwe veilingen */
 const VERLENG = [
-  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] }
+  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 15, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214, 819625987, 3509391419, 2775994215, 341021846, 2290449828, 2247171162] }
 ];
 const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
 /* veilingen alleen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam): op zo'n dag komen er n spelers
    onder de hamer in divisie div, van van tot tot. Andere clubs zien deze veilingen niet en kunnen er niet op bieden. */
 const INHAALVEIL = [
-  { id: "i2026-12-09", div: 1, n: 2, van: Date.UTC(2026, 11, 9, 7), tot: Date.UTC(2026, 11, 9, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] },
-  { id: "i2026-12-10", div: 1, n: 2, van: Date.UTC(2026, 11, 10, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] }
+  { id: "i2026-12-09", div: 1, n: 2, van: Date.UTC(2026, 11, 9, 7), tot: Date.UTC(2026, 11, 9, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214, 819625987, 3509391419, 2775994215, 341021846, 2290449828, 2247171162] },
+  { id: "i2026-12-10", div: 1, n: 2, van: Date.UTC(2026, 11, 10, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214, 819625987, 3509391419, 2775994215, 341021846, 2290449828, 2247171162] }
 ];
 /* op zo'n dag komen er op de markt van de divisies in divs n nieuwe spelers, die de n zwakste van de markt vervangen (een keer per divisie) */
 const MARKTVERS = [
@@ -1083,15 +1088,15 @@ export class Clubbaas extends DurableObject {
   }
   /* tot wanneer deze club een verlengde transferdag heeft (0 = geen) */
   verlengd(){
-    const tm = this.tm, h = C.hash(String(tm.naam || "").trim().toLowerCase());
+    const tm = this.tm;
     let tot = 0;
-    for (const g of verlengNu(Date.now())) if (achter(tm) || g.namen.indexOf(h) >= 0) tot = Math.max(tot, g.tot);
+    for (const g of verlengNu(Date.now())) if (achter(tm) || (naamIn(g.namen, tm.naam) && elfKw(snap(tm)) < LIJST_TOT_KW)) tot = Math.max(tot, g.tot);
     return tot;
   }
   /* mag deze club nu meedoen aan een veiling voor inhalers? */
   inhaalVeil(){
-    const tm = this.tm, h = C.hash(String(tm.naam || "").trim().toLowerCase());
-    return inhaalVeilNu(Date.now()).some(g => g.div === (tm.div || 1) && (achter(tm) || g.namen.indexOf(h) >= 0));
+    const tm = this.tm;
+    return inhaalVeilNu(Date.now()).some(g => g.div === (tm.div || 1) && (achter(tm) || (naamIn(g.namen, tm.naam) && elfKw(snap(tm)) < LIJST_TOT_KW)));
   }
   /* de stand van de liga aanvullen met de verlengde transferdag van deze club */
   metVerleng(liga){
