@@ -469,7 +469,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-vast|clubbaas-markt)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-vast|clubbaas-markt|clubbaas-inst)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -499,6 +499,16 @@ async function verdeel(req, env, ctx){
         let opdr = {}; try { opdr = await leesJson(req); } catch (e){}
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-markt", { method: "POST", body: JSON.stringify({ div: +(opdr && opdr.div) || 0, vervang: String((opdr && opdr.vervang) || "").slice(0, 20) }) });
       }
+      /* de transfermarkt van een divisie met de hand open of dicht, en een bekerronde op een andere tijd */
+      if (bm[1] === "clubbaas-inst"){
+        if (req.method !== "POST") return json({ fout: "alleen POST" }, 405);
+        let opdr; try { opdr = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
+        const m = opdr && opdr.markt, b = opdr && opdr.beker, zet = {};
+        if (m && typeof m === "object") zet.markt = { div: +m.div || 0, open: !!m.open, tot: +m.tot || 0, weg: m.weg ? 1 : 0 };
+        if (b && typeof b === "object") zet.beker = { dag: String(b.dag || "").slice(0, 10), uur: +b.uur || 0, min: +b.min || 0, weg: b.weg ? 1 : 0 };
+        if (!zet.markt && !zet.beker) return json({ fout: "geen opdracht" }, 400);
+        return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
+      }
       if (bm[1] === "clubbaas-kans"){
         let opdr = {}; try { opdr = await leesJson(req); } catch (e){}
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-kans", { method: "POST", body: JSON.stringify({ div: +(opdr && opdr.div) || 1, beker: !!(opdr && opdr.beker) }) });
@@ -508,7 +518,7 @@ async function verdeel(req, env, ctx){
         let opdr; try { opdr = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
         const id = String((opdr && opdr.id) || "");
         if (!id || id.length > 80 || /^bot:/.test(id)) return json({ fout: "geen club" }, 400);
-        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
+        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam", "marktUit"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/beheer-zet", { method: "POST", body: JSON.stringify(zet) });
       }
       if (bm[1] === "mededeling"){

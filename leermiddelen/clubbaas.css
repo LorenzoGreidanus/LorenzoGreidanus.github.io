@@ -1438,3 +1438,15 @@ html.cb-volopen{overflow:hidden}
 .cb-acbezig+.cb-acbezig,.cb-acbezig+.cb-ackies{margin-top:2px}
 /* (v609) een regel per oefenwedstrijd van vandaag */
 .cb-oefenrij{display:grid;gap:6px}.cb-oefenrij+.cb-oefenrij{padding-top:10px;border-top:1px dashed rgba(131,165,242,.4)}
+/* de eerste stappen van een nieuwe club (v626) */
+.cb-start{border-color:rgba(242,103,73,.55);margin-bottom:14px}.cb-start h2{margin:0}.cb-start.klaar{border-color:rgba(131,165,242,.55)}
+.cb-startlijst{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cb-startlijst li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--rand)}
+.cb-startlijst li.nu{background:rgba(242,103,73,.1);box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.5)}
+.cb-startlijst li>div{display:grid;gap:6px;justify-items:start;min-width:0}.cb-startlijst b{font-size:.95rem;color:var(--ink)}
+.cb-startnr{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700;font-size:.85rem;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--rand)}
+.cb-startlijst li.nu .cb-startnr{background:#F26749;color:#14224C;box-shadow:none}.cb-startlijst li.af .cb-startnr{background:#204ECF;color:#FFFFFF;box-shadow:none}
+.cb-startlijst li.af b{color:var(--stil)}.cb-startlijst li.af .cb-klein{display:none}
+@media(max-width:860px){.cb-startlijst{grid-template-columns:1fr}}
+
+.cb-startlijst{align-items:start}

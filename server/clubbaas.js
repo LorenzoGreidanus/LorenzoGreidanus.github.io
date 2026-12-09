@@ -346,7 +346,7 @@ function snap(tm){
   const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst });
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
-    ...uiterlijk(tm), naamVast: !!tm.naamVast, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
+    ...uiterlijk(tm), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
@@ -964,7 +964,11 @@ const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
 /* clubs (als hash van de naam) voor wie de verlengde transferdagen en de veilingen voor inhalers dicht zijn,
    ook als ze op een lijst staan of de inhaalregeling hebben */
 const VERLENG_UIT = [4236863407];
-const verlengUit = tm => naamIn(VERLENG_UIT, tm && tm.naam);
+const verlengUit = tm => !!(tm && tm.marktUit) || naamIn(VERLENG_UIT, tm && tm.naam);
+/* de bekertijden uit de code (C.BEKERANDERS) en die van het beheerscherm (lg.inst.beker) samen: de liga zet ze bij het laden
+   en na elke wijziging in C.BEKERANDERS, zodat volgendeBeker en bekerNetGeweest ze volgen */
+const BEKER_BASIS = Object.assign({}, C.BEKERANDERS);
+function zetBekerTijden(extra){ Object.keys(C.BEKERANDERS).forEach(k => { delete C.BEKERANDERS[k]; }); Object.assign(C.BEKERANDERS, BEKER_BASIS, extra || {}); }
 /* veilingen alleen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam): op zo'n dag komen er n spelers
    onder de hamer in divisie div, van van tot tot. Andere clubs zien deze veilingen niet en kunnen er niet op bieden. */
 const INHAALVEIL = [
@@ -1126,7 +1130,7 @@ export class Clubbaas extends DurableObject {
   }
   /* de stand van de liga aanvullen met de verlengde transferdag van deze club */
   metVerleng(liga){
-    const ext = liga && !liga.open ? this.verlengd() : 0;
+    const ext = liga && !liga.open && !(liga.venster && liga.venster.handDicht) ? this.verlengd() : 0;
     if (!ext) return liga;
     liga.open = true;
     liga.venster = Object.assign({}, liga.venster, { open: true, extra: true, verleng: true, dicht: ext, opent: 0, opentExtra: false, weer: "" });
@@ -1246,10 +1250,12 @@ export class Clubbaas extends DurableObject {
       if (o.sponsor !== undefined){ const s = C.sponsorOk(o.sponsor); if (s !== (tm.sponsor || "")){ tm.sponsor = s; wat.push("sponsor"); } }
       if (o.letters !== undefined){ const s = C.lettersOk(o.letters); if (s !== C.lettersOk(tm.letters)){ tm.letters = s; wat.push("letters"); } }
       if (o.rugnaam !== undefined){ const rug = C.rugOk(tm.rug), s = schoon(o.rugnaam, 12); if (s !== (rug.naam || "")){ tm.rug = C.rugOk(Object.assign({}, rug, { naam: s })); wat.push("rug"); } }
-      if (wat.some(w => w !== "naam" && w !== "vast" && w !== "vrij")) tm.nieuws.unshift({ t: nu, s: "beheer" });
+      /* buiten de verlengde transferdagen en de veilingen voor inhalers houden (stil: geen nieuwsbericht) */
+      if (o.marktUit !== undefined && !!o.marktUit !== !!tm.marktUit){ if (o.marktUit) tm.marktUit = true; else delete tm.marktUit; wat.push("markt"); }
+      if (wat.some(w => w !== "naam" && w !== "vast" && w !== "vrij" && w !== "markt")) tm.nieuws.unshift({ t: nu, s: "beheer" });
       tm.nieuws = tm.nieuws.slice(0, 12);
       if (wat.length) await this.bewaarClub(true);
-      return json({ ok: true, wat, club: { naam: tm.naam, vast: !!tm.naamVast, ...uiterlijk(tm) } });
+      return json({ ok: true, wat, club: { naam: tm.naam, vast: !!tm.naamVast, marktUit: verlengUit(tm), ...uiterlijk(tm) } });
     }
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
@@ -2009,7 +2015,7 @@ export class Clubbaas extends DurableObject {
       return json({ club: this.publiek(), lijst: await this.naarLiga("vs-lijst", { id: tm.id, div: tm.div }) });
     }
     if (p === "/koop" || p === "/verkoop" || p === "/bod"){
-      const v = await this.naarLiga("venster", { div: tm.div || 1 }), ext = v.open ? 0 : this.verlengd();
+      const v = await this.naarLiga("venster", { div: tm.div || 1 }), ext = v.open || v.handDicht ? 0 : this.verlengd();
       if (!v.open && !ext) return json({ fout: v.weer === "midden" ? "de transfermarkt is dicht tot halverwege het seizoen" : "de transfermarkt is dicht tot het volgende seizoen" }, 409);
       if (v.seizoen !== tm.seizoen){ tm.seizoen = v.seizoen; tm.gekocht = []; }
       if (p === "/koop"){
@@ -2188,6 +2194,7 @@ export class Clubbaas extends DurableObject {
   async laadLiga(){
     if (!this.lg){
       this.lg = (await this.ctx.storage.get("liga")) || { divs: {}, seizoen: 1, ronde: 0, dagen: [], speeldagen: 3 };
+      zetBekerTijden(this.lg.inst && this.lg.inst.beker);
       if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(C.volgendeWedstrijd(Date.now()));
       /* sinds december 2026 drie speeldagen (di, do, za 12.00): de klok een keer verzetten; wie tegen wie blijft hetzelfde */
       if (this.lg.speeldagen !== 3){ this.lg.speeldagen = 3; await this.ctx.storage.setAlarm(C.volgendeWedstrijd(Date.now())); await this.bewaarLiga(); }
@@ -2216,7 +2223,17 @@ export class Clubbaas extends DurableObject {
   laatLos(wie){ for (const n of Object.keys(this.eig)) if (this.eig[n] === wie) delete this.eig[n]; }
   /* is de transfermarkt open? Aan het begin van het seizoen tot en met speelronde transferTot,
      en halverwege R.middenRondes speelrondes lang (lg.midden: na die ronde open tot er nog R.middenRondes zijn gespeeld) */
-  marktOpen(div){ return this.gewoonOpen(div) || !!C.extraVenster(Date.now()); }
+  marktOpen(div){ const h = this.hand(div); return h ? !!h.open : this.gewoonOpen(div) || !!C.extraVenster(Date.now()); }
+  /* de beheerder zette de markt van deze divisie met de hand open (tot een moment) of dicht (tot een moment, of tot hij het weghaalt):
+     lg.inst.markt[div] = { open, tot }. Dat gaat voor alle andere regels; na tot gelden die weer. */
+  hand(div){ const i = this.lg && this.lg.inst, h = i && i.markt && i.markt[div]; return h && (!h.tot || Date.now() < h.tot) ? h : null; }
+  instUit(){
+    const i = (this.lg && this.lg.inst) || {}, markt = {};
+    Object.keys(i.markt || {}).forEach(k => { const h = this.hand(+k); if (h) markt[k] = { open: !!h.open, tot: h.tot || 0 }; });
+    const vast = {}, vandaag = C.dagVan(Date.now());
+    Object.keys(BEKER_BASIS).forEach(d => { if (d >= vandaag) vast[d] = BEKER_BASIS[d]; });
+    return { markt, beker: Object.assign({}, i.beker || {}), vast, bekerVolgende: C.volgendeBeker(Date.now()) };
+  }
   /* het gewone venster, zonder de extra transferperiodes (C.MARKTEXTRA) */
   gewoonOpen(div){ const lg = this.lg; return lg.ronde < R.transferTot || this.inMidden() || this.inDiv(div); }
   /* een eigen venster voor een divisie (DIVMARKT) */
@@ -2230,13 +2247,15 @@ export class Clubbaas extends DurableObject {
   }
   inMidden(){ const lg = this.lg; return !!lg.midden && lg.ronde >= lg.midden && lg.ronde < lg.midden + (R.middenRondes || 1); }
   venster(div){
-    const lg = this.lg, nu = Date.now(), open = this.marktOpen(div), eigen = this.inDiv(div), midden = this.inMidden() && !eigen, extra = !this.gewoonOpen(div) && !!C.extraVenster(nu), op = this.marktOpent(nu, div);
-    return { open, seizoen: lg.seizoen, midden, extra, tot: this.openTot(div) || R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu, div), totDag: this.divTotDag(div), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
+    const lg = this.lg, nu = Date.now(), h = this.hand(div), open = this.marktOpen(div), eigen = this.inDiv(div), midden = !h && this.inMidden() && !eigen, extra = !h && !this.gewoonOpen(div) && !!C.extraVenster(nu), op = this.marktOpent(nu, div);
+    return { open, handDicht: !!h && !h.open, seizoen: lg.seizoen, midden, extra, tot: this.openTot(div) || R.transferTot, weer: open ? "" : lg.midden ? "seizoen" : "midden", dicht: this.marktDicht(nu, div), totDag: this.divTotDag(div), opent: op, opentExtra: !!op && op === C.volgendExtra(nu), koopVanaf: open ? C.koopVanaf(nu) : null };
   }
   /* het moment waarop een dichte markt weer opengaat: de speelronde waarna lg.ronde halverwege is (lg.midden),
      of de laatste speelronde van het seizoen (dan begint het nieuwe seizoen met ronde 0). 0 als hij open is. */
   marktOpent(nu, div){
     if (this.marktOpen(div)) return 0;
+    /* met de hand dicht tot een moment: daarna gelden de gewone regels weer (0 = dan is hij misschien nog dicht) */
+    { const h = this.hand(div); if (h) return h.tot && (this.gewoonOpen(div) || C.extraVenster(h.tot)) ? h.tot : 0; }
     const ex = C.volgendExtra(nu), gw = this.gewoonOpent(nu);
     return ex && ex < gw ? ex : gw;
   }
@@ -2247,9 +2266,10 @@ export class Clubbaas extends DurableObject {
     return x;
   }
   /* het moment waarop de markt dichtgaat: de speelronde waarna lg.ronde de grens haalt (0 als hij al dicht is) */
-  divTotDag(div){ const lg = this.lg; return this.inDiv(div) && !(lg.ronde < R.transferTot) && !this.inMidden() ? divDicht(div) : 0; }
+  divTotDag(div){ const lg = this.lg, h = this.hand(div); if (h) return h.open ? h.tot : 0; return this.inDiv(div) && !(lg.ronde < R.transferTot) && !this.inMidden() ? divDicht(div) : 0; }
   marktDicht(nu, div){
     if (!this.marktOpen(div)) return 0;
+    { const h = this.hand(div); if (h) return h.tot; }
     if (!this.gewoonOpen(div)) return C.extraVenster(nu)[1];
     const lg = this.lg, tot = this.openTot(div);
     let x = C.volgendeWedstrijd(nu);
@@ -3805,6 +3825,46 @@ export class Clubbaas extends DurableObject {
       const r = await this.marktWissel(), a1 = await this.ctx.storage.get("markt:1"), b1 = await this.ctx.storage.get("markt:2");
       return json({ r, top2: Math.max.apply(null, b1.spelers.map(s => s.kw)), n1: a1.spelers.length, n2: b1.spelers.length, weer: await this.marktWissel() });
     }
+    /* beheer: de markt van een divisie met de hand open of dicht zetten, en een bekerronde op een andere tijd.
+       { markt: { div, open, tot } | { div, weg: 1 } } en { beker: { dag, uur, min } | { dag, weg: 1 } } */
+    if (p === "/beheer-inst"){
+      const nu = Date.now(); lg.inst = lg.inst || {};
+      if (o.markt){
+        const div = +o.markt.div || 0, tot = Math.round(+o.markt.tot || 0);
+        if (!lg.divs[div]) return json({ fout: "die divisie is er niet" }, 400);
+        lg.inst.markt = lg.inst.markt || {};
+        if (o.markt.weg) delete lg.inst.markt[div];
+        else {
+          const open = !!o.markt.open;
+          if (open && !tot) return json({ fout: "kies tot wanneer de markt open is" }, 400);
+          if (tot && (tot < nu + 60000 || tot > nu + 90 * 864e5)) return json({ fout: "kies een moment in de komende drie maanden" }, 400);
+          lg.inst.markt[div] = { open, tot, sinds: nu };
+        }
+      }
+      if (o.beker){
+        const dag = String(o.beker.dag || ""), uur = Math.round(+o.beker.uur), min = Math.round(+o.beker.min || 0);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dag) || isNaN(Date.parse(dag + "T12:00:00Z"))) return json({ fout: "kies een datum" }, 400);
+        lg.inst.beker = lg.inst.beker || {};
+        if (o.beker.weg) delete lg.inst.beker[dag];
+        else {
+          if (new Date(dag + "T12:00:00Z").getUTCDay() !== 5) return json({ fout: "de beker speelt op vrijdag: kies een vrijdag" }, 400);
+          if (!(uur >= 7 && uur <= 20) || !(min >= 0 && min <= 59)) return json({ fout: "kies een tijd tussen 7.00 en 20.59 uur" }, 400);
+          const x = Date.parse(dag + "T" + String(uur).padStart(2, "0") + ":" + String(min).padStart(2, "0") + ":00Z"), t = x - C.verschil(x);
+          if (t < nu + 5 * 60000) return json({ fout: "dat moment is al voorbij of te dichtbij" }, 400);
+          if (C.vakantieVan(t)) return json({ fout: "op die dag is het vakantie: dan is er geen bekerronde" }, 400);
+          lg.inst.beker[dag] = [uur, min];
+        }
+        /* oude dagen opruimen, de tijden doorzetten en de klok opnieuw zetten */
+        const gisteren = C.dagVan(nu - 864e5);
+        Object.keys(lg.inst.beker).forEach(d => { if (d < gisteren) delete lg.inst.beker[d]; });
+        zetBekerTijden(lg.inst.beker);
+        await this.ctx.storage.setAlarm(this.volgendAlarm(nu));
+      }
+      await this.bewaarLiga();
+      const vensters = {};
+      Object.keys(lg.divs).forEach(k => { const vn = this.venster(+k); vensters[k] = { open: vn.open, dicht: vn.dicht || 0, opent: vn.opent || 0 }; });
+      return json({ ok: true, inst: this.instUit(), vensters });
+    }
     if (p === "/beheer-lijst"){
       await this.marktWissel();
       for (const k of Object.keys(lg.divs)){ await this.marktVers(+k); await this.zorgInhaalVeil(+k); }
@@ -3815,7 +3875,7 @@ export class Clubbaas extends DurableObject {
         for (const id of d.clubs){
           const s = await this.ctx.storage.get("snap:" + id); if (!s) continue;
           const st = d.st[id] || this.stand0();
-          clubs.push({ id, naam: s.naam, k1: s.k1, k2: s.k2, stadionNaam: s.stadionNaam || "", sponsor: s.sponsor || "", letters: s.letters || "", rugnaam: (s.rug && s.rug.naam) || "", vast: !!s.naamVast, p: st.p || 0, gezien: this.gz[id] || 0,
+          clubs.push({ id, naam: s.naam, k1: s.k1, k2: s.k2, stadionNaam: s.stadionNaam || "", sponsor: s.sponsor || "", letters: s.letters || "", rugnaam: (s.rug && s.rug.naam) || "", vast: !!s.naamVast, marktUit: verlengUit(s), p: st.p || 0, gezien: this.gz[id] || 0,
             kw: Math.round(elfKw(s) * 10) / 10, sel: (sl => sl.length ? Math.round(sl.reduce((a, x) => a + (x.kw || 0), 0) / sl.length * 10) / 10 : 0)(s.selectie || (s.elf || []).concat(s.bank || [])) });
         }
         clubs.sort((a, b) => b.p - a.p || a.naam.localeCompare(b.naam));
@@ -3824,12 +3884,12 @@ export class Clubbaas extends DurableObject {
         clubs.forEach(c => { c.verschil = Math.round((c.kw - gem) * 10) / 10; c.inhaal = gem - c.kw >= R.achterstand; });
         /* de transfermarkt van dit moment, zoals hij bewaard is: hier wordt niets gemaakt of ververst */
         const mk = (await this.ctx.storage.get("markt:" + k)) || { spelers: [] }, vl = (await this.ctx.storage.get("veil:" + k)) || { lijst: [] }, vn = this.venster(k);
-        const markt = { open: vn.open, extra: !!vn.extra, dicht: vn.dicht || 0, opent: vn.opent || 0, dag: mk.dag || "",
+        const markt = { open: vn.open, extra: !!vn.extra, dicht: vn.dicht || 0, opent: vn.opent || 0, dag: mk.dag || "", hand: this.hand(k) ? { open: !!this.hand(k).open, tot: this.hand(k).tot || 0 } : null,
           spelers: (mk.spelers || []).map(x => ({ naam: x.naam, rol: x.rol, pos: x.pos, kw: x.kw, prijs: x.prijs, club: x.club || "" })).sort((x, y) => y.kw - x.kw),
           veilingen: (vl.lijst || []).filter(x => !x.klaar).map(x => ({ inhaal: !!x.inhaal, naam: x.naam, rol: x.rol, pos: x.pos, kw: x.kw, start: x.start, bod: x.bod || 0, doorNaam: x.doorNaam || "", eind: x.eind || 0 })).sort((x, y) => y.kw - x.kw) };
         divs.push({ div: k, clubs, gem, markt });
       }
-      return json({ seizoen: lg.seizoen, ronde: lg.ronde, divs, verleng: verlengNu(Date.now()).map(g => ({ tot: g.tot, clubs: g.namen.length })) });
+      return json({ seizoen: lg.seizoen, ronde: lg.ronde, divs, inst: this.instUit(), verleng: verlengNu(Date.now()).map(g => ({ tot: g.tot, clubs: g.namen.length })) });
     }
     if (p === "/inschrijven"){
       const id = String(o.id || "");
@@ -4931,6 +4991,10 @@ export async function behandel(req, env, url, hulp){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/wisseltest", { method: "POST", body: "{}" });
   }
+  if (p === "/test/beheer-inst" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify({ markt: o.markt, beker: o.beker }) });
+  }
   if (p === "/test/beheer-lijst" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/beheer-lijst", { method: "POST", body: "{}" });
@@ -4986,6 +5050,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/academie" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return post("/testacademie");
+  }
+  if (p === "/test/beheer-zet" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return post("/beheer-zet", { marktUit: !!o.marktUit });
   }
   if (p === "/test/munten" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

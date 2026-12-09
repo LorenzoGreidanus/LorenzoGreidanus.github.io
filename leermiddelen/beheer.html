@@ -332,6 +332,7 @@ details.tklaar summary{cursor:pointer;font-weight:600;min-height:44px;display:fl
 .veldrij{display:grid;gap:10px;margin-top:14px}
 .veldrij label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}
 .veldrij .veld{width:100%;color:var(--ink);font-weight:400}
+.cbregel label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}.cbregel .veld{color:var(--ink);font-weight:400}
 
 /* ---------- smaller ---------- */
 @media(max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tegels{grid-template-columns:repeat(2,minmax(0,1fr))}.raster{grid-template-columns:minmax(0,1fr)}.raster3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -720,6 +721,28 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       <div id="cbNuLijst" style="overflow-x:auto"></div>
     </div>
     <div class="kaart" style="margin-top:16px">
+      <h2>Markt en bekertijd regelen</h2>
+      <p class="tip">Zet de transfermarkt van de gekozen divisie zelf open of dicht, en verzet een bekerronde naar een andere tijd. Het geldt meteen, zonder nieuwe versie van de site. Een club apart buiten de inhaalmarkt houden doe je bij de club zelf: kies hem in de lijst hierboven.</p>
+      <h3 style="margin:14px 0 6px" id="cbRegelKop">Transfermarkt</h3>
+      <p class="tip" id="cbRegelNu" style="margin:0 0 8px"></p>
+      <div class="rij cbregel" style="align-items:end">
+        <label for="cbRegelWat">Zet de markt<select id="cbRegelWat" class="veld" style="min-width:9em"><option value="open">open tot</option><option value="dicht">dicht tot</option></select></label>
+        <label for="cbRegelTot">Dag en tijd<input id="cbRegelTot" class="veld" type="datetime-local"></label>
+        <button class="knop" id="cbRegelZet" type="button">Zet</button>
+        <button class="knop stil" id="cbRegelWeg" type="button">Terug naar de spelregels</button>
+      </div>
+      <p class="tip" style="margin:6px 0 0">Dicht geldt voor iedereen, ook voor clubs met verlengde transferdagen. Dicht zonder moment blijft dicht tot je het weghaalt. Na het moment gelden de gewone regels van het spel weer.</p>
+      <h3 style="margin:18px 0 6px">Klassenbeker op een andere tijd</h3>
+      <p class="tip" id="cbBekerNu" style="margin:0 0 8px"></p>
+      <div class="rij cbregel" style="align-items:end">
+        <label for="cbBekerDag">Vrijdag<input id="cbBekerDag" class="veld" type="date"></label>
+        <label for="cbBekerUur">Aftrap<input id="cbBekerUur" class="veld" type="time" value="10:00"></label>
+        <button class="knop" id="cbBekerZet" type="button">Zet</button>
+      </div>
+      <div id="cbBekerLijst" style="margin-top:8px"></div>
+      <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="kaart" style="margin-top:16px">
       <h2>Winkans volgende speelronde</h2>
       <p class="tip">De server speelt elke wedstrijd van de gekozen divisie 200 keer, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd. Er wordt niets bewaard en niets aan de competitie veranderd. Wat een club voor de wedstrijd nog verandert, telt niet mee.</p>
       <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button><button class="knop stil" id="cbKansBeker" type="button">Bekerronde</button></div>
@@ -742,6 +765,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
         <label for="cbSponsor">Sponsor op het shirt<input id="cbSponsor" class="veld" maxlength="14" autocomplete="off" placeholder="leeg: geen sponsor"></label>
         <label for="cbLetters">Letters in het logo<input id="cbLetters" class="veld" maxlength="3" autocomplete="off" placeholder="leeg: het symbool"></label>
         <label for="cbRug">Naam op de rug<input id="cbRug" class="veld" maxlength="12" autocomplete="off" placeholder="leeg: geen naam"></label>
+        <label class="vink" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="cbUit" style="width:20px;height:20px">Buiten de verlengde transferdagen en de veilingen voor inhalers houden</label>
       </div>
       <div class="rij" style="margin-top:14px"><button class="knop" id="cbBewaar" type="button">Bewaren</button><button class="knop stil" id="cbSluit" type="button">Sluiten</button></div>
       <p class="tip" id="cbBewerkStatus" role="status" aria-live="polite"></p>
@@ -909,15 +933,50 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       m.veilingen.map(function(s){ return '<tr><td><b>' + schoon(s.naam) + '</b></td><td>' + schoon(CBPOS[s.pos] || CBPLEK[s.rol] || s.pos || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + (s.bod ? s.bod : 'start ' + s.start) + '</td><td>veiling' + (s.inhaal ? ' voor inhalers' : '') + (s.bod ? ', hoogste bod van ' + schoon(s.doorNaam || 'een club') : ', nog geen bod') + (s.eind ? ', tot ' + wanneer(s.eind) : '') + '</td></tr>'; }).join('') +
       m.spelers.map(function(s){ return '<tr><td>' + schoon(s.naam) + '</td><td>' + schoon(CBPOS[s.pos] || CBPLEK[s.rol] || s.pos || s.rol) + '</td><td class="getal">' + s.kw + '</td><td class="getal">' + s.prijs + '</td><td>' + (s.club ? 'van ' + schoon(s.club) : 'vrije speler') + '</td></tr>'; }).join('') + '</tbody></table>';
   }
+  /* de regelaars: de markt van de gekozen divisie met de hand open of dicht, en een bekerronde op een andere tijd */
+  function cbWanneer(t){ var x = new Date(t); return x.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + x.getHours() + '.' + String(x.getMinutes()).padStart(2, '0') + ' uur'; }
+  function cbRegelTeken(){
+    if (!cbData) return;
+    var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0], m = d && d.markt, h = m && m.hand, inst = cbData.inst || { beker:{} };
+    $('cbRegelKop').textContent = 'Transfermarkt divisie ' + (cbDiv || '');
+    $('cbRegelNu').textContent = !m ? 'Kies een divisie.' : h ? 'Nu met de hand ' + (h.open ? 'open' : 'dicht') + (h.tot ? ' tot ' + cbWanneer(h.tot) : ', tot je het weghaalt') + '.' : 'Nu volgens de spelregels: ' + (m.open ? 'open' + (m.dicht ? ' tot ' + cbWanneer(m.dicht) : '') : 'dicht' + (m.opent ? ', weer open op ' + cbWanneer(m.opent) : '')) + '.';
+    $('cbRegelWeg').hidden = !h;
+    var dagen = Object.keys(inst.beker || {}).sort(), vast = Object.keys(inst.vast || {}).filter(function(dg){ return !(inst.beker || {})[dg]; }).sort();
+    $('cbBekerNu').textContent = 'De volgende bekerronde is ' + (inst.bekerVolgende ? cbWanneer(inst.bekerVolgende) : 'nog niet bekend') + '. Gewoon is vrijdag om 12.00 uur.';
+    $('cbBekerLijst').innerHTML = dagen.length || vast.length ? '<table><thead><tr><th>Vrijdag</th><th>Aftrap</th><th></th></tr></thead><tbody>' + dagen.map(function(dg){ var a = inst.beker[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><button class="knop stil" type="button" data-cbbekerweg="' + schoon(dg) + '">Weghalen</button></td></tr>'; }).join('') + vast.map(function(dg){ var a = inst.vast[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><span class="tip">staat vast in de code</span></td></tr>'; }).join('') + '</tbody></table>' : '';
+  }
+  function cbRegelStuur(body, knop, klaar){
+    if (knop) knop.disabled = true;
+    $('cbRegelStatus').textContent = 'Even wachten…';
+    haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify(body) }).then(function(r){
+      if (!r.ok || !r.j || r.j.fout){ $('cbRegelStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      $('cbRegelStatus').textContent = klaar;
+      cbHaal();
+    }).catch(function(){ $('cbRegelStatus').textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
+  }
+  $('cbRegelZet').addEventListener('click', function(){
+    var open = $('cbRegelWat').value === 'open', v = $('cbRegelTot').value, tot = v ? new Date(v).getTime() : 0;
+    if (!cbDiv){ $('cbRegelStatus').textContent = 'Kies eerst een divisie.'; return; }
+    if (open && !tot){ $('cbRegelStatus').textContent = 'Kies tot wanneer de markt open is.'; return; }
+    if (v && isNaN(tot)){ $('cbRegelStatus').textContent = 'Dat moment klopt niet.'; return; }
+    cbRegelStuur({ markt:{ div:cbDiv, open:open, tot:tot } }, $('cbRegelZet'), 'De transfermarkt van divisie ' + cbDiv + ' is nu ' + (open ? 'open' : 'dicht') + (tot ? ' tot ' + cbWanneer(tot) : '') + '.');
+  });
+  $('cbRegelWeg').addEventListener('click', function(){ if (cbDiv) cbRegelStuur({ markt:{ div:cbDiv, weg:1 } }, $('cbRegelWeg'), 'De transfermarkt van divisie ' + cbDiv + ' volgt weer de spelregels.'); });
+  $('cbBekerZet').addEventListener('click', function(){
+    var dag = $('cbBekerDag').value, u = ($('cbBekerUur').value || '').split(':');
+    if (!dag || u.length < 2){ $('cbRegelStatus').textContent = 'Kies een vrijdag en een tijd.'; return; }
+    cbRegelStuur({ beker:{ dag:dag, uur:+u[0], min:+u[1] } }, $('cbBekerZet'), 'De bekerronde van ' + new Date(dag + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) + ' begint om ' + (+u[0]) + '.' + u[1] + ' uur.');
+  });
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-cbbekerweg]'); if (b) cbRegelStuur({ beker:{ dag:b.getAttribute('data-cbbekerweg'), weg:1 } }, b, 'Die tijd is weggehaald.'); });
   function cbTeken(){
     if (!cbData) return;
-    cbNuTeken();
+    cbNuTeken(); cbRegelTeken();
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + '>Divisie ' + d.div + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
     if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }
     $('cbLijst').innerHTML = '<p class="tip">Teamgemiddelde van de divisie (basiself, clubs van leerlingen): <b>' + cbGetal(d.gem) + '</b>. Wie 3 of meer punten lager zit, krijgt de inhaalregeling.</p><table class="klik"><thead><tr><th>Club</th><th>Stadion</th><th>Sponsor</th><th>Letters</th><th>Rugnaam</th><th class="getal">Punten</th><th class="getal" title="gemiddelde kwaliteit van de basiself">Elf</th><th class="getal" title="gemiddelde kwaliteit van de hele selectie">Selectie</th><th class="getal" title="verschil met het gemiddelde van de divisie">Verschil</th><th>Laatst</th></tr></thead><tbody>' +
       d.clubs.map(function(c){
-        return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + '</span></td>' +
+        return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + (c.marktUit ? ' <span class="pil" title="doet niet mee aan de verlengde transferdagen en de veilingen voor inhalers">geen inhaalmarkt</span>' : '') + '</span></td>' +
           '<td>' + schoon(c.stadionNaam || '–') + '</td><td>' + schoon(c.sponsor || '–') + '</td><td>' + schoon(c.letters || '–') + '</td><td>' + schoon(c.rugnaam || '–') + '</td><td class="getal">' + c.p + '</td><td class="getal">' + cbGetal(c.kw) + '</td><td class="getal">' + cbGetal(c.sel) + '</td><td class="getal">' + (c.verschil > 0 ? '+' : '') + cbGetal(c.verschil) + (c.inhaal ? ' <span class="cbinhaal" title="krijgt de inhaalregeling: korting op de markt en inhaalgroei">inhaal</span>' : '') + '</td><td>' + cbTijd(c.gezien) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -926,7 +985,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     if (!c) return;
     cbKies = c;
     $('cbBewerkKop').textContent = c.naam + ' aanpassen';
-    $('cbNaam').value = c.naam; $('cbVast').checked = !!c.vast; $('cbStadion').value = c.stadionNaam; $('cbSponsor').value = c.sponsor; $('cbLetters').value = c.letters; $('cbRug').value = c.rugnaam;
+    $('cbNaam').value = c.naam; $('cbVast').checked = !!c.vast; $('cbStadion').value = c.stadionNaam; $('cbSponsor').value = c.sponsor; $('cbLetters').value = c.letters; $('cbRug').value = c.rugnaam; $('cbUit').checked = !!c.marktUit;
     $('cbBewerkStatus').textContent = ''; $('cbBewerk').hidden = false; $('cbBewerk').scrollIntoView({ behavior:'smooth', block:'start' }); $('cbNaam').focus({ preventScroll:true });
   }
   document.addEventListener('click', function(e){
@@ -1003,14 +1062,16 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
   $('cbSluit').addEventListener('click', function(){ $('cbBewerk').hidden = true; cbKies = null; });
   $('cbBewaar').addEventListener('click', function(){
     if (!cbKies) return;
-    var body = { id:cbKies.id, naam:$('cbNaam').value, vast:$('cbVast').checked, stadionNaam:$('cbStadion').value, sponsor:$('cbSponsor').value, letters:$('cbLetters').value, rugnaam:$('cbRug').value };
+    var body = { id:cbKies.id, naam:$('cbNaam').value, vast:$('cbVast').checked, stadionNaam:$('cbStadion').value, sponsor:$('cbSponsor').value, letters:$('cbLetters').value, rugnaam:$('cbRug').value, marktUit:$('cbUit').checked };
     $('cbBewaar').disabled = true; $('cbBewerkStatus').textContent = 'Even wachten…';
     haal('/api/beheer/clubbaas-club', { method:'POST', body:JSON.stringify(body) }).then(function(r){
       if (!r.ok){ $('cbBewerkStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
       var c = r.j.club;
-      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '' });
+      var wilUit = $('cbUit').checked;
+      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '', marktUit:!!c.marktUit });
+      $('cbUit').checked = !!c.marktUit;
       $('cbBewerkKop').textContent = c.naam + ' aanpassen';
-      $('cbBewerkStatus').textContent = r.j.wat.length ? 'Bewaard. De leerling ziet het meteen, en klasgenoten bij het volgende laden.' : 'Er was niets veranderd.';
+      $('cbBewerkStatus').textContent = (r.j.wat.length ? 'Bewaard. De leerling ziet het meteen, en klasgenoten bij het volgende laden.' : 'Er was niets veranderd.') + (!wilUit && c.marktUit ? ' Deze club staat in de code op de lijst zonder inhaalmarkt: dat vinkje kan hier niet uit.' : '');
       cbTeken();
     }).catch(function(){ $('cbBewerkStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbBewaar').disabled = false; });
   });
