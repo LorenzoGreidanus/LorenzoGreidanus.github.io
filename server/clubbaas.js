@@ -935,19 +935,20 @@ const SPELERGIFTEN = [
 /* verlengde transferdagen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam):
    kopen en verkopen op de markt kan voor hen van van tot tot, zonder nieuwe veilingen */
 const VERLENG = [
-  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177] }
+  { van: Date.UTC(2026, 11, 7, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] }
 ];
 const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
 /* veilingen alleen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam): op zo'n dag komen er n spelers
    onder de hamer in divisie div, van van tot tot. Andere clubs zien deze veilingen niet en kunnen er niet op bieden. */
 const INHAALVEIL = [
-  { id: "i2026-12-09", div: 1, n: 2, van: Date.UTC(2026, 11, 9, 7), tot: Date.UTC(2026, 11, 9, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177] },
-  { id: "i2026-12-10", div: 1, n: 2, van: Date.UTC(2026, 11, 10, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177] }
+  { id: "i2026-12-09", div: 1, n: 2, van: Date.UTC(2026, 11, 9, 7), tot: Date.UTC(2026, 11, 9, 15), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] },
+  { id: "i2026-12-10", div: 1, n: 2, van: Date.UTC(2026, 11, 10, 7), tot: Date.UTC(2026, 11, 10, 11), namen: [2156428498, 1720470605, 428618952, 4236863407, 526658360, 926833177, 3562102214] }
 ];
 /* op zo'n dag komen er op de markt van de divisies in divs n nieuwe spelers, die de n zwakste van de markt vervangen (een keer per divisie) */
 const MARKTVERS = [
   { id: "m2026-12-08", dag: "2026-12-08", divs: [1, 2], n: 6 },
-  { id: "m2026-12-09", dag: "2026-12-09", divs: [1, 2], n: 6 }
+  { id: "m2026-12-09", dag: "2026-12-09", divs: [1, 2], n: 6 },
+  { id: "m2026-12-09b", dag: "2026-12-09", divs: [1], n: 6 }
 ];
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
