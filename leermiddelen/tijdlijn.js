@@ -73,10 +73,88 @@
     l.unshift({ id: st.m.id, titel: st.m.titel, bewerkt: st.m.bewerkt, n: st.m.items.length, opdr: !!st.m.opdracht,
       stippen: st.m.items.filter(function(it){ return it.soort !== 'p'; }).slice(0, 24).map(function(it){ return [Math.round(1000 * (T.pos(it.van) - b.van) / (b.tot - b.van)) / 1000, it.cat]; }) });
     lsSet('tl-lijst', JSON.stringify(l.slice(0, 60)));
-    $('status').textContent = ok ? 'Bewaard in deze browser' : 'Niet bewaard: je browser zit vol';
+    $('status').textContent = ok ? (acc.aan ? 'Bewaard, zo ook bij je account…' : 'Bewaard in deze browser') : 'Niet bewaard: je browser zit vol';
+    if (ok) accPlan(st.m.id);
     if (!ok) toast('Je browser zit vol. Download de PDF en haal een oude tijdlijn of een grote afbeelding weg.');
   }
-  function verwijder(id){ lsDel('tl-m-' + id); lsDel('tl-inl-' + id); lsSet('tl-lijst', JSON.stringify(lijst().filter(function(x){ return x.id !== id; }))); }
+  function verwijderHier(id){ lsDel('tl-m-' + id); lsDel('tl-inl-' + id); lsSet('tl-lijst', JSON.stringify(lijst().filter(function(x){ return x.id !== id; }))); }
+  function verwijder(id){ verwijderHier(id); delete acc.vuil[id]; if (acc.aan) accVraag('POST', { weg: id }).catch(function(){}); }
+
+  /* ---------- bewaren bij je account ----------
+     Ben je ingelogd, dan staat elke tijdlijn ook bij je account: op een andere laptop inloggen en hij is er weer.
+     De nieuwste versie wint (bewerkt). Wat je weghaalt, onthoudt het account, zodat een andere laptop het niet terugzet. */
+  var acc = { aan: false, t: 0, vuil: {}, bezig: false };
+  function accVraag(methode, lijf, id, klein){
+    return fetch('/api/account/tijdlijnen' + (id ? '?id=' + encodeURIComponent(id) : ''), { method: methode, cache: 'no-store', keepalive: !!klein,
+      headers: lijf ? { 'content-type': 'application/json' } : undefined, body: lijf ? JSON.stringify(lijf) : undefined })
+      .then(function(r){ return r.json().then(function(j){ return { s: r.status, j: j || {} }; }); });
+  }
+  function accStatus(id, tekst){ if (st.m && st.m.id === id && !st.alleenLezen && !$('schMaken').hidden) $('status').textContent = tekst; }
+  function accStuur(id, sluiten){
+    var m = null; try { m = JSON.parse(lsGet('tl-m-' + id) || 'null'); } catch (e){}
+    if (!m){ delete acc.vuil[id]; return Promise.resolve(); }
+    var x = lijst().filter(function(y){ return y.id === id; })[0], lijf = { model: m, stippen: x ? x.stippen : [] };
+    delete acc.vuil[id];
+    return accVraag('POST', lijf, '', sluiten && JSON.stringify(lijf).length < 60000).then(function(r){
+      if (r.s === 200) accStatus(id, 'Bewaard bij je account');
+      else if (r.s === 413) accStatus(id, 'Bewaard in deze browser (te groot voor je account)');
+      else { if (r.s !== 401) acc.vuil[id] = 1; accStatus(id, 'Bewaard in deze browser'); }
+    }).catch(function(){ acc.vuil[id] = 1; accStatus(id, 'Bewaard in deze browser (geen verbinding)'); });
+  }
+  function accPlan(id){ if (!acc.aan) return; acc.vuil[id] = 1; clearTimeout(acc.t); acc.t = setTimeout(accSpoel, 4000); }
+  function accSpoel(sluiten){
+    clearTimeout(acc.t);
+    if (!acc.aan || (acc.bezig && !sluiten)) return;
+    var ids = Object.keys(acc.vuil); if (!ids.length) return;
+    acc.bezig = true;
+    var stap = function(i){ return i >= ids.length ? Promise.resolve() : accStuur(ids[i], sluiten).then(function(){ return stap(i + 1); }); };
+    stap(0).then(function(){ acc.bezig = false; if (Object.keys(acc.vuil).length){ clearTimeout(acc.t); acc.t = setTimeout(accSpoel, 15000); } });
+  }
+  function accUitleg(a){
+    var u = $('mijnUitleg'); if (!u) return;
+    if (a && a.ingelogd) u.textContent = 'Bewaard bij je account: je tijdlijnen staan op elke laptop waarop je inlogt.';
+    else if (a && a.mogelijk && window.PROFIEL && PROFIEL.inlogAdres) u.innerHTML = 'Nu alleen bewaard op deze laptop. <a href="' + esc(PROFIEL.inlogAdres()) + '">Log in met je schoolaccount</a>, dan staan je tijdlijnen op elke laptop.';
+  }
+  function accAfstemmen(){
+    if (!window.PROFIEL || !PROFIEL.account || typeof fetch !== 'function') return;
+    PROFIEL.account().then(function(a){
+      accUitleg(a);
+      if (!a || !a.ingelogd) return;
+      return accVraag('GET').then(function(r){
+        if (r.s !== 200 || !Array.isArray(r.j.lijst)) return;
+        acc.aan = true;
+        var weg = r.j.weg || {}, server = {}, halen = [];
+        r.j.lijst.forEach(function(x){ server[x.id] = x; });
+        /* op een andere laptop weggehaald: hier ook weg, tenzij hij hier daarna nog is bewerkt */
+        lijst().forEach(function(x){ if (weg[x.id] && (x.bewerkt || 0) <= weg[x.id] && !(st.m && st.m.id === x.id)) verwijderHier(x.id); });
+        var hier = {}; lijst().forEach(function(x){ hier[x.id] = x; });
+        r.j.lijst.forEach(function(x){ if ((!hier[x.id] || x.bewerkt > (hier[x.id].bewerkt || 0)) && !(st.m && st.m.id === x.id)) halen.push(x); });
+        lijst().forEach(function(x){ if (!server[x.id] || (x.bewerkt || 0) > server[x.id].bewerkt) acc.vuil[x.id] = 1; });
+        var stap = function(i){
+          if (i >= halen.length) return Promise.resolve();
+          var x = halen[i];
+          return accVraag('GET', null, x.id).then(function(r2){
+            if (r2.s === 200 && r2.j.model){
+              var m = T.schoonModel(r2.j.model);
+              if (lsSet('tl-m-' + m.id, JSON.stringify(m))){
+                var l = lijst().filter(function(y){ return y.id !== m.id; });
+                l.push({ id: m.id, titel: m.titel, bewerkt: m.bewerkt, n: m.items.length, opdr: !!m.opdracht, stippen: x.stippen || [] });
+                l.sort(function(p, q){ return (q.bewerkt || 0) - (p.bewerkt || 0); });
+                lsSet('tl-lijst', JSON.stringify(l.slice(0, 60)));
+              }
+            }
+          }).catch(function(){}).then(function(){ return stap(i + 1); });
+        };
+        return stap(0).then(function(){
+          if (halen.length && !$('schStart').hidden) tekenStart();
+          if (halen.length) toast(halen.length === 1 ? 'Je tijdlijn van je account staat erbij.' : halen.length + ' tijdlijnen van je account staan erbij.');
+          accSpoel();
+        });
+      });
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') accSpoel(true); });
+  window.addEventListener('pagehide', function(){ accSpoel(true); });
 
   /* ---------- schermen ---------- */
   function toon(id){
@@ -87,6 +165,7 @@
 
   /* ---------- beginnen ---------- */
   function tekenStart(){
+    accSpoel();
     var l = lijst(), html = '';
     l.forEach(function(x){
       var d = new Date(x.bewerkt || Date.now());
@@ -118,7 +197,7 @@
     $('opdrMaak').hidden = !!alleenLezen || !docentKlassen().length || !!st.m.opdracht;
     $('titelIn').value = st.m.titel; $('naamIn').value = st.m.naam || '';
     var inl = null; try { inl = JSON.parse(lsGet('tl-inl-' + st.m.id) || 'null'); } catch (e){}
-    $('status').textContent = alleenLezen ? 'Voorbeeld: alleen bekijken' : inl ? 'Ingeleverd om ' + tijdTekst(inl.t) : 'Bewaard in deze browser';
+    $('status').textContent = alleenLezen ? 'Voorbeeld: alleen bekijken' : inl ? 'Ingeleverd om ' + tijdTekst(inl.t) : acc.aan ? 'Bewaard bij je account' : 'Bewaard in deze browser';
     zetWeergave('tijdlijn');
     teken();
   }
@@ -669,7 +748,7 @@
   $('rtNieuw').addEventListener('click', function(){ nieuw(); });
   $('mijnLijst').addEventListener('click', function(e){
     var o = e.target.closest('[data-open]'), d = e.target.closest('[data-weg]');
-    if (d){ var id = d.getAttribute('data-weg'), x = lijst().filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.titel + '" weghalen uit deze browser? Heb je geen PDF, dan ben je hem kwijt.')){ verwijder(id); tekenStart(); toast('Weggehaald'); } return; }
+    if (d){ var id = d.getAttribute('data-weg'), x = lijst().filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.titel + '" weghalen' + (acc.aan ? '? Hij gaat ook uit je account.' : ' uit deze browser?') + ' Heb je geen PDF, dan ben je hem kwijt.')){ verwijder(id); tekenStart(); toast('Weggehaald'); } return; }
     if (o){ var m = laad(o.getAttribute('data-open')); if (m){ st.alleenLezen = false; open(m); } else toast('Deze tijdlijn kan ik niet meer openen.'); }
   });
   $('tvKnoppen').addEventListener('click', function(e){
@@ -949,6 +1028,7 @@
   zetEenvoudig(nv === null ? lsGet('lg-niveau') === 'bb' : nv === '1', false);
   tekenStart();
   toon('schStart');
+  accAfstemmen();
   /* een opdracht uit de klas: meteen beginnen als de leerling via de opdracht kwam */
   var q0 = parameters();
   if (q0.tl && q0.start === '1' && window.KLAS && KLAS.lees() && $('opdrStart')) $('opdrStart').click();

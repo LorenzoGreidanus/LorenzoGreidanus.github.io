@@ -36,9 +36,12 @@
    Ingelogd lees en bewaar je het profiel via /api/profiel/mijn (index.js): de
    server zoekt de speelcode bij het account, de browser noemt hem niet. */
 import { DurableObject } from "cloudflare:workers";
+import TIJDLIJN from "../leermiddelen/tijdlijn-motor.js";
 
 const SESSIE_DAGEN = 90;
 const AANMELD_SECONDEN = 600;              /* zo lang mag het inloggen bij Microsoft duren */
+/* tijdlijnen bij het account: in stukken, want een waarde in de opslag is hoogstens 128 kB */
+const TL_STUK = 60000, TL_MAX = 1500000, TL_AANTAL = 40;
 const LEEFT = 730 * 24 * 60 * 60 * 1000;   /* een account zonder gebruik: na twee jaar weg */
 const SESSIE_KOEKJE = "lg_sessie", AANMELD_KOEKJE = "lg_aanmelden";
 const enc = new TextEncoder();
@@ -392,6 +395,23 @@ export async function behandel(req, env, url, hulp){
     return json({ fout: "onbekend" }, 404);
   }
 
+  /* de tijdlijnen uit de Tijdlijnmaker van wie is ingelogd: de lijst, een tijdlijn (?id=), bewaren en weghalen.
+     Zo staat een tijdlijn op elke laptop waarop je inlogt. */
+  if (p === "/api/account/tijdlijnen"){
+    if (!hulp.eigenSite()) return json({ fout: "niet vanaf deze site" }, 403);
+    if (!await hulp.magDoor("account-tijdlijn", 1500, 60)) return json({ fout: "even wachten" }, 429);
+    const s = await sessie(env, req);
+    if (!s) return json({ fout: "niet ingelogd" }, 401);
+    const stub = await account(env, s.id);
+    if (req.method === "GET") return stub.fetch("https://account/tijdlijnen" + (url.searchParams.get("id") ? "?id=" + encodeURIComponent(url.searchParams.get("id")) : ""));
+    if (req.method === "POST"){
+      let tekst = ""; try { tekst = await req.text(); } catch (e){ tekst = ""; }
+      if (!tekst || tekst.length > TL_MAX + 20000) return json({ fout: "deze tijdlijn is te groot om te bewaren" }, 413);
+      return stub.fetch("https://account/tijdlijnen", { method: "POST", body: tekst });
+    }
+    return json({ fout: "onbekend" }, 404);
+  }
+
   /* de klassen van de ingelogde docent: ophalen en bijwerken */
   if (p === "/api/account/klassen"){
     if (!hulp.eigenSite()) return json({ fout: "niet vanaf deze site" }, 403);
@@ -469,6 +489,56 @@ export class Account extends DurableObject {
     if (!this.stand) return json({ fout: "geen account" }, 404);
     if (url.pathname === "/lees"){
       return json({ ok: true, naam: this.stand.naam, code: this.stand.code || "", sinds: this.stand.sinds, beheer: !!this.stand.beheer });
+    }
+    /* De tijdlijnen van dit account (Tijdlijnmaker). tl:lijst = { l: [kopjes], weg: { id: wanneer } }; een tijdlijn
+       zelf staat als JSON in stukken tl:<id>:<i>. Alles gaat eerst door TIJDLIJN.schoonModel. Een oudere versie
+       overschrijft nooit een nieuwere; wat is weggehaald blijft onthouden, zodat een andere laptop het niet terugzet. */
+    if (url.pathname === "/tijdlijnen"){
+      const st = this.ctx.storage, boek = (await st.get("tl:lijst")) || { l: [], weg: {} };
+      const sleutels = (id, n) => { const k = []; for (let i = 0; i < n; i++) k.push("tl:" + id + ":" + i); return k; };
+      const goedId = id => /^[A-Za-z0-9_-]{1,24}$/.test(id);
+      if (req.method !== "POST"){
+        const id = String(url.searchParams.get("id") || "");
+        if (!id) return json({ ok: true, lijst: boek.l, weg: boek.weg });
+        const kop = goedId(id) && boek.l.find(x => x.id === id);
+        if (!kop) return json({ fout: "deze tijdlijn is er niet" }, 404);
+        const sl = sleutels(id, kop.st), delen = await st.get(sl);
+        let tekst = ""; for (const k of sl){ const d = delen.get(k); if (typeof d !== "string") return json({ fout: "deze tijdlijn is er niet" }, 404); tekst += d; }
+        try { return json({ ok: true, model: JSON.parse(tekst) }); } catch (e){ return json({ fout: "deze tijdlijn is er niet" }, 404); }
+      }
+      if (inz.weg){
+        const id = String(inz.weg);
+        if (!goedId(id)) return json({ fout: "onbekend" }, 400);
+        const kop = boek.l.find(x => x.id === id);
+        if (kop) await st.delete(sleutels(id, kop.st));
+        boek.l = boek.l.filter(x => x.id !== id);
+        boek.weg[id] = Date.now();
+        const w = Object.keys(boek.weg).sort((a, b) => boek.weg[b] - boek.weg[a]); w.slice(120).forEach(k => { delete boek.weg[k]; });
+        await st.put("tl:lijst", boek);
+        return json({ ok: true });
+      }
+      if (!inz.model || typeof inz.model !== "object") return json({ fout: "geen tijdlijn" }, 400);
+      const model = TIJDLIJN.schoonModel(inz.model), id = model.id;
+      if (!goedId(id)) return json({ fout: "geen tijdlijn" }, 400);
+      const tekst = JSON.stringify(model);
+      if (tekst.length > TL_MAX) return json({ fout: "deze tijdlijn is te groot om te bewaren" }, 413);
+      const oud = boek.l.find(x => x.id === id);
+      if (oud && oud.bewerkt > model.bewerkt) return json({ ok: true, ouder: true, bewerkt: oud.bewerkt });
+      if (boek.weg[id] && boek.weg[id] >= model.bewerkt) return json({ ok: true, weg: true });
+      const n = Math.max(1, Math.ceil(tekst.length / TL_STUK)), zet = {};
+      for (let i = 0; i < n; i++) zet["tl:" + id + ":" + i] = tekst.slice(i * TL_STUK, (i + 1) * TL_STUK);
+      await st.put(zet);
+      if (oud && oud.st > n) await st.delete(sleutels(id, oud.st).slice(n));
+      const stippen = (Array.isArray(inz.stippen) ? inz.stippen : []).slice(0, 24).filter(x => Array.isArray(x)).map(x => [Math.max(0, Math.min(1, +x[0] || 0)), String(x[1] || "").replace(/[^a-z]/g, "").slice(0, 12)]);
+      boek.l = boek.l.filter(x => x.id !== id);
+      boek.l.unshift({ id, titel: model.titel, bewerkt: model.bewerkt, n: model.items.length, opdr: !!model.opdracht, stippen, st: n });
+      delete boek.weg[id];
+      /* te veel: de oudste gaan eruit */
+      boek.l.sort((a, b) => b.bewerkt - a.bewerkt);
+      for (const x of boek.l.slice(TL_AANTAL)) await st.delete(sleutels(x.id, x.st));
+      boek.l = boek.l.slice(0, TL_AANTAL);
+      await st.put("tl:lijst", boek);
+      return json({ ok: true, bewerkt: model.bewerkt });
     }
     /* De klassen van deze docent: code, sleutel, naam. Alleen wie is ingelogd
        komt hier, want index.js laat alleen een sessie door. */
