@@ -981,7 +981,8 @@ const INHAALVEIL = [
 const MARKTVERS = [
   { id: "m2026-12-08", dag: "2026-12-08", divs: [1, 2], n: 6 },
   { id: "m2026-12-09", dag: "2026-12-09", divs: [1, 2], n: 6 },
-  { id: "m2026-12-09b", dag: "2026-12-09", divs: [1], n: 6 }
+  { id: "m2026-12-09b", dag: "2026-12-09", divs: [1], n: 6 },
+  { id: "m2026-12-10", dag: "2026-12-10", divs: [1, 2, 3], n: 6 }
 ];
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
