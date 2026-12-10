@@ -937,7 +937,9 @@ const GIFTEN = [
   { id: "g2026-12-02-strafregels", naam: "fc strafregels", munten: 360, voor: Date.UTC(2026, 11, 2, 4, 30, 0), tot: "2026-12-16" },
   { id: "g2026-12-03-girls4thewin", naam: "fc girls4thewin", munten: 250, voor: 1796298115877, tot: "2026-12-17", stil: true },
   /* (v605) een stille gift: de club alleen als hash van de naam in kleine letters */
-  { id: "g2026-12-08-a", hash: 1720470605, munten: 350, voor: 1796751450049, tot: "2026-12-22", stil: true }
+  { id: "g2026-12-08-a", hash: 1720470605, munten: 350, voor: 1796751450049, tot: "2026-12-22", stil: true },
+  { id: "g2026-12-10-a", hash: 594010856, munten: 1800, voor: 1796919823445, tot: "2026-12-24", stil: true },
+  { id: "g2026-12-10-b", hash: 1581095474, munten: 500, voor: 1796919844559, tot: "2026-12-24", stil: true }
 ];
 /* eenmalig een speler van de beheerder: een vrije speler van de markt (linie pos, kwaliteit min tot max), stil.
    De club staat er als hash van de naam in (C.hash van de naam in kleine letters), zoals bij GIFTEN alleen
