@@ -985,6 +985,8 @@ const MARKTVERS = [
   { id: "m2026-12-09b", dag: "2026-12-09", divs: [1], n: 6 },
   { id: "m2026-12-10", dag: "2026-12-10", divs: [1, 2, 3], n: 6 }
 ];
+/* de kans op een docent in de veiling op een bepaalde dag, in plaats van R.docentKans (0 = zeker niet, 1 = zeker wel) */
+const DOCENTDAG = { "2026-12-15": 0, "2026-12-17": 1 };
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
@@ -2388,7 +2390,7 @@ export class Clubbaas extends DurableObject {
       /* easteregg: op dinsdag en donderdag af en toe een docent erbij (niet in een vakantie), als die nog nergens in het spel zit.
          Alleen in de hoogste divisie: een docent is 87 of 88. */
       const tm = Date.parse(vandaag + "T12:00:00Z"), wd = new Date(tm).getUTCDay();
-      if (div === 1 && (wd === 2 || wd === 4) && !C.vakantieVan(tm) && r() < (R.docentKans || 0)){ const d = this.docentVeil(div, r); if (d) v.lijst.push(Object.assign(d, { eind })); }
+      if (div === 1 && (wd === 2 || wd === 4) && !C.vakantieVan(tm) && r() < (vandaag in DOCENTDAG ? DOCENTDAG[vandaag] : (R.docentKans || 0))){ const d = this.docentVeil(div, r); if (d) v.lijst.push(Object.assign(d, { eind })); }
     }
     v.dag = vandaag;
     v.lijst = v.lijst.filter(x => !x.klaar || nu - x.eind < 2 * 864e5).slice(-20);
