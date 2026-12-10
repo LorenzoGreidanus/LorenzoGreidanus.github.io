@@ -1406,7 +1406,7 @@ export class Clubbaas extends DurableObject {
           if (!tm.leesTerug){
             const goed = (tm.gelezen || []).filter(x => x.goed && x.m === undefined).length;
             const vol = tm.dag && tm.dag.d === C.dagVan(Date.now()) && tm.dag.m >= R.dagMax;
-            if (goed && vol){ tm.munten += goed * R.leesGoed; (tm.nieuws = tm.nieuws || []).unshift({ t: Date.now(), s: "leesterug", n: goed, munten: goed * R.leesGoed }); }
+            if (goed && vol){ tm.munten += goed * 15; (tm.nieuws = tm.nieuws || []).unshift({ t: Date.now(), s: "leesterug", n: goed, munten: goed * 15 }); }
             tm.leesTerug = 1; veranderd = true;
           }
           if (!tm.potV){ tm.spelers.forEach(s => { if (s.jeugd && (s.pot < 76 || s.pot > 84)) s.pot = 76 + C.hash(s.id + ":pot") % 9; }); tm.potV = 1; veranderd = true; }

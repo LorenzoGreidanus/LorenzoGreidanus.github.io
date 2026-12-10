@@ -125,7 +125,7 @@
     /* zwakke plek: een onderwerp met minstens zoveel fouten en minder dan 2 op de 3 goed; een oefenset van zoveel vragen met dubbele munten */
     zwakMin: 3, zwakSet: 5, zwakFactor: 2,
     /* de krant: munten voor een goed beantwoorde leesvraag */
-    leesGoed: 15,                     /* zoveel vragen per vak onthoudt de server, die komen niet terug */
+    leesGoed: 30,
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 250,
