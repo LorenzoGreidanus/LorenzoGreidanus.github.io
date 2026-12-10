@@ -3012,19 +3012,23 @@
     if (!clubs.length) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Er zitten nog geen andere leerlingenclubs in je divisie.</p></section>';
     if (!clubs.some(function(c){ return c.id === vsClub; })) vsClub = clubs[0].id;
     var c = clubs.filter(function(x){ return x.id === vsClub; })[0], lopend = {};
+    /* kopen van klasgenoten: hoogstens zoveel per week, en een gekochte speler zit een week vast (huren kan altijd) */
+    var kp = vsData.koop || { n: 0, max: 99, dagen: 7 }, weekVol = kp.n >= kp.max;
     (vsData.uit || []).forEach(function(x){ lopend[x.speler.id] = 1; });
     var rijen = c.spelers.slice().sort(function(a, b){ return b.kw - a.kw; }).map(function(sp){
       var knop = sp.huur ? '<span class="cb-tekort">gehuurd</span>' : lopend[sp.id] ? '<span class="cb-tekort">voorstel loopt</span>' :
         '<button type="button" class="cb-knop ' + (vsOpen === sp.id ? 'cb-oker' : 'cb-rand') + ' cb-smal" data-vsopen="' + esc(sp.id) + '" aria-expanded="' + (vsOpen === sp.id) + '">Bod doen</button>';
       var form = vsOpen !== sp.id ? '' : '<div class="cb-vsform"><div class="cb-seg" role="group" aria-label="Kopen of huren"><button type="button" data-vssoort="koop" aria-pressed="' + (vsSoort === 'koop') + '">Kopen</button><button type="button" data-vssoort="huur" aria-pressed="' + (vsSoort === 'huur') + '">Huren</button></div>' +
         (vsSoort === 'huur' ? '<label class="cb-veld"><span>Hoe lang</span><select id="cbVsDagen">' + [3, 7, 14, 0].map(function(d){ return '<option value="' + d + '"' + (d === vsDagen ? ' selected' : '') + '>' + (d ? d + ' dagen' : 'rest van het seizoen') + '</option>'; }).join('') + '</select></label>' : '') +
+        (vsSoort === 'koop' && (sp.vast > nu() || weekVol) ? '<p class="cb-vsnee">' + (sp.vast > nu() ? esc(sp.naam) + ' is net van club gewisseld en kan tot ' + tijdTekst(sp.vast).split(' om ')[0] + ' niet gekocht worden.' : 'Je hebt deze week al ' + kp.max + ' transfers met klasgenoten gedaan. Maandag kan het weer.') + ' Huren kan wel.</p>' :
         '<label class="cb-veld"><span>Jouw bod in munten</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + R.vsMin + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, vsVoorstel(sp)) + '"></label>' +
-        '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + esc(sp.id) + '">Voorstel sturen</button>' +
+        '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + esc(sp.id) + '">Voorstel sturen</button>') +
         '<p class="cb-klein">Hij is ' + munt(vsWaarde(sp.kw)) + ' munten waard. Je munten gaan opzij tot ' + esc(c.naam) + ' antwoordt; zegt de club nee of antwoordt hij niet binnen een dag, dan krijg je ze terug.' + (vsSoort === 'huur' ? ' Na de huur gaat hij vanzelf terug.' : '') + '</p></div>';
       return '<div class="cb-vsrij">' + gezicht(sp.naam, 28, sp.pos) + '<div><b>' + esc(sp.naam) + '</b><small>' + rolTag(sp) + ' · kwaliteit ' + sp.kw + ' · waard ' + munt(vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
     }).join('');
     return '<section class="cb-kaart"><div class="cb-rij"><h2>Spelers van andere clubs</h2><span class="cb-klein">altijd kopen of huren, de andere club beslist</span></div>' +
       '<label class="cb-veld cb-vsclubs"><span>Club</span><select id="cbVsClub">' + clubs.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === vsClub ? ' selected' : '') + '>' + esc(x.naam) + ' (' + x.spelers.length + ' spelers)</option>'; }).join('') + '</select></label>' +
+      '<p class="cb-klein cb-vsregel">Kopen van een klasgenoot: hoogstens ' + kp.max + ' transfers per week (kopen en verkopen samen), deze week ' + kp.n + ' van ' + kp.max + '. Een gekochte speler kan ' + kp.dagen + ' dagen niet opnieuw verkocht worden. Voor huren geldt dit niet.</p>' +
       '<div class="cb-vslijst">' + rijen + '</div></section>';
   }
   function vsKaart(){
