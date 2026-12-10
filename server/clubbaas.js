@@ -2209,7 +2209,7 @@ export class Clubbaas extends DurableObject {
       /* sinds de Klassenbeker wekt het alarm ook op vrijdag */
       if (!this.lg.bekerKlok){ this.lg.bekerKlok = 1; await this.ctx.storage.setAlarm(Math.min(C.volgendeWedstrijd(Date.now()), C.volgendeBeker(Date.now()))); await this.bewaarLiga(); }
       /* een bekerronde op een andere tijd (C.BEKERANDERS: 4 december 9.55, 18 december 10.00): de klok een keer verzetten, nummer ophogen bij een nieuwe */
-      if (this.lg.bekerAnders !== 2){ this.lg.bekerAnders = 2; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
+      if (this.lg.bekerAnders !== 3){ this.lg.bekerAnders = 3; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
       for (const g of DIVMARKT){
         const lg = this.lg; lg.divGedaan = lg.divGedaan || [];
         if (lg.divGedaan.indexOf(g.id) >= 0 || C.dagVan(Date.now()) > g.tot) continue;
