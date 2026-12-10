@@ -361,7 +361,7 @@
      ze in het spel doen zijn verzonnen; de gezichtjes komen uit avatar.js, er zijn geen foto's.
      Een speler bestaat maar een keer: de liga geeft namen uit en houdt bij wie wie heeft. */
   /* easteregg: docenten die af en toe onder de hamer komen, elk maar een keer in het hele spel */
-  var DOCENTEN = [['Mevrouw Schipper', 'K', 88], ['Meneer Greidanus', 'AM', 87], ['Meneer Landman', 'CV', 88], ['Mevrouw Kraaijenhof', 'CM', 87], ['Meneer Baarda', 'SP', 88]];
+  var DOCENTEN = [['Mevrouw Schipper', 'CM', 88], ['Meneer Greidanus', 'AM', 87], ['Meneer Landman', 'CV', 88], ['Mevrouw Kraaijenhof', 'K', 87], ['Meneer Baarda', 'SP', 88]];
   function isDocent(naam){ for (var i = 0; i < DOCENTEN.length; i++) if (DOCENTEN[i][0] === naam) return true; return false; }
   /* goaltunes: een eigen deuntje als je club scoort (in geluid.js als tune-<id>), elk een keer te koop */
   /* het seizoensdoel: zelf kiezen aan het begin van het seizoen; gehaald levert munten op */
