@@ -36,6 +36,8 @@
 
   var club = null, liga = null, scherm = 'huis', klokVerschil = 0;
   function nu(){ return Date.now() + klokVerschil; }
+  /* proef voor de herhaling op een iPhone: ?herh=a, b, c of d kiest een andere manier om de spelers te tekenen */
+  (function(){ var m = /[?&]herh=([a-d])/.exec(location.search); if (m) document.documentElement.classList.add('herh-' + m[1]); })();
   var VAKKEN = [['reken', 'Rekenen'], ['ned', 'Nederlands'], ['eng', 'Engels'], ['wis', 'Wiskunde'], ['ges', 'Geschiedenis'], ['aard', 'Aardrijkskunde'], ['bio', 'Biologie'], ['burg', 'Mens en maatschappij'], ['eco', 'Economie']];
   var NIVEAUS = [[1, 'vmbo-bb'], [2, 'vmbo-kgt'], [3, 'havo'], [4, 'vwo']];
   /* de echte positie van een speler: kort (LA) en voluit (linksachter) */

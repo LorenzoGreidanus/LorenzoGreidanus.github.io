@@ -319,6 +319,11 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 /* de spelers zitten in een eigen vak zonder maat, in hetzelfde vlak als het gras: Safari tekent ze dan niet.
    Het vak krijgt de maat van het veld. Geen transform erop: dan snijdt Chrome de spelers af. */
 .cb-3dst #cbMannen{position:absolute;inset:0;pointer-events:none}.cb-3dst #cbMannen .cb-man{pointer-events:auto}
+/* proef (?herh=): vier manieren om te zien wat Safari nodig heeft */
+.herh-a .cb-3dst #cbMannen{z-index:1}
+.herh-b .cb-3dst #cbMannen{transform-style:preserve-3d}
+.herh-c .cb-3dst #cbMannen{display:contents}.herh-c .cb-3dst .cb-man{z-index:2}.herh-c .cb-3dst .cb-msch{z-index:1}
+.herh-d .cb-3dst .cb-man{backface-visibility:visible;will-change:auto;transition:none}.herh-d .cb-3dst .cb-msch{will-change:auto;transition:none}
 .cb-3dst .cb-roep{top:30px;z-index:6}.cb-3dst .cb-herhaal{z-index:6}
 .cb-stadion.juich .cb-wand{animation:cb-juich .32s ease-in-out infinite alternate}
 /* het getekende stadion: de vlakken uit CSS zijn niet meer nodig */
