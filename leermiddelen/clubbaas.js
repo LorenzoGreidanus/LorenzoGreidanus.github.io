@@ -1833,6 +1833,28 @@
       if (od >= 4 && g <= od * 0.2) uit.push(esc(nm[k]) + ' schoot ' + od + ' keer op doel en scoorde ' + (g === 1 ? 'maar een keer' : g ? 'maar ' + g + ' keer' : 'niet') + ': de afwerking was zwak of de keeper sterk.');
       else if (g >= 2 && g >= od * 0.6) uit.push(esc(nm[k]) + ' maakte bijna elke kans af (' + g + ' van ' + od + ' op doel).');
     });
+    /* de kern in een zin: wie kreeg de beste kansen, en liep het ook zo af? Alleen bij wedstrijden met de
+       berekening van v644 (sim.v 2): die bewaart per kans de verwachte goals, de blokken, de vorm en de fitheid aan het eind. */
+    var kern = '';
+    if (sim.v >= 2 && sim.xg){
+      var xg = sim.xg, kom = function(v){ return v.toFixed(1).replace('.', ','); }, beter = xg[0] >= xg[1] ? 0 : 1, win = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+      var cijfers = kom(xg[beter]) + ' tegen ' + kom(xg[1 - beter]) + ' verwachte goals';
+      kern = Math.abs(xg[0] - xg[1]) < 0.5 ? 'De kansen waren ongeveer even groot (' + kom(xg[0]) + ' tegen ' + kom(xg[1]) + ' verwachte goals)' + (win < 0 ? ': een gelijkspel past daarbij.' : ': ' + esc(nm[win]) + ' maakte ze beter af.')
+        : win === beter ? esc(nm[beter]) + ' kreeg de betere kansen (' + cijfers + ') en won verdiend.'
+        : win < 0 ? esc(nm[beter]) + ' kreeg de betere kansen (' + cijfers + '), maar maakte ze niet af: gelijk.'
+        : esc(nm[beter]) + ' kreeg de betere kansen (' + cijfers + '), maar ' + esc(nm[win]) + ' won: scherp afgewerkt of een sterke keeper.';
+      [0, 1].forEach(function(k){
+        var gemist = sim.momenten.filter(function(x){ return x.k === k && x.groot && x.s !== 'goal'; }).length;
+        if (gemist >= 3) uit.push(esc(nm[k]) + ' liet ' + gemist + ' grote kansen liggen.');
+        if ((sim.geblokt || [])[k] >= 4) uit.push('De verdedigers van ' + esc(nm[1 - k]) + ' blokten ' + sim.geblokt[k] + ' schoten van ' + esc(nm[k]) + '.');
+        var vf = (sim.vorm || [])[k] || 1;
+        if (Math.abs(vf - 1) >= 0.015) uit.push(esc(nm[k]) + (vf > 1 ? ' was in vorm door de laatste uitslagen: ' : ' was uit vorm door de laatste uitslagen: ') + Math.round(Math.abs(vf - 1) * 100) + '% ' + (vf > 1 ? 'sterker' : 'zwakker') + ' dan normaal.');
+      });
+      if (sim.eindFit && Math.abs(sim.eindFit[0] - sim.eindFit[1]) >= 8){
+        var moeK = sim.eindFit[0] < sim.eindFit[1] ? 0 : 1;
+        uit.push(esc(nm[moeK]) + ' was aan het eind veel moeier dan ' + esc(nm[1 - moeK]) + ' (fitheid ' + sim.eindFit[moeK] + ' tegen ' + sim.eindFit[1 - moeK] + '). Verse invallers of minder druk helpen.');
+      }
+    }
     /* hoeveel tactiek tegen tactiek scheelde: de kans op een schot per aanval is 0,12 + 0,6 × q, met q ongeveer de helft
        bij even sterke ploegen. Een factor f maakt de aanval f keer zo zwaar. */
     function schotKans(f){ return 0.12 + 0.6 * f / (f + 1); }
@@ -1848,7 +1870,8 @@
     });
     sim.momenten.forEach(function(x){
       if (x.s === 'rood') uit.push(esc(x.naam) + ' (' + esc(nm[x.k]) + ') kreeg in minuut ' + x.m + ' rood; daarna speelde ' + esc(nm[x.k]) + ' met tien.');
-      if (x.s === 'tactiek') uit.push('Minuut ' + x.m + ': ' + esc(x.tekst));
+      /* de slotfase (x.slot) is er bijna elke wedstrijd: die hoeft niet in de uitleg */
+      if (x.s === 'tactiek' && !x.slot) uit.push('Minuut ' + x.m + ': ' + esc(x.tekst));
     });
     /* moe: meer dan bij een gewone druk en een gewoon tempo */
     if (sim.moeKost) [0, 1].forEach(function(k){ if (sim.moeKost[k] >= R.moe.midden + 4) uit.push(esc(nm[k]) + ' liep zich leeg (hoge druk of een snel tempo): de spelers zijn na deze wedstrijd extra moe.'); });
@@ -1856,7 +1879,7 @@
     var mk = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1, netto = mk < 0 ? 0 : extra[mk] - extra[1 - mk];
     var half = Math.round(Math.abs(netto) * 2) / 2, schotTekst = half === 0.5 ? 'een half schot' : String(half).replace('.', ',') + (half === 1 ? ' schot' : ' schoten');
     var jouw = mk < 0 || !heeftTk ? '' : '<p class="cb-tipregel" style="margin:6px 0 0">' + (half >= 0.5 ? 'Jouw tactiek tegen die van ' + esc(nm[1 - mk]) + ' leverde je ongeveer <b>' + schotTekst + ' ' + (netto > 0 ? 'meer' : 'minder') + '</b> op dan hen.' : !extra[0] && !extra[1] ? 'Jouw tactiek en die van ' + esc(nm[1 - mk]) + ' werkten niet speciaal tegen elkaar: niemand had daar voordeel van.' : 'Jouw tactiek en die van ' + esc(nm[1 - mk]) + ' hieven elkaar ongeveer op.') + ' Kijk bij je opstelling wat sterk en zwak is tegen hun spel.</p>';
-    return '<div class="cb-kaart cb-waarom"><h3>Waarom deze uitslag?</h3><ul>' + uit.slice(0, 5).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + jouw +
+    return '<div class="cb-kaart cb-waarom"><h3>Waarom deze uitslag?</h3>' + (kern ? '<p class="cb-tipregel cb-kern"><b>' + kern + '</b><small>Verwachte goals: zoveel goals maak je gemiddeld met deze kansen.</small></p>' : '') + '<ul>' + uit.slice(0, kern ? 6 : 5).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + jouw +
       (heeftTk ? '' : '<p class="cb-klein" style="margin:0">Van deze wedstrijd is de tactiek niet bewaard.</p>') + '</div>';
   }
   /* de schotenkaart: waar elke ploeg vandaan schoot, en hoe het afliep. Een ploeg speelt naar rechts (thuis) of links (uit) */
@@ -3479,14 +3502,22 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v604', titel: 'De academie en een krant met rubrieken', punten: [
+  var UPDATE = { id: 'v644', titel: 'Wedstrijden rekenen slimmer', punten: [
+    ['🥵', 'Moe tijdens de wedstrijd', 'Spelers worden nu tijdens de wedstrijd moe, het meest in het laatste halfuur. Met hoge druk of een snel tempo gaat dat sneller. Een invaller is vers: kies bij je tactiek een wisselbeleid en zorg voor een goede bank.'],
+    ['🎯', 'Grote en kleine kansen', 'Niet elk schot is even gevaarlijk. In het verslag zie je de grote kansen, en bij de cijfers staan de verwachte goals: zoveel goals maak je gemiddeld met jouw kansen.'],
+    ['🧱', 'Verdedigers blokken schoten', 'Een goede verdediging blokt meer schoten. De keeper blijft belangrijk, maar je verdedigers tellen nu zwaarder mee dan eerst.'],
+    ['⏰', 'Spanning in de slotfase', 'Wie in de laatste tien minuten achter staat, gooit alles naar voren. Dat geeft meer kansen, maar ook ruimte voor de tegenstander.'],
+    ['📈', 'Vorm telt mee', 'In de competitie tellen je laatste drie wedstrijden een klein beetje mee: elke zege maakt je ploeg 1% sterker, elke nederlaag 1% zwakker.'],
+    ['💡', 'Waarom deze uitslag?', 'Onder elke nieuwe wedstrijd staat in een zin waar het op aankwam: wie de betere kansen kreeg en of dat ook de uitslag werd.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'De academie en een krant met rubrieken', datum: '8 december', punten: [
     ['🎓', 'De academie', 'In je clubhuis staat nu een academie. Stuur er een speler heen: hij is ' + R.academieDagen + ' dagen niet beschikbaar en komt ' + R.academiePlus + ' beter terug. Dat kost ' + R.academiePrijs + ' munten. Er kan een speler tegelijk heen, vanaf niveau 3 twee.'],
     ['🏗️', 'Academie uitbouwen', 'Met niveau 1 train je spelers tot kwaliteit ' + R.academieTot[1] + '. Bouw je academie uit en je kunt ook betere spelers sturen, tot kwaliteit ' + R.academieTot[R.academieMax] + '.'],
     ['🗞️', 'Krant met rubrieken', 'Bovenaan de krant kies je een rubriek. De speler, het elftal en de grafiek van de week staan altijd op de voorpagina, zodat je ze niet hoeft te zoeken.'],
     ['🏆', 'Loting van de Kerstbeker', 'De loting is spannender: je ziet eerst uit welke divisie een club komt en hoe hij ervoor staat, daarna pas de naam en de poule.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'Kijken als in het stadion', datum: '7 december', punten: [
     ['📋', 'Opstellingen en cijfers', 'Voor de aftrap zie je beide opstellingen. Na het eindsignaal komt de man van de wedstrijd in beeld, en naast het veld staan de cijfers van alle spelers.'],
     ['⚽', 'Nieuwe momenten', 'Een een-tweetje, een steekpass, een schot van afstand, een verdediger die een schot blokt en een scrimmage voor het doel. Spelers komen rustiger op gang en remmen af.'],

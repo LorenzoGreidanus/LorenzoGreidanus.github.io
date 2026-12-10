@@ -169,7 +169,8 @@ window.CBSPELER = function(ctx){
       if (x.s !== 'naast' || !x.pad || x.pad.length < 3) return;
       /* een gemiste hoekschop is soms een scrimmage voor het doel; een schot naast soms een blok van een verdediger */
       if (x.sh){ x.extra = x.sh === 'hoek' && zaadje(x.m, 17 + x.k) < 0.45 ? 'scrim' : ''; return; }
-      var z = zaadje(x.m, 11 + x.k); x.extra = z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 ? 'buitenspel' : z < 0.44 ? 'blok' : '';
+      /* sinds de berekening van v644 (sim.v 2) beslist de server of een verdediger het schot blokte */
+      var z = zaadje(x.m, 11 + x.k); x.extra = sim.v >= 2 ? (x.blok ? 'blok' : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 ? 'buitenspel' : '') : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 ? 'buitenspel' : z < 0.44 ? 'blok' : '';
     });
     var eindM = sim.verlengd ? 120 : 90;
     /* het titelkaartje van de samenvatting: in de gewone herhaling duurt het niets */
@@ -424,12 +425,14 @@ window.CBSPELER = function(ctx){
       if (hoe && x.extra === 'scrim') return 'Hoekschop: scrimmage voor het doel van ' + tegen.naam + ', maar de bal wordt weggewerkt.';
       if (hoe) return hoe + sp + (x.s === 'goal' ? ' scoort voor ' + me.naam + ': ' + x.stand[0] + '-' + x.stand[1] + '.' : x.s === 'redding' ? ', maar de keeper van ' + tegen.naam + ' houdt hem tegen.' : ' (' + me.naam + ') mist.');
       if (x.s === 'goal') return 'Goal! ' + sp + ' scoort voor ' + me.naam + (as ? ', na een pass van ' + as : '') + ': ' + x.stand[0] + '-' + x.stand[1] + '.';
-      if (x.s === 'redding') return sp + ' schiet, maar de keeper van ' + tegen.naam + ' houdt hem tegen.';
-      if (x.s === 'naast' && x.extra === 'paal') return sp + ' (' + me.naam + ') raakt de paal.';
-      if (x.s === 'naast' && x.extra === 'lat') return sp + ' (' + me.naam + ') schiet op de lat.';
+      /* een grote kans die er niet in gaat, krijgt dat erbij */
+      var gk = x.groot ? 'Grote kans! ' : '';
+      if (x.s === 'redding') return gk + sp + ' schiet, maar de keeper van ' + tegen.naam + ' houdt hem tegen.';
+      if (x.s === 'naast' && x.extra === 'paal') return gk + sp + ' (' + me.naam + ') raakt de paal.';
+      if (x.s === 'naast' && x.extra === 'lat') return gk + sp + ' (' + me.naam + ') schiet op de lat.';
       if (x.s === 'naast' && x.extra === 'buitenspel') return sp + ' (' + me.naam + ') scoort, maar staat buitenspel: afgekeurd.';
-      if (x.s === 'naast' && x.extra === 'blok') return sp + ' (' + me.naam + ') schiet, maar een verdediger van ' + tegen.naam + ' blokt het schot.';
-      if (x.s === 'naast') return sp + ' (' + me.naam + ') schiet naast.';
+      if (x.s === 'naast' && x.extra === 'blok') return gk + sp + ' (' + me.naam + ') schiet, maar een verdediger van ' + tegen.naam + ' blokt het schot.';
+      if (x.s === 'naast') return gk + sp + ' (' + me.naam + ') schiet naast.';
       if (x.s === 'wissel') return 'Wissel bij ' + me.naam + ': ' + x.in + ' erin voor ' + x.uit + '.';
       if (x.s === 'geel') return 'Gele kaart voor ' + x.naam + ' (' + me.naam + ').';
       if (x.s === 'rood') return (x.tweede ? 'Tweede gele kaart, dus rood voor ' : 'Rode kaart voor ') + x.naam + '. ' + me.naam + ' speelt verder met een man minder.';
@@ -450,17 +453,19 @@ window.CBSPELER = function(ctx){
       }));
       var ol = $('cbVerslag'); if (!ol) return;
       ol.innerHTML = lijst.reverse().join('');
-      var sch = [0, 0], od = [0, 0];
-      klaar.forEach(function(s){ if (s.soort === 'kans'){ sch[s.mom.k]++; if (s.mom.s !== 'naast') od[s.mom.k]++; } });
+      var sch = [0, 0], od = [0, 0], vg = [0, 0];
+      klaar.forEach(function(s){ if (s.soort === 'kans'){ sch[s.mom.k]++; if (s.mom.s !== 'naast') od[s.mom.k]++; vg[s.mom.k] += s.mom.xg || 0; } });
       var rijen = [['Balbezit', sim.bezit[0] + '%', sim.bezit[1] + '%', sim.bezit[0]], ['Schoten', sch[0], sch[1], sch[0] + sch[1] ? sch[0] / (sch[0] + sch[1]) * 100 : 50], ['Op doel', od[0], od[1], od[0] + od[1] ? od[0] / (od[0] + od[1]) * 100 : 50]];
+      /* verwachte goals: hoeveel goals je met deze kansen gemiddeld maakt (alleen wedstrijden met de berekening van v644) */
+      if (sim.v >= 2) rijen.push(['Verwachte goals', vg[0].toFixed(1).replace('.', ','), vg[1].toFixed(1).replace('.', ','), vg[0] + vg[1] ? vg[0] / (vg[0] + vg[1]) * 100 : 50]);
       $('cbCijfers').innerHTML = rijen.map(function(r){ return '<div class="cb-cijfer"><b>' + r[1] + '</b><div><span>' + r[0] + '</span><span class="cb-twee"><i style="width:' + r[3] + '%;background:' + ring[0] + '"></i><i style="flex:1;background:' + ring[1] + '"></i></span></div><b style="text-align:right">' + r[2] + '</b></div>'; }).join('');
     }
     /* het bord bij de rust, het einde en het begin van de samenvatting */
     /* het clublogo in de borden van de uitzending */
     function lgo(k, maat){ var c = ploeg[k]; return C.logoSvg ? C.logoSvg(c.logo, c.k1, c.k2, maat, '', c.vorm, c.letters) : ''; }
     function paneelHtml(soort, s, nr){
-      var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0];
-      segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kans'){ sch[x.mom.k]++; if (x.mom.s !== 'naast') od[x.mom.k]++; } if (x.soort === 'kaart') krt[x.mom.k]++; });
+      var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0], vg = [0, 0];
+      segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kans'){ sch[x.mom.k]++; if (x.mom.s !== 'naast') od[x.mom.k]++; vg[x.mom.k] += x.mom.xg || 0; } if (x.soort === 'kaart') krt[x.mom.k]++; });
       if (soort === 'opst'){
         /* de opstellingen als op tv: een plat veld, thuis links en uit rechts, elk gezichtje op zijn plek */
         var clubT = function(k){ return '<span class="cb-tvo-club' + (k ? ' uit' : '') + '">' + lgo(k, 30) + '<span><b>' + esc(ploeg[k].naam) + '</b><small><i style="background:' + ring[k] + '"></i>' + esc(sim.formatie[k]) + '</small></span></span>'; };
@@ -479,7 +484,7 @@ window.CBSPELER = function(ctx){
       var rij = function(l, naam, r){ return '<div class="cb-tv-rij"><b>' + l + '</b><span>' + naam + '</span><b>' + r + '</b></div>'; };
       return '<span class="cb-tv-kop">' + (soort === 'intro' ? 'Samenvatting' : soort === 'rust' ? 'Rust' : sim.verlengd ? 'Einde na verlenging' : 'Einde') + '</span>' +
         '<div class="cb-tv-stand"><span>' + lgo(0, 40) + esc(ploeg[0].naam) + '</span><b>' + (soort === 'intro' ? 'tegen' : sc[0] + ' - ' + sc[1]) + '</b><span>' + lgo(1, 40) + esc(ploeg[1].naam) + '</span></div>' +
-        (soort === 'intro' ? '' : rij(sim.bezit[0] + '%', 'Balbezit', sim.bezit[1] + '%') + rij(sch[0], 'Schoten', sch[1]) + rij(od[0], 'Op doel', od[1]) + rij(krt[0], 'Kaarten', krt[1])) +
+        (soort === 'intro' ? '' : rij(sim.bezit[0] + '%', 'Balbezit', sim.bezit[1] + '%') + rij(sch[0], 'Schoten', sch[1]) + rij(od[0], 'Op doel', od[1]) + (sim.v >= 2 ? rij(vg[0].toFixed(1).replace('.', ','), 'Verwachte goals', vg[1].toFixed(1).replace('.', ',')) : '') + rij(krt[0], 'Kaarten', krt[1])) +
         (soort === 'eind' && rapport.best ? '<div class="cb-tv-mvp">' + st.gz(rapport.best.naam, rapport.best.k, rapport.best.i) + '<span><small>Man van de wedstrijd</small><b>' + esc(rapport.best.naam) + '</b></span>' + lgo(rapport.best.k, 26) + '<em>' + cijferT(rapport.best.c) + '</em></div>' : '');
     }
     function glad(sleutel, p, k, vmax){

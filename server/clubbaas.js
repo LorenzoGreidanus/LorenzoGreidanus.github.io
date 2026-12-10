@@ -66,18 +66,29 @@ const klem = (x, a, b) => Math.max(a, Math.min(b, x));
    druk zetten); soms wordt dat een aanval, soms een schot, soms een goal.
    Elk schot is een moment voor de herhaling: de weg van de bal over het veld,
    wie aangeeft en wie schiet. Na een uur wisselt de trainer wie moe is.
+
+   Sinds v644 (SIM hieronder; afgesteld met de losse simulator, zie .trail/learnings):
+   - spelers worden tijdens de wedstrijd moe (naar druk, tempo en linie), dus verse wissels tellen;
+   - een schot is een grote of een kleine kans, en elke kans heeft een verwachte-goalwaarde (xg);
+   - verdedigers blokken schoten, de keeper telt daardoor iets minder zwaar;
+   - wie in de slotfase achter staat, valt vaker aan en staat achterin open;
+   - de vorm (de laatste drie competitiewedstrijden) telt een klein beetje mee.
    ============================================================================ */
-function opzet(c, tv, uit){
+const SIM = { moeIn: 0.75, moeMacht: 2, moeTempo: { rustig: 0.8, normaal: 1, snel: 1.3 }, moeKeeper: 0.3, wisselMin: 0.95, vers: 1.05, schot: 0.162, keeperMacht: 0.9, grootBasis: 0.1, grootQ: 0.3, grootF: 1.9, kleinF: 0.75, grootMax: 0.6, blok: 0.22, blokMacht: 2, blokGroot: 0.6, slotVan: 80, slotAan: 1.4, slotOpen: 0.5, slotTegen: 1.3, slotGelijk: 1.4, vormPer: 0.01 };
+const effVan = s => s.kw * (0.7 + 0.3 * s.fit / 100) * s.pf;
+/* de vorm: de laatste drie uitslagen (w, g, v), elke zege een stapje erbij en elke nederlaag eraf */
+const vormFactor = v => { let n = 0; String(v || "").slice(-3).split("").forEach(x => { n += x === "w" ? 1 : x === "v" ? -1 : 0; }); return 1 + SIM.vormPer * n; };
+function opzet(c, tv, uit, vorm){
   /* uit: een club kan een aparte tactiek voor uitwedstrijden hebben */
   const pl = C.plekken(c.formatie), tr = c.tr || {}, tk = C.tactiek(uit && c.tactiekUit ? c.tactiekUit : c.tactiek);
   const b = k => 1 + 0.04 * ((tr[k] || 1) - 1);
   const elf = c.elf.map((s, i) => {
     const p = pl[i] || pl[pl.length - 1], fit = s.fitW == null ? 100 : s.fitW;
     const pf = C.pasBij(C.rolVan(s), p.rol, p.pos);
-    return { id: s.id, naam: s.naam, pos: p.pos, rol: p.rol, eigen: C.rolVan(s), kw: s.kw, fit, eff: s.kw * (0.7 + 0.3 * fit / 100) * pf, x: p.x, y: p.y };
+    return { id: s.id, naam: s.naam, pos: p.pos, rol: p.rol, eigen: C.rolVan(s), kw: s.kw, fit, pf, eff: s.kw * (0.7 + 0.3 * fit / 100) * pf, x: p.x, y: p.y };
   });
   const sp = c.specialisten || {}, focus = c.focus || "";
-  const z = { elf, tk: Object.assign({}, tk), b, bank: (c.bank || []).map(s => Object.assign({}, s)), tv, sp, focus, gewisseld: 0, geheim: !!c.geheim };
+  const z = { elf, tk: Object.assign({}, tk), b, bank: (c.bank || []).map(s => Object.assign({}, s)), tv, sp, focus, gewisseld: 0, geheim: !!c.geheim, vorm: vormFactor(vorm) };
   herreken(z);
   return z;
 }
@@ -105,9 +116,14 @@ function herreken(z){
   const A = lijn("AAN") * (0.85 + 0.06 * n("AAN")), M = lijn("MID") * (0.8 + 0.05 * n("MID")), D = lijn("VER") * (0.8 + 0.05 * n("VER"));
   const S = (lijn("AAN") + lijn("MID")) / 2 * b("snelheid");
   z.K = lijn("KEE") * b("keepen");
-  z.controle = M * b("passen") * drukF * linieC * tempoC * breedC * aanvoerder * (1 + tv) * minder;
-  z.aanval = (tk.via === "midden" ? A * 0.5 + M * 0.5 * b("passen") : tk.via === "vleugels" ? A * 0.5 + S * 0.5 : A * 0.75 * b("schieten") + M * 0.25) * stijlAan * breedA * focusA * (1 + tv);
-  z.verdedig = D * b("verdedigen") * stijlVer * linieV * aanvoerder * focusV * (1 + tv * 0.5) * minder;
+  const vorm = z.vorm || 1;
+  z.controle = M * b("passen") * drukF * linieC * tempoC * breedC * aanvoerder * (1 + tv) * minder * vorm;
+  z.aanval = (tk.via === "midden" ? A * 0.5 + M * 0.5 * b("passen") : tk.via === "vleugels" ? A * 0.5 + S * 0.5 : A * 0.75 * b("schieten") + M * 0.25) * stijlAan * breedA * focusA * (1 + tv) * vorm;
+  z.verdedig = D * b("verdedigen") * stijlVer * linieV * aanvoerder * focusV * (1 + tv * 0.5) * minder * vorm;
+  /* hoe goed de verdedigers een schot blokken */
+  z.blok = D * b("verdedigen") * focusV * minder;
+  /* hoe moe een speler tijdens de wedstrijd wordt: zoveel punten fitheid na negentig minuten, het meeste aan het eind */
+  z.moeTot = R.moe[tk.druk] * SIM.moeTempo[tk.tempo] * (tk.linie === "hoog" ? 1.05 : 1) * SIM.moeIn;
   z.aanvalKans = F.aanvalKans[tk.tempo];
 }
 /* tactiek tegen tactiek: hoe goed de aanval van a past tegen de verdediging van d */
@@ -115,7 +131,8 @@ function herreken(z){
    open flanken bij een smalle ploeg en een open hart bij een brede ploeg */
 function tegenTactiek(a, d){ return C.tegenFactor(a.tk, d.tk); }
 /* wanneer en hoe er gewisseld wordt: [minuut, hoeveel, onder welke fitheid] */
-const WISSELBELEID = { geen: [], normaal: [[62, 2, 75]], vroeg: [[55, 3, 85]], vijf: [[60, 3, 90], [75, 2, 95]] };
+/* de fitheid is die van dat moment in de wedstrijd, niet die van de aftrap */
+const WISSELBELEID = { geen: [], normaal: [[62, 2, 85]], vroeg: [[55, 3, 90]], vijf: [[60, 3, 95], [75, 2, 100]] };
 function kiesGewogen(r, lijst, gewicht){
   const w = lijst.map(gewicht), som = w.reduce((a, x) => a + x, 0);
   let x = r() * som;
@@ -123,9 +140,10 @@ function kiesGewogen(r, lijst, gewicht){
   return lijst.length - 1;
 }
 export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
-  const r = C.rng(zaad), kant = [opzet(A, thuisVoordeel || 0), opzet(B, 0, true)], beginTk = kant.map(z => Object.assign({}, z.tk));
+  const vormIn = (opties && opties.vorm) || [];
+  const r = C.rng(zaad), kant = [opzet(A, thuisVoordeel || 0, false, vormIn[0]), opzet(B, 0, true, vormIn[1])], beginTk = kant.map(z => Object.assign({}, z.tk));
   const score = [0, 0], schoten = [0, 0], opDoel = [0, 0], bezit = [0, 0], momenten = [];
-  const gespeeld = [{}, {}], kaarten = [{}, {}];
+  const gespeeld = [{}, {}], kaarten = [{}, {}], xg = [0, 0], groot = [0, 0], geblokt = [0, 0], slot = [0, 0];
   kant.forEach((z, k) => z.elf.forEach(s => { gespeeld[k][s.id] = 1; }));
   const spiegel = (k, x, y) => k ? [Math.round(100 - x), Math.round(100 - y)] : [Math.round(x), Math.round(y)];
   const namen = [A.naam, B.naam];
@@ -139,20 +157,35 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
   const verlengen = !!(opties && opties.verlenging);
   let verlengd = false;
   for (let m = 1; m <= 90 || (m <= 120 && (verlengd || (verlengd = m === 91 && verlengen && score[0] === score[1]))); m++){
-    /* wissels volgens het wisselbeleid: de moeiste spelers eruit, als er een invaller op dezelfde plek is */
+    /* elke vijf minuten worden de spelers op het veld moeier: weinig in het begin, veel aan het eind (de keeper veel minder).
+       Een invaller begint vers: voor hem telt de tijd vanaf zijn wissel. */
+    if (m % 5 === 0) kant.forEach(z => {
+      z.elf.forEach(s => {
+        if (s.weg) return;
+        const nu2 = (m - (s.sinds || 0)) / 90, toen = Math.max(0, m - 5 - (s.sinds || 0)) / 90;
+        s.fit = Math.max(0, s.fit - z.moeTot * (Math.pow(nu2, SIM.moeMacht) - Math.pow(toen, SIM.moeMacht)) * (s.pos === "KEE" ? SIM.moeKeeper : 1)); s.eff = effVan(s);
+      });
+      herreken(z);
+    });
+    /* wissels volgens het wisselbeleid: de moeiste spelers eruit, als er een invaller op dezelfde plek is
+       (en die invaller de ploeg niet duidelijk zwakker maakt) */
     kant.forEach((z, k) => {
       (WISSELBELEID[z.tk.wissels] || []).forEach(([minuut, hoeveel, onder]) => {
         if (m !== minuut) return;
-        const moe = z.elf.map((s, i) => [s, i]).filter(x => x[0].pos !== "KEE" && !x[0].weg && x[0].fit < onder).sort((a, b2) => a[0].fit - b2[0].fit).slice(0, hoeveel);
+        const moe = z.elf.map((s, i) => [s, i]).filter(x => x[0].pos !== "KEE" && !x[0].weg && x[0].fit < onder).sort((a, b2) => a[0].fit - b2[0].fit);
+        /* is er voor de moeiste geen invaller in zijn linie, dan is de volgende aan de beurt */
+        let gedaan = 0;
         moe.forEach(([s, i]) => {
-          if (z.gewisseld >= 5) return;
-          /* de invaller die het best op die plek past, en minstens in dezelfde linie */
-          let bi = -1, beste = 0.79;
+          if (z.gewisseld >= 5 || gedaan >= hoeveel) return;
+          /* de invaller die het best op die plek past, en minstens in dezelfde linie
+             (een andere linie past voor 0,8: tot v644 glipte die er net doorheen en maakte de ploeg zwakker) */
+          let bi = -1, beste = 0.9;
           z.bank.forEach((x, j) => { const f = C.pasBij(C.rolVan(x), s.rol, s.pos); if (f > beste){ beste = f; bi = j; } });
           if (bi < 0) return;
+          { const kand = z.bank[bi], kf = kand.fitW == null ? 100 : kand.fitW; if (kand.kw * (0.7 + 0.3 * kf / 100) * beste * SIM.vers < SIM.wisselMin * s.eff) return; }
           const nieuw = z.bank.splice(bi, 1)[0], fit = nieuw.fitW == null ? 100 : nieuw.fitW;
-          z.elf[i] = { id: nieuw.id, naam: nieuw.naam, pos: s.pos, rol: s.rol, eigen: C.rolVan(nieuw), kw: nieuw.kw, fit, eff: nieuw.kw * (0.7 + 0.3 * fit / 100) * beste, x: s.x, y: s.y };
-          gespeeld[k][nieuw.id] = 0.5; z.gewisseld++;
+          z.elf[i] = { id: nieuw.id, naam: nieuw.naam, pos: s.pos, rol: s.rol, eigen: C.rolVan(nieuw), kw: nieuw.kw, fit, pf: beste * SIM.vers, sinds: m, eff: nieuw.kw * (0.7 + 0.3 * fit / 100) * beste * SIM.vers, x: s.x, y: s.y };
+          gespeeld[k][nieuw.id] = 0.5; z.gewisseld++; gedaan++;
           momenten.push({ m, s: "wissel", k, sp: i, uit: s.naam, in: nieuw.naam });
         });
         herreken(z);
@@ -164,6 +197,9 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
       if ((plan === "aanvallen" || plan === "beide") && voor < 0){ z.tk.stijl = "aanvallend"; z.tk.tempo = "snel"; herreken(z); momenten.push({ m, s: "tactiek", k, tk: Object.assign({}, z.tk), tekst: namen[k] + " staat achter en gaat vol in de aanval." }); }
       else if ((plan === "verdedigen" || plan === "beide") && voor > 0){ z.tk.stijl = "verdedigend"; z.tk.linie = "diep"; herreken(z); momenten.push({ m, s: "tactiek", k, tk: Object.assign({}, z.tk), tekst: namen[k] + " staat voor en trekt zich terug om de voorsprong vast te houden." }); }
     });
+    /* de slotfase: wie achter staat, gooit alles naar voren (meer aanvallen, achterin open) */
+    const slotNu = (m >= SIM.slotVan && m <= 90) || m >= 110, jaagt = [slotNu && score[0] < score[1], slotNu && score[1] < score[0]];
+    jaagt.forEach((j, k) => { if (j && !slot[k]){ slot[k] = 1; momenten.push({ m, s: "tactiek", k, slot: 1, tk: Object.assign({}, kant[k].tk), tekst: namen[k] + " staat achter en neemt in de slotfase alle risico." }); } });
     /* een overtreding met een kaart: verdedigers en middenvelders het vaakst, wie hoog druk zet vaker, wie al geel heeft
        speelt voorzichtiger, en een aanvoerder houdt de boel rustiger. Twee keer geel is rood. */
     let naKaart = null;
@@ -190,10 +226,10 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
       if (si == null) continue;
       const kans = klem((hoek ? 0.07 : naKaart ? 0.045 : 0.09) * (spec ? 1.35 : 1) * (a.focus === "spelhervattingen" ? 1.25 : 1) * Math.pow(a.elf[si].eff / Math.max(30, d.K), 0.8), 0.03, 0.2);
       const s = r() < kans ? "goal" : r() < 0.4 ? "redding" : "naast";
-      schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++;
+      schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++; xg[k] += kans;
       const zij = r() < 0.5 ? 2 : 98, pad = hoek ? [[99, zij], [90, 46 + r() * 8], [93, 48 + r() * 4]] : [[70 + r() * 6, 25 + r() * 50], [74, 50], [86, 48]];
       pad.push(s === "goal" ? [100, 45 + r() * 10] : s === "redding" ? [95, 47 + r() * 6] : [100, r() < 0.5 ? 34 : 66]);
-      momenten.push({ m, s, k, sp: si, as: -1, naam: a.elf[si].naam, sh: hoek ? "hoek" : "vrij", pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
+      momenten.push({ m, s, k, sp: si, as: -1, naam: a.elf[si].naam, sh: hoek ? "hoek" : "vrij", xg: Math.round(kans * 100) / 100, pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
       continue;
     }
     /* een strafschop in de wedstrijd: de aangewezen nemer, of de beste aanvaller (ook na een overtreding in de zestien) */
@@ -201,13 +237,14 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
       const si = schutter(a, a.sp.strafschop), spec = opVeld(a, a.sp.strafschop);
       if (si == null) continue;
       const s = r() < (spec ? 0.82 : 0.75) ? "goal" : r() < 0.6 ? "redding" : "naast";
-      schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++;
+      schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++; xg[k] += spec ? 0.82 : 0.75;
       const pad = [[88, 50], [88.5, 50], s === "goal" ? [100, r() < 0.5 ? 45 : 55] : s === "redding" ? [96, 48] : [100, 38]];
-      momenten.push({ m, s, k, sp: si, as: -1, naam: a.elf[si].naam, sh: "pen", pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
+      momenten.push({ m, s, k, sp: si, as: -1, naam: a.elf[si].naam, sh: "pen", xg: spec ? 0.82 : 0.75, pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
       continue;
     }
-    if (r() >= a.aanvalKans) continue;
-    const q = a.aanval * tegenTactiek(a, d) / (a.aanval * tegenTactiek(a, d) + d.verdedig);
+    if (r() >= a.aanvalKans * (jaagt[k] ? SIM.slotAan : jaagt[1 - k] ? SIM.slotTegen : slotNu ? SIM.slotGelijk : 1)) continue;
+    const dVer = d.verdedig * (jaagt[1 - k] ? SIM.slotOpen : 1);
+    const q = a.aanval * tegenTactiek(a, d) / (a.aanval * tegenTactiek(a, d) + dVer);
     if (r() >= 0.12 + 0.6 * q) continue;
     /* een schot: wie schiet en wie geeft aan */
     const veld = a.elf.map((s, i) => i).filter(i => a.elf[i].pos !== "KEE" && !a.elf[i].weg);
@@ -215,9 +252,15 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
     if (si == null) continue;
     const rest = veld.filter(i => i !== si && a.elf[i].pos !== "VER");
     const ai = rest.length ? rest[kiesGewogen(r, rest, i => a.elf[i].eff)] : -1;
-    const kans = klem(0.14 * Math.pow(a.elf[si].eff * a.b("schieten") / Math.max(30, d.K), 1.4), 0.04, 0.38);
-    const x = r(), s = x < kans ? "goal" : r() < 0.45 ? "redding" : "naast";
-    schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++;
+    /* een grote kans (vaker als de aanval de verdediging de baas is) of een kleine */
+    const isGroot = r() < SIM.grootBasis + SIM.grootQ * q;
+    /* de verdedigers kunnen het schot blokken; een grote kans is lastiger te blokken */
+    const blokKans = klem(SIM.blok * Math.pow(d.blok / Math.max(30, a.elf[si].eff), SIM.blokMacht) * (isGroot ? SIM.blokGroot : 1), 0.02, 0.3);
+    const kans = klem(SIM.schot * (isGroot ? SIM.grootF : SIM.kleinF) * Math.pow(a.elf[si].eff * a.b("schieten") / Math.max(30, d.K), SIM.keeperMacht), 0.03, isGroot ? SIM.grootMax : 0.38);
+    const isBlok = r() < blokKans;
+    const x = r(), s = isBlok ? "naast" : x < kans ? "goal" : r() < 0.45 ? "redding" : "naast";
+    const verwacht = (1 - blokKans) * kans;
+    schoten[k]++; if (s !== "naast") opDoel[k]++; if (s === "goal") score[k]++; xg[k] += verwacht; if (isGroot) groot[k]++; if (isBlok) geblokt[k]++;
     /* de weg van de bal, gezien vanuit de aanvallende ploeg (die speelt naar x = 100) */
     const via = a.tk.via, kant2 = r() < 0.5 ? 1 : -1, pad = [];
     if (via === "vleugels"){ pad.push([38 + r() * 10, 50 + kant2 * (20 + r() * 10)], [72 + r() * 8, 50 + kant2 * (38 + r() * 4)]); }
@@ -228,7 +271,7 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
     if (s === "goal") pad.push([100, 45 + r() * 10]);
     else if (s === "redding") pad.push([95, 46 + r() * 8]);
     else pad.push([100, r() < 0.5 ? 30 + r() * 8 : 62 + r() * 8]);
-    momenten.push({ m, s, k, sp: si, as: ai, naam: a.elf[si].naam, asNaam: ai >= 0 ? a.elf[ai].naam : "", pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
+    momenten.push({ m, s, k, sp: si, as: ai, naam: a.elf[si].naam, asNaam: ai >= 0 ? a.elf[ai].naam : "", xg: Math.round(verwacht * 100) / 100, groot: isGroot ? 1 : 0, blok: isBlok ? 1 : 0, pad: pad.map(p => spiegel(k, p[0], p[1])), stand: score.slice() });
   }
   const tot = bezit[0] + bezit[1] || 1;
   /* hoe moe een ploeg wordt: naar het druk zetten, het tempo en een hoge linie */
@@ -238,7 +281,11 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
     formatie: [A.formatie, B.formatie], tactiek: beginTk,
     elf: [A, B].map(c => c.elf.map((s, i) => ({ naam: s.naam, pos: (C.plekken(c.formatie)[i] || {}).pos || s.pos }))),
     invallers: kant.map(z => Object.keys(gespeeld[kant.indexOf(z)]).length - 11),
-    gespeeld, kaarten, moeKost, verlengd
+    gespeeld, kaarten, moeKost, verlengd,
+    /* v: de versie van de berekening (2: grote kansen, blokken en moe worden), voor de herhaling en de uitleg */
+    v: 2, xg: xg.map(x => Math.round(x * 100) / 100), groot, geblokt,
+    eindFit: kant.map(z => { const l = z.elf.filter(s => !s.weg && s.pos !== "KEE"); return l.length ? Math.round(l.reduce((t2, s) => t2 + s.fit, 0) / l.length) : 0; }),
+    vorm: kant.map(z => z.vorm || 1)
   };
 }
 
@@ -3726,7 +3773,7 @@ export class Clubbaas extends DurableObject {
         const A = perId[a], B = perId[b]; if (!A || !B) continue;
         const tel = [0, 0, 0], uit = {}, goals = [0, 0], ja = JSON.stringify(A), jb = JSON.stringify(B);
         for (let i = 0; i < N; i++){
-          const x = speelWedstrijd(JSON.parse(ja), JSON.parse(jb), C.hash("kans:" + div + ":" + a + ":" + b + ":" + i), R.thuisVoordeel(A.stadion || 1)).score;
+          const x = speelWedstrijd(JSON.parse(ja), JSON.parse(jb), C.hash("kans:" + div + ":" + a + ":" + b + ":" + i), R.thuisVoordeel(A.stadion || 1), { vorm: [(d.vorm || {})[a] || "", (d.vorm || {})[b] || ""] }).score;
           tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; uit[x[0] + "-" + x[1]] = (uit[x[0] + "-" + x[1]] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
         }
         wed.push({ a, b, vast: (lg.vast || {})[div + ":" + a + ":" + b] || "", thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
@@ -4643,7 +4690,9 @@ export class Clubbaas extends DurableObject {
       for (let mi = 0; mi < paren.length; mi++){
         const [A, B] = paren[mi];
         const vk = div + ":" + A.id + ":" + B.id, vast = lg.vast && lg.vast[vk];
-        const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1)), x => x.score, vast ? leesVast(vast).score : null);
+        /* de vorm (de laatste uitslagen in de competitie) telt een klein beetje mee */
+        const vormNu = [(d.vorm || {})[A.id] || "", (d.vorm || {})[B.id] || ""];
+        const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1), { vorm: vormNu }), x => x.score, vast ? leesVast(vast).score : null);
         if (vast) delete lg.vast[vk];
         verslagen.push({ A, B, sim, mi });
         svwTel(sim, A, B);
