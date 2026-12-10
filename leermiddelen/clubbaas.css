@@ -1269,7 +1269,8 @@ html.cb-volopen{overflow:hidden}
 .cb-doel3d.o .zij.a,.cb-doel3d.b .zij.a{left:0}.cb-doel3d.o .zij.b,.cb-doel3d.b .zij.b{left:100%}
 
 /* (v601) het digibord telt af als een tv-intro: lichtbundels, de wedstrijden van straks met de clublogo's, een band met alle clubs en de laatste tien tellen schermvullend */
-.cb-bordaf.cb-introaan{display:block;padding:0;overflow:hidden}
+.cb-bordaf.cb-introaan{display:block;padding:0;overflow:hidden}.cb-bordaf.cb-introaan[hidden]{display:none}
+.cb-lotchip{position:fixed;z-index:1003;top:2vh;right:2vw;padding:.4em 1em;border-radius:999px;background:#D4A93A;color:#0B1029;font:600 clamp(.9rem,1.5vw,1.5rem)/1.2 Poppins,sans-serif;box-shadow:0 .6vh 1.6vh rgba(0,0,0,.45)}.cb-lotchip b{font-weight:700;font-variant-numeric:tabular-nums}
 .cb-intro{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:2vh;padding:4vh 4vw 3vh;box-sizing:border-box;overflow:hidden;background:radial-gradient(120% 85% at 50% 112%,#204ECF 0,#14224C 46%,#0B1029 82%)}
 .cb-intro>*{position:relative;z-index:1}
 .cb-intro .cb-intro-licht{position:absolute;z-index:0;top:-22vh;width:24vw;height:150vh;transform-origin:50% 0;filter:blur(8px);pointer-events:none;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(131,165,242,.36),rgba(131,165,242,0) 72%)}

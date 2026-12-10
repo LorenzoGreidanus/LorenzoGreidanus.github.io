@@ -3711,7 +3711,8 @@
       if (j._status === 401){ tekenInloggen(); return; }
       bordDiv = j.div; bordJ = j;
       bordKerst = j.kerst || null; bordAlle = j.alle || null;
-      if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfStop(); startLoting(bordKerst); }
+      if (bordKerst && lotAf.aan && bordBezig()){ /* de loting wacht tot de wedstrijd is afgelopen: lotAfTeken vraagt het dan opnieuw */ }
+      else if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfStop(); startLoting(bordKerst); }
       else if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
       /* nog geen loting: aftellen met ?loting=1, en anders vanzelf in de laatste tien minuten */
       else if (!lotAf.aan && !lotAf.dicht){ var lm = lotAfMoment(); if (lm && (bordLotVanzelf || lm - nu() <= 10 * 60000)) lotAfStart(); }
@@ -3796,7 +3797,9 @@
     lotAf.aan = true; lotAf.t = t; lotAf.sl = ''; lotAf.dicht = false;
     clearInterval(lotAf.klok); lotAf.klok = setInterval(lotAfTeken, 250); lotAfTeken();
   }
-  function lotAfStop(){ lotAf.aan = false; clearInterval(lotAf.klok); var el = $('cbLotAf'); if (el) el.remove(); }
+  function lotAfStop(){ lotAf.aan = false; clearInterval(lotAf.klok); var el = $('cbLotAf'); if (el) el.remove(); el = $('cbLotChip'); if (el) el.remove(); }
+  /* het bord is bezig met een wedstrijd: de aftelling naar de aftrap, het wachten, of een verse wedstrijd die nog loopt */
+  function bordBezig(){ return !!bordFase || !!(bordVers && speler2 && speler2.speelt && speler2.t < speler2.totaal); }
   function lotAfTeken(){
     if (!lotAf.aan) return;
     var el = $('cbLotAf');
@@ -3814,6 +3817,16 @@
       document.body.appendChild(el);
     }
     var s = Math.ceil((lotAf.t - nu()) / 1000), sl = s <= 0 ? 'nu' : s > 3600 ? 'ver' + Math.floor(s / 60) : 'af' + s;
+    /* tegelijk met een wedstrijd: de wedstrijd houdt het scherm, de loting telt af in een hoekje en begint na de wedstrijd */
+    var bezig = bordBezig() && s <= 15 * 60, chip = $('cbLotChip');
+    el.hidden = bezig;
+    if (bezig){
+      if (!chip){ chip = document.createElement('div'); chip.id = 'cbLotChip'; chip.className = 'cb-lotchip'; document.body.appendChild(chip); }
+      var ct = s > 0 ? 'Loting Kerstbeker over <b>' + Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60) + '</b>' : 'Loting Kerstbeker <b>na deze wedstrijd</b>';
+      if (chip.innerHTML !== ct) chip.innerHTML = ct;
+      lotAf.sl = ''; return;
+    }
+    if (chip) chip.remove();
     if (s <= 0 && Date.now() - lotAf.peil > 3000){ lotAf.peil = Date.now(); bordLaad(false); }
     if (sl === lotAf.sl) return;
     lotAf.sl = sl;
