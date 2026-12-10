@@ -37,7 +37,9 @@
   var club = null, liga = null, scherm = 'huis', klokVerschil = 0;
   function nu(){ return Date.now() + klokVerschil; }
   /* proef voor de herhaling op een iPhone: ?herh=a, b, c of d kiest een andere manier om de spelers te tekenen */
-  (function(){ var m = /[?&]herh=([a-d])/.exec(location.search); if (m) document.documentElement.classList.add('herh-' + m[1]); })();
+  var herhProef = /iPhone|iPad|iPod/.test(navigator.userAgent) || /[?&]herh=/.test(location.search);
+  function herhKies(x){ var k = document.documentElement.classList; ['a', 'b', 'c', 'd'].forEach(function(l){ k.toggle('herh-' + l, l === x); }); [].forEach.call(document.querySelectorAll('[data-herh]'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-herh') === x); }); }
+  (function(){ var m = /[?&]herh=([a-d])/.exec(location.search); if (m) herhKies(m[1]); document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-herh]'); if (b) herhKies(b.getAttribute('data-herh')); }); })();
   var VAKKEN = [['reken', 'Rekenen'], ['ned', 'Nederlands'], ['eng', 'Engels'], ['wis', 'Wiskunde'], ['ges', 'Geschiedenis'], ['aard', 'Aardrijkskunde'], ['bio', 'Biologie'], ['burg', 'Mens en maatschappij'], ['eco', 'Economie']];
   var NIVEAUS = [[1, 'vmbo-bb'], [2, 'vmbo-kgt'], [3, 'havo'], [4, 'vwo']];
   /* de echte positie van een speler: kort (LA) en voluit (linksachter) */
@@ -1925,6 +1927,7 @@
       '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button>' +
       '<label class="cb-tijdlijn"><span class="sronly">Waar in de wedstrijd</span><input type="range" min="0" max="1000" value="0" id="cbSchuif"><span id="cbStreepjes"></span></label>' +
       '<button type="button" class="cb-knop cb-rand cb-smal" id="cbSamen" aria-pressed="false">Samenvatting</button>' +
+      (herhProef ? '<span class="cb-herhproef">Proef: ' + ['0', 'a', 'b', 'c', 'd'].map(function(l){ return '<button type="button" class="cb-knop cb-rand cb-smal" data-herh="' + l + '" aria-pressed="' + (l === '0') + '">' + (l === '0' ? 'gewoon' : l.toUpperCase()) + '</button>'; }).join('') + '</span>' : '') +
       '<details class="cb-wmenu" id="cbMeer"><summary class="cb-knop cb-rand cb-smal">Meer<i aria-hidden="true"></i></summary><div class="cb-wmenulijst">' +
         '<button type="button" class="cb-knop cb-rand cb-smal" id="cbSnel">Snelheid 1×</button>' +
         '<button type="button" class="cb-knop cb-rand cb-smal" id="cbKansen" aria-pressed="false">Alleen de kansen</button>' +

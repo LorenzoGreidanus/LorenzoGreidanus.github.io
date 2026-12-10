@@ -320,6 +320,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
    Het vak krijgt de maat van het veld. Geen transform erop: dan snijdt Chrome de spelers af. */
 .cb-3dst #cbMannen{position:absolute;inset:0;pointer-events:none}.cb-3dst #cbMannen .cb-man{pointer-events:auto}
 /* proef (?herh=): vier manieren om te zien wat Safari nodig heeft */
+.cb-herhproef{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%;font-size:.8rem}.cb-herhproef [aria-pressed=true]{background:#204ECF;color:#FBF6F1}
 .herh-a .cb-3dst #cbMannen{z-index:1}
 .herh-b .cb-3dst #cbMannen{transform-style:preserve-3d}
 .herh-c .cb-3dst #cbMannen{display:contents}.herh-c .cb-3dst .cb-man{z-index:2}.herh-c .cb-3dst .cb-msch{z-index:1}
