@@ -1458,3 +1458,18 @@ html.cb-volopen{overflow:hidden}
 /* kopen van klasgenoten: de regels en waarom het nu niet kan (v627) */
 .cb-vsregel{margin:0}.cb-vsnee{margin:0;padding:10px 12px;border-radius:12px;font-size:.84rem;color:var(--ink);background:rgba(242,103,73,.12);box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.45)}
 .cb-kern{margin:0 0 8px}.cb-kern small{display:block;margin-top:3px;font-weight:400;opacity:.8}
+/* de VAR in de herhaling: een geel kader op donkerblauw */
+.cb-roep.var{background:#14224C;color:#F2D649;border-color:#F2D649;box-shadow:0 0 18px rgba(242,214,73,.45);letter-spacing:.02em}
+/* de loting van de Kerstbeker: het scherm komt rustig op, en de geluidsknop staat naast Sluiten */
+.cb-lot{animation:cb-lot-op .8s ease both}@keyframes cb-lot-op{from{opacity:0}}@media(prefers-reduced-motion:reduce){.cb-lot{animation:none}}
+.cb-lotaf-geluid{right:calc(2vw + 7.5em)}.cb-lotaf-geluid[aria-pressed="true"]{border-color:#F2D649;color:#F2D649}
+/* van aftellen naar loten: het licht gaat uit, twee spots vinden de beker, de beker zweeft door naar de titel */
+.cb-lotaf .cb-intro>*{transition:opacity .8s ease}.cb-lotaf.donker .cb-intro>*:not(.cb-lotaf-mid):not(.cb-lotaf-nacht):not(.cb-lotaf-bundel){opacity:0!important;pointer-events:none}.cb-lotaf.donker #cbLotAfZin{opacity:0;transition:opacity .6s ease}
+.cb-lotaf.donker .cb-lotaf-mid svg{filter:drop-shadow(0 0 5vh rgba(212,169,58,.8))}
+.cb-lotaf-nacht{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.3s ease;background:radial-gradient(circle at var(--bx) var(--by),rgba(4,6,18,0) 0,rgba(4,6,18,0) var(--br),rgba(4,6,18,.97) calc(var(--br)*2.1))}.cb-lotaf.donker .cb-lotaf-nacht{opacity:1}
+.cb-lotaf-bundel{position:absolute;z-index:6;width:26vw;margin-left:-13vw;transform-origin:50% 0;transform:rotate(var(--hoek));clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(242,214,73,.08),rgba(251,246,241,.36) 85%,rgba(251,246,241,0));filter:blur(6px);mix-blend-mode:screen;opacity:0;pointer-events:none}.cb-lotaf-bundel.aan{animation:cb-lotaf-aan .9s both}@keyframes cb-lotaf-aan{0%{opacity:0}12%{opacity:.9}20%{opacity:.25}34%,100%{opacity:1}}
+.cb-lotaf.weg{opacity:0;transition:opacity 1s ease;pointer-events:none}
+.cb-lotaf-vlieg{position:fixed;z-index:1003;pointer-events:none;transition:transform 1s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 5vh rgba(212,169,58,.75))}.cb-lotaf-vlieg svg{display:block;width:100%!important;height:100%!important;animation:none!important;filter:none!important}
+.cb-lot.vanaf{animation:none}.cb-lot.vanaf .cb-lot-titel svg{animation:none;opacity:0}.cb-lot.vanaf.beker .cb-lot-titel svg{opacity:1}
+.cb-lot.vanaf .cb-lot-titel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 36%,rgba(4,6,18,0) 0,rgba(4,6,18,0) 18vh,rgba(4,6,18,.97) 42vh);animation:cb-lot-lichtaan 1.1s 1s ease-out both}.cb-lot.vanaf .cb-lot-titel p{animation-delay:.75s}.cb-lot.vanaf .cb-lot-titel h2{animation-delay:.72s}.cb-lot.vanaf .cb-lot-titel span{animation-delay:1.7s}@keyframes cb-lot-lichtaan{to{opacity:0}}
+.cb-lotaf.donker .cb-lotaf-mid{position:relative;z-index:7}

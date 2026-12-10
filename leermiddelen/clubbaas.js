@@ -532,16 +532,24 @@
   }
   /* ---------- de loting: pot voor pot komen de clubs uit een bol en schuiven ze naar hun poule ---------- */
   var lot = null;
+  /* de muziek bij de onthulling (kerst-hymne.mp3). De slagen in de opname: licht uit, spot een, spot twee, de beker vertrekt, het koor zet in. */
+  /* De opname is in tweeen geknipt: het begin (tot de muziek inzakt) en de finale. De finale begint tijdens de rondgang langs de poules,
+     zo dat de grote klap (klap, in seconden) valt als 'De poules zijn compleet!' verschijnt. */
+  var MUZ = { el: null, fin: null, licht: 0.2, spot1: 2.2, spot2: 3.2, weg: 4.2, koor: 5.2, klap: 8 };
+  function lotFinale(){ if (!MUZ.fin){ try { MUZ.fin = new Audio('kerst-finale.mp3'); MUZ.fin.preload = 'auto'; MUZ.fin.load(); } catch (e){ MUZ.fin = null; } } return MUZ.fin; }
+  function lotMuziek(){ if (!MUZ.el){ try { MUZ.el = new Audio('kerst-hymne.mp3'); MUZ.el.preload = 'auto'; MUZ.el.load(); } catch (e){ MUZ.el = null; } } return MUZ.el; }
+  function lotMuziekStop(){ try { if (MUZ.el) MUZ.el.pause(); if (MUZ.fin) MUZ.fin.pause(); } catch (e){} }
   function wacht(ms){ return new Promise(function(k){ var t0 = performance.now(); (function f(){ if (!lot || lot.over) return k(); if (performance.now() - t0 >= ms / lot.snel) return k(); requestAnimationFrame(f); })(); }); }
   function lotKop(c, maat){ return c && c.logo ? C.logoSvg(c.logo, c.k1, c.k2, maat, '', c.vorm, c.letters) : '<i class="cb-pr-stip"></i>'; }
-  function startLoting(k){
+  function startLoting(k, opt){
     if (lot) return;
+    opt = opt || {};
     var potten = {}, groepen = k.groepen.map(function(g){ return g.naam; });
     k.loting.forEach(function(x){ (potten[x.pot] = potten[x.pot] || []).push(x); });
     var aantalPotten = Object.keys(potten).length, perGroep = {};
     k.groepen.forEach(function(g){ perGroep[g.naam] = g.tabel.length; });
     var el = document.createElement('div');
-    el.className = 'cb-lot'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Loting van de Kerstbeker');
+    el.className = 'cb-lot' + (opt.vanAftel ? ' vanaf' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Loting van de Kerstbeker');
     el.innerHTML = '<div class="cb-lot-kop"><div><p class="cb-lot-sub">de loting van de</p><h2>' + bekerIcoon(30, '#F26749') + ' Kerstbeker</h2></div>' +
       '<div class="cb-lot-knoppen">' + (window.GELUID ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLotGeluid" aria-pressed="' + (GELUID.aan() ? 'true' : 'false') + '">Geluid</button>' : '') + '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLotSnel" aria-pressed="false">2×</button><button type="button" class="cb-knop cb-rand cb-smal" id="cbLotKlaar">Naar de uitslag</button><button type="button" class="cb-knop cb-oker cb-smal" id="cbLotSluit">Sluiten</button></div></div>' +
       '<div class="cb-lot-podium">' +
@@ -556,12 +564,13 @@
     document.body.appendChild(el);
     document.documentElement.classList.add('cb-lot-open');
     lot = { el: el, snel: 1, over: false, gevuld: {} };
-    var sluit = function(){ if (!lot) return; lot.over = true; el.remove(); document.documentElement.classList.remove('cb-lot-open'); lot = null; try { localStorage.setItem('cb-loting-' + k.v, '1'); } catch (e){} };
+    var sluit = function(){ if (!lot) return; lotMuziekStop(); lot.over = true; el.remove(); document.documentElement.classList.remove('cb-lot-open'); lot = null; try { localStorage.setItem('cb-loting-' + k.v, '1'); } catch (e){} };
     el.querySelector('#cbLotSluit').onclick = sluit;
     el.addEventListener('keydown', function(e){ if (e.key === 'Escape') sluit(); });
     el.querySelector('#cbLotSnel').onclick = function(){ lot.snel = lot.snel === 1 ? 3 : 1; this.setAttribute('aria-pressed', lot.snel > 1); };
     var gk = el.querySelector('#cbLotGeluid');
-    if (gk) gk.onclick = function(){ GELUID.zetAan(!GELUID.aan()); this.setAttribute('aria-pressed', GELUID.aan() ? 'true' : 'false'); };
+    if (gk) gk.onclick = function(){ GELUID.zetAan(!GELUID.aan()); this.setAttribute('aria-pressed', GELUID.aan() ? 'true' : 'false'); if (MUZ.el) MUZ.el.muted = !GELUID.aan(); if (MUZ.fin) MUZ.fin.muted = !GELUID.aan(); };
+    try { if (window.GELUID && GELUID.aan()) lotFinale(); } catch (e){}
     var klank = function(n){ try { if (window.GELUID && GELUID.aan()) GELUID.speel(n); } catch (e){} };
     var vulPlek = function(x){
       var i = lot.gevuld[x.groep] = (lot.gevuld[x.groep] || 0), plek = el.querySelector('.cb-lot-plek[data-g="' + x.groep + '"][data-i="' + i + '"]');
@@ -586,8 +595,11 @@
       /* de openingstitel: eerst de beker groot in beeld, dan pas het podium */
       var titel = document.createElement('div'); titel.className = 'cb-lot-titel';
       titel.innerHTML = bekerGroot(200) + '<p>de loting van de</p><h2>Kerstbeker</h2><span>' + k.loting.length + ' clubs · ' + groepen.length + ' poules · ' + aantalPotten + ' potten</span>';
-      el.appendChild(titel); klank('ronde');
-      await wacht(rustig ? 1200 : 2800); titel.classList.add('weg'); await wacht(450); titel.remove();
+      /* met geluid: de hymne van de Kerstbeker, en de titel blijft staan tot het koor is ingezet */
+      var metHymne = !!(window.GELUID && GELUID.aan());
+      /* vanaf het aftelscherm is de hymne al begonnen in het donker: de titel blijft tot het koor zingt */
+      el.appendChild(titel); if (!opt.vanAftel) klank(metHymne ? 'kerst-hymne' : 'ronde');
+      await wacht(rustig ? 1200 : opt.vanAftel ? 5000 : metHymne ? 7200 : 2800); titel.classList.add('weg'); await wacht(450); titel.remove();
       if (!lot || lot.over) return;
       await wacht(1600);
       if (lot && !lot.over) $('cbLotSpot').innerHTML = '';
@@ -685,12 +697,19 @@
         /* een rondgang: elke poule komt even groot in de spot */
         for (var ri = 0; ri < groepen.length; ri++){
           if (!lot || lot.over) return;
+          /* de finale zet in als er nog vier poules te gaan zijn: acht seconden opbouw tot de klap */
+          if (ri === Math.max(0, groepen.length - 4) && window.GELUID && GELUID.aan() && MUZ.fin && MUZ.fin.readyState >= 3){
+            try { if (MUZ.el) MUZ.el.pause(); MUZ.fin.muted = false; MUZ.fin.volume = 0.9; MUZ.fin.currentTime = 0; var pf = MUZ.fin.play(); if (pf && pf.catch) pf.catch(function(){}); lot.fin = true; } catch (e){}
+          }
           var rg = groepen[ri], rEl = el.querySelector('.cb-lot-groep[data-groep="' + rg + '"]');
           el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.toggle('doel', g === rEl); });
           $('cbLotSpot').innerHTML = '<div class="cb-lot-recap"><b>Poule ' + esc(rg) + '</b><ul>' + k.loting.filter(function(y){ return y.groep === rg; }).map(function(y){ return '<li' + (y.club.jij ? ' class="jij"' : '') + '>' + lotKop(y.club, 26) + '<span>' + esc(y.club.naam) + '</span>' + (y.club.plek ? '<small>' + y.club.plek + 'e div. ' + y.club.div + '</small>' : '') + '</li>'; }).join('') + '</ul></div>';
           $('cbLotRegel').textContent = 'Poule ' + rg + ' · ' + (ri + 1) + ' van ' + groepen.length; klank('klik');
           await wacht(2000);
         }
+        if (!lot || lot.over) return;
+        /* het slot wacht op de klap in de muziek, hooguit tweeenhalve seconde */
+        if (lot.fin && MUZ.fin && !MUZ.fin.paused){ var tw = performance.now(); while (lot && !lot.over && MUZ.fin.currentTime < MUZ.klap && performance.now() - tw < 2500) await new Promise(function(kk){ setTimeout(kk, 25); }); }
         if (!lot || lot.over) return;
         el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.remove('doel'); });
         $('cbLotSpot').innerHTML = '<div class="cb-lot-slot">' + bekerGroot(120) + '<b>De poules zijn compleet!</b><span>Succes in de Kerstbeker</span></div>';
@@ -3502,16 +3521,21 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v644', titel: 'Wedstrijden rekenen slimmer', punten: [
+  var UPDATE = { id: 'v645', titel: 'De VAR en de loting van de Kerstbeker', punten: [
+    ['📺', 'De VAR kijkt mee', 'In de herhaling bekijkt de VAR soms een goal, een buitenspelgoal of een strafschop. Je ziet de buitenspellijn en hoort daarna het besluit.'],
+    ['🏆', 'De loting met muziek', 'De loting van de Kerstbeker op het digibord begint nu in het donker: het licht gaat uit, twee spots vinden de beker en dan zet het koor in. Als alle poules compleet zijn, klinkt de finale. Zet op het aftelscherm het geluid aan.'],
+    ['🛡️', 'Alle clubs in beeld', 'Op het aftelscherm van de Kerstbeker komen nu de clublogo\'s van alle clubs uit alle divisies voorbij, niet alleen die van één divisie.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Wedstrijden rekenen slimmer', datum: '10 december', punten: [
     ['🥵', 'Moe tijdens de wedstrijd', 'Spelers worden nu tijdens de wedstrijd moe, het meest in het laatste halfuur. Met hoge druk of een snel tempo gaat dat sneller. Een invaller is vers: kies bij je tactiek een wisselbeleid en zorg voor een goede bank.'],
     ['🎯', 'Grote en kleine kansen', 'Niet elk schot is even gevaarlijk. In het verslag zie je de grote kansen, en bij de cijfers staan de verwachte goals: zoveel goals maak je gemiddeld met jouw kansen.'],
     ['🧱', 'Verdedigers blokken schoten', 'Een goede verdediging blokt meer schoten. De keeper blijft belangrijk, maar je verdedigers tellen nu zwaarder mee dan eerst.'],
     ['⏰', 'Spanning in de slotfase', 'Wie in de laatste tien minuten achter staat, gooit alles naar voren. Dat geeft meer kansen, maar ook ruimte voor de tegenstander.'],
     ['📈', 'Vorm telt mee', 'In de competitie tellen je laatste drie wedstrijden een klein beetje mee: elke zege maakt je ploeg 1% sterker, elke nederlaag 1% zwakker.'],
     ['💡', 'Waarom deze uitslag?', 'Onder elke nieuwe wedstrijd staat in een zin waar het op aankwam: wie de betere kansen kreeg en of dat ook de uitslag werd.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'De academie en een krant met rubrieken', datum: '8 december', punten: [
     ['🎓', 'De academie', 'In je clubhuis staat nu een academie. Stuur er een speler heen: hij is ' + R.academieDagen + ' dagen niet beschikbaar en komt ' + R.academiePlus + ' beter terug. Dat kost ' + R.academiePrijs + ' munten. Er kan een speler tegelijk heen, vanaf niveau 3 twee.'],
     ['🏗️', 'Academie uitbouwen', 'Met niveau 1 train je spelers tot kwaliteit ' + R.academieTot[1] + '. Bouw je academie uit en je kunt ook betere spelers sturen, tot kwaliteit ' + R.academieTot[R.academieMax] + '.'],
@@ -3743,7 +3767,7 @@
       bordDiv = j.div; bordJ = j;
       bordKerst = j.kerst || null; bordAlle = j.alle || null;
       if (bordKerst && lotAf.aan && bordBezig()){ /* de loting wacht tot de wedstrijd is afgelopen: lotAfTeken vraagt het dan opnieuw */ }
-      else if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfStop(); startLoting(bordKerst); }
+      else if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfOver(bordKerst); }
       else if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
       /* nog geen loting: aftellen met ?loting=1, en anders vanzelf in de laatste tien minuten */
       else if (!lotAf.aan && !lotAf.dicht){ var lm = lotAfMoment(); if (lm && (bordLotVanzelf || lm - nu() <= 10 * 60000)) lotAfStart(); }
@@ -3795,7 +3819,7 @@
       el.innerHTML = '<span class="cb-hand">' + C.divNaam(bordDiv) + '</span><p>De wedstrijden worden gespeeld</p><i class="cb-bordaf-bal"></i><small>Nog even geduld, de wedstrijd van de ronde komt eraan.</small>';
       return;
     }
-    var st = (bordJ && bordJ.straks) || {}, weds = st.wedstrijden || [], clubs = (st.clubs || []).slice();
+    var st = (bordJ && bordJ.straks) || {}, weds = st.wedstrijden || [], clubs = ((st.beker === 'Kerstbeker' && st.alle) || st.clubs || []).slice();
     if (!el.querySelector('.cb-intro')){
       weds.forEach(function(w){ w.forEach(function(c){ if (!clubs.some(function(x){ return x.naam === c.naam; })) clubs.push(c); }); });
       var band = clubs.slice(); while (band.length && band.length < 18) band = band.concat(clubs);
@@ -3805,7 +3829,7 @@
         '<header><span class="cb-intro-live"><i></i>' + (st.beker ? esc(st.beker) + ' live' : 'Clubbaas live') + '</span><span class="cb-hand">' + (st.beker ? (st.rondeNaam ? esc(st.rondeNaam.charAt(0).toUpperCase() + st.rondeNaam.slice(1)) + ' · winnen of eruit' : 'Winnen of eruit') : C.divNaam(bordDiv) + (weds.length && st.ronde ? ' · speelronde ' + st.ronde : '')) + '</span></header>' +
         '<div class="cb-intro-duel" id="cbIntroDuel"></div>' +
         '<div class="cb-intro-klok"><span>Aftrap over</span><b id="cbIntroKlok"></b></div>' +
-        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div>' + rij + rij + '</div></div>' : '') +
+        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div style="animation-duration:' + Math.max(50, Math.round(band.length * 2.8)) + 's">' + rij + rij + '</div></div>' : '') +
         '<div class="cb-intro-tel" id="cbIntroTel" aria-hidden="true"></div></div>';
     }
     $('cbIntroKlok').textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
@@ -3828,24 +3852,76 @@
     lotAf.aan = true; lotAf.t = t; lotAf.sl = ''; lotAf.dicht = false;
     clearInterval(lotAf.klok); lotAf.klok = setInterval(lotAfTeken, 250); lotAfTeken();
   }
-  function lotAfStop(){ lotAf.aan = false; clearInterval(lotAf.klok); var el = $('cbLotAf'); if (el) el.remove(); el = $('cbLotChip'); if (el) el.remove(); }
+  function lotAfStop(){ lotAf.aan = false; lotAf.over = null; clearInterval(lotAf.klok); var el = $('cbLotAf'); if (el) el.remove(); el = $('cbLotChip'); if (el) el.remove(); el = document.querySelector('.cb-lotaf-vlieg'); if (el) el.remove(); if (!lot) document.documentElement.classList.remove('cb-lot-open'); }
+  /* De overgang van aftellen naar loten: het licht gaat uit, twee spots vinden de beker, en de beker zweeft door naar
+     het titelscherm van de loting. De hymne begint in het donker. */
+  function lotAfOver(k){
+    var el = $('cbLotAf'), svg = el && el.querySelector('.cb-lotaf-mid svg');
+    if (!el || el.hidden || !svg || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ lotAfStop(); startLoting(k); return; }
+    lotAf.aan = false; clearInterval(lotAf.klok);
+    var chip = $('cbLotChip'); if (chip) chip.remove();
+    document.documentElement.classList.add('cb-lot-open');
+    var beurt = lotAf.over = {}, r = svg.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.top + r.height / 2, W = window.innerWidth, H = window.innerHeight;
+    /* de beker houdt op met zweven zonder te verspringen */
+    svg.style.transform = getComputedStyle(svg).transform; svg.style.animation = 'none';
+    el.style.setProperty('--bx', bx + 'px'); el.style.setProperty('--by', by + 'px'); el.style.setProperty('--br', Math.round(Math.max(r.width, r.height) * 0.62) + 'px');
+    var nacht = document.createElement('i'); nacht.className = 'cb-lotaf-nacht'; (el.querySelector('.cb-intro') || el).appendChild(nacht);
+    [0.14, 0.86].forEach(function(f, i){
+      var x0 = W * f, y0 = -H * 0.14, dx = bx - x0, dy = by + r.height * 0.4 - y0, b = document.createElement('i');
+      b.className = 'cb-lotaf-bundel'; b.style.cssText = 'left:' + x0 + 'px;top:' + y0 + 'px;height:' + Math.round(Math.sqrt(dx * dx + dy * dy) * 1.2) + 'px;--hoek:' + (Math.atan2(-dx, dy) * 180 / Math.PI).toFixed(2) + 'deg';
+      (el.querySelector('.cb-intro') || el).appendChild(b);
+    });
+    /* de muziek geeft de maat aan: elke stap gebeurt op een slag in de opname. Zonder opname loopt een gewone klok en klinkt de eigen hymne. */
+    var a = null, t0 = performance.now(), nood = function(){ a = null; t0 = performance.now(); try { GELUID.speel('kerst-hymne'); } catch (e){} };
+    if (window.GELUID && GELUID.aan()){
+      a = lotMuziek();
+      if (a && a.readyState >= 3){ try { a.muted = false; a.volume = 0.9; a.currentTime = 0; var pl = a.play(); if (pl && pl.catch) pl.catch(nood); } catch (e){ nood(); } }
+      else nood();
+    }
+    var nuS = function(){ return a ? a.currentTime : (performance.now() - t0) / 1000; };
+    var bundels = el.querySelectorAll('.cb-lotaf-bundel'), v = null, schil = null, stap = 0;
+    var klaar = function(){ clearInterval(tik); if (schil) schil.classList.add('beker'); if (v) v.remove(); el.remove(); if (lotAf.over === beurt) lotAf.over = null; };
+    var tik = setInterval(function(){
+      if (lotAf.over !== beurt){ clearInterval(tik); lotMuziekStop(); return; }
+      var s = nuS();
+      if (stap === 0 && s >= MUZ.licht){ stap = 1; svg.style.transition = 'transform .9s ease, filter 1.2s ease'; svg.style.transform = 'none'; el.classList.add('donker'); }
+      if (stap === 1 && s >= MUZ.spot1){ stap = 2; if (bundels[0]) bundels[0].classList.add('aan'); }
+      if (stap === 2 && s >= MUZ.spot2){ stap = 3; if (bundels[1]) bundels[1].classList.add('aan'); }
+      if (stap === 3 && s >= MUZ.weg){
+        stap = 4;
+        startLoting(k, { vanAftel: true });
+        schil = document.querySelector('.cb-lot.vanaf'); var doel = schil && schil.querySelector('.cb-lot-titel svg'), r1 = svg.getBoundingClientRect();
+        /* de beker komt los van het aftelscherm en zweeft naar zijn plek in de titel: hij landt als het koor inzet */
+        v = document.createElement('div'); v.className = 'cb-lotaf-vlieg'; v.style.cssText = 'left:' + r1.left + 'px;top:' + r1.top + 'px;width:' + r1.width + 'px;height:' + r1.height + 'px';
+        svg.style.cssText = ''; v.appendChild(svg); document.body.appendChild(v);
+        el.classList.add('weg');
+        if (doel){ var r2 = doel.getBoundingClientRect(); requestAnimationFrame(function(){ requestAnimationFrame(function(){ v.style.transform = 'translate(' + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + 'px,' + (r2.top + r2.height / 2 - r1.top - r1.height / 2) + 'px) scale(' + (r2.height / r1.height) + ')'; }); }); }
+      }
+      if (stap === 4 && s >= MUZ.koor + 0.05){ stap = 5; klaar(); }
+    }, 25);
+  }
   /* het bord is bezig met een wedstrijd: de aftelling naar de aftrap, het wachten, of een verse wedstrijd die nog loopt */
   function bordBezig(){ return !!bordFase || !!(bordVers && speler2 && speler2.speelt && speler2.t < speler2.totaal); }
   function lotAfTeken(){
     if (!lotAf.aan) return;
     var el = $('cbLotAf');
     if (!el){
-      var clubs = ((bordJ && bordJ.straks && bordJ.straks.clubs) || []).slice(), band = clubs.slice(); while (band.length && band.length < 18) band = band.concat(clubs);
+      /* de Kerstbeker is van alle divisies: de band laat alle clubs zien (straks.alle), niet alleen die van de divisie van het bord */
+      var clubs = ((bordJ && bordJ.straks && (bordJ.straks.alle || bordJ.straks.clubs)) || []).slice(), band = clubs.slice(); while (band.length && band.length < 18) band = band.concat(clubs);
       var rij = band.map(function(c){ return logo(c, 84); }).join('');
       el = document.createElement('div'); el.id = 'cbLotAf'; el.className = 'cb-bordaf cb-introaan cb-lotaf';
       el.innerHTML = '<div class="cb-intro beker"><i class="cb-intro-licht a"></i><i class="cb-intro-licht b"></i>' +
         '<header><span class="cb-intro-live"><i></i>Kerstbeker</span><span class="cb-hand">de loting met de hele klas</span></header>' +
         '<div class="cb-lotaf-mid">' + bekerGroot(300) + '<p id="cbLotAfZin"></p></div>' +
         '<div class="cb-intro-klok"><span id="cbLotAfLabel"></span><b id="cbLotAfKlok"></b></div>' +
-        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div>' + rij + rij + '</div></div>' : '<span></span>') +
+        (rij ? '<div class="cb-intro-band" aria-hidden="true"><div style="animation-duration:' + Math.max(50, Math.round(band.length * 2.8)) + 's">' + rij + rij + '</div></div>' : '<span></span>') +
         '<div class="cb-intro-tel" id="cbLotAfTel" aria-hidden="true"></div>' +
+        (window.GELUID ? '<button type="button" class="cb-lotaf-dicht cb-lotaf-geluid" id="cbLotAfGeluid" aria-pressed="' + (GELUID.aan() ? 'true' : 'false') + '">' + (GELUID.aan() ? 'Geluid staat aan' : 'Geluid aanzetten') + '</button>' : '') +
         '<button type="button" class="cb-lotaf-dicht" id="cbLotAfDicht">Sluiten</button></div>';
       document.body.appendChild(el);
+      lotMuziek();
+      var lg2 = $('cbLotAfGeluid');
+      if (lg2) lg2.onclick = function(){ GELUID.zetAan(!GELUID.aan()); this.setAttribute('aria-pressed', GELUID.aan() ? 'true' : 'false'); this.textContent = GELUID.aan() ? 'Geluid staat aan' : 'Geluid aanzetten'; if (GELUID.aan()) GELUID.speel('ronde'); };
     }
     var s = Math.ceil((lotAf.t - nu()) / 1000), sl = s <= 0 ? 'nu' : s > 3600 ? 'ver' + Math.floor(s / 60) : 'af' + s;
     /* tegelijk met een wedstrijd: de wedstrijd houdt het scherm, de loting telt af in een hoekje en begint na de wedstrijd */

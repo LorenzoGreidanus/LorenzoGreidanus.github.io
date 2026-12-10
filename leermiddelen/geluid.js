@@ -734,6 +734,164 @@
   // Een noot: halve tonen vanaf A4 (440 Hz).
   function hz(n){ return 440 * Math.pow(2, n / 12); }
 
+  // De hymne van de Kerstbeker: een eigen stuk in barokke stijl voor de loting. Eerst lopende strijkers die aanzwellen,
+  // dan zet een vierstemmig koor in met koper en pauken. D groot, 76 tellen per minuut, ruim een halve minuut.
+  // Alles gaat door een galm (een zaal), elke stem is een paar zangers met een eigen trilling en een eigen inzet,
+  // en het koor klinkt door een rij banddoorlaten als een klinker. Het slot vertraagt.
+  def('kerst-hymne', 20000, function(s){
+    var t0 = s.t + 0.05, T = 60 / 76, teller = 0;
+    var knoop = function(x){ s.nodes.push(x); return x; };
+    var versterk = function(v){ var g = knoop(ctx.createGain()); g.gain.value = v; return g; };
+    var NOOT = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+    var fr = function(x){ var m = /^([A-G])(#?)(\d)$/.exec(x); return hz(NOOT[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12); };
+    // vaste 'toevallige' getallen tussen 0 en 1: elke keer hetzelfde stuk, maar nooit kaarsrecht
+    var wil = function(i){ var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    // tellen naar seconden: de inleiding is tel -8 tot 0, vanaf tel 24 vertraagt het
+    var tijd = function(b){ var x = b + 8; if (b <= 24) return t0 + x * T; var d = b - 24; return t0 + 32 * T + T * (d + 0.055 * d * d); };
+    var lengte = function(b, l){ return tijd(b + l) - tijd(b); };
+
+    // de zaal: galm uit ruis die uitsterft
+    var n = Math.floor(ctx.sampleRate * 3.4), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (var c = 0; c < 2; c++){
+      var d = ir.getChannelData(c), vorig = 0;
+      for (var i = 0; i < n; i++){ var x = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); vorig = vorig * 0.6 + x * 0.4; d[i] = i < 600 ? vorig * i / 600 : vorig; }
+    }
+    var mix = versterk(1), droog = versterk(0.72), nat = versterk(0.62), galm = knoop(ctx.createConvolver());
+    galm.buffer = ir; mix.connect(droog); droog.connect(s.uit); mix.connect(galm); galm.connect(nat); nat.connect(s.uit);
+
+    // een koorgroep: de klinker 'aa' als evenwijdige banddoorlaten, met een beetje van de grondtoon erbij
+    var groep = function(formanten, grond, vol){
+      var inn = versterk(1), uit = versterk(vol);
+      formanten.forEach(function(fm){ var b = knoop(ctx.createBiquadFilter()); b.type = 'bandpass'; b.frequency.value = fm[0]; b.Q.value = fm[2]; var g = versterk(fm[1]); inn.connect(b); b.connect(g); g.connect(uit); });
+      var lp = knoop(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = grond[0]; var g2 = versterk(grond[1]); inn.connect(lp); lp.connect(g2); g2.connect(uit);
+      uit.connect(mix); return inn;
+    };
+    var SOPR = groep([[800, 1, 4], [1150, 0.63, 5], [2900, 0.32, 7], [3900, 0.1, 7]], [900, 0.22], 1.5);
+    var ALT = groep([[700, 1, 4], [1080, 0.55, 5], [2650, 0.2, 7]], [750, 0.3], 1.15);
+    var TEN = groep([[600, 1, 4], [900, 0.55, 5], [2450, 0.2, 7]], [600, 0.38], 1.15);
+    var BAS = groep([[450, 1, 4], [780, 0.5, 5], [2400, 0.14, 7]], [420, 0.5], 1.2);
+
+    // een noot van een groep: een paar zangers, elk net anders gestemd, met een trilling die pas na de inzet komt
+    var zing = function(naar, f, t, duur, vol, zangers){
+      var g = knoop(ctx.createGain()), aanzet = 0.11 + wil(++teller) * 0.06, eind = t + duur;
+      g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + aanzet);
+      g.gain.linearRampToValueAtTime(vol * 0.86, t + Math.max(aanzet + 0.02, duur * 0.55)); g.gain.setTargetAtTime(0, eind - 0.04, 0.1);
+      g.connect(naar);
+      for (var v = 0; v < zangers; v++){
+        var id = ++teller, o = ctx.createOscillator(), l = ctx.createOscillator(), lg = knoop(ctx.createGain()), begin = t + wil(id) * 0.035;
+        o.type = 'sawtooth'; o.frequency.value = f * Math.pow(2, (wil(id + 0.5) - 0.5) * 26 / 1200);
+        l.frequency.value = 4.8 + wil(id + 0.3) * 1.3; lg.gain.value = 0; lg.gain.setValueAtTime(0, begin); lg.gain.linearRampToValueAtTime(f * (0.005 + wil(id + 0.7) * 0.004), begin + 0.5);
+        l.connect(lg); lg.connect(o.frequency); o.connect(g);
+        s.bron(l, begin, eind + 0.5); s.bron(o, begin, eind + 0.5);
+      }
+    };
+
+    // strijkers: twee zaagtanden die net niet gelijk gestemd zijn, door een zachte laagdoorlaat
+    var STR = knoop(ctx.createBiquadFilter()); STR.type = 'lowpass'; STR.frequency.value = 3000; STR.Q.value = 0.4; STR.connect(mix);
+    var strijk = function(f, t, duur, vol, aanzet){
+      var g = knoop(ctx.createGain()); g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + aanzet);
+      g.gain.setTargetAtTime(0, t + Math.max(aanzet, duur - 0.03), duur < 0.4 ? 0.05 : 0.14); g.connect(STR);
+      [-7, 6].forEach(function(cent, k){
+        var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * Math.pow(2, (cent + (wil(++teller) - 0.5) * 6) / 1200); o.connect(g);
+        if (duur > 0.5){ var l = ctx.createOscillator(), lg = versterk(f * 0.004); l.frequency.value = 5.2 + k * 0.5; l.connect(lg); lg.connect(o.frequency); s.bron(l, t, t + duur + 0.6); }
+        s.bron(o, t, t + duur + 0.6);
+      });
+    };
+
+    // koper: de klank gaat bij de inzet open en daarna weer iets dicht
+    var koper = function(f, t, duur, vol){
+      var fl = knoop(ctx.createBiquadFilter()), g = knoop(ctx.createGain());
+      fl.type = 'lowpass'; fl.Q.value = 1.1; fl.frequency.setValueAtTime(350, t); fl.frequency.linearRampToValueAtTime(Math.min(5200, f * 6), t + 0.06); fl.frequency.setTargetAtTime(f * 3.2, t + 0.06, 0.18);
+      g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.035); g.gain.linearRampToValueAtTime(vol * 0.8, t + Math.max(0.05, duur * 0.5)); g.gain.setTargetAtTime(0, t + duur - 0.03, 0.07);
+      fl.connect(g); g.connect(mix);
+      [-4, 4].forEach(function(cent){ var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * Math.pow(2, cent / 1200); o.connect(fl); s.bron(o, t, t + duur + 0.4); });
+    };
+
+    // een losse toon die uitsterft (pauk, klokkenspel) en een tikje ruis (vel, arrenbel)
+    var tik = function(f, t, duur, vol, naar){
+      var o = ctx.createOscillator(), g = knoop(ctx.createGain());
+      o.frequency.setValueAtTime(f, t); if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + 0.05);
+      g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+      o.connect(g); g.connect(mix); s.bron(o, t, t + duur + 0.05);
+    };
+    var ruisje = function(t, duur, vol, soort, f, q){
+      var src = ctx.createBufferSource(), fl = knoop(ctx.createBiquadFilter()), g = knoop(ctx.createGain());
+      src.buffer = ruisBuffer; src.loop = true; fl.type = soort; fl.frequency.value = f; fl.Q.value = q || 0.7;
+      g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+      src.connect(fl); fl.connect(g); g.connect(mix); s.bron(src, t, t + duur + 0.05, Math.random() * 1.5);
+    };
+    var pauk = function(b, noot, vol){ var t = tijd(b) + (wil(++teller) - 0.5) * 0.012, f = fr(noot); tik(f, t, 1.3, vol, f * 0.97); tik(f * 1.5, t, 0.5, vol * 0.35); tik(f * 1.99, t, 0.3, vol * 0.2); ruisje(t, 0.09, vol * 0.5, 'lowpass', 420); };
+    var roffel = function(van, tot, noot, v0, v1){ var stap = 0.085 / T; for (var b = van, k = 0; b < tot; b += stap, k++){ var p = (b - van) / (tot - van), t = tijd(b) + (wil(++teller) - 0.5) * 0.01, f = fr(noot); tik(f, t, 0.5, v0 + (v1 - v0) * p, f * 0.98); if (k % 2 === 0) ruisje(t, 0.06, (v0 + (v1 - v0) * p) * 0.3, 'lowpass', 380); } };
+    var klokje = function(b, noot, vol){ var t = tijd(b), f = fr(noot); tik(f, t, 1.6, vol); tik(f * 2.76, t, 0.7, vol * 0.3); tik(f * 5.4, t, 0.25, vol * 0.12); };
+
+    // ---------- de noten ----------
+    // de akkoorden van het koor: [tel, tellen, alt, tenor, bas]
+    var AKK = [[0, 4, 'A4', 'F#4', 'D3'], [4, 2, 'B4', 'G4', 'G3'], [6, 2, 'A4', 'D4', 'F#3'], [8, 2, 'G4', 'E4', 'E3'], [10, 2, 'A4', 'C#4', 'A3'],
+      [12, 2, 'B4', 'F#4', 'B2'], [14, 2, 'B4', 'G4', 'G3'], [16, 2, 'A4', 'F#4', 'A2'], [18, 2, 'G4', 'C#4', 'A2'], [20, 2, 'F#4', 'D4', 'B2'],
+      [22, 1, 'G4', 'D4', 'G2'], [23, 1, 'A4', 'E4', 'A2'], [24, 1, 'A4', 'F#4', 'A2'], [25, 1, 'G4', 'C#4', 'A2'], [26, 2, 'B4', 'G4', 'D3'], [28, 7, 'A4', 'F#4', 'D3']];
+    // de melodie van de sopranen: [tel, tellen, noot]
+    var MEL = [[0, 3, 'F#5'], [3, 1, 'G5'], [4, 1.5, 'G5'], [5.5, 0.5, 'F#5'], [6, 2, 'F#5'], [8, 1.5, 'E5'], [9.5, 0.5, 'F#5'], [10, 1, 'G5'], [11, 1, 'E5'],
+      [12, 2, 'F#5'], [14, 1, 'D5'], [15, 1, 'E5'], [16, 2, 'F#5'], [18, 1.5, 'E5'], [19.5, 0.5, 'D5'], [20, 2, 'D5'], [22, 1, 'B4'], [23, 1, 'C#5'],
+      [24, 1, 'D5'], [25, 1, 'E5'], [26, 2, 'G5'], [28, 7, 'F#5']];
+    // hoe luid: het koor zet vol in, neemt in het midden terug en bouwt op naar het slot
+    var sterkte = function(b){ return b < 8 ? 1 : b < 16 ? 0.78 : b < 24 ? 0.9 : 1.08; };
+    var slotDuur = 5.6;
+    var duurVan = function(b, l){ return b >= 28 ? slotDuur : lengte(b, l); };
+
+    AKK.forEach(function(a){
+      var t = tijd(a[0]), du = duurVan(a[0], a[1]) + 0.06, st = sterkte(a[0]);
+      zing(ALT, fr(a[2]), t + 0.012, du, 0.3 * st, 3); zing(TEN, fr(a[3]), t + 0.02, du, 0.3 * st, 3); zing(BAS, fr(a[4]), t, du, 0.36 * st, 3);
+      // strijkers eronder: de middenstemmen aangehouden, celli en contrabassen op de bas
+      strijk(fr(a[2]), t, du, 0.035 * st, 0.2); strijk(fr(a[3]), t, du, 0.035 * st, 0.2);
+      strijk(fr(a[4]), t, du, 0.07 * st, 0.08); strijk(fr(a[4]) / 2, t, du, 0.05 * st, 0.08);
+      tik(fr(a[4]) / 2, t, du + 0.3, 0.09 * st);
+    });
+    MEL.forEach(function(m){
+      var t = tijd(m[0]) + (wil(++teller) - 0.5) * 0.02, du = duurVan(m[0], m[1]) + 0.07, st = sterkte(m[0]);
+      zing(SOPR, fr(m[2]), t, du, 0.34 * st, 4);
+      strijk(fr(m[2]), t, du, 0.03 * st, 0.12);
+    });
+    // de bovenstem op het slotakkoord: een deel van de sopranen gaat naar de hoge a
+    zing(SOPR, fr('A5'), tijd(29), slotDuur - lengte(28, 1), 0.2, 3);
+
+    // de lopende strijkers: zestienden door het akkoord, van zacht naar luid in de inleiding en zachter onder het koor
+    var LOOP = [[-8, ['D3', 'A3', 'D4', 'F#4']], [-6, ['F#3', 'D4', 'F#4', 'A4']], [-4, ['G3', 'D4', 'G4', 'B4']], [-2, ['A3', 'E4', 'G4', 'C#5']]];
+    AKK.forEach(function(a){ if (a[0] >= 26) return; for (var b = a[0]; b < a[0] + a[1]; b += 2) LOOP.push([b, [a[3], a[2], a[3].replace(/\d/, function(x){ return +x + 1; }), a[2].replace(/\d/, function(x){ return +x + 1; })], Math.min(2, a[0] + a[1] - b)]); });
+    var PATROON = [0, 2, 1, 2, 3, 2, 1, 2];
+    LOOP.forEach(function(l){
+      var tellen = l[2] || 2;
+      for (var k = 0; k < tellen * 4; k++){
+        var b = l[0] + k / 4, intro = l[0] < 0, vol = intro ? 0.03 + 0.075 * (b + 8) / 8 : 0.045 * sterkte(b), nadruk = k % 4 === 0 ? 1.25 : 1;
+        var t = tijd(b) + (wil(++teller) - 0.5) * 0.012, f = fr(l[1][PATROON[k % 8]]);
+        strijk(f, t, T / 4 * 0.92, vol * nadruk, 0.012);
+        if (intro && l[0] >= -4) strijk(f * 2, t, T / 4 * 0.92, vol * 0.5, 0.012);
+      }
+    });
+    // in de inleiding een bas die meeloopt, en een lange toon die aanzwelt
+    [[-8, 'D2'], [-6, 'F#2'], [-4, 'G2'], [-2, 'A2']].forEach(function(x, i){ strijk(fr(x[1]), tijd(x[0]), 2 * T, 0.04 + i * 0.02, 0.3); strijk(fr(x[1]) * 2, tijd(x[0]), 2 * T, 0.03 + i * 0.015, 0.3); });
+
+    // koper: een opmaat en lange tonen bij de inzet, halverwege en op het slot
+    [[-0.5, 0.25, 'A4', 0.07], [-0.25, 0.25, 'A4', 0.08], [0, 3, 'D5', 0.1], [0, 3, 'A4', 0.07], [3, 1, 'B4', 0.06],
+      [15.5, 0.25, 'A4', 0.06], [15.75, 0.25, 'A4', 0.07], [16, 2, 'D5', 0.085], [16, 2, 'A4', 0.06], [18, 2, 'C#5', 0.08], [18, 2, 'A4', 0.06],
+      [24, 1, 'D5', 0.07], [25, 1, 'E5', 0.08], [26, 2, 'D5', 0.085], [26, 2, 'B4', 0.06]].forEach(function(k){ koper(fr(k[2]), tijd(k[0]), lengte(k[0], k[1]), k[3]); });
+    [['D5', 0.1], ['A4', 0.08], ['F#5', 0.075], ['D4', 0.07]].forEach(function(k){ koper(fr(k[0]), tijd(28), slotDuur - 0.2, k[1]); });
+
+    // pauken
+    roffel(-1.5, -0.05, 'A2', 0.05, 0.22);
+    [[0, 'D3', 0.34], [2, 'D3', 0.14], [6, 'D3', 0.16], [10, 'A2', 0.2], [12, 'D3', 0.12], [15.5, 'A2', 0.12], [15.75, 'A2', 0.14], [16, 'D3', 0.28], [18, 'A2', 0.22],
+      [20, 'D3', 0.12], [23, 'A2', 0.2], [24, 'A2', 0.2], [25, 'A2', 0.22], [26, 'D3', 0.26], [28, 'D3', 0.4]].forEach(function(p){ pauk(p[0], p[1], p[2]); });
+    roffel(27, 27.95, 'A2', 0.08, 0.26);
+    for (var r = 0; r < 26; r++) tik(fr('D3'), tijd(28) + 0.5 + r * 0.09, 0.45, 0.14 * (1 - r / 30), fr('D3') * 0.98);
+
+    // een bekken bij de inzet en op het slot, klokkenspel, en arrenbellen in de tweede helft
+    [[0, 0.1], [28, 0.14]].forEach(function(x){ ruisje(tijd(x[0]), 2.6, x[1], 'highpass', 5000); });
+    [[0, 'D6', 0.05], [0.5, 'A6', 0.04], [16, 'D6', 0.04], [28, 'D6', 0.06], [28.4, 'F#6', 0.05], [28.8, 'A6', 0.05], [29.2, 'D7', 0.05]].forEach(function(k){ klokje(k[0], k[1], k[2]); });
+    for (var bel = 12; bel < 28; bel += 0.5) ruisje(tijd(bel) + (wil(++teller) - 0.5) * 0.01, 0.07, bel % 1 ? 0.012 : 0.024, 'bandpass', 7400, 5);
+
+    // de galm mag uitklinken voordat alles wordt opgeruimd
+    var stil = ctx.createOscillator(), sg = versterk(0); stil.connect(sg); sg.connect(s.uit); s.bron(stil, tijd(28), tijd(28) + slotDuur + 4);
+  });
+
   // Fanfare: koperachtig loopje omhoog en een lange slottoon met een terts eronder.
   def('tune-fanfare', 3000, function(s){
     var koper = { type: 'lowpass', f: 2200 };

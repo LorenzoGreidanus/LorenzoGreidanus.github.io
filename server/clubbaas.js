@@ -4330,6 +4330,20 @@ export class Clubbaas extends DurableObject {
           if (this.vies){ this.vies = false; await this.bewaarLiga(); }
         }
       } catch (e){ straks = null; }
+      /* de Kerstbeker is van alle divisies: rond de loting en tijdens het toernooi krijgt het bord de logo's van alle clubs mee */
+      try {
+        const vandaagB = C.dagVan(nuB), straksB = C.dagVan(nuB + 14 * 864e5);
+        const lotDichtbij = Object.keys(C.KERSTLOTING || {}).some(k => { const x = String(C.KERSTLOTING[k]).slice(0, 10); return x >= vandaagB && x <= straksB; });
+        if (straks && (soort === "Kerstbeker" || lotDichtbij || (kov && !kov.klaar))){
+          const ids = []; Object.keys(lg.divs).sort().forEach(k => (lg.divs[k].clubs || []).forEach(id => ids.push(id)));
+          const alleClubs = [];
+          for (let i = 0; i < ids.length; i += 100){
+            const m = await this.ctx.storage.get(ids.slice(i, i + 100).map(id => "snap:" + id));
+            ids.slice(i, i + 100).forEach(id => { const x = m.get("snap:" + id); if (x && x.naam) alleClubs.push({ naam: x.naam, k1: x.k1, k2: x.k2, logo: x.logo, vorm: x.vorm, letters: x.letters }); });
+          }
+          if (alleClubs.length) straks.alle = alleClubs;
+        }
+      } catch (e){}
       return json({ div, divisies: divs, volgende, ronde: lg.ronde, topper, alle, straks, kerst: kov && kov.loting && kov.loting.length && !kov.klaar ? kov : null });
     }
     if (p === "/stand"){
