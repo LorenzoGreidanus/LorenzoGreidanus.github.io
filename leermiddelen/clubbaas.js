@@ -1881,6 +1881,28 @@
     /* een lang woord in de clubnaam: kleinere letters op de kaart, zodat het woord heel blijft */
     var lang = function(c){ return String(c.naam || '').split(/\s+/).some(function(x){ return x.length > 9; }) ? ' lang' : ''; };
     var gezicht = function(naam, k, i){ return C.gezichtTenue ? C.gezichtTenue(naam, 100, i === 7 ? { k1: '#F2D649', k2: '#14224C', patroon: 'effen' } : kits[k]) : ''; };
+    /* volledig scherm werkt ook al tijdens de intro: de herhaling (die de knop anders bedient) is er dan nog niet.
+       Zodra de herhaling start, neemt die de knop over en gaat schermvullend verder (window.CBVOLAAN) */
+    (function(){
+      var vk = $('cbVol'), tv = $('cbTv'); if (!vk || !tv) return;
+      function maat(){
+        if (!tv.isConnected) return;
+        if (!tv.classList.contains('vol')) tv.style.removeProperty('--volb');
+        else { var lens = $('cbLens'), bed = tv.querySelector('.cb-bediening'); if (lens && bed) for (var n = 0; n < 2; n++){ var asp = lens.offsetWidth / Math.max(1, lens.offsetHeight); tv.style.setProperty('--volb', Math.max(240, Math.floor(Math.min(tv.clientWidth - 28, (tv.clientHeight - bed.offsetHeight - 34) * asp))) + 'px'); } }
+        window.dispatchEvent(new Event('resize'));
+      }
+      function zet(aan){
+        tv.classList.toggle('vol', aan); document.documentElement.classList.toggle('cb-volopen', aan); window.CBVOLAAN = aan;
+        vk.setAttribute('aria-pressed', aan); vk.textContent = aan ? 'Sluit volledig scherm' : 'Volledig scherm';
+        maat(); setTimeout(function(){ if (vk.onclick === klik) maat(); }, 120); setTimeout(function(){ if (vk.onclick === klik) maat(); }, 500);
+      }
+      function klik(){
+        if (!tv.classList.contains('vol')){ zet(true); if (tv.requestFullscreen){ var b = tv.requestFullscreen(); if (b && b.catch) b.catch(function(){}); } }
+        else { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); zet(false); }
+      }
+      vk.onclick = klik;
+      if (window.CBVOLAAN) zet(true);
+    })();
     intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 5 : stadionNiv(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
       kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opLanden: landen, opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });

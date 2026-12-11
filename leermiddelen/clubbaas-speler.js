@@ -1311,7 +1311,7 @@ window.CBSPELER = function(ctx){
         } else { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); volAan(false); }
       };
       /* een nieuwe wedstrijd terwijl de vorige schermvullend stond (het digibord): als laag verder */
-      if (window.CBVOLAAN) volAan(true);
+      if (window.CBVOLAAN){ if (document.fullscreenElement === tv) st.echtVol = true; volAan(true); }
       window.CBVOLF = function(){ if (document.fullscreenElement) volMaat(); else if (st.echtVol) volAan(false); };
       window.CBVOLESC = function(){ if (tv.isConnected && tv.classList.contains('vol') && !document.fullscreenElement) volAan(false); };
       if (!window.CBVOLL){
