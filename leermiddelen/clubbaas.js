@@ -535,8 +535,8 @@
   /* de muziek bij de onthulling (kerst-hymne.mp3). De slagen in de opname: licht uit, spot een, spot twee, de beker vertrekt, het koor zet in. */
   /* De opname is in tweeen geknipt: het begin (tot de muziek inzakt) en de finale. De finale begint tijdens de rondgang langs de poules,
      zo dat de grote klap (klap, in seconden) valt als 'De poules zijn compleet!' verschijnt. */
-  var MUZ = { el: null, fin: null, licht: 0.2, spot1: 2.2, spot2: 3.2, weg: 4.2, koor: 5.2, klap: 8 };
-  function lotFinale(){ if (!MUZ.fin){ try { MUZ.fin = new Audio('kerst-finale.mp3'); MUZ.fin.preload = 'auto'; MUZ.fin.load(); } catch (e){ MUZ.fin = null; } } return MUZ.fin; }
+  var MUZ = { el: null, fin: null, licht: 0.2, spot1: 2.2, spot2: 3.2, weg: 4.2, koor: 5.2, klap: 14 };
+  function lotFinale(){ if (!MUZ.fin){ try { MUZ.fin = new Audio('kerst-finale-2.mp3'); MUZ.fin.preload = 'auto'; MUZ.fin.load(); } catch (e){ MUZ.fin = null; } } return MUZ.fin; }
   function lotMuziek(){ if (!MUZ.el){ try { MUZ.el = new Audio('kerst-hymne.mp3'); MUZ.el.preload = 'auto'; MUZ.el.load(); } catch (e){ MUZ.el = null; } } return MUZ.el; }
   function lotMuziekStop(){ try { if (MUZ.el) MUZ.el.pause(); if (MUZ.fin) MUZ.fin.pause(); } catch (e){} }
   function wacht(ms){ return new Promise(function(k){ var t0 = performance.now(); (function f(){ if (!lot || lot.over) return k(); if (performance.now() - t0 >= ms / lot.snel) return k(); requestAnimationFrame(f); })(); }); }
@@ -697,9 +697,9 @@
         /* een rondgang: elke poule komt even groot in de spot */
         for (var ri = 0; ri < groepen.length; ri++){
           if (!lot || lot.over) return;
-          /* de finale zet in als er nog vier poules te gaan zijn: acht seconden opbouw tot de klap */
-          if (ri === Math.max(0, groepen.length - 4) && window.GELUID && GELUID.aan() && MUZ.fin && MUZ.fin.readyState >= 3){
-            try { if (MUZ.el) MUZ.el.pause(); MUZ.fin.muted = false; MUZ.fin.volume = 0.9; MUZ.fin.currentTime = 0; var pf = MUZ.fin.play(); if (pf && pf.catch) pf.catch(function(){}); lot.fin = true; } catch (e){}
+          /* de finale komt zacht op, veertien seconden voor de klap: bij zeven poules meteen aan het begin van de rondgang */
+          if (ri === Math.max(0, groepen.length - Math.round(MUZ.klap / 2)) && window.GELUID && GELUID.aan() && MUZ.fin && MUZ.fin.readyState >= 3){
+            try { if (MUZ.el) MUZ.el.pause(); MUZ.fin.muted = false; MUZ.fin.volume = 0.9; MUZ.fin.currentTime = Math.max(0, MUZ.klap - (groepen.length - ri) * 2); var pf = MUZ.fin.play(); if (pf && pf.catch) pf.catch(function(){}); lot.fin = true; } catch (e){}
           }
           var rg = groepen[ri], rEl = el.querySelector('.cb-lot-groep[data-groep="' + rg + '"]');
           el.querySelectorAll('.cb-lot-groep').forEach(function(g){ g.classList.toggle('doel', g === rEl); });
