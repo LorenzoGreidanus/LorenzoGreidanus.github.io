@@ -147,7 +147,7 @@ window.CBSPELER = function(ctx){
   }
   var KANTEL = 32;
   function kantelNu(){ KANTEL = staand() ? 18 : 32; return KANTEL; }
-  function startSpeler(w, ring, ploeg, opEind){
+  function startSpeler(w, ring, ploeg, opEind, opties){
     var sim = w.sim, pl = [C.plekken(sim.formatie[0]), C.plekken(sim.formatie[1])];
     /* de tactiek van een ploeg op tijdstip t: het begin, en plan B vanaf zijn moment (een lijstje, opnieuw als de tijden veranderen) */
     var tkBegin = [C.tactiek((sim.tactiek || [])[0]), C.tactiek((sim.tactiek || [])[1])], tkLijst = null, tkTot = -1;
@@ -182,8 +182,8 @@ window.CBSPELER = function(ctx){
     var eindM = sim.verlengd ? 120 : 90;
     /* het titelkaartje van de samenvatting: in de gewone herhaling duurt het niets */
     segs.push({ m: 1, soort: 'intro', duur: 0, duurS: 2.4 });
-    /* voor de aftrap: beide opstellingen in beeld */
-    segs.push({ m: 1, soort: 'opst', duur: 6 });
+    /* voor de aftrap: beide opstellingen in beeld (niet als de intro van de Kerstbeker ze net in 3D op het veld liet zien) */
+    if (!(opties && opties.zonderOpst)) segs.push({ m: 1, soort: 'opst', duur: 6 });
     for (var m = 1; m <= eindM; m++){
       segs.push({ m: m, soort: 'rust0', duur: 0.9 });
       sim.momenten.filter(function(x){ return x.m === m; }).forEach(function(x){

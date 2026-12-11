@@ -203,7 +203,7 @@
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     tunePrijs: 150,
     veilPerDag: 2, docentKans: 0.25, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
-    vsMin: 10, vsMax: 3, vsUren: 24,    /* voorstellen aan klasgenoten: minstens 10 munten, hoogstens 3 tegelijk, een dag om te antwoorden */
+    vsMin: 10, vsMax: 3, vsUren: 24, huurTerugDagen: 7, bekerStadion: 4,    /* voorstellen aan klasgenoten: minstens 10 munten, hoogstens 3 tegelijk, een dag om te antwoorden */
     vsVastDagen: 7, vsWeekMax: 2,       /* kopen van een klasgenoot: de speler kan daarna 7 dagen niet opnieuw verkocht worden, en een club doet hoogstens 2 van zulke transfers per week (kopen en verkopen samen). Huren valt hier buiten. */
     veilExtra: { "2026-12-07": { n: 4, min: 79, max: 85 } },   /* op deze dagen meer spelers onder de hamer, met een vaste kwaliteit */
     marktMaxKw: { "2026-12-07": 78 },   /* op deze dagen staat er niemand boven deze kwaliteit op de gewone markt */

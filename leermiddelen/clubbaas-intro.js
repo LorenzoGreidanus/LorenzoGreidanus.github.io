@@ -10,9 +10,11 @@
        o.namen                           [[namen thuis], [namen uit]] voor de gezichtjes (AVATAR), mag leeg
        o.kaart                           html van de affiche aan het eind (logo's, namen, ronde)
        o.audio                           een <audio> met de muziek; loopt die, dan volgt het beeld de muziek
-       o.opKlaar                         wordt een keer geroepen: aan het eind, of als iemand de intro overslaat
+       o.opKlaar                         wordt een keer geroepen: aan het eind, of als iemand de intro overslaat; krijgt { opst: true }
+                                         mee als de opstellingen met namen in beeld zijn geweest
        o.gezicht                         functie (naam, ploeg, nr) die het gezichtje als svg geeft (in het tenue van de club), mag leeg
        o.sets                            [{ ploeg: [thuis, uit], ring, namen }] andere ploegen in de doelpunten (voor een promofilm), mag leeg
+       o.opst                            [[{ naam, pos }, ...11], [...]]: de opstellingen; ze komen aan het eind in 3D op het veld te staan, mag leeg
        o.hand                            true: niets loopt vanzelf, teken(t) zet het beeld op seconde t (voor tests)
 
    De tijden hieronder zijn die van kerst-hymne.mp3: een tel per seconde vanaf 0,2 s, het koor zet in op 5,2 s. */
@@ -376,6 +378,15 @@ window.CBINTRO = (function(){
     return { oog: [Math.cos(a) * r, h, Math.sin(a) * r], doel: [0, lerp(2.4, 6, f), 0] };
   }
 
+  /* met de opstellingen op het veld: in een spiraal omhoog tot hoog boven de zijlijn, thuis links en uit rechts,
+     zoals het paneel met de opstellingen waar de herhaling mee begint */
+  function slotOpst(t, asp){
+    /* zo hoog dat het hele veld in beeld past, ook in een bijna vierkant beeld */
+    var top = Math.sqrt(Math.pow(klem(57 / (0.423 * asp), 72, 128), 2) - 30 * 30);
+    var f = zacht((t - T_SLOT) / 4.1), a = lerp(-1.9, PI / 2, f), r = lerp(15, 30, f), h = lerp(3.2, top, f * f * 0.7 + f * 0.3) - 4 * zacht((t - T_SLOT - 4.1) / 1.3);
+    return { oog: [Math.cos(a) * r, h, Math.sin(a) * r], doel: [0, lerp(2.4, 0, f), lerp(0, 2.5, f)] };
+  }
+
   /* ---------- tekenen met WebGL ---------- */
   var VS_VLAK = 'attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 m;uniform vec3 oog;varying vec4 k;varying float mist;' +
     'void main(){gl_Position=m*vec4(p,1.);float l=.34+.5*max(dot(n,normalize(vec3(.25,.9,.3))),0.)+.16*max(dot(n,normalize(vec3(-.5,.3,-.7))),0.);k=vec4(mix(c.rgb*l*.55,c.rgb,min(c.a,1.)),1.);mist=c.a>1.5?0.:1.-exp(-distance(p,oog)*.0019);}';
@@ -394,15 +405,17 @@ window.CBINTRO = (function(){
   function speel(houder, o){
     o = o || {};
     var thuis = o.thuis || { naam: 'Thuis', k1: '#204ECF', k2: '#FBF6F1' }, uit = o.uit || { naam: 'Uit', k1: '#F26749', k2: '#14224C' };
-    var ringK = (o.ring || [thuis.k1, uit.k1]).map(hex), klaar = false, gestopt = false, raf = 0;
+    var ringK = (o.ring || [thuis.k1, uit.k1]).map(hex), klaar = false, gestopt = false, raf = 0, opstGezien = false;
     var el = document.createElement('div'); el.className = 'cb-intro3d';
     el.innerHTML = '<canvas aria-hidden="true"></canvas><i class="cbi-flits"></i><i class="cbi-balk b"></i><i class="cbi-balk o"></i>' +
       '<div class="cbi-titel"><small>meneergreidanus.nl presenteert</small><b>Kerstbeker</b><span>' + (o.ronde || '') + '</span></div>' +
       '<div class="cbi-tag">Kerstbeker · de mooiste doelpunten</div><div class="cbi-kaart">' + (o.kaart || '') + '</div>' +
+      '<div class="cbi-opst"><span></span><b>Opstellingen</b><span></span></div>' +
       '<button type="button" class="cbi-over">Sla over</button>';
+    { var os = el.querySelectorAll('.cbi-opst span'); os[0].textContent = thuis.naam || ''; os[1].textContent = uit.naam || ''; }
     houder.appendChild(el);
     var cv = el.querySelector('canvas'), gl = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl');
-    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar(); }
+    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar({ opst: opstGezien }); }
     if (!gl){ einde(); return { stop: einde, teken: function(){} }; }
     el.querySelector('.cbi-over').addEventListener('click', function(){ einde(); });
 
@@ -425,6 +438,19 @@ window.CBINTRO = (function(){
     /* welke ploegen de doelpunten maken: de wedstrijd zelf, of (o.sets) hooguit drie paren die elkaar per doelpunt afwisselen */
     var SETS = (o.sets && o.sets.length ? o.sets.slice(0, 3) : [{ ploeg: [thuis, uit], ring: o.ring, namen: o.namen }]).map(function(x){ return { ploeg: x.ploeg, ring: x.ring || [x.ploeg[0].k1, x.ploeg[1].k1], namen: x.namen }; });
     function vakXY(n){ return [(n % 8) * VAK, Math.floor(n / 8) * VAK]; }
+    /* de opstellingen: per linie naast elkaar, thuis op de linkerhelft (x < 0), uit gespiegeld; t is wanneer hij opkomt na T_SLOT */
+    var OPST = null, OPV0 = 8 + SETS.length * 16;
+    if (o.opst && o.opst[0] && o.opst[1] && o.opst[0].length && OPV0 + 22 <= 64){
+      OPST = [];
+      [0, 1].forEach(function(k){
+        var per = { KEE: [], VER: [], MID: [], AAN: [] };
+        o.opst[k].slice(0, 11).forEach(function(e){ (per[e.pos] || per.MID).push(e); });
+        ['KEE', 'VER', 'MID', 'AAN'].forEach(function(l, li){ per[l].forEach(function(e, j){
+          var n = per[l].length, x = -52.5 + [6.2, 18.5, 31, 43.5][li] * 1.05, z = (j - (n - 1) / 2) * Math.min(15, 54 / n), sp = k ? -1 : 1;
+          OPST.push({ k: k, naam: String(e.naam || ''), kee: l === 'KEE', p: [x * sp, z * sp], t: 0.45 + li * 0.3 + j * 0.06 + k * 0.1, vak: OPV0 + OPST.length });
+        }); });
+      });
+    }
     function naarTex(){ gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plaat); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
     (function(){
       var g = px.createRadialGradient(54, 50, 6, 64, 64, 56); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfd6ea');
@@ -439,9 +465,21 @@ window.CBINTRO = (function(){
           px.fillStyle = '#FBF6F1'; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 50, 0, 7); px.fill();
         }
       }); });
+      (OPST || []).forEach(function(mn){
+        var xy = vakXY(mn.vak);
+        px.fillStyle = SETS[0].ring[mn.k]; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 61, 0, 7); px.fill();
+        px.fillStyle = '#FBF6F1'; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 50, 0, 7); px.fill();
+      });
       naarTex();
       /* de gezichtjes komen er een voor een bij, zodra de browser ze getekend heeft */
       if (!window.AVATAR || !AVATAR.svg) return;
+      (OPST || []).forEach(function(mn){
+        var svg = (o.gezicht && o.gezicht(mn.naam, mn.k, mn.kee ? 7 : 0, 0)) || AVATAR.svg(mn.naam, 100);
+        if (svg.indexOf('xmlns') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        var img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        img.onload = function(){ var xy = vakXY(mn.vak); px.drawImage(img, xy[0] + 14, xy[1] + 14, 100, 100); URL.revokeObjectURL(url); if (!gestopt) naarTex(); };
+        img.src = url;
+      });
       SETS.forEach(function(set, s){ [0, 1].forEach(function(k){
         for (var i = 0; i < 8; i++) (function(i){
           var naam = (set.namen && set.namen[k] && set.namen[k][i]) || (set.ploeg[k].naam + ' ' + i), svg = (o.gezicht && o.gezicht(naam, k, i, s)) || AVATAR.svg(naam, 100);
@@ -453,7 +491,44 @@ window.CBINTRO = (function(){
       }); });
     })();
 
-    var nb = 0, cam = null;
+    /* de namen bij de opstellingen: een eigen plaat met 22 bordjes van 256 bij 64 */
+    var ntex = null;
+    if (OPST){
+      var nc = document.createElement('canvas'); nc.width = 1024; nc.height = 512; var nx = nc.getContext('2d');
+      nx.font = '600 30px Poppins, system-ui, sans-serif'; nx.textAlign = 'center'; nx.textBaseline = 'middle';
+      OPST.forEach(function(mn, i){
+        var x = (i % 4) * 256, y = Math.floor(i / 4) * 64, d = mn.naam.split(' '), kort = d.length > 1 ? d.slice(1).join(' ') : mn.naam, w = Math.min(246, nx.measureText(kort).width + 30);
+        nx.fillStyle = 'rgba(9,14,36,.9)'; if (nx.roundRect){ nx.beginPath(); nx.roundRect(x + 128 - w / 2, y + 8, w, 48, 12); nx.fill(); } else nx.fillRect(x + 128 - w / 2, y + 8, w, 48);
+        nx.fillStyle = '#FBF6F1'; nx.fillText(kort, x + 128, y + 34, 226);
+        mn.uv = [(x + 1) / 1024, (y + 1) / 512, (x + 255) / 1024, (y + 63) / 512];
+      });
+      ntex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ntex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nc); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    }
+    var nb = 0, cam = null, mat = null;
+    /* een bordje dat naar de camera kijkt en niet vierkant is, met een eigen stuk van de plaat (uv) */
+    function bord2(p, br, ho, uv, kleur){
+      if (nb >= MAXB) return;
+      var r = cam.r, u = cam.u, hoek = [[-1, -1, uv[0], uv[3]], [1, -1, uv[2], uv[3]], [1, 1, uv[2], uv[1]], [-1, -1, uv[0], uv[3]], [1, 1, uv[2], uv[1]], [-1, 1, uv[0], uv[1]]];
+      for (var i = 0; i < 6; i++){
+        var q = hoek[i], b = nb * 18 + i * 3;
+        bp[b] = p[0] + (r[0] * q[0] * br + u[0] * q[1] * ho) / 2; bp[b + 1] = p[1] + (r[1] * q[0] * br + u[1] * q[1] * ho) / 2; bp[b + 2] = p[2] + (r[2] * q[0] * br + u[2] * q[1] * ho) / 2;
+        bu[nb * 12 + i * 2] = q[2]; bu[nb * 12 + i * 2 + 1] = q[3];
+        bc.set(kleur, nb * 24 + i * 4);
+      }
+      nb++;
+    }
+    /* teken de bordjes die klaarstaan met deze plaat, en begin opnieuw */
+    function spoel(plaatje){
+      if (!nb) return;
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.useProgram(P3); gl.uniformMatrix4fv(gl.getUniformLocation(P3, 'm'), false, mat);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, plaatje); gl.uniform1i(gl.getUniformLocation(P3, 's'), 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, Bp); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bp); gl.bindBuffer(gl.ARRAY_BUFFER, Bu); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bu); gl.bindBuffer(gl.ARRAY_BUFFER, Bc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bc);
+      attr(P3, 'p', Bp, 3); attr(P3, 'uv', Bu, 2); attr(P3, 'c', Bc, 4); gl.drawArrays(gl.TRIANGLES, 0, nb * 6);
+      nb = 0;
+    }
     /* een bordje dat naar de camera kijkt (plat: ligt op het gras) */
     function bord(p, maat, vak, kleur, plat){
       if (nb >= MAXB) return;
@@ -488,13 +563,14 @@ window.CBINTRO = (function(){
         if (na > 0 && na < 0.3){ var sch = (1 - na / 0.3) * 0.22; cd[1] += Math.sin(na * 90) * sch; cd[2] += Math.cos(na * 71) * sch * 0.7; }
         c = { oog: [co[0] * kant, co[1], co[2] * kant], doel: [cd[0] * kant, cd[1], cd[2] * kant] }; fov = 0.62 - 0.035 * zacht((klok - 1.6) / 0.5) * (1 - zacht((klok - 2.5) / 0.5));
         fase = 'clips c' + nr + (na > 0 && na < 0.5 ? ' raak' : '');
-      } else { c = slot(t); if (t > T_SLOT + 1) fase = 'slot kaart'; }
+      } else if (OPST){ c = slotOpst(t, b / h); fase = t < T_SLOT + 0.7 ? 'slot' : t < T_SLOT + 3.2 ? 'slot kaart' : 'slot opst'; if (t > T_SLOT + 4.3) opstGezien = true; }
+      else { c = slot(t); if (t > T_SLOT + 1) fase = 'slot kaart'; }
       if (t < 1.2 || (t > 4.4 && t < T_DUIK)) fase += ''; else if (t < 4.4) fase += ' titel';
       if (t > DUUR - 0.9) fase += ' uit';
       if (fase !== laatsteFase){ el.setAttribute('data-fase', fase); laatsteFase = fase; }
       if (c.oog[1] < 1.2) c.oog[1] = 1.2;
       cam = kijk(c.oog, c.doel);
-      var m = maal(persp(fov, b / h, 0.5, 4000), cam.m);
+      var m = maal(persp(fov, b / h, 0.5, 4000), cam.m); mat = m;
       gl.clearColor(0.1, 0.12, 0.3, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
       gl.useProgram(P1); gl.uniformMatrix4fv(gl.getUniformLocation(P1, 'm'), false, m); gl.uniform3fv(gl.getUniformLocation(P1, 'oog'), c.oog); gl.uniform1f(gl.getUniformLocation(P1, 'licht'), licht);
@@ -527,11 +603,24 @@ window.CBINTRO = (function(){
         lijst.push({ p: bal, bal: 1 });
         lijst.sort(function(x, y2){ return Math.hypot(y2.p[0] - c.oog[0], y2.p[1] - c.oog[1], y2.p[2] - c.oog[2]) - Math.hypot(x.p[0] - c.oog[0], x.p[1] - c.oog[1], x.p[2] - c.oog[2]); });
         lijst.forEach(function(x){ if (x.bal) bord(x.p, x.a ? 0.72 : 0.8, 0, x.a ? [1, 1, 1, x.a] : WIT4); else bord(x.p, 2.05, x.vak, WIT4); });
-        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-        gl.useProgram(P3); gl.uniformMatrix4fv(gl.getUniformLocation(P3, 'm'), false, m);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(gl.getUniformLocation(P3, 's'), 0);
-        gl.bindBuffer(gl.ARRAY_BUFFER, Bp); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bp); gl.bindBuffer(gl.ARRAY_BUFFER, Bu); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bu); gl.bindBuffer(gl.ARRAY_BUFFER, Bc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bc);
-        attr(P3, 'p', Bp, 3); attr(P3, 'uv', Bu, 2); attr(P3, 'c', Bc, 4); gl.drawArrays(gl.TRIANGLES, 0, nb * 6);
+        spoel(tex);
+      }
+      /* de opstellingen: iedereen komt linie voor linie op zijn plek op, en groeit mee als de camera hoger gaat; daarna de namen */
+      if (OPST && t >= T_SLOT){
+        var ts = t - T_SLOT, WIT = [1, 1, 1, 1], gr = 2.05 * Math.max(1, Math.hypot(c.oog[0], c.oog[1], c.oog[2]) / 30), staan = [];
+        OPST.forEach(function(mn){
+          var f = klem((ts - mn.t) / 0.4, 0, 1); if (f <= 0) return;
+          staan.push({ mn: mn, sch: f * (1 + 0.3 * Math.sin(f * PI)), p: [mn.p[0], gr * 0.62 + Math.sin(f * PI) * 0.9, mn.p[1]] });
+        });
+        staan.forEach(function(x){ bord([x.p[0], 0.05, x.p[2]], gr * 1.35 * x.sch, 1, WIT, true); });
+        staan.sort(function(x, y2){ return Math.hypot(y2.p[0] - c.oog[0], y2.p[1] - c.oog[1], y2.p[2] - c.oog[2]) - Math.hypot(x.p[0] - c.oog[0], x.p[1] - c.oog[1], x.p[2] - c.oog[2]); });
+        staan.forEach(function(x){ bord(x.p, gr * x.sch, x.mn.vak, WIT); });
+        spoel(tex);
+        var nf = zacht((ts - 3.1) / 0.6);
+        if (nf > 0 && ntex){
+          staan.forEach(function(x){ bord2([x.p[0] - cam.u[0] * gr * 0.74, x.p[1] - cam.u[1] * gr * 0.74, x.p[2] - cam.u[2] * gr * 0.74], gr * 2, gr * 0.5, x.mn.uv, [1, 1, 1, nf]); });
+          spoel(ntex);
+        }
       }
       gl.depthMask(true);
     }
