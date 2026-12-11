@@ -284,12 +284,15 @@ window.CBSPELER = function(ctx){
         if (s.soort === 'eind' || s.soort === 'pens'){ s.inSamen = true; tijd += s.duur; return; }
         if (s.soort === 'pen'){ s.inSamen = true; s.duurS = 2.6; tijd += 2.6; return; }
         if (s.soort === 'kans' && s.mom.s === 'goal'){ s.inSamen = true; tijd += s.duur; return; }
-        if (s.soort === 'herhaal' && goals.length <= 2){ s.inSamen = true; tijd += s.duur; return; }
-        if (s.soort === 'kans'){ var x = s.mom; kand.push([x.sh === 'pen' ? 9 : x.extra === 'paal' || x.extra === 'lat' ? 8 : x.s === 'redding' ? 6 : x.extra === 'buitenspel' ? 5 : 3, s]); }
+        /* de herhaling van een goal waar de VAR naar kijkt hoort er altijd bij: daar valt de beslissing */
+        if (s.soort === 'herhaal' && (goals.length <= 2 || (s.mom && s.mom.var === 'goal'))){ s.inSamen = true; tijd += s.duur; return; }
+        if (s.soort === 'kans'){ var x = s.mom; kand.push([x.sh === 'pen' ? 9 : x.extra === 'paal' || x.extra === 'lat' ? 8 : x.extra === 'buitenspel' && x.var ? 8 : x.s === 'redding' ? 6 : x.extra === 'buitenspel' ? 5 : 3, s]); }
         if (s.soort === 'kaart' && s.mom.s === 'rood') kand.push([10, s]);
       });
       kand.sort(function(p1, p2){ return p2[0] - p1[0] || zaadje(p1[1].m, 21) - zaadje(p2[1].m, 21); });
       kand.forEach(function(x){ var d = x[1].soort === 'kaart' ? 2.6 : 3.6; if (tijd + d > 62) return; x[1].inSamen = true; x[1].duurS = d; tijd += d; });
+      /* keurt de VAR een goal af, dan valt de beslissing pas in het stuk erna: dat hoort bij de samenvatting, anders breekt het af bij 'De VAR kijkt mee' */
+      segs.forEach(function(s){ if (s.soort !== 'na' || !s.mom || s.mom.var !== 'bs') return; if (!segs.some(function(k){ return k.soort === 'kans' && k.mom === s.mom && k.inSamen; })) return; s.inSamen = true; s.duurS = s.duur; tijd += s.duur; });
       st.samenDuur = tijd;
     })();
     /* wanneer wie met rood van het veld gaat (laat in het kaartmoment); opnieuw als de tijden veranderen */
