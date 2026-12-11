@@ -295,6 +295,7 @@
     if (n.s === 'beker' && (n.kerst || n.supercup)) return '<li>' + (n.supercup ? 'Supercup' : 'Kerstbeker, ' + esc(n.rondeNaam)) + ': ' + (n.walk ? 'door zonder te spelen' : (n.u === 'w' ? (n.poule ? 'gewonnen' : 'gewonnen, door') : n.u === 'g' ? 'gelijk' : n.poule ? 'verloren' : 'verloren, eruit') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? (n.supercup ? ' Jij wint de Supercup!' : ' Je wint de Kerstbeker!') : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'leesterug') return '<li>Alsnog uitbetaald: +' + munt(n.munten) + ' munten voor ' + n.n + (n.n === 1 ? ' goede leesvraag' : ' goede leesvragen') + ' in de krant. Leesvragen tellen niet meer mee voor je dagmaximum.</li>';
     if (n.s === 'kamp') return '<li>Trainingskamp: door ' + R.kampReeks + ' goede antwoorden op rij kreeg je hele selectie +' + n.fit + ' fitheid.</li>';
+    if (n.s === 'tuneterug') return '<li>De goaltunes zijn uit het spel gehaald. Voor ' + (n.n === 1 ? 'je goaltune' : 'je ' + n.n + ' goaltunes') + ' kreeg je ' + munt(n.munten) + ' munten terug.</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">&#9733;</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
     if (n.s === 'svw') return '<li><i class="cb-legendeteken">&#9733;</i> ' + esc(n.naam) + ' is de speler van de week van je divisie (' + n.g + (n.g === 1 ? ' goal' : ' goals') + ', ' + n.a + (n.a === 1 ? ' assist' : ' assists') + '). Dat staat nu in je prijzenkast.</li>';
@@ -538,7 +539,9 @@
   var MUZ = { el: null, fin: null, licht: 0.2, spot1: 2.2, spot2: 3.2, weg: 4.2, koor: 5.2, klap: 14 };
   function lotFinale(){ if (!MUZ.fin){ try { MUZ.fin = new Audio('kerst-finale-2.mp3'); MUZ.fin.preload = 'auto'; MUZ.fin.load(); } catch (e){ MUZ.fin = null; } } return MUZ.fin; }
   function lotMuziek(){ if (!MUZ.el){ try { MUZ.el = new Audio('kerst-hymne.mp3'); MUZ.el.preload = 'auto'; MUZ.el.load(); } catch (e){ MUZ.el = null; } } return MUZ.el; }
-  function lotMuziekStop(){ try { if (MUZ.el) MUZ.el.pause(); if (MUZ.fin) MUZ.fin.pause(); } catch (e){} }
+  /* de muziek bij de intro van een gewone wedstrijd (wedstrijd-intro.mp3, 12 s): de grote inzet valt op 7,0 s */
+  function wedMuziek(){ if (!MUZ.wed){ try { MUZ.wed = new Audio('wedstrijd-intro.mp3'); MUZ.wed.preload = 'auto'; MUZ.wed.load(); } catch (e){ MUZ.wed = null; } } return MUZ.wed; }
+  function lotMuziekStop(){ try { if (MUZ.el) MUZ.el.pause(); if (MUZ.fin) MUZ.fin.pause(); if (MUZ.wed) MUZ.wed.pause(); } catch (e){} }
   function wacht(ms){ return new Promise(function(k){ var t0 = performance.now(); (function f(){ if (!lot || lot.over) return k(); if (performance.now() - t0 >= ms / lot.snel) return k(); requestAnimationFrame(f); })(); }); }
   function lotKop(c, maat){ return c && c.logo ? C.logoSvg(c.logo, c.k1, c.k2, maat, '', c.vorm, c.letters) : '<i class="cb-pr-stip"></i>'; }
   function startLoting(k, opt){
@@ -1848,18 +1851,25 @@
   /* in welk stadion de herhaling speelt: dat van de thuisclub, maar een bekerwedstrijd altijd in een stadion van niveau R.bekerStadion */
   function stadionNiv(w){ return w.beker ? R.bekerStadion : Math.max(1, Math.min(5, (w.thuis && w.thuis.stadion) || 1)); }
   function stopWedstrijd(){ if (intro3d){ intro3d.stop(true); intro3d = null; lotMuziekStop(); } if (speler2){ cancelAnimationFrame(speler2.raf); speler2 = null; } }
-  /* De intro van een wedstrijd in de Kerstbeker (clubbaas-intro.js): een keer per wedstrijd en per apparaat, en altijd over te slaan.
+  /* De intro van een wedstrijd (clubbaas-intro.js): een keer per wedstrijd en per apparaat, en altijd over te slaan.
+     In de Kerstbeker bij elke wedstrijd, in het grootste stadion in de sneeuw. Daarbuiten alleen bij een wedstrijd van je eigen club,
+     in het stadion van de thuisclub en zonder de doelpunten: de camera vliegt naar binnen en landt bij de opstellingen. Niet bij een oefenwedstrijd.
      Niet bij Alle wedstrijden op het digibord, niet als je vanuit de krant naar een goal springt, en niet voor wie minder beweging wil. */
+  function introSleutel(w){ return 'cb-intro3d-' + w.dag + '-' + (w.kerst ? '' : (w.beker ? 'b' : w.div || 0) + '-') + w.m; }
   function introNodig(w){
-    if (!w.kerst || !window.CBINTRO || !CBINTRO.kan() || (bordModus && bordConf) || (wedKeuze && wedKeuze.spring)) return false;
+    if (w.oefen || !window.CBINTRO || !CBINTRO.kan() || (bordModus && bordConf) || (wedKeuze && wedKeuze.spring)) return false;
     try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e){}
-    try { if (localStorage.getItem('cb-intro3d-' + w.dag + '-' + w.m)) return false; } catch (e){}
+    if (!w.kerst && !(club && (w.thuis.naam === club.naam || w.uit.naam === club.naam))) return false;
+    try { if (localStorage.getItem(introSleutel(w))) return false; } catch (e){}
     return true;
   }
-  function speelIntro(w, ring, daarna){
+  function speelIntro(w, ring, daarna, landen){
     var elf = (w.sim && w.sim.elf) || [[], []], kies = function(k){ var n = (elf[k] || []).map(function(x){ return x.naam; }); return [10, 9, 8, 7, 6, 5, 4, 0].map(function(i){ return n[i] || ''; }); };
-    var a = null; try { if (window.GELUID && GELUID.aan()){ a = lotMuziek(); if (a){ a.muted = false; a.volume = 0.9; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } } } catch (e){ a = null; }
-    try { localStorage.setItem('cb-intro3d-' + w.dag + '-' + w.m, '1'); } catch (e){}
+    var a = null; try { if (window.GELUID && GELUID.aan()){ a = w.kerst ? lotMuziek() : wedMuziek(); if (a){ a.muted = false; a.volume = 0.9; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } } } catch (e){ a = null; }
+    try { localStorage.setItem(introSleutel(w), '1'); } catch (e){}
+    /* wat er op de titelkaart en de affiche staat */
+    var soort = w.kerst ? 'Kerstbeker' : w.supercup ? 'Supercup' : w.beker ? 'Klassenbeker' : w.vrij ? 'Vriendschappelijk' : C.divNaam(w.div || (club && club.div) || 1);
+    var ronde = w.beker ? (w.supercup ? '' : w.rondeNaam || '') : w.ronde ? 'Speelronde ' + w.ronde : '';
     /* de spelers in het tenue van hun club, net als in de herhaling: thuis het thuistenue, uit het uittenue, de keeper (de laatste) in geel */
     var kits = [w.thuis, w.uit].map(function(c, k){
       if (!k) return { k1: c.k1, k2: c.k2, patroon: c.patroon };
@@ -1871,9 +1881,18 @@
     /* een lang woord in de clubnaam: kleinere letters op de kaart, zodat het woord heel blijft */
     var lang = function(c){ return String(c.naam || '').split(/\s+/).some(function(x){ return x.length > 9; }) ? ' lang' : ''; };
     var gezicht = function(naam, k, i){ return C.gezichtTenue ? C.gezichtTenue(naam, 100, i === 7 ? { k1: '#F2D649', k2: '#14224C', patroon: 'effen' } : kits[k]) : ''; };
-    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, ronde: w.rondeNaam || '', audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
-      kaart: '<div class="cbi-affiche"><span class="rond">Kerstbeker' + (w.rondeNaam ? ' · ' + esc(w.rondeNaam) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
-      opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });
+    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 5 : stadionNiv(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
+      kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
+      opLanden: landen, opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });
+  }
+  /* waar het veld en de spelers van de herhaling in de lens staan: de intro landt precies op dat beeld. Nog niets getekend: null */
+  function landMeting(){
+    var L = $('cbLens'), V = $('cbWedVeld'), m0 = $('cbM0_0');
+    if (!L || !V || !m0 || !m0.style.transform) return null;
+    var lr = L.getBoundingClientRect();
+    var hoek = [[0, 0], [100, 0], [100, 100], [0, 100]].map(function(h){ var i = document.createElement('i'); i.style.cssText = 'position:absolute;width:0;height:0;left:' + h[0] + '%;top:' + h[1] + '%'; V.appendChild(i); var r = i.getBoundingClientRect(); i.remove(); return [r.left - lr.left, r.top - lr.top]; });
+    var spelers = [0, 1].map(function(k){ var uit = []; for (var i = 0; i < 11; i++){ var e = $('cbM' + k + '_' + i); if (!e) break; var r = e.getBoundingClientRect(); uit.push([r.left + r.width / 2 - lr.left, r.top + r.height / 2 - lr.top, r.width]); } return uit; });
+    return { lens: [lr.width, lr.height], hoek: hoek, spelers: spelers };
   }
   function laatsteWedstrijd(){ var n = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); })[0]; return n ? { dag: n.dag, div: n.div, m: n.m } : null; }
   function tekenWedstrijd(){
@@ -2027,19 +2046,29 @@
       (eerder.length > 1 ? '<div class="cb-kaart"><h3>Je vorige wedstrijden</h3><ul class="cb-nieuws">' + eerder.slice(0, 5).map(nieuwsRegel).join('') + '</ul></div>' : '') +
       '</div></aside></div>';
     requestAnimationFrame(function(){ tekenStadion(stadionNiv(w), w.thuis.k1, w.thuis.k2 || '#FBF6F1'); });
-    var begin = function(naIntro){
+    var begin = function(naIntro, wacht){
     /* liet de intro de opstellingen al in 3D zien, dan slaat de herhaling zijn eigen opstellingenscherm over */
     startSpeler(w, ring, ploeg, verstop ? function(){
       if (!bordModus) markeer(deze);
       var em = $('cbNaWed'); if (em){ em.hidden = false; var lijst = em.querySelector('.cb-nieuws'); if (lijst) lijst.innerHTML = eerder.slice(0, 5).map(nieuwsRegel).join(''); }
-    } : null, { zonderOpst: !!(naIntro && naIntro.opst) });
+    } : null, { zonderOpst: !!(naIntro && naIntro.opst), wacht: !!wacht });
     /* Alle wedstrijden op het digibord: elke wedstrijd als samenvatting, en dan door naar de volgende */
     if (bordModus && bordConf && speler2){ speler2.opKlaar = confKlaar; var sk2 = $('cbSamen'); if (sk2) sk2.click(); }
     /* vanuit de krant: meteen naar het moment van de goal */
     if (wedKeuze && wedKeuze.spring && speler2 && speler2.springM){ speler2.springM(wedKeuze.spring); delete wedKeuze.spring; }
     };
-    /* een wedstrijd in de Kerstbeker begint met de intro; de herhaling start als die klaar is of wordt overgeslagen */
-    if (introNodig(w)) speelIntro(w, ring, function(x){ if (wed === w && $('cbLens')) begin(x); }); else begin();
+    /* een wedstrijd van je eigen club en elke wedstrijd in de Kerstbeker begint met de intro; de herhaling start als die klaar is of wordt overgeslagen */
+    if (introNodig(w)){
+      /* vlak voor het eind van de intro start de herhaling er al onder, stil en wachtend: de intro landt op dat beeld */
+      var geland = false;
+      speelIntro(w, ring, function(x){
+        if (wed !== w || !$('cbLens')) return;
+        if (!geland) begin(x); else if (speler2 && speler2.wacht){ speler2.wacht = false; speler2.speelt = true; }
+      }, function(x){
+        if (wed !== w || !$('cbLens') || staand() || geland) return null;
+        geland = true; begin(x, true); return landMeting;
+      });
+    } else begin();
   }
   var SP = window.CBSPELER({ club: function(){ return club; }, zet: function(st){ speler2 = st; }, huidig: function(){ return speler2; } }), tekenStadion = SP.tekenStadion, startSpeler = SP.startSpeler, kantelNu = SP.kantelNu;
   /* ---------- stand ---------- */
@@ -3377,7 +3406,7 @@
         '<button type="button" class="cb-knop cb-blauw" id="cbTenueBewaar"' + (kosten > club.munten ? ' disabled title="Niet genoeg munten"' : '') + '>' + (kosten ? 'Kopen en opslaan · ' + munt(kosten) : 'Opslaan') + '</button></div></section>' +
       '<section class="cb-kaart cb-kiezer" aria-label="Kiezen"><div class="cb-kasttabs" role="tablist">' + KASTTABS.map(function(tb){ return '<button type="button" role="tab" data-kasttab="' + tb[0] + '" aria-selected="' + (x.tab === tb[0]) + '">' + tb[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-kastvak"><h3>' + (['logo', 'club', 'rug'].indexOf(x.tab) >= 0 ? KASTTABS.filter(function(tb){ return tb[0] === x.tab; })[0][1] : KITS.filter(function(k){ return k[0] === x.kit; })[0][1] + 'tenue · ' + KASTTABS.filter(function(tb){ return tb[0] === x.tab; })[0][1].toLowerCase()) + '</h3>' + kastInhoud(x, kit, k1, k2, lt) + '</div></section></div>';
-    $('cb-club').insertAdjacentHTML('beforeend', tuneKaart());
+    if (C.TUNES.length) $('cb-club').insertAdjacentHTML('beforeend', tuneKaart());
     /* tekstvelden: het voorbeeld loopt mee; de cursor blijft staan */
     [['cbLetters', function(v){ tenue.letters = C.lettersOk(v); }], ['cbSponsor', function(v){ tenue.sponsor = v.slice(0, 14); }], ['cbRugNaam', function(v){ tenue.rug.naam = C.rugOk({ naam: v }).naam; }], ['cbRugNr', function(v){ tenue.rug.nr = C.rugOk({ nr: v }).nr; }], ['cbStadionNaam', function(v){ tenue.stadionNaam = v; }]].forEach(function(v){
       var el = $(v[0]); if (!el) return;
@@ -3577,13 +3606,18 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v645', titel: 'De VAR en de loting van de Kerstbeker', punten: [
-    ['📺', 'De VAR kijkt mee', 'In de herhaling bekijkt de VAR soms een goal, een buitenspelgoal of een strafschop. Je ziet de buitenspellijn en hoort daarna het besluit.'],
-    ['🏆', 'De loting met muziek', 'De loting van de Kerstbeker op het digibord begint nu in het donker: het licht gaat uit, twee spots vinden de beker en dan zet het koor in. Als alle poules compleet zijn, klinkt de finale. Zet op het aftelscherm het geluid aan.'],
-    ['🛡️', 'Alle clubs in beeld', 'Op het aftelscherm van de Kerstbeker komen nu de clublogo\'s van alle clubs uit alle divisies voorbij, niet alleen die van één divisie.']
+  var UPDATE = { id: 'v657', titel: 'Een intro bij je wedstrijd', punten: [
+    ['🏟️', 'Een intro bij je wedstrijd', 'Een wedstrijd van je eigen club begint nu met een korte intro: de camera vliegt om het stadion van de thuisclub, duikt naar binnen en laat de opstellingen op het veld zien. Hoe groter het stadion, hoe meer tribunes je ziet. Overslaan kan altijd.'],
+    ['🎶', 'Goaltunes zijn weg', 'De goaltunes zijn uit het spel gehaald. Had je er een gekocht, dan heb je de munten teruggekregen.'],
+    ['🔄', 'Wie mag invallen?', 'Bij je opstelling, onder Wedstrijd, kies je nu zelf welke spelers gewisseld mogen worden en wie mag invallen.']
   ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
+    { titel: 'De VAR en de loting van de Kerstbeker', datum: '10 december', punten: [
+    ['📺', 'De VAR kijkt mee', 'In de herhaling bekijkt de VAR soms een goal, een buitenspelgoal of een strafschop. Je ziet de buitenspellijn en hoort daarna het besluit.'],
+    ['🏆', 'De loting met muziek', 'De loting van de Kerstbeker op het digibord begint nu in het donker: het licht gaat uit, twee spots vinden de beker en dan zet het koor in. Als alle poules compleet zijn, klinkt de finale. Zet op het aftelscherm het geluid aan.'],
+    ['🛡️', 'Alle clubs in beeld', 'Op het aftelscherm van de Kerstbeker komen nu de clublogo\'s van alle clubs uit alle divisies voorbij, niet alleen die van één divisie.']
+  ] },
     { titel: 'Wedstrijden rekenen slimmer', datum: '10 december', punten: [
     ['🥵', 'Moe tijdens de wedstrijd', 'Spelers worden nu tijdens de wedstrijd moe, het meest in het laatste halfuur. Met hoge druk of een snel tempo gaat dat sneller. Een invaller is vers: kies bij je tactiek een wisselbeleid en zorg voor een goede bank.'],
     ['🎯', 'Grote en kleine kansen', 'Niet elk schot is even gevaarlijk. In het verslag zie je de grote kansen, en bij de cijfers staan de verwachte goals: zoveel goals maak je gemiddeld met jouw kansen.'],

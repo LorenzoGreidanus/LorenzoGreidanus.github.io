@@ -159,6 +159,8 @@ window.CBSPELER = function(ctx){
     }
     var namen = [sim.elf[0].map(function(x){ return x.naam; }), sim.elf[1].map(function(x){ return x.naam; })];
     var st = { t: 0, snel: 1, kansen: false, speelt: true, laatst: 0, raf: 0, regels: -1, opEind: opEind || null, verstop: !!opEind, gezienTot: -1, vis: {}, snap: true, dtv: 0, klank: {}, linies: false, vp: {}, mtr: {}, samen: false };
+    /* wacht: de herhaling staat klaar onder de intro en begint pas als die weg is (st.wacht en st.speelt worden dan omgezet) */
+    if (opties && opties.wacht){ st.wacht = true; st.speelt = false; }
     var stil = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     var RECHT = ' translateZ(' + (staand() ? 12 : 15) + 'px) rotateX(-' + KANTEL + 'deg)', BALRECHT = ' translateZ(6px) rotateX(-' + KANTEL + 'deg)';
     function zaadje(m, n){ var h = C.hash(w.dag + ':' + w.div + ':' + m + ':' + n); return (h % 1000) / 1000; }
@@ -184,6 +186,8 @@ window.CBSPELER = function(ctx){
     segs.push({ m: 1, soort: 'intro', duur: 0, duurS: 2.4 });
     /* voor de aftrap: beide opstellingen in beeld (niet als de intro van de Kerstbeker ze net in 3D op het veld liet zien) */
     if (!(opties && opties.zonderOpst)) segs.push({ m: 1, soort: 'opst', duur: 6 });
+    /* na de intro in 3D: eerst kort de aftrap, elke ploeg op de eigen helft. Daar landt de intro op */
+    else if (opties.wacht) segs.push({ m: 1, soort: 'begin', duur: 0.7 });
     for (var m = 1; m <= eindM; m++){
       segs.push({ m: m, soort: 'rust0', duur: 0.9 });
       sim.momenten.filter(function(x){ return x.m === m; }).forEach(function(x){
@@ -272,7 +276,7 @@ window.CBSPELER = function(ctx){
       var sc = [0, 0], perM = {};
       segs.forEach(function(s){
         s.sc = sc.slice(); if (s.soort === 'kans' && s.mom.s === 'goal') sc = s.mom.stand.slice();
-        if (s.soort !== 'intro' && s.soort !== 'opst' && s.soort !== 'rust' && s.soort !== 'eind' && s.soort !== 'pen' && s.soort !== 'pens') (perM[s.m] = perM[s.m] || []).push(s);
+        if (s.soort !== 'intro' && s.soort !== 'opst' && s.soort !== 'begin' && s.soort !== 'rust' && s.soort !== 'eind' && s.soort !== 'pen' && s.soort !== 'pens') (perM[s.m] = perM[s.m] || []).push(s);
       });
       Object.keys(perM).forEach(function(m){ var tot = 0, cum = 0; perM[m].forEach(function(s){ tot += s.duur; }); perM[m].forEach(function(s){ s.klok0 = (m - 1) * 60 + cum / tot * 60; cum += s.duur; s.klok1 = (m - 1) * 60 + cum / tot * 60; }); });
     })();
@@ -772,7 +776,7 @@ window.CBSPELER = function(ctx){
         if (f >= 0.3 && f < 0.46){ roep = 'Overtreding!'; roepSoort = 'balwissel'; }
         else if (f >= 0.46){ roep = (s.mom.s === 'rood' ? (s.mom.tweede ? 'Tweede geel: rood voor ' : 'Rood voor ') : 'Geel voor ') + s.mom.naam; kaartKleur = s.mom.s; }
       }
-      else if (s.soort === 'intro' || s.soort === 'opst'){ aftrap = true; }
+      else if (s.soort === 'intro' || s.soort === 'opst' || s.soort === 'begin'){ aftrap = true; }
       else if (s.soort === 'rust'){ roep = s.verl ? 'Verlenging!' : 'Rust'; }
       else if (s.soort === 'eind'){ roep = sim.pens ? 'Gelijk: strafschoppen!' : 'Einde wedstrijd'; }
       else if (s.soort === 'pen'){
@@ -1118,7 +1122,7 @@ window.CBSPELER = function(ctx){
       }
       /* geluid: fluitje, trap, gejuich en oooh, een keer per moment */
       if (st.geluid && st.speelt && window.GELUID){
-        var klank = function(naam, sl){ if (st.klank[sl]) return; st.klank[sl] = 1; GELUID.speel(naam); };
+        var klank = function(naam, sl){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; GELUID.speel(naam); };
         if (segNr <= 2 && s.soort !== 'intro' && s.soort !== 'opst') klank('fluit', 'begin');
         if (s.soort === 'na' && s.mom.var === 'bs' && f >= 0.5) klank('fluit', segNr + 'v');
         if (s.soort === 'kans' && !herhaal){
@@ -1127,7 +1131,7 @@ window.CBSPELER = function(ctx){
           if (s.mom.extra === 'buitenspel' && !s.mom.var && f >= 0.79) klank('fluit', segNr + 'f');
           if (f >= 0.77) klank(s.mom.s === 'goal' ? 'juich' : 'oooh', segNr + 'u');
           /* je eigen goaltune als jouw club scoort */
-          if (f >= 0.8 && s.mom.s === 'goal' && s.mom.k === mijnKant && club && club.goaltune) klank('tune-' + club.goaltune, segNr + 'g');
+          if (f >= 0.8 && s.mom.s === 'goal' && s.mom.k === mijnKant && club && club.goaltune && C.TUNES.some(function(x){ return x[0] === club.goaltune; })) klank('tune-' + club.goaltune, segNr + 'g');
         }
         if (s.soort === 'kaart' && f >= 0.3) klank('fluit', segNr + 'f');
         if (s.soort === 'aftrap' && f >= 0.78) klank('fluit', segNr + 'f');

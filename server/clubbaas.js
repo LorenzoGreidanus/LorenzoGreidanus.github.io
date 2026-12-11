@@ -1249,6 +1249,16 @@ export class Clubbaas extends DurableObject {
       tm.giften.push(g.id); tm.munten += g.munten; iets = true;
       if (!g.stil) tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });   /* stil: zonder bericht in het clubnieuws */
     }
+    /* goaltunes zijn uit het spel gehaald: wie er een kocht, krijgt per tune de prijs terug. Een keer per club (tm.tuneTerug). */
+    if (!tm.tuneTerug){
+      tm.tuneTerug = true; iets = true;
+      const oud = (tm.bezit || []).filter(b => C.TUNES_OUD.some(id => b === "tune:" + id));
+      if (oud.length){
+        tm.bezit = tm.bezit.filter(b => oud.indexOf(b) < 0); tm.munten += oud.length * R.tunePrijs;
+        tm.nieuws.unshift({ t: nu, s: "tuneterug", n: oud.length, munten: oud.length * R.tunePrijs });
+      }
+      if (tm.goaltune && !C.TUNES.some(x => x[0] === tm.goaltune)) tm.goaltune = "";
+    }
     /* een dag niet (of weinig) gespeeld: de dag erna aanvullen tot de helft van wat je per dag kunt verdienen,
        zodat je niet ver achterraakt. tm.aanvulTot is de laatste dag die al is afgerekend. */
     const vandaag = C.dagVan(nu), gisteren = C.dagVan(nu - 864e5);
