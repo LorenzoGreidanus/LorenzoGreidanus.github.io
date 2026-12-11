@@ -1840,8 +1840,19 @@
     var elf = (w.sim && w.sim.elf) || [[], []], kies = function(k){ var n = (elf[k] || []).map(function(x){ return x.naam; }); return [10, 9, 8, 7, 6, 5, 4, 0].map(function(i){ return n[i] || ''; }); };
     var a = null; try { if (window.GELUID && GELUID.aan()){ a = lotMuziek(); if (a){ a.muted = false; a.volume = 0.9; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } } } catch (e){ a = null; }
     try { localStorage.setItem('cb-intro3d-' + w.dag + '-' + w.m, '1'); } catch (e){}
-    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], ronde: w.rondeNaam || '', audio: a,
-      kaart: '<div class="cbi-affiche"><span class="rond">Kerstbeker' + (w.rondeNaam ? ' · ' + esc(w.rondeNaam) : '') + '</span><div class="duel"><div class="club" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
+    /* de spelers in het tenue van hun club, net als in de herhaling: thuis het thuistenue, uit het uittenue, de keeper (de laatste) in geel */
+    var kits = [w.thuis, w.uit].map(function(c, k){
+      if (!k) return { k1: c.k1, k2: c.k2, patroon: c.patroon };
+      var u1 = c.uitK1 || c.k2, u2 = c.uitK2 || c.k1, up = c.uitPat || 'effen';
+      if (ring[1] === u1 || !(ring[1] === c.k1 || ring[1] === u2)) return { k1: u1, k2: u2, patroon: up };
+      if (ring[1] === u2) return { k1: u2, k2: u1, patroon: 'effen' };
+      return { k1: c.k1, k2: c.k2, patroon: c.patroon };
+    });
+    /* een lang woord in de clubnaam: kleinere letters op de kaart, zodat het woord heel blijft */
+    var lang = function(c){ return String(c.naam || '').split(/\s+/).some(function(x){ return x.length > 9; }) ? ' lang' : ''; };
+    var gezicht = function(naam, k, i){ return C.gezichtTenue ? C.gezichtTenue(naam, 100, i === 7 ? { k1: '#F2D649', k2: '#14224C', patroon: 'effen' } : kits[k]) : ''; };
+    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, ronde: w.rondeNaam || '', audio: a,
+      kaart: '<div class="cbi-affiche"><span class="rond">Kerstbeker' + (w.rondeNaam ? ' · ' + esc(w.rondeNaam) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opKlaar: function(){ intro3d = null; lotMuziekStop(); daarna(); } });
   }
   function laatsteWedstrijd(){ var n = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); })[0]; return n ? { dag: n.dag, div: n.div, m: n.m } : null; }
