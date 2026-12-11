@@ -33,7 +33,7 @@ import { behandel as teambaasBehandel } from "./teambaas.js";
 /* Clubbaas, de voetbalmanager: een object per club en een voor de liga (server/clubbaas.js) */
 export { Clubbaas } from "./clubbaas.js";
 import { behandel as clubbaasBehandel } from "./clubbaas.js";
-import { behandel as accountBehandel, ingelogd as accountIngelogd, mogelijk as accountMogelijk, isEigenaar, naamVan as accountNaam, kenmerkVan as accountKenmerk, eigenaarVan as accountEigenaar, zorgVoorCode as accountZorgVoorCode, verhuisCode as accountVerhuisCode } from "./account.js";
+import { behandel as accountBehandel, ingelogd as accountIngelogd, mogelijk as accountMogelijk, isEigenaar, naamVan as accountNaam, kenmerkVan as accountKenmerk, vanSchool as accountVanSchool, eigenaarVan as accountEigenaar, zorgVoorCode as accountZorgVoorCode, verhuisCode as accountVerhuisCode } from "./account.js";
 import { behandel as pmtBehandel } from "./pmt.js";
 const KLASSEMENTEN = { toren: true, zwaard: true, dag: true, mijnwerker: true, poortrace: true, kaarttoren: true, torendag: true };   /* dag en torendag: per datum een lijst, dag-2026-09-19 */
 /* de klassementen die per datum gaan: de Dagelijkse uitdaging en de daguitdaging van Torenverdediging */
@@ -386,7 +386,11 @@ async function verdeel(req, env, ctx){
       if (!await magDoor(env, req, "clubbaas", 1500, 60)) return json({ fout: "even wachten" }, 429);
       let id = await accountKenmerk(req, env);
       if (!id && lokaal && !accountMogelijk(env) && /^[a-z0-9]{1,20}$/.test(url.searchParams.get("test") || "")) id = "test:" + url.searchParams.get("test");
-      return clubbaasBehandel(req, env, url, { id, lokaal, magDoor: (wat, per, s) => magDoor(env, req, wat, per, s) });
+      /* met CLUBBAAS_TENANT (het tenant-id van de school) kan alleen een account van die school een nieuwe club starten.
+         Clubs die er al zijn, spelen gewoon door */
+      let school = "";
+      if (env.CLUBBAAS_TENANT && id && /\/start\/?$/.test(p)) school = await accountVanSchool(req, env, env.CLUBBAAS_TENANT);
+      return clubbaasBehandel(req, env, url, { id, lokaal, school, magDoor: (wat, per, s) => magDoor(env, req, wat, per, s) });
     }
     /* inloggen met Microsoft, optioneel, gekoppeld aan een speelcode (account.js) */
     if (p === "/api/account" || p.startsWith("/api/account/")){

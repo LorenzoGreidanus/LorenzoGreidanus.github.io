@@ -152,6 +152,22 @@ export async function kenmerkVan(req, env){
   if (!mogelijk(env)) return "";
   try { const s = await sessie(env, req); return s && s.id ? String(s.id) : ""; } catch (e){ return ""; }
 }
+/* Bij welke school (tenant van Microsoft) een account hoort, als hash. */
+export async function schoolHash(tid){ return hex("lg-school|" + String(tid || "").trim().toLowerCase()); }
+/* Hoort het ingelogde account bij de school met dit tenant-id? Geeft "ja", "nee" of "onbekend". Onbekend: het account
+   logde voor het laatst in voordat de school werd bewaard; een keer opnieuw inloggen lost dat op. */
+export async function vanSchool(req, env, tenant){
+  if (!mogelijk(env)) return "onbekend";
+  try {
+    const s = await sessie(env, req);
+    if (!s) return "onbekend";
+    const r = await (await account(env, s.id)).fetch("https://account/lees");
+    if (!r.ok) return "onbekend";
+    const j = await r.json();
+    if (!j || !j.school) return "onbekend";
+    return j.school === await schoolHash(tenant) ? "ja" : "nee";
+  } catch (e){ console.warn("account: school opzoeken mislukt", e && e.message); return "onbekend"; }
+}
 /* Wie er is ingelogd en welke speelcode aan dat account hangt, of null.
    index.js laat een profiel dat bij een account hoort alleen bijwerken door
    dat account: anders kan iedereen die de acht letters kent je munten
@@ -346,7 +362,9 @@ export async function behandel(req, env, url, hulp){
     const id = await hex("lg-account|" + claims.sub);
     const naam = String(claims.name || claims.preferred_username || "").split("@")[0].replace(/[<>]/g, "").slice(0, 40) || "iemand";
     const beheer = await isBeheer(claims);
-    const r2 = await (await account(env, id)).fetch("https://account/aanmelden", { method: "POST", body: JSON.stringify({ naam, beheer }) });
+    /* van welke school (tenant) het account is: alleen een hash, voor onderdelen die bij een school horen (Clubbaas) */
+    const school = await schoolHash(claims.tid);
+    const r2 = await (await account(env, id)).fetch("https://account/aanmelden", { method: "POST", body: JSON.stringify({ naam, beheer, school }) });
     if (!r2.ok) return naar("fout");
     try {
       const code = await zorgVoorCode(env, id, pak.apparaat || "");
@@ -483,12 +501,13 @@ export class Account extends DurableObject {
       if (!this.stand) this.stand = { sinds: Date.now(), code: "" };
       this.stand.naam = String(inz.naam || "").slice(0, 40);
       this.stand.beheer = !!inz.beheer;
+      if (/^[0-9a-f]{64}$/.test(inz.school || "")) this.stand.school = inz.school;
       await this.bewaar();
       return json({ ok: true, naam: this.stand.naam, code: this.stand.code || "", beheer: this.stand.beheer });
     }
     if (!this.stand) return json({ fout: "geen account" }, 404);
     if (url.pathname === "/lees"){
-      return json({ ok: true, naam: this.stand.naam, code: this.stand.code || "", sinds: this.stand.sinds, beheer: !!this.stand.beheer });
+      return json({ ok: true, naam: this.stand.naam, code: this.stand.code || "", sinds: this.stand.sinds, beheer: !!this.stand.beheer, school: this.stand.school || "" });
     }
     /* De tijdlijnen van dit account (Tijdlijnmaker). tl:lijst = { l: [kopjes], weg: { id: wanneer } }; een tijdlijn
        zelf staat als JSON in stukken tl:<id>:<i>. Alles gaat eerst door TIJDLIJN.schoonModel. Een oudere versie

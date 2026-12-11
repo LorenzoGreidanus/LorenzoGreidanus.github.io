@@ -5086,6 +5086,13 @@ export async function behandel(req, env, url, hulp){
   let o = {};
   if (req.method === "POST"){ try { o = await req.json(); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); } }
   if ((p === "/" || p === "") && req.method === "GET") return club.fetch("https://club/lees");
+  if (p === "/start" && req.method === "POST" && (hulp.school === "nee" || hulp.school === "onbekend")){
+    /* alleen wie nog geen club heeft, wordt geweigerd */
+    const heeft = await (await club.fetch("https://club/lees")).json().catch(() => ({}));
+    if (heeft && heeft.nieuw) return json(hulp.school === "nee"
+      ? { fout: "Een nieuwe club starten kan alleen met een schoolaccount van Eduvier.", school: "nee" }
+      : { fout: "Log uit en log opnieuw in met je schoolaccount van Eduvier. Daarna kun je een club starten.", school: "onbekend" }, 403);
+  }
   if (p === "/start" && req.method === "POST") return post("/start", { naam: o.naam, k1: o.k1, k2: o.k2, logo: o.logo, id: hulp.id });
   if (p === "/upgrade" && req.method === "POST") return post("/upgrade", { wat: o.wat });
   if (p === "/academie" && req.method === "POST") return post("/academie", { id: o.id, terug: !!o.terug });
