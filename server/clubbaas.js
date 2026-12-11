@@ -1032,7 +1032,8 @@ const MARKTVERS = [
   { id: "m2026-12-08", dag: "2026-12-08", divs: [1, 2], n: 6 },
   { id: "m2026-12-09", dag: "2026-12-09", divs: [1, 2], n: 6 },
   { id: "m2026-12-09b", dag: "2026-12-09", divs: [1], n: 6 },
-  { id: "m2026-12-10", dag: "2026-12-10", divs: [1, 2, 3], n: 6 }
+  { id: "m2026-12-10", dag: "2026-12-10", divs: [1, 2, 3], n: 6 },
+  { id: "m2026-12-11", dag: "2026-12-11", divs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], n: 6 }   /* alle divisies */
 ];
 /* de kans op een docent in de veiling op een bepaalde dag, in plaats van R.docentKans (0 = zeker niet, 1 = zeker wel) */
 const DOCENTDAG = { "2026-12-15": 0, "2026-12-17": 0 };
