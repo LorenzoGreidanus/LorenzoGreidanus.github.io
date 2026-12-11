@@ -2029,9 +2029,11 @@ export class Clubbaas extends DurableObject {
       const bedrag = Math.floor(+o.bedrag || 0), soort = o.soort === "huur" ? "huur" : "koop", dagen = soort === "huur" ? [3, 7, 14, 0].indexOf(+o.dagen) >= 0 ? +o.dagen : 7 : 0;
       if (!(bedrag >= R.vsMin)) return json({ fout: "bied minstens " + R.vsMin + " munten" }, 400);
       if (bedrag > tm.munten) return json({ fout: "zoveel munten heb je niet" }, 409);
+      const zinB = vsBericht(o.zin);
+      if (zinB === null) return json({ fout: "kies andere woorden voor je bericht" }, 400);
       tm.vsGeld = tm.vsGeld || {};
       if (tm.spelers.length + Object.keys(tm.vsGeld).length + Object.keys(tm.biedt || {}).length >= R.selectieMax(tm.complex)) return json({ fout: "je selectie is (bijna) vol: verkoop eerst iemand of bouw je trainingscomplex uit" }, 409);
-      const r = await this.naarLiga("vs-nieuw", { id: tm.id, naam: tm.naam, div: tm.div, naar: String(o.naar || ""), speler: String(o.speler || ""), soort, dagen, bedrag });
+      const r = await this.naarLiga("vs-nieuw", { id: tm.id, naam: tm.naam, div: tm.div, naar: String(o.naar || ""), speler: String(o.speler || ""), soort, dagen, bedrag, zin: zinB });
       if (!r.ok) return json({ fout: r.fout || "dat lukte niet" }, 409);
       tm.munten -= bedrag; tm.vsGeld[r.vs] = bedrag;
       await this.bewaarClub(false);
@@ -2043,6 +2045,9 @@ export class Clubbaas extends DurableObject {
       const bij = (l.in || []).filter(x => x.id === vid)[0], van = (l.uit || []).filter(x => x.id === vid)[0];
       if (!bij && !van) return json({ fout: "dit voorstel is er niet meer" }, 404);
       tm.vsGeld = tm.vsGeld || {};
+      /* een bericht bij een nee of een tegenbod */
+      const zinA = vsBericht(o.zin);
+      if (zinA === null) return json({ fout: "kies andere woorden voor je bericht" }, 400);
       let r;
       if (bij){
         /* een voorstel aan jou: ja, nee of een tegenbod */
@@ -2061,8 +2066,8 @@ export class Clubbaas extends DurableObject {
         } else if (keuze === "tegen"){
           const b = Math.floor(+o.bedrag || 0);
           if (!(b >= R.vsMin) || b === bij.bedrag) return json({ fout: "kies een ander bedrag" }, 400);
-          r = await this.naarLiga("vs-antwoord", { id: tm.id, vs: vid, keuze, bedrag: b });
-        } else r = await this.naarLiga("vs-antwoord", { id: tm.id, vs: vid, keuze: "nee" });
+          r = await this.naarLiga("vs-antwoord", { id: tm.id, vs: vid, keuze, bedrag: b, zin: zinA });
+        } else r = await this.naarLiga("vs-antwoord", { id: tm.id, vs: vid, keuze: "nee", zin: zinA });
       } else {
         /* je eigen voorstel: intrekken, of ja of nee op het tegenbod */
         const apart = tm.vsGeld[vid] || 0;
@@ -2170,7 +2175,7 @@ export class Clubbaas extends DurableObject {
         }
       }
       else if (x.s === "svw"){ this.prestatie("svw"); }
-      else if (x.s === "vsTerug"){ tm.vsGeld = tm.vsGeld || {}; const b = tm.vsGeld[x.vs] != null ? tm.vsGeld[x.vs] : (x.bedrag || 0); delete tm.vsGeld[x.vs]; tm.munten += b; tm.nieuws.unshift({ t: Date.now(), s: "vsterug", naam: x.naam, club: x.club, reden: x.reden, bedrag: b }); }
+      else if (x.s === "vsTerug"){ tm.vsGeld = tm.vsGeld || {}; const b = tm.vsGeld[x.vs] != null ? tm.vsGeld[x.vs] : (x.bedrag || 0); delete tm.vsGeld[x.vs]; tm.munten += b; tm.nieuws.unshift({ t: Date.now(), s: "vsterug", naam: x.naam, club: x.club, reden: x.reden, bedrag: b, zin: x.zin || undefined }); }
       else if (x.s === "vsJa"){
         /* je bod is aangenomen: de speler komt erbij (gehuurd: tot x.tot) */
         tm.vsGeld = tm.vsGeld || {}; delete tm.vsGeld[x.vs];
@@ -3886,7 +3891,7 @@ export class Clubbaas extends DurableObject {
           if (!sn) continue;
           clubs.push({ id: cid, naam: sn.naam, k1: sn.k1, k2: sn.k2, logo: sn.logo, vorm: sn.vorm, letters: sn.letters, spelers: (sn.selectie || sn.elf.concat(sn.bank)).map(x => ({ id: x.id, naam: x.naam, pos: x.pos, rol: x.rol, kw: x.kw, huur: !!x.huur, vast: this.vsVast(x.naam) })) });
         }
-        const kort = x => ({ id: x.id, van: x.van, vanNaam: x.vanNaam, naarNaam: x.naarNaam, speler: x.speler, soort: x.soort, dagen: x.dagen, bedrag: x.bedrag, tegen: x.tegen, status: x.status, tot: x.tot });
+        const kort = x => ({ id: x.id, van: x.van, vanNaam: x.vanNaam, naarNaam: x.naarNaam, speler: x.speler, soort: x.soort, dagen: x.dagen, bedrag: x.bedrag, tegen: x.tegen, status: x.status, tot: x.tot, zin: x.zin || undefined, zin2: x.zin2 || undefined });
         return { open: true, clubs, koop: { n: this.vsWeek(id), max: R.vsWeekMax, dagen: R.vsVastDagen }, in: lg.vs.filter(x => x.naar === id).map(kort), uit: lg.vs.filter(x => x.van === id).map(kort),
           huur: lg.huur.filter(h => h.van === id || h.naar === id).map(h => ({ naam: h.speler.naam, tot: h.tot, uit: h.van === id, club: h.van === id ? h.naarNaam : h.vanNaam })) };
       };
@@ -3901,6 +3906,7 @@ export class Clubbaas extends DurableObject {
         if (lg.vs.filter(x => x.van === id).length >= R.vsMax) return json({ fout: "je hebt al " + R.vsMax + " voorstellen open staan" });
         const x = { id: "vs" + willekeur(8), div, van: id, vanNaam: String(o.naam || "een club").slice(0, 24), naar, naarNaam: sn.naam, speler: { id: sp.id, naam: sp.naam, rol: sp.rol, pos: sp.pos, kw: sp.kw },
           soort: o.soort === "huur" ? "huur" : "koop", dagen: o.soort === "huur" ? ([3, 7, 14, 0].indexOf(+o.dagen) >= 0 ? +o.dagen : 7) : 0, bedrag: Math.floor(+o.bedrag || 0), tegen: 0, status: "open", t: nu, tot: nu + R.vsUren * 3600000 };
+        if (o.zin) x.zin = String(o.zin).slice(0, C.VS_ZINMAX);
         { const nee = this.vsMag(x, id); if (nee) return json({ fout: nee }); }
         lg.vs.push(x); await this.bewaarLiga();
         return json({ ok: true, vs: x.id, lijst: await lijst() });
@@ -3917,8 +3923,8 @@ export class Clubbaas extends DurableObject {
       if (x.naar === id){
         if (x.status !== "open") return json({ fout: "nu is de andere club aan de beurt" });
         if (keuze === "ja"){ if (!o.speler) return json({ fout: "geen speler" }); const nee = this.vsMag(x, id); if (nee) return json({ fout: nee }); return json({ ok: true, tot: await this.vsDoen(x, o.speler) }); }
-        if (keuze === "tegen"){ x.status = "tegen"; x.tegen = Math.floor(+o.bedrag || 0); x.tot = nu + R.vsUren * 3600000; await this.bewaarLiga(); return json({ ok: true }); }
-        await this.meld(x.van, { s: "vsTerug", vs: x.id, bedrag: x.bedrag, naam: x.speler.naam, club: x.naarNaam, reden: "nee" });
+        if (keuze === "tegen"){ x.status = "tegen"; x.tegen = Math.floor(+o.bedrag || 0); if (o.zin) x.zin2 = String(o.zin).slice(0, C.VS_ZINMAX); else delete x.zin2; x.tot = nu + R.vsUren * 3600000; await this.bewaarLiga(); return json({ ok: true }); }
+        await this.meld(x.van, { s: "vsTerug", vs: x.id, bedrag: x.bedrag, naam: x.speler.naam, club: x.naarNaam, reden: "nee", zin: o.zin ? String(o.zin).slice(0, C.VS_ZINMAX) : undefined });
         lg.vs = lg.vs.filter(y => y !== x); await this.bewaarLiga();
         return json({ ok: true });
       }
@@ -5077,6 +5083,13 @@ export class Clubbaas extends DurableObject {
 /* ============================================================================
    DE ROUTES. hulp: { id (het account of in een lokale test een testnaam), magDoor, lokaal }
    ============================================================================ */
+/* Een bericht bij een transfervoorstel: eigen tekst, opgeschoond en ingekort. Geeft "" bij geen bericht en null als er
+   een scheldwoord in staat (dan gaat het voorstel of het antwoord niet door en kiest de leerling andere woorden). */
+function vsBericht(t){
+  const s = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, C.VS_ZINMAX);
+  if (!s) return "";
+  return vies(s) ? null : s;
+}
 export async function behandel(req, env, url, hulp){
   const p = url.pathname.replace(/^\/api\/clubbaas/, "") || "/";
   if (!hulp.id) return json({ fout: "log in om een club te hebben", uit: true }, 401);
@@ -5115,11 +5128,11 @@ export async function behandel(req, env, url, hulp){
   if (p === "/voorstellen" && req.method === "GET") return club.fetch("https://club/vs-lijst");
   if (p === "/voorstel" && req.method === "POST"){
     if (!await hulp.magDoor("cb-vs", 60, 60)) return json({ fout: "even wachten" }, 429);
-    return post("/vs-nieuw", { naar: o.naar, speler: o.speler, soort: o.soort, dagen: o.dagen, bedrag: o.bedrag });
+    return post("/vs-nieuw", { naar: o.naar, speler: o.speler, soort: o.soort, dagen: o.dagen, bedrag: o.bedrag, zin: o.zin });
   }
   if (p === "/voorstel-antwoord" && req.method === "POST"){
     if (!await hulp.magDoor("cb-vs", 60, 60)) return json({ fout: "even wachten" }, 429);
-    return post("/vs-antwoord", { vs: o.vs, keuze: o.keuze, bedrag: o.bedrag });
+    return post("/vs-antwoord", { vs: o.vs, keuze: o.keuze, bedrag: o.bedrag, zin: o.zin });
   }
   if (p === "/koop" && req.method === "POST") return post("/koop", { id: o.id });
   if (p === "/legende" && req.method === "POST") return post("/legende", { id: o.id });

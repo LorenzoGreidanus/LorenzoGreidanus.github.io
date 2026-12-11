@@ -324,7 +324,7 @@
     if (n.s === 'gehuurd') return '<li>Gehuurd van ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten. Hij speelt bij jou tot ' + dagKort(n.tot) + '.</li>';
     if (n.s === 'vsverkocht') return '<li>Verkocht aan ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten.</li>';
     if (n.s === 'verhuurd') return '<li>Verhuurd aan ' + esc(n.club) + ': ' + esc(n.naam) + ' voor ' + munt(n.bedrag) + ' munten' + (n.tot ? '. Hij komt terug op ' + dagKort(n.tot) : '') + '.</li>';
-    if (n.s === 'vsterug') return '<li>' + (n.reden === 'nee' ? esc(n.club) + ' wil ' + esc(n.naam) + ' niet kwijt.' : n.reden === 'markt' ? 'De transfermarkt is dicht: je voorstel voor ' + esc(n.naam) + ' gaat niet door.' : n.reden === 'weg' ? esc(n.naam) + ' speelt niet meer bij ' + esc(n.club) + '.' : esc(n.club) + ' antwoordde niet op je voorstel voor ' + esc(n.naam) + '.') + ' Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
+    if (n.s === 'vsterug') return '<li>' + (n.reden === 'nee' ? esc(n.club) + ' wil ' + esc(n.naam) + ' niet kwijt.' : n.reden === 'markt' ? 'De transfermarkt is dicht: je voorstel voor ' + esc(n.naam) + ' gaat niet door.' : n.reden === 'weg' ? esc(n.naam) + ' speelt niet meer bij ' + esc(n.club) + '.' : esc(n.club) + ' antwoordde niet op je voorstel voor ' + esc(n.naam) + '.') + (n.reden === 'nee' && n.zin ? ' "' + esc(n.zin) + '"' : '') + ' Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'huurklaar') return '<li>' + (n.eerder ? 'Je stuurde ' + esc(n.naam) + ' eerder terug naar ' + esc(n.club) + '.' : 'De huur is voorbij: ' + esc(n.naam) + ' gaat terug naar ' + esc(n.club) + '.') + '</li>';
     if (n.s === 'huurterug') return '<li>' + esc(n.naam) + (n.eerder ? ' is eerder terug: ' + esc(n.club) + ' stuurde hem terug voor de huur voorbij was.' : ' is terug van zijn huurperiode bij ' + esc(n.club) + '.') + '</li>';
     if (n.s === 'doel'){ var dd = C.doel(n.k); return dd ? '<li>Seizoensdoel ' + esc(dd[1].toLowerCase()) + (n.ok ? ' gehaald: +' + munt(n.munten) + ' munten.' : ' niet gehaald: je eindigde ' + n.plek + 'e.') + '</li>' : ''; }
@@ -3147,7 +3147,10 @@
       '</div>' + tip + '</div>';
   }
   /* ---------- voorstellen aan klasgenoten: kopen of huren ---------- */
-  var vsData = null, vsClub = '', vsOpen = '', vsSoort = 'koop', vsDagen = 7;
+  var vsData = null, vsClub = '', vsOpen = '', vsSoort = 'koop', vsDagen = 7, vsZinBod = '';
+  /* een bericht bij een voorstel: zelf typen (hoogstens C.VS_ZINMAX tekens), met voorbeelden uit C.VS_ZINNEN; en het bericht tonen */
+  function vsZinKeuze(soort, id, tekst){ return '<label class="cb-veld cb-vszinkeuze"><span>' + (soort === 'antwoord' ? 'Bericht bij nee of een tegenbod' : 'Bericht erbij') + ' <small>(mag)</small></span><input type="text" id="' + id + '" maxlength="' + C.VS_ZINMAX + '" autocomplete="off" list="cbVsTips_' + soort + '" placeholder="typ een kort bericht" value="' + esc(tekst || '') + '"><datalist id="cbVsTips_' + soort + '">' + (C.VS_ZINNEN[soort] || []).map(function(z){ return '<option value="' + esc(z) + '">'; }).join('') + '</datalist></label>'; }
+  function vsZinToon(tekst, wie){ return tekst ? '<q class="cb-vszin">' + (wie ? '<b>' + esc(wie) + ':</b> ' : '') + esc(tekst) + '</q>' : ''; }
   function vsWaarde(kw){ return C.waarde(kw); }
   function vsVoorstel(sp){ var w = vsWaarde(sp.kw); return vsSoort === 'huur' ? Math.max(R.vsMin, Math.round(w * 0.15 * (vsDagen || 28) / 7 / 10) * 10) : w; }
   function huurDuur(d){ return d ? 'voor ' + d + ' dagen' : 'voor de rest van het seizoen'; }
@@ -3167,8 +3170,8 @@
       var form = vsOpen !== sp.id ? '' : '<div class="cb-vsform"><div class="cb-seg" role="group" aria-label="Kopen of huren"><button type="button" data-vssoort="koop" aria-pressed="' + (vsSoort === 'koop') + '">Kopen</button><button type="button" data-vssoort="huur" aria-pressed="' + (vsSoort === 'huur') + '">Huren</button></div>' +
         (vsSoort === 'huur' ? '<label class="cb-veld"><span>Hoe lang</span><select id="cbVsDagen">' + [3, 7, 14, 0].map(function(d){ return '<option value="' + d + '"' + (d === vsDagen ? ' selected' : '') + '>' + (d ? d + ' dagen' : 'rest van het seizoen') + '</option>'; }).join('') + '</select></label>' : '') +
         (vsSoort === 'koop' && (sp.vast > nu() || weekVol) ? '<p class="cb-vsnee">' + (sp.vast > nu() ? esc(sp.naam) + ' is net van club gewisseld en kan tot ' + tijdTekst(sp.vast).split(' om ')[0] + ' niet gekocht worden.' : 'Je hebt deze week al ' + kp.max + ' transfers met klasgenoten gedaan. Maandag kan het weer.') + ' Huren kan wel.</p>' :
-        '<label class="cb-veld"><span>Jouw bod in munten</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + R.vsMin + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, vsVoorstel(sp)) + '"></label>' +
-        '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + esc(sp.id) + '">Voorstel sturen</button>') +
+        '<label class="cb-veld"><span>Jouw bod in munten</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + R.vsMin + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, vsVoorstel(sp)) + '"></label>' + vsZinKeuze('bod', 'cbVsZin', vsZinBod) +
+        '<button type="button" class="cb-knop cb-oker" data-vsstuur=""' + esc(sp.id) + '">Voorstel sturen</button>') +
         '<p class="cb-klein">Hij is ' + munt(vsWaarde(sp.kw)) + ' munten waard. Je munten gaan opzij tot ' + esc(c.naam) + ' antwoordt; zegt de club nee of antwoordt hij niet binnen een dag, dan krijg je ze terug.' + (vsSoort === 'huur' ? ' Na de huur gaat hij vanzelf terug.' : '') + '</p></div>';
       return '<div class="cb-vsrij">' + gezicht(sp.naam, 28, sp.pos) + '<div><b>' + esc(sp.naam) + '</b><small>' + rolTag(sp) + ' · kwaliteit ' + sp.kw + ' · waard ' + munt(vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
     }).join('');
@@ -3186,11 +3189,11 @@
       if (isIn){
         if (x.status === 'tegen') return '<li><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'huren ' + huurDuur(x.dagen) : 'kopen') + '. Jij vroeg ' + munt(x.tegen) + ' munten in plaats van ' + munt(x.bedrag) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></li>';
         if (x.status === 'akkoord') return '<li><b>' + esc(x.vanNaam) + '</b> zegt ja op je tegenbod voor ' + esc(x.speler.naam) + '. De ' + (x.soort === 'huur' ? 'huur' : 'verkoop') + ' gaat nu door.</li>';
-        return '<li class="cb-vsvraag"><span><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + vsTekst(x) + '. Hij is ' + munt(vsWaarde(x.speler.kw)) + ' waard. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span></span>' +
+        return '<li class="cb-vsvraag"><span><b>' + esc(x.vanNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + vsTekst(x) + '. Hij is ' + munt(vsWaarde(x.speler.kw)) + ' waard. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span>' + vsZinToon(x.zin, x.vanNaam) + '</span>' + vsZinKeuze('antwoord', 'cbVsZin_' + esc(x.id), '') +
           '<span class="cb-vsknoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-vsant="' + esc(x.id) + '|ja">Ja</button><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Nee</button>' +
           '<label class="cb-vstegen"><span class="sronly">Tegenbod</span><input type="number" inputmode="numeric" min="' + R.vsMin + '" step="10" id="cbVsTegen_' + esc(x.id) + '" placeholder="ander bedrag"></label><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|tegen">Tegenbod</button></span></li>';
       }
-      if (x.status === 'tegen') return '<li class="cb-vsvraag"><span><b>' + esc(x.naarNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'verhuren' : 'verkopen') + ' voor ' + munt(x.tegen) + ' munten, niet voor ' + munt(x.bedrag) + '. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span></span>' +
+      if (x.status === 'tegen') return '<li class="cb-vsvraag"><span><b>' + esc(x.naarNaam) + '</b> wil ' + esc(x.speler.naam) + ' ' + (x.soort === 'huur' ? 'verhuren' : 'verkopen') + ' voor ' + munt(x.tegen) + ' munten, niet voor ' + munt(x.bedrag) + '. <span class="cb-klein">' + nog(x) + ' om te antwoorden</span>' + vsZinToon(x.zin2, x.naarNaam) + '</span>' +
         '<span class="cb-vsknoppen"><button type="button" class="cb-knop cb-oker cb-smal" data-vsant="' + esc(x.id) + '|ja">Ja, voor ' + munt(x.tegen) + '</button><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Nee</button></span></li>';
       if (x.status === 'akkoord') return '<li>Afgesproken: je ' + (x.soort === 'huur' ? 'huurt' : 'koopt') + ' ' + esc(x.speler.naam) + ' van ' + esc(x.naarNaam) + ' voor ' + munt(x.tegen) + ' munten. Hij komt bij je zodra ' + esc(x.naarNaam) + ' Clubbaas opent.</li>';
       return '<li class="cb-vsvraag"><span>Je wilt ' + esc(x.speler.naam) + ' van <b>' + esc(x.naarNaam) + '</b> ' + vsTekst(x) + '. <span class="cb-klein">Wacht op antwoord (' + nog(x) + ').</span></span><span class="cb-vsknoppen"><button type="button" class="cb-knop cb-rand cb-smal" data-vsant="' + esc(x.id) + '|nee">Intrekken</button></span></li>';
@@ -3207,6 +3210,7 @@
     if (vsData && liga) liga.vs = { in: (vsData.in || []).filter(function(x){ return x.status === 'open'; }).length, tegen: (vsData.uit || []).filter(function(x){ return x.status === 'tegen'; }).length };
     tekenTransfers();
   }
+  document.addEventListener('input', function(e){ if (e.target.id === 'cbVsZin') vsZinBod = e.target.value; });
   document.addEventListener('change', function(e){ if (e.target.id === 'cbVsClub'){ vsClub = e.target.value; vsOpen = ''; tekenTransfers(); return; } if (e.target.id === 'cbVsDagen'){ vsDagen = +e.target.value; var c = (vsData.clubs || []).filter(function(x){ return x.id === vsClub; })[0], sp = c && c.spelers.filter(function(x){ return x.id === vsOpen; })[0], b = $('cbVsBedrag'); if (sp && b) b.value = Math.min(club.munten, vsVoorstel(sp)); } });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-vsclub]'); if (b){ vsClub = b.getAttribute('data-vsclub'); vsOpen = ''; tekenTransfers(); return; }
@@ -3217,11 +3221,12 @@
       if (bedrag < R.vsMin){ melding('Bied minstens ' + R.vsMin + ' munten.'); return; }
       if (bedrag > club.munten){ melding('Zoveel munten heb je niet.'); return; }
       b.disabled = true;
-      api('/voorstel', { naar: vsClub, speler: b.getAttribute('data-vsstuur'), soort: vsSoort, dagen: vsDagen, bedrag: bedrag }).then(function(j){ vsKlaar(j, j.club ? 'Je voorstel is verstuurd.' : ''); });
+      api('/voorstel', { naar: vsClub, speler: b.getAttribute('data-vsstuur'), soort: vsSoort, dagen: vsDagen, bedrag: bedrag, zin: vsZinBod }).then(function(j){ if (j.club) vsZinBod = ''; vsKlaar(j, j.club ? 'Je voorstel is verstuurd.' : ''); });
       return;
     }
     b = e.target.closest('[data-vsant]'); if (b){
-      var d = b.getAttribute('data-vsant').split('|'), body = { vs: d[0], keuze: d[1] };
+      var d = b.getAttribute('data-vsant').split('|'), body = { vs: d[0], keuze: d[1] }, zk = $('cbVsZin_' + d[0]);
+      if (zk && zk.value.trim() && d[1] !== 'ja') body.zin = zk.value;
       if (d[1] === 'tegen'){ var inp = $('cbVsTegen_' + d[0]), w = Math.floor(+(inp && inp.value) || 0); if (w < R.vsMin){ melding('Vul een ander bedrag in.'); if (inp) inp.focus(); return; } body.bedrag = w; }
       b.disabled = true;
       api('/voorstel-antwoord', body).then(function(j){ vsKlaar(j, j.club ? (d[1] === 'tegen' ? 'Je tegenbod is verstuurd.' : d[1] === 'ja' ? 'Afgesproken.' : 'Gedaan.') : ''); });
