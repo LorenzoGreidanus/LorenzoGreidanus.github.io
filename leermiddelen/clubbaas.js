@@ -1183,13 +1183,13 @@
       superKaart += '<div class="cb-kaart cb-bekerkaart cb-po"><div class="cb-rij"><h3>Play-offs</h3><button type="button" class="cb-link" data-naar="stand">stand</button></div><p class="cb-klein" style="margin:0">Jij speelt ' + tijdTekst(l.playoff.t) + ' play-offs ' + (poA ? 'thuis tegen ' + esc(mijnPo.b.naam) : 'uit bij ' + esc(mijnPo.a.naam)) + '. ' +
         (poA ? 'Win je, dan blijf je in de ' + esc(C.divNaam(mijnPo.boven)) + '. Verlies je, dan speel je volgend seizoen in de ' + esc(C.divNaam(mijnPo.onder)) + '.' : 'Win je, dan promoveer je naar de ' + esc(C.divNaam(mijnPo.boven)) + '. Verlies je, dan blijf je in de ' + esc(C.divNaam(mijnPo.onder)) + '.') + ' Bij gelijkspel volgen strafschoppen.</p></div>';
     }
-    var wedstrijd = l.vakantie && !tg ? '' : '<div class="cb-kaart cb-huiswed"><div class="cb-rij"><h3>' + (tg ? 'Ronde ' + tg.ronde + ' van ' + rondes() : 'Volgende wedstrijd') + '</h3><span class="cb-klein">' + (tg ? (tg.vrij ? 'vrij' : tg.thuis ? 'thuis' : 'uit') + ' · ' : '') + dagKort(l.volgende || C.volgendeWedstrijd(nu())) + ' ' + uurTekst(l.volgende || C.volgendeWedstrijd(nu())) + '</span></div>' +
+    var wedstrijd = l.vakantie && !tg ? '' : '<div class="cb-kaart cb-huiswed"><div class="cb-rij"><h3>' + (tg ? (tg.beker ? esc(tg.beker) + ', ' + esc(tg.rondeNaam || '') : 'Ronde ' + tg.ronde + ' van ' + rondes()) : 'Volgende wedstrijd') + '</h3><span class="cb-klein">' + (tg ? (tg.vrij ? 'vrij' : tg.thuis ? 'thuis' : 'uit') + ' · ' : '') + dagKort((tg && tg.tijd) || l.volgende || C.volgendeWedstrijd(nu())) + ' ' + uurTekst((tg && tg.tijd) || l.volgende || C.volgendeWedstrijd(nu())) + '</span></div>' +
       (tg && tg.vrij ? '<p class="cb-klein" style="margin:0">Deze ronde ben je vrij. Je speelt vriendschappelijk tegen een computerclub: telt niet mee en kost geen fitheid, maar levert wel munten op.</p>' : '') +
       (tg && !tg.vrij ? '<div class="cb-duel"><div>' + logo(tg.thuis ? t : tg, 40) + '<b>' + esc(tg.thuis ? t.naam : tg.naam) + '</b></div><span class="cb-tegen">tegen</span><div>' + logo(tg.thuis ? tg : t, 40) + '<b>' + esc(tg.thuis ? tg.naam : t.naam) + '</b></div></div>' : '') +
       '<div class="cb-aftel"><b id="cbAftel">' + duur((l.volgende || C.volgendeWedstrijd(nu())) - nu()) + '</b><span>tot de aftrap</span></div>' +
       ((t.opstSets || []).length ? '<div class="cb-huissets"><span class="cb-klein">Snel kiezen</span>' + t.opstSets.map(function(x, i){ var aan = setActief(x); return '<button type="button" class="cb-knop cb-smal ' + (aan ? 'cb-oker' : 'cb-rand') + '" data-huisset="' + i + '" aria-pressed="' + aan + '" title="' + esc(x.formatie) + '">' + esc(x.naam) + '</button>'; }).join('') + '</div>' : '') +
       '<button type="button" class="cb-knop cb-rand cb-smal" data-naar="opstelling">Opstelling en tactiek</button>' +
-      (l.daarna ? '<span class="cb-klein">Daarna: ' + dagKort(C.daarna(nu())) + ', ' + (l.daarna.vrij ? 'vrij' : (l.daarna.thuis ? 'thuis tegen ' : 'uit bij ') + esc(l.daarna.naam)) + '</span>' : '') + '</div>';
+      (function(){ var dn = tg && tg.beker ? l.tegenComp : l.daarna, dt = tg && tg.beker ? (l.volgende || C.volgendeWedstrijd(nu())) : C.daarna(nu()); return dn ? '<span class="cb-klein">Daarna: ' + dagKort(dt) + ', ' + (dn.vrij ? 'vrij' : (dn.thuis ? 'thuis tegen ' : 'uit bij ') + esc(dn.naam)) + '</span>' : ''; })() + '</div>';
     var ministand = '<div class="cb-kaart"><div class="cb-rij"><h3>' + C.divNaam(t.div || 1) + '</h3><button type="button" class="cb-link" data-naar="stand">hele stand</button></div>' +
       (rij.length ? '<ol class="cb-ministand">' + rij.map(function(x){ return '<li' + (x.jij ? ' class="jij"' : '') + '><span>' + (stand.indexOf(x) + 1) + '</span><i style="background:' + x.k1 + '"></i><b>' + esc(x.naam) + '</b><em>' + x.p + '</em></li>'; }).join('') + '</ol>' : '<p class="cb-klein" style="margin:0">Na de eerste speelronde staat hier de stand.</p>') + '</div>';
     var training = C.TRAINING.map(function(x){ var n = t.tr[x.id] || 1; return '<div class="cb-deel"><div class="cb-station">' + stationSvg(x.id, n) + '</div><b>' + x.naam + '</b><span class="cb-klein">' + x.uit + '</span>' + pips(n, R.maxTraining(t.complex)) + upgradeKnop('tr.' + x.id, n) + '</div>'; }).join('');
@@ -1826,7 +1826,24 @@
 
   /* ---------- de wedstrijd terugkijken ---------- */
   var wedKeuze = null, wed = null, speler2 = null;
-  function stopWedstrijd(){ if (speler2){ cancelAnimationFrame(speler2.raf); speler2 = null; } }
+  var intro3d = null;
+  function stopWedstrijd(){ if (intro3d){ intro3d.stop(true); intro3d = null; lotMuziekStop(); } if (speler2){ cancelAnimationFrame(speler2.raf); speler2 = null; } }
+  /* De intro van een wedstrijd in de Kerstbeker (clubbaas-intro.js): een keer per wedstrijd en per apparaat, en altijd over te slaan.
+     Niet bij Alle wedstrijden op het digibord, niet als je vanuit de krant naar een goal springt, en niet voor wie minder beweging wil. */
+  function introNodig(w){
+    if (!w.kerst || !window.CBINTRO || !CBINTRO.kan() || (bordModus && bordConf) || (wedKeuze && wedKeuze.spring)) return false;
+    try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e){}
+    try { if (localStorage.getItem('cb-intro3d-' + w.dag + '-' + w.m)) return false; } catch (e){}
+    return true;
+  }
+  function speelIntro(w, ring, daarna){
+    var elf = (w.sim && w.sim.elf) || [[], []], kies = function(k){ var n = (elf[k] || []).map(function(x){ return x.naam; }); return [10, 9, 8, 7, 6, 5, 4, 0].map(function(i){ return n[i] || ''; }); };
+    var a = null; try { if (window.GELUID && GELUID.aan()){ a = lotMuziek(); if (a){ a.muted = false; a.volume = 0.9; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } } } catch (e){ a = null; }
+    try { localStorage.setItem('cb-intro3d-' + w.dag + '-' + w.m, '1'); } catch (e){}
+    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], ronde: w.rondeNaam || '', audio: a,
+      kaart: '<div class="cbi-affiche"><span class="rond">Kerstbeker' + (w.rondeNaam ? ' · ' + esc(w.rondeNaam) : '') + '</span><div class="duel"><div class="club" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
+      opKlaar: function(){ intro3d = null; lotMuziekStop(); daarna(); } });
+  }
   function laatsteWedstrijd(){ var n = (club.nieuws || []).filter(function(x){ return x.s === 'wedstrijd' || x.s === 'vrij' || (x.s === 'beker' && !x.walk); })[0]; return n ? { dag: n.dag, div: n.div, m: n.m } : null; }
   function tekenWedstrijd(){
     stopWedstrijd();
@@ -1944,7 +1961,7 @@
     if (bordModus && (bordVers || bordConf)) verstop = true;
     if (bordModus && bordVol) window.CBVOLAAN = true;
     $('cb-wedstrijd').innerHTML = '<div class="cb-wed"><section class="cb-kaart">' +
-      '<div class="cb-rij"><h2>' + (w.oefen ? 'Oefenwedstrijd' : w.beker ? 'Klassenbeker, ' + esc(w.rondeNaam) : w.vrij ? 'Vriendschappelijk, vrij in ronde ' + w.ronde : 'Speelronde ' + w.ronde) + ' · ' + esc(w.thuis.naam) + ' tegen ' + esc(w.uit.naam) + '</h2><span class="cb-klein">gespeeld ' + tijdTekst(w.gespeeld) + '</span></div>' +
+      '<div class="cb-rij"><h2>' + (w.oefen ? 'Oefenwedstrijd' : w.beker ? (w.supercup ? 'Supercup' : (w.kerst ? 'Kerstbeker, ' : 'Klassenbeker, ') + esc(w.rondeNaam)) : w.vrij ? 'Vriendschappelijk, vrij in ronde ' + w.ronde : 'Speelronde ' + w.ronde) + ' · ' + esc(w.thuis.naam) + ' tegen ' + esc(w.uit.naam) + '</h2><span class="cb-klein">gespeeld ' + tijdTekst(w.gespeeld) + '</span></div>' +
       (function(){
         var mk = club && w.thuis.naam === club.naam ? 0 : club && w.uit.naam === club.naam ? 1 : -1;
         return '<div class="cb-wiewie">' + [0, 1].map(function(k){ return '<span class="cb-ww' + (mk < 0 ? '' : k === mk ? ' eigen' : ' ander') + '"><i style="--ring:' + ring[k] + '"></i>' + logo(ploeg[k], 26) + '<span class="cb-ww-t"><b>' + (k === mk ? 'Jouw spelers: ' : '') + esc(ploeg[k].naam) + '</b><small id="cbTk' + k + '"></small></span></span>'; }).join('') + '</div>';
@@ -1979,6 +1996,7 @@
       (eerder.length > 1 ? '<div class="cb-kaart"><h3>Je vorige wedstrijden</h3><ul class="cb-nieuws">' + eerder.slice(0, 5).map(nieuwsRegel).join('') + '</ul></div>' : '') +
       '</div></aside></div>';
     requestAnimationFrame(function(){ tekenStadion(Math.max(1, Math.min(5, w.thuis.stadion || 1)), w.thuis.k1, w.thuis.k2 || '#FBF6F1'); });
+    var begin = function(){
     startSpeler(w, ring, ploeg, verstop ? function(){
       if (!bordModus) markeer(deze);
       var em = $('cbNaWed'); if (em){ em.hidden = false; var lijst = em.querySelector('.cb-nieuws'); if (lijst) lijst.innerHTML = eerder.slice(0, 5).map(nieuwsRegel).join(''); }
@@ -1987,6 +2005,9 @@
     if (bordModus && bordConf && speler2){ speler2.opKlaar = confKlaar; var sk2 = $('cbSamen'); if (sk2) sk2.click(); }
     /* vanuit de krant: meteen naar het moment van de goal */
     if (wedKeuze && wedKeuze.spring && speler2 && speler2.springM){ speler2.springM(wedKeuze.spring); delete wedKeuze.spring; }
+    };
+    /* een wedstrijd in de Kerstbeker begint met de intro; de herhaling start als die klaar is of wordt overgeslagen */
+    if (introNodig(w)) speelIntro(w, ring, function(){ if (wed === w && $('cbLens')) begin(); }); else begin();
   }
   var SP = window.CBSPELER({ club: function(){ return club; }, zet: function(st){ speler2 = st; }, huidig: function(){ return speler2; } }), tekenStadion = SP.tekenStadion, startSpeler = SP.startSpeler, kantelNu = SP.kantelNu;
   /* ---------- stand ---------- */
@@ -3442,7 +3463,8 @@
   function seizoenUitleg(){
     var l = liga || {}, rij = [], t0 = nu();
     function zet(t, wat, uitleg){ if (t && t > t0) rij.push([t, wat, uitleg || '']); }
-    var tg = l.tegen;
+    /* is de volgende wedstrijd een bekerwedstrijd, dan staat de competitie in tegenComp */
+    var tg = l.tegen && l.tegen.beker ? l.tegenComp : l.tegen;
     if (!l.vakantie || tg) zet(l.volgende || C.volgendeWedstrijd(t0), 'Competitie, ronde ' + Math.min(rondes(), (l.ronde || 0) + 1), tg ? (tg.vrij ? 'vrij, je speelt vriendschappelijk' : (tg.thuis ? 'thuis tegen ' : 'uit bij ') + esc(tg.naam)) : '');
     if (l.daarna) zet(C.daarna(t0), 'Competitie, ronde ' + Math.min(rondes(), (l.ronde || 0) + 2), l.daarna.vrij ? 'vrij' : (l.daarna.thuis ? 'thuis tegen ' : 'uit bij ') + esc(l.daarna.naam));
     var b = l.beker;

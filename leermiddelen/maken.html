@@ -740,6 +740,7 @@ body.bewerkstand .wrap{width:min(100% - 28px,1360px)}
 <script src="open-papier.js"></script>
 <script src="schema.js"></script>
 <script src="leestoets.js"></script>
+<script src="klaartoets.js"></script>
 <script src="papier.js"></script>
 <script src="uitslag.js"></script>
 <script src="topo-eigen.js"></script>
@@ -1212,6 +1213,14 @@ body.bewerkstand .wrap{width:min(100% - 28px,1360px)}
         plaatjesCode = ''; vulOef(k); open('oefening'); zetVies(true);
         melding($('bewaarMelding'), 'Een kant-en-klare ' + (k.modus === 'oefenen' ? 'oefentoets' : 'leestoets') + ' met ' + k.items.length + ' vragen bij ' + k.teksten.length + ' teksten. Bekijk hem, pas aan wat je wilt en klik op Bewaren.', 'goed');
       });
+    });
+  })();
+  /* maken.html?klaartoets=<id>: een kant-en-klare toets met getekende figuren (klaartoets.js); bewaren doet de docent */
+  (function(){
+    var id = new URLSearchParams(location.search).get('klaartoets'), k = id && window.KLAARTOETS && KLAARTOETS.klaar(id); if (!k) return;
+    KLAARTOETS.metPlaatjes(k).then(function(){
+      plaatjesCode = ''; vulOef(k); open('oefening'); zetVies(true);
+      melding($('bewaarMelding'), 'Een kant-en-klare toets met ' + k.items.length + ' vragen. Bekijk hem, pas aan wat je wilt en klik op Bewaren.', 'goed');
     });
   })();
   $('nieuwOef').addEventListener('click', function(){ plaatjesCode = ''; vulOef({ naam:'', vak:'', modus:'oefenen', items:[] }); open('oefening'); });
