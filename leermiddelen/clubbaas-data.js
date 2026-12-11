@@ -177,7 +177,7 @@
     playoff: 2, playoffWinst: 150, playoffVerlies: 50,
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
        die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
-    kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 3,
+    kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 5,
     naamWachten: 30,
     /* de scout: een rapport over de volgende tegenstander, en wat een beter scoutniveau kost (index = niveau) */
     scoutPrijs: 50, scoutNiveau: [0, 0, 250, 500, 900, 1500],                    /* zoveel dagen na een nieuwe clubnaam mag het pas weer */
