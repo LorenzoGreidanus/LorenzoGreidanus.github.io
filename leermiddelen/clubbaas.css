@@ -1441,6 +1441,10 @@ html.cb-volopen{overflow:hidden}
 .cb-pl-door{flex:none;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#D4A93A;color:#14224C;border-radius:4px;padding:2px 6px;white-space:nowrap}
 .cb-pl-uitleg{margin:-6px 0 16px;font-size:.84rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cb-pl-score{border:1px solid rgba(131,165,242,.5)}.cb-pl-kop{border-bottom:1px solid rgba(131,165,242,.35)}
+.cb-poule .cb-pl-kop{justify-content:flex-start}.cb-poule .cb-pl-kop h3{flex:0 1 auto;min-width:0}.cb-poule .cb-kp-weds .cb-pl-u{text-align:left}
+@media(max-width:520px){.cb-poule.mijn{order:-1}.cb-poule .cb-tabel .cb-pl-door{display:none}.cb-poule .cb-tabel th.r,.cb-poule .cb-tabel td.r{width:32px}.cb-poule .cb-tabel th:last-child,.cb-poule .cb-tabel td:last-child{width:38px;padding-right:12px}
+.cb-poule .cb-kp-weds{padding:8px 6px 10px}.cb-poule .cb-kp-weds button,.cb-poule .cb-kp-komt{gap:6px;padding:5px 6px}.cb-pl-t,.cb-pl-u{gap:5px}
+.cb-pl-t em,.cb-pl-u em{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;overflow-wrap:break-word}.cb-pl-score,.cb-pl-dag{min-width:44px;padding:3px 6px}}
 .cb-acbezig+.cb-acbezig,.cb-acbezig+.cb-ackies{margin-top:2px}
 /* (v609) een regel per oefenwedstrijd van vandaag */
 .cb-oefenrij{display:grid;gap:6px}.cb-oefenrij+.cb-oefenrij{padding-top:10px;border-top:1px dashed rgba(131,165,242,.4)}

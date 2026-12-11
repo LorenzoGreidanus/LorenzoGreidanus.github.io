@@ -733,7 +733,7 @@
       var gespeeld = g.wedstrijden.filter(function(w){ return w.s; }).length;
       var rijen = g.tabel.map(function(r, i){
         var c = r.club || {}, saldo = r.dv - r.dt;
-        return '<tr class="' + (c.jij ? 'mijn' : '') + (r.door || (nogNiet && i < vastP) ? ' door' : !k.pouleKlaar && restP > 0 && i === vastP ? ' kans' : '') + '"><td><span class="cb-pl-nr">' + (i + 1) + '</span></td><td class="cb-pl-club">' + lg(c, 22) + '<span>' + esc(c.naam || '') + '</span>' + (r.door ? '<i class="cb-pl-door" title="' + (k.pouleKlaar ? 'Gaat door naar de knock-out' : 'Staat er nu voor om door te gaan') + '">' + (k.pouleKlaar ? 'door' : 'gaat door') + '</i>' : '') + '</td><td class="r">' + r.g + '</td><td class="r">' + (saldo > 0 ? '+' : '') + saldo + '</td><td class="r"><b>' + r.p + '</b></td></tr>';
+        return '<tr class="' + (c.jij ? 'mijn' : '') + (r.door || (nogNiet && i < vastP) ? ' door' : !k.pouleKlaar && restP > 0 && i === vastP ? ' kans' : '') + '"><td><span class="cb-pl-nr">' + (i + 1) + '</span></td><td><div class="cb-pl-club">' + lg(c, 22) + '<span>' + esc(c.naam || '') + '</span>' + (r.door ? '<i class="cb-pl-door" title="' + (k.pouleKlaar ? 'Gaat door naar de knock-out' : 'Staat er nu voor om door te gaan') + '">' + (k.pouleKlaar ? 'door' : 'gaat door') + '</i>' : '') + '</div></td><td class="r">' + r.g + '</td><td class="r">' + (saldo > 0 ? '+' : '') + saldo + '</td><td class="r"><b>' + r.p + '</b></td></tr>';
       }).join('');
       var weds = g.wedstrijden.map(function(w){
         var A = w.a || {}, B = w.b || {}, win = w.s ? (w.s[0] > w.s[1] ? 0 : w.s[1] > w.s[0] ? 1 : -1) : -1;
