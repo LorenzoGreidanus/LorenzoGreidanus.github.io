@@ -1249,6 +1249,13 @@ window.CBSPELER = function(ctx){
       if (ctekst){ st.cmTekst = ctekst; st.cmGoal = cgoal; st.cmTot = t + 1.5; }
       var toonC = paneel || wbord || s.soort === 'pen' || s.soort === 'pens' ? '' : ctekst || (st.cmTekst && t <= st.cmTot && t > st.cmTot - 4 ? st.cmTekst : '');
       var cmEl = $('cbComm');
+      /* op een staand scherm staan de doelen boven en onder: het commentaar wijkt uit naar de kant waar de bal niet is */
+      if (cmEl && staand()){
+        var lensC = $('cbLens'), lrC = lensC && lensC.getBoundingClientRect(), brC = bal.getBoundingClientRect();
+        if (lrC && lrC.height){ var yC = (brC.top + brC.height / 2 - lrC.top) / lrC.height; if (yC > 0.58 && !st.cmBoven || yC < 0.42 && st.cmBoven){ st.cmBoven = !st.cmBoven; cmEl.classList.toggle('boven', st.cmBoven); }
+          /* de roep bovenaan gaat naar onderen als de bal bij het bovenste doel is */
+          var rpC = $('cbRoep'); if (rpC && (yC < 0.3 && !st.rpOnder || yC > 0.45 && st.rpOnder)){ st.rpOnder = !st.rpOnder; rpC.classList.toggle('onder', st.rpOnder); } }
+      } else if (cmEl && st.cmBoven){ st.cmBoven = false; cmEl.classList.remove('boven'); }
       if (cmEl && st.cmDom !== toonC){ st.cmDom = toonC; cmEl.hidden = !toonC; if (toonC) cmEl.textContent = toonC; cmEl.classList.toggle('goal', !!toonC && !!st.cmGoal); }
       /* de scorebalk linksboven: stand en een lopende klok */
       var bS = $('cbBugS');
