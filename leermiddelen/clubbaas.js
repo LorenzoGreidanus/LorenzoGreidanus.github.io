@@ -2883,7 +2883,7 @@
     var t = l.topscorers || [];
     if (!t.length) return '';
     return '<div class="cb-kaart"><h3>Topscorers</h3><table class="cb-tabel cb-topscorers"><thead><tr><th>#</th><th>Speler</th><th class="r" title="doelpunten">Goals</th><th class="r" title="assists">Assists</th></tr></thead><tbody>' +
-      t.map(function(x, i){ var mijn = x.club === club.naam; return '<tr' + (mijn ? ' class="mijn"' : '') + '><td>' + (i + 1) + '</td><td><b>' + esc(x.naam) + '</b><small class="cb-klein" style="display:block">' + esc(x.club) + '</small></td><td class="r"><b>' + x.g + '</b></td><td class="r">' + x.a + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      t.map(function(x, i){ var mijn = x.club === club.naam; return '<tr' + (mijn ? ' class="mijn"' : '') + '><td>' + (i + 1) + '</td><td><b>' + esc(x.naam) + '</b><small class="cb-klein" style="display:block">' + esc(x.club) + (x.huur ? ' &middot; verhuurd aan ' + esc(x.huur) : '') + '</small></td><td class="r"><b>' + x.g + '</b></td><td class="r">' + x.a + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
   /* het programma van het seizoen: wat gespeeld is met de uitslag (klik om terug te kijken), wat komt met dag en tijd */
   /* ---------- de bekerwedstrijden in het programma: Klassenbeker, Kerstbeker en Supercup ---------- */

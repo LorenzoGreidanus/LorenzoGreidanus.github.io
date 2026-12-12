@@ -3316,18 +3316,58 @@ export class Clubbaas extends DurableObject {
     await this.ctx.storage.put(sl, l.slice(0, 40));
   }
   async nieuwsOveral(soort, tekst){ for (const k of Object.keys(this.lg.divs)) if (this.lg.divs[k].clubs.length) await this.nieuws(+k, soort, tekst); }
-  /* topscorers per divisie en seizoen: { naam|club: { naam, club, g, a } } */
+  /* topscorers per divisie en seizoen: { naam|club: { naam, club, g, a } }.
+     Een verhuurde speler houdt een regel, bij zijn eigen club: wat hij bij de lener maakt telt daar bij op (huur = waar hij nu
+     speelt). Dat geldt alleen als zijn eigen club in dezelfde divisie speelt; anders staat hij in twee lijsten. */
+  async scHuur(div, sc){
+    const lg = this.lg, inDiv = id => ((lg.divs[div] || {}).clubs || []).indexOf(id) >= 0;
+    let anders = false;
+    const voeg = (naam, vanClub, naarClub) => {
+      const kv = naam + "|" + vanClub, kn = naam + "|" + naarClub, v = sc.lijst[kv];
+      if (!v || kv === kn) return;
+      const n = sc.lijst[kn] = sc.lijst[kn] || { naam, club: naarClub, g: 0, a: 0 };
+      n.g += v.g; n.a += v.a; delete sc.lijst[kv]; anders = true;
+    };
+    /* lopende huur: de regel bij de lener hoort bij de regel van de eigen club */
+    const huur = (lg.huur || []).filter(h => h.speler && h.vanNaam && inDiv(h.van));
+    huur.forEach(h => { if (h.naarNaam) voeg(h.speler.naam, h.naarNaam, h.vanNaam); });
+    /* eenmalig, met terugwerkende kracht: huur die al voorbij is (lg.huurOud kent alleen de eigen club) */
+    if (!sc.huurV){
+      for (const h of lg.huurOud || []){
+        if (!inDiv(h.van)) continue;
+        const sn = await this.ctx.storage.get("snap:" + h.van); if (!sn || !sn.naam) continue;
+        Object.keys(sc.lijst).forEach(k => { const r = sc.lijst[k]; if (r.naam === h.naam && r.club !== sn.naam) voeg(h.naam, r.club, sn.naam); });
+      }
+      sc.huurV = 1; anders = true;
+    }
+    Object.keys(sc.lijst).forEach(k => { const r = sc.lijst[k], h = huur.find(y => y.speler.naam === r.naam && y.vanNaam === r.club), nu = h && h.naarNaam ? h.naarNaam : undefined;
+      if (r.huur !== nu){ if (nu) r.huur = nu; else delete r.huur; anders = true; } });
+    return { huur, anders };
+  }
+  /* de lijst lezen voor het scherm: voegt meteen samen wat nog gesplitst staat, ook als er nog geen nieuwe ronde is gespeeld */
+  async scLees(div){
+    const sc = await this.ctx.storage.get("sc:" + div);
+    if (!sc || sc.seizoen !== this.lg.seizoen) return [];
+    if ((await this.scHuur(div, sc)).anders) await this.ctx.storage.put("sc:" + div, sc);
+    return Object.values(sc.lijst).sort((x, y) => y.g - x.g || y.a - x.a).slice(0, 10);
+  }
   async scoorders(div, sim, A, B){
-    const sl = "sc:" + div;
+    const sl = "sc:" + div, lg = this.lg;
     let sc = await this.ctx.storage.get(sl);
-    if (!sc || sc.seizoen !== this.lg.seizoen) sc = { seizoen: this.lg.seizoen, lijst: {} };
-    const club = [A.naam, B.naam], per = {};
+    if (!sc || sc.seizoen !== lg.seizoen) sc = { seizoen: lg.seizoen, lijst: {}, huurV: 1 };
+    const huur = (await this.scHuur(div, sc)).huur;
+    const club = [A.naam, B.naam], ids = [A.id, B.id], per = {};
+    const rij = (naam, z) => {
+      const h = huur.find(y => y.naar === ids[z] && y.speler.naam === naam), cl = h ? h.vanNaam : club[z], k = naam + "|" + cl;
+      const r = sc.lijst[k] = sc.lijst[k] || { naam, club: cl, g: 0, a: 0 };
+      if (h) r.huur = club[z];
+      return r;
+    };
     sim.momenten.forEach(x => {
       if (x.s !== "goal" || !x.naam) return;
       const k = x.naam + "|" + club[x.k];
-      const r = sc.lijst[k] = sc.lijst[k] || { naam: x.naam, club: club[x.k], g: 0, a: 0 };
-      r.g++; per[k] = (per[k] || 0) + 1;
-      if (x.asNaam){ const ka = x.asNaam + "|" + club[x.k]; const ra = sc.lijst[ka] = sc.lijst[ka] || { naam: x.asNaam, club: club[x.k], g: 0, a: 0 }; ra.a++; }
+      rij(x.naam, x.k).g++; per[k] = (per[k] || 0) + 1;
+      if (x.asNaam) rij(x.asNaam, x.k).a++;
     });
     /* niet eindeloos groeien: alleen wie iets deed blijft, hoogstens 300 */
     const sleutels = Object.keys(sc.lijst);
@@ -4363,8 +4403,7 @@ export class Clubbaas extends DurableObject {
       await this.krantPlaatjes(div); await this.krantSterkte(div); await this.trfInhalen(div);
       uit.krant = elfLogo(krantVoor((await this.ctx.storage.get("krant:" + div)) || []), uit.clubs).map(zonderAntwoord);
       { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
-      const sc = await this.ctx.storage.get("sc:" + div);
-      uit.topscorers = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g || y.a - x.a).slice(0, 10) : [];
+      uit.topscorers = await this.scLees(div);
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       return json(uit);
     }
@@ -4529,8 +4568,7 @@ export class Clubbaas extends DurableObject {
           const alleK = v.ronde === lg.ronde + 1 ? Object.values(v.k || {}) : [], tel = sl => { const n = [0, 0, 0]; alleK.forEach(x => { const i = ["1", "X", "2"].indexOf(x[sl]); if (i >= 0) n[i]++; }); return n; };
           if (lg.ronde < this.rondes()) uit.voorspel = { ronde: lg.ronde + 1, t: C.volgendeWedstrijd(nu), wedstrijden: volgende.map((w, i) => { const A = per2[w[0]], B = per2[w[1]]; return A && B ? { i, t: A.naam, u: B.naam, tk: { k1: A.k1, k2: A.k2, logo: A.logo, vorm: A.vorm, letters: A.letters }, uk: { k1: B.k1, k2: B.k2, logo: B.logo, vorm: B.vorm, letters: B.letters }, k: mijn[w[0] + "|" + w[1]] || "", n: tel(w[0] + "|" + w[1]) } : null; }).filter(Boolean) };
         }
-        const sc = await this.ctx.storage.get("sc:" + div);
-        uit.topscorers = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g || y.a - x.a).slice(0, 10) : [];
+        uit.topscorers = await this.scLees(div);
         /* de laatste wedstrijd van je volgende tegenstander, om terug te kijken */
         const laatst2 = lg.dagen[lg.dagen.length - 1], ov = laatst2 ? await this.ctx.storage.get("uit:" + laatst2 + ":" + div) : null;
         if (uit.tegen && !uit.tegen.vrij && ov){ const w2 = ov.wedstrijden.filter(x => x.t === uit.tegen.naam || x.u === uit.tegen.naam)[0]; if (w2) uit.tegen.laatste = { dag: laatst2, div, m: w2.m, t: w2.t, u: w2.u, s: w2.s }; }
