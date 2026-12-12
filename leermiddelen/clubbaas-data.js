@@ -503,7 +503,8 @@
   var KLEUREN = [['#F26749', 'koraal'], ['#204ECF', 'diepblauw'], ['#EA9836', 'oker'], ['#83A5F2', 'lichtblauw'], ['#FBF6F1', 'wit'], ['#14224C', 'nachtblauw'],
     ['#9B6BF2', 'paars'], ['#F27BB0', 'roze'], ['#F2D649', 'geel'], ['#3CC6E8', 'ijsblauw'], ['#A8683A', 'kastanje'], ['#1A1C24', 'zwart'],
     ['#8C2B3A', 'bordeaux'], ['#F28A2E', 'oranje'], ['#D4A93A', 'goud'], ['#C9CED8', 'zilver'], ['#C9B3F2', 'lila'], ['#F6A38E', 'zalm'], ['#6B7280', 'grijs'], ['#0E6BA8', 'zeeblauw']];
-  function kleurOk(k){ for (var i = 0; i < KLEUREN.length; i++) if (KLEUREN[i][0] === k) return true; return false; }
+  /* elke kleur mag: zes hexcijfers na een hekje (KLEUREN zijn de snelle keuzes) */
+  function kleurOk(k){ return typeof k === 'string' && /^#[0-9A-Fa-f]{6}$/.test(k); }
   /* patronen voor het shirt: [id, naam, prijs]; de eerste vier zijn gratis */
   var PATRONEN = [['effen', 'Effen', 0], ['strepen', 'Strepen', 0], ['baan', 'Baan', 0], ['helft', 'Helften', 0],
     ['smal', 'Smalle strepen', 100], ['middenbaan', 'Middenbaan', 100], ['ringen', 'Ringen', 100], ['schouders', 'Schouders', 100],

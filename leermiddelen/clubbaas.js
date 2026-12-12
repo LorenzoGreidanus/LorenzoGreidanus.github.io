@@ -3480,6 +3480,13 @@
     ['Geel en zwart', '#F2D649', '#1A1C24', '#1A1C24', '#F2D649'], ['Paars en wit', '#9B6BF2', '#FBF6F1', '#FBF6F1', '#9B6BF2'], ['Zee en ijs', '#0E6BA8', '#3CC6E8', '#0E6BA8', '#0E6BA8'],
     ['Roze en zwart', '#F27BB0', '#1A1C24', '#1A1C24', '#1A1C24'], ['Zilver', '#C9CED8', '#14224C', '#14224C', '#C9CED8'], ['Oker en nacht', '#EA9836', '#14224C', '#14224C', '#EA9836']];
   function presetKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], mouw: pr[1], kraag: pr[2], boord: pr[2], broek: pr[3], sok: pr[4], sokband: pr[2] }); }
+  /* snelle keuzes naar de kleuren van bekende clubs: [naam, shirt, tweede kleur, patroon, broek, sok, mouw] in de kleuren van het spel */
+  var RD = '#F26749', WT = '#FBF6F1', ZW = '#1A1C24', NB = '#14224C', DB = '#204ECF', LB = '#83A5F2', GL = '#F2D649';
+  var PROFS = [['Ajax', WT, RD, 'middenbaan', WT, WT], ['Feyenoord', RD, WT, 'helft', ZW, ZW], ['PSV', RD, WT, 'strepen', ZW, WT], ['AZ', RD, WT, 'effen', WT, RD],
+    ['Vitesse', GL, ZW, 'strepen', WT, WT], ['Heerenveen', DB, WT, 'strepen', WT, DB], ['Nederland', '#F28A2E', ZW, 'effen', WT, '#F28A2E'], ['Barcelona', DB, '#8C2B3A', 'strepen', DB, DB],
+    ['Real Madrid', WT, NB, 'effen', WT, WT], ['Juventus', WT, ZW, 'strepen', WT, WT], ['Inter', ZW, DB, 'strepen', ZW, ZW], ['AC Milan', RD, ZW, 'strepen', WT, ZW],
+    ['Dortmund', GL, ZW, 'effen', ZW, GL], ['PSG', NB, RD, 'middenbaan', NB, NB], ['Man City', LB, WT, 'effen', WT, LB], ['Chelsea', DB, WT, 'effen', DB, WT], ['Arsenal', RD, WT, 'effen', WT, RD, WT]];
+  function profKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], patroon: pr[3], mouw: pr[6] || pr[1], kraag: pr[2], boord: pr[2], broek: pr[4], sok: pr[5], sokband: pr[2] }); }
   var KASTTABS = [['kleuren', 'Kleuren'], ['patroon', 'Patroon'], ['details', 'Details'], ['rug', 'Rug'], ['logo', 'Logo'], ['club', 'Club']];
   function heeft(x){ return (club.bezit || []).indexOf(x) >= 0; }
   function vormMet(x){ return x.vorm + (x.vul !== 'effen' ? ':' + x.vul : ''); }
@@ -3495,13 +3502,20 @@
   function prijsLabel(prijs, sleutel){ return !prijs ? 'gratis' : heeft(sleutel) ? 'gekocht' : munt(prijs); }
   /* een keuzetegel met een plaatje, een naam en een prijs */
   function tegel(attr, aan, plaatje, naam, prijs, sleutel){ return '<button type="button" class="cb-pat" ' + attr + ' aria-pressed="' + !!aan + '">' + plaatje + '<b>' + naam + '</b><small>' + prijsLabel(prijs, sleutel) + '</small></button>'; }
+  /* zelf een kleur kiezen: het kleurvenster van het apparaat */
+  function kleurKies(veld, naam, kit){ return '<input type="color" class="cb-kleurkies" data-kleur="' + veld + '" value="' + esc(kit[veld]) + '" aria-label="' + naam + ': kies zelf een kleur" title="Kies zelf een kleur">'; }
   function stalen(veld, naam, kit){
-    return '<div class="cb-kleurrij"><span>' + naam + '</span><div class="cb-stalen klein">' + C.KLEUREN.map(function(k){ return '<button type="button" class="cb-staal' + (kit[veld] === k[0] ? ' aan' : '') + '" style="background:' + k[0] + '" data-tk2="' + veld + '" data-w="' + k[0] + '" aria-pressed="' + (kit[veld] === k[0]) + '" aria-label="' + naam + ': ' + k[1] + '" title="' + k[1] + '"></button>'; }).join('') + '</div></div>';
+    return '<div class="cb-kleurrij"><span>' + naam + '</span><div class="cb-stalen klein">' + kleurKies(veld, naam, kit) + C.KLEUREN.map(function(k){ return '<button type="button" class="cb-staal' + (kit[veld] === k[0] ? ' aan' : '') + '" style="background:' + k[0] + '" data-tk2="' + veld + '" data-w="' + k[0] + '" aria-pressed="' + (kit[veld] === k[0]) + '" aria-label="' + naam + ': ' + k[1] + '" title="' + k[1] + '"></button>'; }).join('') + '</div></div>';
   }
   function kastInhoud(x, kit, k1, k2, lt){
-    if (x.tab === 'kleuren') return '<div class="cb-veld"><span>Snel kiezen: een kleurencombinatie</span><div class="cb-patronen cb-presets">' + PRESETS.map(function(pr, i){
+    if (x.tab === 'kleuren') return '<div class="cb-veld"><span>Kies zelf je kleuren</span><div class="cb-eigenkleur">' + [['k1', 'Shirt'], ['k2', 'Tweede kleur'], ['broek', 'Broek'], ['sok', 'Sokken']].map(function(o){
+        return '<label>' + kleurKies(o[0], o[1], kit) + '<span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
+      '<div class="cb-veld"><span>Snel kiezen: een kleurencombinatie</span><div class="cb-patronen cb-presets">' + PRESETS.map(function(pr, i){
         var nieuw = presetKit(kit, pr), aan = ['k1', 'k2', 'broek', 'sok'].every(function(k){ return kit[k] === nieuw[k]; });
         return '<button type="button" class="cb-pat" data-preset="' + i + '" aria-pressed="' + aan + '">' + C.tenueSvg(nieuw, 44, { heel: true }) + '<b>' + pr[0] + '</b></button>'; }).join('') + '</div></div>' +
+      '<div class="cb-veld"><span>Snel kiezen: de kleuren van een bekende club</span><div class="cb-patronen cb-presets">' + PROFS.map(function(pr, i){
+        var nieuw = profKit(kit, pr), aan = ['k1', 'k2', 'broek', 'sok', 'patroon', 'mouw'].every(function(k){ return kit[k] === nieuw[k]; }), prijs = C.patroonPrijs(pr[3]);
+        return '<button type="button" class="cb-pat" data-prof="' + i + '" aria-pressed="' + aan + '">' + C.tenueSvg(nieuw, 44, { heel: true }) + '<b>' + pr[0] + '</b>' + (prijs && !heeft('p:' + pr[3]) ? '<small>' + munt(prijs) + '</small>' : '') + '</button>'; }).join('') + '</div></div>' +
       '<details class="cb-meer" id="cbZelfKleur"' + (x.zelf ? ' open' : '') + '><summary>Zelf elk onderdeel kiezen</summary>' + KLEURDELEN.map(function(o){ return stalen(o[0], o[1], kit); }).join('') +
       '<p class="cb-klein" style="margin:0">Kies je mouwen, sokken of kraag niet apart, dan lopen ze mee met je shirtkleuren.</p></details>';
     if (x.tab === 'patroon') return '<div class="cb-patronen">' + C.PATRONEN.map(function(p){ return tegel('data-tk2="patroon" data-w="' + p[0] + '"', kit.patroon === p[0], C.tenueSvg(Object.assign({}, kit, { patroon: p[0] }), 44), p[1], p[2], 'p:' + p[0]); }).join('') + '</div>';
@@ -3559,6 +3573,17 @@
     b.disabled = true;
     api('/goaltune', { id: b.getAttribute('data-tune') }).then(function(j){ if (j.club){ club = j.club; tekenBalk(); tekenClub(); } else { melding(j.fout || 'Dat lukte niet.'); b.disabled = false; } });
   });
+  /* alleen het voorbeeld opnieuw tekenen: tijdens het slepen in het kleurvenster mag de rest niet verspringen */
+  function tenueVoorbeeld(){
+    var x = tenue, kit = x.tenues[x.kit], k1 = x.tenues.thuis.k1, k2 = x.tenues.thuis.k2, lt = x.symbool === 'letters' ? x.letters : '';
+    var achter = x.zijde === 'achter' || x.tab === 'rug', nr = x.kit === 'keeper' ? 1 : x.rug.nr;
+    var lgNu = { logo: x.logo, k1: k1, k2: k2, vorm: vormMet(x), letters: lt };
+    var groot = C.tenueSvg(kit, 210, { heel: true, achter: achter, nr: nr, logo: lgNu, sterren: (club.bekers || []).filter(function(x){ return !x.plek; }).length, sponsor: x.sponsor, rug: { naam: x.rug.naam, nr: nr }, label: (achter ? 'Achterkant' : 'Voorkant') + ' van je ' + x.kit + 'tenue' });
+    var kleintjes = KITS.map(function(k){ return '<button type="button" class="cb-kit" data-kit="' + k[0] + '" aria-pressed="' + (k[0] === x.kit) + '">' + C.tenueSvg(x.tenues[k[0]], 46, { nr: k[0] === 'keeper' ? 1 : x.rug.nr, logo: lgNu }) + '<b>' + k[1] + '</b></button>'; }).join('');
+    var pop = $('cb-club').querySelector('.cb-pop>svg'), kits = $('cb-club').querySelector('.cb-kits');
+    if (pop) pop.outerHTML = groot;
+    if (kits) kits.innerHTML = kleintjes;
+  }
   function tekenClub(){
     if (!tenue){
       var dl = C.vormDelen(club.vorm);
@@ -3586,6 +3611,19 @@
     });
   }
   $('cb-club').addEventListener('toggle', function(e){ if (e.target.id === 'cbZelfKleur' && tenue) tenue.zelf = e.target.open; }, true);
+  function kleurZet(el){
+    var veld = el.getAttribute('data-kleur'), w = String(el.value || '').toUpperCase(), kit = tenue && tenue.tenues[tenue.kit];
+    if (!kit || !C.kleurOk(w) || kit[veld] === w) return false;
+    var oud = kit[veld]; kit[veld] = w;
+    (MEELOPEN[veld] || []).forEach(function(f){ if (kit[f] === oud) kit[f] = w; });
+    return true;
+  }
+  $('cb-club').addEventListener('input', function(e){ if (e.target.matches && e.target.matches('[data-kleur]') && kleurZet(e.target)) tenueVoorbeeld(); });
+  $('cb-club').addEventListener('change', function(e){
+    if (!e.target.matches || !e.target.matches('[data-kleur]')) return;
+    kleurZet(e.target); var veld = e.target.getAttribute('data-kleur'), boven = !!e.target.closest('.cb-eigenkleur');
+    tekenClub(); var n = $('cb-club').querySelector((boven ? '.cb-eigenkleur ' : '.cb-kleurrij ') + '[data-kleur="' + veld + '"]'); if (n) n.focus({ preventScroll: true });
+  });
   $('cb-club').addEventListener('click', function(e){
     var kb = e.target.closest('[data-kit]'), tk = e.target.closest('[data-tk2]'), lg = e.target.closest('[data-lg]'), tb = e.target.closest('[data-kasttab]'), zj = e.target.closest('[data-zijde]'), sel = '';
     if (kb){ tenue.kit = kb.getAttribute('data-kit'); sel = '[data-kit="' + tenue.kit + '"]'; }
@@ -3594,6 +3632,10 @@
     else if (e.target.closest('[data-preset]')){
       var pr = PRESETS[+e.target.closest('[data-preset]').getAttribute('data-preset')];
       tenue.tenues[tenue.kit] = presetKit(tenue.tenues[tenue.kit], pr); sel = '[data-preset="' + PRESETS.indexOf(pr) + '"]';
+    }
+    else if (e.target.closest('[data-prof]')){
+      var pf = +e.target.closest('[data-prof]').getAttribute('data-prof');
+      tenue.tenues[tenue.kit] = profKit(tenue.tenues[tenue.kit], PROFS[pf]); sel = '[data-prof="' + pf + '"]';
     }
     else if (tk){
       var kit = tenue.tenues[tenue.kit], veld = tk.getAttribute('data-tk2'), w = tk.getAttribute('data-w'), oud = kit[veld];
