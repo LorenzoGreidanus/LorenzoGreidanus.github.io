@@ -3779,17 +3779,23 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v666', titel: 'Slimmer oefenen', punten: [
+  var UPDATE = { id: 'v667', titel: 'De herhaling is mooier', punten: [
     ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Wat erin zit, is een verrassing tot je het uitpakt. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
+    ['🎥', 'De camera kijkt mee', 'In de herhaling van je wedstrijd volgt de camera het spel van dichterbij. Bij een kans schuift hij in, en een goal zie je daarna nog een keer in slow motion.'],
+    ['🟨', 'Een scheidsrechter op het veld', 'Er loopt nu een scheidsrechter mee. Bij een overtreding of een kaart loopt hij ernaartoe en fluit hij.'],
+    ['⚽', 'Nieuwe momenten', 'Je ziet nu ook overtredingen met een vrije trap, lange ballen met een kopduel en een spelverlegging naar de andere kant. De uitslag blijft dezelfde.'],
+    ['✏️', 'Betere vragen', 'Bij 170 vragen zijn de foute antwoorden herschreven: je kunt het goede antwoord niet meer raden aan de lengte. Klokkijken heeft nu veel meer verschillende klokken.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Slimmer oefenen', datum: '12 december', punten: [
     ['🗺️', 'Topografie en onderdelen kiezen', 'Bij Vragen kies je nu zelf een onderdeel, zoals breuken of een tijdvak. Er is een nieuw vak Topografie: Nederland, Europa, Afrika en de wereld. Een plek licht op de kaart op en jij zegt welke het is.'],
     ['🎯', 'Kies je weekdoel', 'Kies bij Vragen een vak. Geef daarin deze week 15 goede antwoorden en je krijgt 120 munten, bovenop wat je per dag kunt verdienen.'],
     ['🔁', 'Fout gehad? Hij komt terug', 'Een vraag die fout ging, komt later nog een keer. Heb je hem dan goed, dan levert hij anderhalf keer zoveel munten op.'],
     ['⌨️', 'Eerlijker nakijken', '0,25kg en 0,25 kg tellen allebei goed, net als 13.30 en 13:30. Onder het invulveld staat nu hoe je het antwoord typt.'],
     ['⚔️', 'De Derbybeker', 'Wie de laatste derby tegen de aartsrivaal won, heeft de Derbybeker. Pak je hem af, dan krijg je 50 munten. In het clubhuis zie je de laatste derby\'s.'],
     ['🏆', 'Een feestelijk einde van het seizoen', 'Het seizoensoverzicht opent nu met een podium: de beker voor de kampioen en confetti bij een promotie.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+  ] },
     { titel: 'Transfers tussen divisies', datum: '12 december', punten: [
     ['🔁', 'Transfers tussen divisies', 'Bij Transfers kies je nu ook een andere divisie en kun je daar een speler kopen of huren. Er gelden eerlijke regels: de prijs moet bij de waarde van de speler liggen, per week kun je 1 speler halen en 1 speler laten gaan, en een speler uit een hogere divisie mag niet te sterk zijn voor jouw divisie. In de laatste 3 speelrondes kan het niet.'],
     ['🎄', 'Tijdens de Kerstbeker blijft je selectie zoals hij is', 'In de kerstvakantie, zolang de Kerstbeker loopt, kun je geen spelers van andere clubs kopen of huren. Regel het dus voor de vakantie.'],

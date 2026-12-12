@@ -519,7 +519,7 @@ window.BANK_SPELLEN = (function(){
       [
         ['Op een kaart liggen de hoogtelijnen aan één kant van een heuvel heel dicht bij elkaar. Wat betekent dat?', 'daar is de helling steil', ['daar is de helling bijna vlak', 'daar ligt de top van de heuvel', 'daar stroomt een rivier'], 'Hoe dichter de hoogtelijnen bij elkaar, hoe sneller de hoogte verandert: daar is het steil.'],
         ['Wat verbindt een hoogtelijn op een kaart?', 'punten die even hoog liggen', ['punten die even ver van zee liggen', 'wegen van dezelfde soort', 'plaatsen met evenveel inwoners'], 'Een hoogtelijn loopt door alle punten die op dezelfde hoogte liggen.'],
-        ['Op een kaart liggen de hoogtelijnen ver uit elkaar. Hoe is het land daar?', 'vrij vlak: de hoogte verandert langzaam', ['heel steil', 'onder water', 'precies op de top'], 'Ver uit elkaar betekent dat de hoogte maar langzaam verandert: het land is daar vrij vlak.'],
+        ['Op een kaart liggen de hoogtelijnen ver uit elkaar. Hoe is het land daar?', 'vrij vlak: de hoogte verandert langzaam', ['heel steil: de hoogte verandert snel', 'onder water: het is een meer of zee', 'precies op de top van een berg'], 'Ver uit elkaar betekent dat de hoogte maar langzaam verandert: het land is daar vrij vlak.'],
         ['Hoogtelijnen gaan om de 10 meter. De buitenste lijn is 10 meter, de binnenste 50 meter. Hoe hoog is de top ongeveer?', 'iets hoger dan 50 meter', ['precies 10 meter', 'tussen 10 en 20 meter', 'lager dan 10 meter'], 'De top ligt binnen de hoogste lijn, dus iets hoger dan 50 meter.']
       ].forEach(function(h){ uit.push(vr(h[0], h[1], h[2], h[3], 'kaartlezen', 2)); });
     }

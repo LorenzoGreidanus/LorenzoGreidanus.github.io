@@ -103,6 +103,8 @@
 /* de herhaling: duiken, sliding, vallen, juichen, druk zetten, het net en de linies */
 .cb-man svg{transition:transform .18s ease-out}
 .cb-man.duikt svg{transform:rotate(75deg) translateY(-2px)}.cb-man.duikt.dl svg{transform:rotate(-75deg) translateY(-2px)}
+.cb-scheids{--ring:#F2D649;pointer-events:none}
+.cb-scheids.fluit{box-shadow:0 0 0 4px #F2D649,0 0 0 9px rgba(242,214,73,.45)}
 .cb-man.glijdt svg{transform:rotate(-55deg) translateY(3px)}.cb-man.valt svg{transform:rotate(90deg) translateY(4px)}
 .cb-man.juicht svg{animation:cbHup .3s ease-in-out infinite alternate}
 @keyframes cbHup{to{transform:translateY(-5px)}}

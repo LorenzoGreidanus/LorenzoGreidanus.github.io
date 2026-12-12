@@ -108,8 +108,10 @@ function schoon(t){ return String(t == null ? "" : t); }
     for (const o of ctx.ONDERDELEN.reken){
       for (let k = 0; k < 24; k++){
         const q = ctx.rekenVraag(rang, [o.id]);
-        if (!q || gezien[rang + "|" + q.v]) continue;
-        gezien[rang + "|" + q.v] = 1;
+        /* een vraag met een plaatje (de klok) heeft steeds dezelfde tekst: dan telt het goede antwoord mee */
+        const sl = q ? rang + "|" + q.v + (q.svg ? "|" + q.o[q.g] : "") : "";
+        if (!q || gezien[sl]) continue;
+        gezien[sl] = 1;
         const r = rij(q, rang, "reken");
         if (r) reken.push(r);
       }
