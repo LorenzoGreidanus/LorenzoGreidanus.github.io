@@ -2534,7 +2534,8 @@
     for (i = 0; i < 40; i++) pub += '<circle cx="' + (6 + i * 8 + r() * 3).toFixed(1) + '" cy="' + (96 + r() * 18).toFixed(1) + '" r="4.2" fill="' + (r() < 0.5 ? k1 : r() < 0.6 ? k2 : '#83A5F2') + '" opacity=".55"/>';
     var bg = '<rect width="320" height="220" fill="#FBF6F1"/><rect y="88" width="320" height="34" fill="#E9E1D6"/>' + pub + '<rect y="122" width="320" height="98" fill="#2353D6"/><path d="M0 150H320" stroke="#FFFFFF" stroke-width="2" opacity=".5"/>';
     var s = '', bal = '', spx = 0, spy = 0, bx = 14, bw = 200;
-    var hoofd = function(naam, x, y, rr, ring, st){ return gezichtSvg(naam, x, y, rr, ring, st); };
+    /* een inktrand om het gezichtje: een ring in de clubkleur valt anders weg tegen het blauwe veld */
+    var hoofd = function(naam, x, y, rr, ring, st){ return '<circle cx="' + x + '" cy="' + y + '" r="' + (rr * 1.12 + 2.5).toFixed(1) + '" fill="#14224C"/>' + gezichtSvg(naam, x, y, rr, ring, st); };
     if (c.scene === 'pen'){
       s = doelSvg(206, 100, 100, 62) + hoofd(c.tegen.naam + ' keeper', 256, 132, 24, k2, c.red ? 'blij' : 'oeps') + hoofd(c.naam, 92, 160, 36, k1, c.red ? 'sip' : 'oeps');
       bal = c.red ? balSvg(286, 122, 9) : balSvg(298, 62, 9) + '<path d="M140 150Q230 60 288 66" fill="none" stroke="#14224C" stroke-width="2" stroke-dasharray="4 5"/>';
