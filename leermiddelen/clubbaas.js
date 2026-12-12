@@ -3698,8 +3698,7 @@
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
   var UPDATE = { id: 'v661', titel: 'Kerstcadeaus voor je club', punten: [
-    ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
-    ['📅', 'Dit zit erin', 'Maandag 100 munten. Dinsdag is je hele selectie weer helemaal fit. Woensdag 150 munten. Donderdag kies je zelf een speler die 2 punten beter wordt. Vrijdag 250 munten, en je hele selectie is fit en hersteld van blessures.', KERSTEIND],
+    ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Wat erin zit, is een verrassing tot je het uitpakt. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
     ['💬', 'Een bericht bij je bod', 'Bij een bod op een speler van een klasgenoot kun je nu een kort bericht typen. De andere club kan bij een nee of een tegenbod iets terugzeggen.']
   ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
