@@ -37,6 +37,25 @@
   /* extra speeldagen van de competitie, om 12.00 uur: drie woensdagen, zodat seizoen 1 (31 speelrondes en de play-offs)
      op zaterdag 20 februari 2027 klaar is, voor de voorjaarsvakantie */
   var EXTRADAGEN = ['2027-01-13', '2027-01-27', '2027-02-10'];
+  /* Komen er clubs bij, dan krijgt een divisie meer speelrondes en past het seizoen niet meer. De liga plant dan zelf
+     speeldagen bij (om 12.00 uur) en geeft ze door met zetExtra. SEIZOENKLAAR: de laatste dag waarop een seizoen nog speelt */
+  var EXTRAMEER = [], SEIZOENKLAAR = { 1: '2027-02-20' };
+  function zetExtra(l){ EXTRAMEER = (Array.isArray(l) ? l : []).filter(function(s){ return /^\d{4}-\d\d-\d\d$/.test(s) && EXTRADAGEN.indexOf(s) < 0; }); }
+  /* de speeldagen van de competitie na t, tot en met de dag tot */
+  function speeldagenTot(t, tot){ var uit = [], x = t; for (var i = 0; i < 200; i++){ x = volgendeWedstrijd(x + 60000); if (dagVan(x) > tot) break; uit.push(dagVan(x)); } return uit; }
+  /* zijn er na t meer speeldagen nodig dan er tot en met tot zijn: de dagen die erbij moeten. Eerst maandagen en woensdagen,
+     pas daarna vrijdagen (dan is ook de Klassenbeker), gelijk verdeeld over de tijd die er nog is */
+  function extraErbij(t, nodig, tot){
+    var al = speeldagenTot(t, tot), kort = nodig - al.length, kand = [[], []], uit = [];
+    if (kort <= 0) return uit;
+    for (var d = Date.parse(dagVan(t) + 'T12:00:00Z') + DAG; new Date(d).toISOString().slice(0, 10) <= tot; d += DAG){
+      var s = new Date(d).toISOString().slice(0, 10), wd = (new Date(d).getUTCDay() + 6) % 7;
+      if (al.indexOf(s) >= 0 || vakantieVan(lokaal(s + 'T12:00'))) continue;
+      if (wd === 0 || wd === 2) kand[0].push(s); else if (wd === 4) kand[1].push(s);
+    }
+    kand.forEach(function(k){ var n = Math.min(kort - uit.length, k.length); for (var j = 0; j < n; j++) uit.push(k[Math.min(k.length - 1, Math.floor((j + 0.5) * k.length / n))]); });
+    return uit.sort();
+  }
   function speeldagenRond(t, lijst){
     var d = new Date(t + verschil(t)), dag = (d.getUTCDay() + 6) % 7, uit = [];
     for (var w = -1; w <= 1; w++) (lijst || SPEELDAGEN).forEach(function(s){
@@ -46,7 +65,7 @@
       uit.push(x - verschil(x));
     });
     /* de extra speeldagen van de competitie (EXTRADAGEN) die in de buurt van t liggen */
-    if (!lijst) EXTRADAGEN.forEach(function(s){ var x = lokaal(s + 'T12:00'); if (Math.abs(x - t) < 9 * 864e5) uit.push(x); });
+    if (!lijst) EXTRADAGEN.concat(EXTRAMEER).forEach(function(s){ var x = lokaal(s + 'T12:00'); if (Math.abs(x - t) < 9 * 864e5) uit.push(x); });
     return uit.sort(function(a, b){ return a - b; });
   }
   /* schoolvakanties zonder competitie en Klassenbeker: [eerste dag, eerste dag erna] in Nederlandse tijd.
@@ -204,6 +223,11 @@
     tunePrijs: 150,
     veilPerDag: 2, docentKans: 0.25, veilStart: 0.6, veilStap: 10, veilEindUur: 16,
     vsMin: 10, vsMax: 3, vsUren: 24, huurTerugDagen: 7, bekerStadion: 4,    /* voorstellen aan klasgenoten: minstens 10 munten, hoogstens 3 tegelijk, een dag om te antwoorden */
+    /* transfers tussen divisies (v665): de prijs ligt bij de waarde (kopen 70 tot 150 procent, huren 50 tot 200 procent van het
+       gewone huurbedrag), per week hoogstens 1 keer een speler halen (kopen of huren) en 1 keer een speler laten gaan (verkopen of verhuren), en nooit
+       twee keer dezelfde speler binnen vsVastDagen dagen; niet in de laatste 3 speelrondes,
+       en naar een lagere divisie alleen wie hoogstens marktBoven boven het gemiddelde van die divisie zit */
+    vsKruisKoop: [0.7, 1.5], vsKruisHuur: [0.5, 2], vsKruisMax: 1, vsKruisSlot: 3,
     vsVastDagen: 7, vsWeekMax: 2,       /* kopen van een klasgenoot: de speler kan daarna 7 dagen niet opnieuw verkocht worden, en een club doet hoogstens 2 van zulke transfers per week (kopen en verkopen samen). Huren valt hier buiten. */
     veilExtra: { "2026-12-07": { n: 4, min: 79, max: 85 } },   /* op deze dagen meer spelers onder de hamer, met een vaste kwaliteit */
     marktMaxKw: { "2026-12-07": 78 },   /* op deze dagen staat er niemand boven deze kwaliteit op de gewone markt */
@@ -240,6 +264,10 @@
     /* rij: de linie waarin de plek staat. In een 4-4-2 staan de buitenspelers op het middenveld:
        daar past een linksbuiten (zijn positie) en ook elke middenvelder (zijn linie). */
     if (rij && ROLLEN[a] && ROLLEN[a][1] === rij) return 1;
+    /* een plek met een andere linie dan zijn rij (de buitenspelers op het middenveld van een 4-4-2): daar past ook een
+       buitenspeler, links of rechts, maar geen spits. Bij de vleugelverdedigers op het middenveld van een 3-5-2 net zo:
+       een links- of rechtsachter past, een centrale verdediger niet. Eerst paste daar elke aanvaller zonder verlies */
+    if (rij && ROLLEN[b] && ROLLEN[b][1] !== rij) return ((a === 'LB' || a === 'RB') && (b === 'LB' || b === 'RB')) || ((a === 'LA' || a === 'RA') && (b === 'LA' || b === 'RA')) ? 1 : 0.8;
     return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
   }
   /* de formaties: per linie hoeveel spelers (voor de motor), en per rij de plek (x) en de posities van links naar rechts */
@@ -762,6 +790,7 @@
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     KERSTCADEAUS: KERSTCADEAUS,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
+    zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR,
     hash: hash, rng: rng, dagVan: dagVan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

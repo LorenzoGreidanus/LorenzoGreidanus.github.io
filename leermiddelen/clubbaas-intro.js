@@ -20,7 +20,7 @@
        o.kerst                           false: geen sneeuw, kerstboom, markt en ijsbaan; zonder: wel
        o.titel, o.tag                    de naam op de titelkaart en de regel bij de doelpunten; zonder: die van de Kerstbeker
        o.kort                            true: zonder de vier doelpunten. De camera vliegt naar binnen en landt bij de affiche en de opstellingen.
-                                         De tijden volgen dan wedstrijd-intro.mp3: de grote inzet valt op 7,0 s, als de affiche opkomt
+                                         De tijden volgden de muziek die er eerst bij zat (nu stil): de grote inzet viel op 7,0 s, als de affiche opkomt
        o.opLanden                        wordt een keer geroepen vlak voor het eind, als de opstellingen staan. De pagina start dan de herhaling
                                          eronder (stil) en geeft een functie terug die { lens: [b, h], hoek: [[x, y] x 4], spelers: [[[x, y, b] x 11] x 2] }
                                          geeft: waar het veld en de spelers van de herhaling in beeld staan. De camera glijdt naar precies dat beeld
@@ -431,6 +431,12 @@ window.CBINTRO = (function(){
     /* zo hoog dat het hele veld in beeld past, ook in een bijna vierkant beeld */
     var top = Math.sqrt(Math.pow(klem(57 / (0.423 * asp), 72, 128), 2) - 30 * 30);
     var f = zacht((t - T_SLOT) / 4.1), a = lerp(a0 || -1.9, PI / 2, f), r = lerp(15, 30, f), h = lerp(3.2, top, f * f * 0.7 + f * 0.3) - 4 * zacht((t - T_SLOT - 4.1) / 1.3);
+    /* een staand beeld (telefoon): het veld komt rechtop te staan, thuis onderaan en uit bovenaan, zodat beide elftallen
+       in beeld passen. De camera draait naar de korte kant en klimt tot hoog boven de achterlijn */
+    if (asp < 0.9){
+      var ver = klem(41 / (0.423 * asp), 150, 215), a2 = lerp(a0 || -1.9, (a0 || -1.9) > 0 ? PI : -PI, f);
+      return { oog: [Math.cos(a2) * lerp(15, 16, f), lerp(3.2, Math.sqrt(ver * ver - 256), f * f * 0.7 + f * 0.3) - 4 * zacht((t - T_SLOT - 4.1) / 1.3), Math.sin(a2) * lerp(15, 16, f)], doel: [lerp(0, 2, f), lerp(2.4, 0, f), 0] };
+    }
     return { oog: [Math.cos(a) * r, h, Math.sin(a) * r], doel: [0, lerp(2.4, 0, f), lerp(0, 2.5, f)] };
   }
 
@@ -683,6 +689,11 @@ window.CBINTRO = (function(){
       if (t > DUUR - 0.9) fase += ' uit';
       if (fase !== laatsteFase){ el.setAttribute('data-fase', fase); laatsteFase = fase; }
       if (c.oog[1] < 1.2) c.oog[1] = 1.2;
+      /* een smal of staand beeld kijkt wijder, zodat het stadion en de doelpunten er niet naast vallen. Bij de
+         opstellingen op een staand beeld gaat de kijkhoek terug: dan blijven de gezichtjes groot genoeg */
+      var wijd = klem(1.3 / (b / h), 1, 1.6);
+      if (OPST && b / h < 0.9 && t >= T_SLOT) wijd = lerp(wijd, 1, zacht((t - T_SLOT) / 3));
+      if (wijd > 1) fov = 2 * Math.atan(Math.tan(fov / 2) * wijd);
       if (lg > 0 && land.data){ c = { oog: v3(c.oog, land.data.cam.oog, lg), doel: v3(c.doel, land.data.cam.doel, lg) }; fov = lerp(fov, land.data.cam.fov, lg); }
       cam = kijk(c.oog, c.doel);
       var m = maal(persp(fov, b / h, 0.5, 4000), cam.m); mat = m;

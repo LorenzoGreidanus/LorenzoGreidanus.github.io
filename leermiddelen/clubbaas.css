@@ -1505,7 +1505,9 @@ html.cb-volopen{overflow:hidden}
 
 .cb-startlijst{align-items:start}
 /* kopen van klasgenoten: de regels en waarom het nu niet kan (v627) */
-.cb-vsregel{margin:0}.cb-vsnee{margin:0;padding:10px 12px;border-radius:12px;font-size:.84rem;color:var(--ink);background:rgba(242,103,73,.12);box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.45)}
+.cb-vsregel{margin:0}
+.cb-vsdivs{margin:6px 0 4px}
+.cb-vskruis{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(131,165,242,.16)}.cb-vsnee{margin:0;padding:10px 12px;border-radius:12px;font-size:.84rem;color:var(--ink);background:rgba(242,103,73,.12);box-shadow:inset 0 0 0 1.5px rgba(242,103,73,.45)}
 .cb-kern{margin:0 0 8px}.cb-kern small{display:block;margin-top:3px;font-weight:400;opacity:.8}
 /* de VAR in de herhaling: een geel kader op donkerblauw */
 .cb-roep.var{background:#14224C;color:#F2D649;border-color:#F2D649;box-shadow:0 0 18px rgba(242,214,73,.45);letter-spacing:.02em}
@@ -1572,3 +1574,25 @@ html.cb-volopen{overflow:hidden}
 .cb-intro3d[data-fase~="opst"] .cbi-opst{clip-path:polygon(1.2cqh 0,100% 0,calc(100% - 1.2cqh) 100%,0 100%)}
 .cbi-over{position:absolute;right:2.2cqw;bottom:3cqh;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid rgba(251,246,241,.55);background:rgba(9,14,36,.55);color:#FBF6F1;font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}
 .cbi-over:hover,.cbi-over:focus-visible{background:#FBF6F1;color:#14224C;outline:none}
+/* een smal beeld (telefoon): de teksten richten zich naar de breedte, de clubs staan onder elkaar */
+@container (max-width:520px){
+  .cbi-titel{gap:6px;padding:0 4cqw}
+  .cbi-titel small{font-size:11px;letter-spacing:.12em}
+  .cbi-titel b{font-size:min(13cqh,10cqw);letter-spacing:.08em;max-width:92cqw;text-wrap:balance}
+  .cbi-titel.lang b{font-size:max(18px,7cqw);letter-spacing:.06em}
+  .cbi-titel span{font-size:13px;letter-spacing:.14em}
+  .cbi-affiche{--s:12px;gap:10px;width:92cqw}
+  .cbi-affiche .rond{font-size:10px;letter-spacing:.14em;gap:.6em;padding:.4em 1.2em;max-width:100%;box-sizing:border-box;flex-wrap:wrap;justify-content:center;text-align:center;line-height:1.35}
+  .cbi-affiche .duel{grid-template-columns:1fr;row-gap:6px;height:auto;padding-left:0}
+  .cbi-affiche .club,.cbi-affiche .club.u{margin-left:0;height:64px;gap:12px;padding:0 26px 0 30px;font-size:15px}
+  .cbi-affiche .club.u{padding:0 30px 0 26px}
+  .cbi-affiche .club.lang{font-size:13px}
+  .cbi-affiche .club svg{width:42px;height:42px}
+  .cbi-affiche .club span{overflow-wrap:normal}
+  .cbi-affiche .tegen{left:50%;top:50%;height:30px;width:64px;font-size:16px;transform:translate(-50%,-50%) scaleY(0)}
+  .cb-intro3d[data-fase~="kaart"] .cbi-affiche .tegen{transform:translate(-50%,-50%)}
+  .cbi-affiche .stad{font-size:10px;letter-spacing:.1em;padding:.5em 1.2em;gap:.6em}
+  .cbi-opst{top:10px;left:2cqw;right:2cqw;transform:none}
+  .cbi-opst span{flex:1 1 0;min-width:0;max-width:none;padding:.5em .5em;font-size:10px;letter-spacing:.02em;display:block;line-height:1.5;text-align:center}
+  .cbi-opst b{flex:none;padding:.5em .6em;font-size:9px;letter-spacing:.1em}
+}
