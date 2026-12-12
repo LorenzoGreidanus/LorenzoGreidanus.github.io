@@ -295,6 +295,7 @@
     if (n.s === 'beker' && (n.kerst || n.supercup)) return '<li>' + (n.supercup ? 'Supercup' : 'Kerstbeker, ' + esc(n.rondeNaam)) + ': ' + (n.walk ? 'door zonder te spelen' : (n.u === 'w' ? (n.poule ? 'gewonnen' : 'gewonnen, door') : n.u === 'g' ? 'gelijk' : n.poule ? 'verloren' : 'verloren, eruit') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? (n.supercup ? ' Jij wint de Supercup!' : ' Je wint de Kerstbeker!') : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'leesterug') return '<li>Alsnog uitbetaald: +' + munt(n.munten) + ' munten voor ' + n.n + (n.n === 1 ? ' goede leesvraag' : ' goede leesvragen') + ' in de krant. Leesvragen tellen niet meer mee voor je dagmaximum.</li>';
     if (n.s === 'kamp') return '<li>Trainingskamp: door ' + R.kampReeks + ' goede antwoorden op rij kreeg je hele selectie +' + n.fit + ' fitheid.</li>';
+    if (n.s === 'kerstcadeau'){ var kc = C.KERSTCADEAUS[n.dag]; return kc ? '<li>Kerstcadeau: ' + esc(kc.titel.charAt(0).toLowerCase() + kc.titel.slice(1)) + '. ' + (n.naam ? esc(n.naam) + ' ging van ' + n.van + ' naar ' + n.naar + '.' : esc(kc.tekst)) + '</li>' : ''; }
     if (n.s === 'tuneterug') return '<li>De goaltunes zijn uit het spel gehaald. Voor ' + (n.n === 1 ? 'je goaltune' : 'je ' + n.n + ' goaltunes') + ' kreeg je ' + munt(n.munten) + ' munten terug.</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">&#9733;</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
@@ -1157,6 +1158,68 @@
     var kt = e.target.closest('[data-kaveltoch]'); if (kt){ kavelToch[kt.getAttribute('data-kaveltoch')] = 1; tekenTransfers(); }
     if (e.target.closest('[data-naartraining]')){ var tr = document.querySelector('.cb-train'); if (tr){ tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('cb-licht'); setTimeout(function(){ tr.classList.remove('cb-licht'); }, 1600); } }
   });
+  /* het kerstcadeau van vandaag (C.KERSTCADEAUS): een laag over het spel met de doos. Opent vanzelf als je Clubbaas opent en
+     er een cadeau ligt (cadeauAuto); er staat geen kaart in het clubhuis. Wie 'Later' kiest, krijgt hem weer te zien als hij
+     Clubbaas opnieuw opent. Op de dag van de training kies je eerst zelf wie beter wordt. */
+  function cadeauDicht(){ var l = $('cbKlaag'); if (l){ l.remove(); document.removeEventListener('keydown', cadeauToets); } }
+  function cadeauToets(e){ if (e.key === 'Escape') cadeauDicht(); }
+  function cadeauConfetti(){
+    var kl = ['#F26749', '#EA9836', '#D4A93A', '#204ECF', '#83A5F2', '#FBF6F1'], h = '';
+    for (var i = 0; i < 36; i++) h += '<i style="left:' + (4 + (i * 53) % 92) + '%;background:' + kl[i % kl.length] + ';--dl:' + ((i * 37) % 60 / 100).toFixed(2) + 's;--du:' + (1.5 + (i * 29) % 12 / 10).toFixed(1) + 's;--dr:' + ((i * 71) % 90 - 45) + 'px"></i>';
+    return h;
+  }
+  /* de doos in 3D, met alleen css: een bak van vijf vlakken, een los deksel met een strik, en licht dat eruit komt als hij open gaat */
+  function cadeau3d(){
+    var zij = '<i class="v voor"></i><i class="v achter"></i><i class="v links"></i><i class="v rechts"></i>';
+    return '<div class="cb-k3d" id="cbKdoos"><div class="cb-k3-draai"><div class="cb-k3-schaduw"></div>' +
+      '<div class="cb-k3-doos">' + zij + '<i class="v bodem"></i><i class="cb-k3-gloed"></i><i class="cb-k3-straal a"></i><i class="cb-k3-straal b"></i></div>' +
+      '<div class="cb-k3-deksel">' + zij + '<i class="v boven"></i><span class="cb-k3-strik"><i class="a"></i><i class="b"></i><i class="knoop"></i></span></div>' +
+      '</div></div>';
+  }
+  function toonCadeau(){
+    var k = club && club.cadeau, c = k && C.KERSTCADEAUS[k.dag]; if (!c || k.open) return;
+    cadeauDicht();
+    var l = document.createElement('div'); l.className = 'cb-klaag'; l.id = 'cbKlaag'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-modal', 'true'); l.setAttribute('aria-label', 'Kerstcadeau');
+    l.innerHTML = '<div class="cb-klaag-in"><div class="cb-kconf" id="cbKconf" aria-hidden="true"></div><div class="cb-kdoos" aria-hidden="true">' + cadeau3d() + '</div>' +
+      '<span class="cb-hand">dag ' + k.nr + ' van ' + k.van + '</span><h2 id="cbKkop">Er ligt een kerstcadeau voor je club</h2><div class="cb-klaag-tekst" id="cbKtekst"><p>Wat erin zit, zie je als je het uitpakt. Het kan alleen vandaag.</p></div>' +
+      '<div class="cb-klaag-knoppen" id="cbKknoppen"><button type="button" class="cb-knop cb-oker" id="cbKpak">Pak uit</button><button type="button" class="cb-link" id="cbKlater">Later</button></div></div>';
+    document.body.appendChild(l); document.addEventListener('keydown', cadeauToets);
+    var pak = $('cbKpak'); if (pak) pak.focus({ preventScroll: true });
+  }
+  function cadeauKlaar(j){
+    club = j.club; opst = null; tekenBalk(); if (scherm === 'huis') tekenHuis();
+    var k = club.cadeau || {}, c = C.KERSTCADEAUS[k.dag] || {};
+    $('cbKdoos').classList.add('open'); $('cbKconf').innerHTML = cadeauConfetti(); $('cbKlaag').classList.add('uit');
+    $('cbKkop').textContent = c.titel || 'Uitgepakt';
+    $('cbKtekst').innerHTML = '<p>' + (k.naam ? esc(k.naam) + ' gaat van ' + k.vanKw + ' naar ' + k.naarKw + '.' : esc(c.tekst || '')) + '</p><p class="cb-klein">' + (k.nr < k.van ? 'Morgen ligt er weer een cadeau.' : 'Dat was het laatste cadeau. Fijne kerstvakantie!') + '</p>';
+    $('cbKknoppen').innerHTML = '<button type="button" class="cb-knop cb-oker" id="cbKlater">Mooi!</button>'; $('cbKlater').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#cbKlater') || e.target.id === 'cbKlaag'){ cadeauDicht(); return; }
+    var b = e.target.closest('#cbKpak'), kies = e.target.closest('[data-kkies]');
+    if (!b && !kies) return;
+    var c = C.KERSTCADEAUS[club.cadeau && club.cadeau.dag]; if (!c) return;
+    if (b && c.soort === 'training'){
+      /* de doos gaat open en je kiest zelf wie de training krijgt */
+      $('cbKdoos').classList.add('open'); $('cbKlaag').classList.add('kies'); $('cbKkop').textContent = c.titel;
+      $('cbKtekst').innerHTML = '<p>Kies wie ' + c.plus + ' punten beter wordt.</p><div class="cb-kkies">' + club.spelers.filter(function(s){ return !s.huur && s.kw < 99; }).sort(function(x, y){ return y.kw - x.kw; }).map(function(s){
+        return '<button type="button" data-kkies="' + esc(s.id) + '">' + gezicht(s.naam, 30, s.pos) + '<span><b>' + esc(s.naam) + '</b><small>' + esc(s.pos) + ' · ' + s.kw + ' wordt ' + Math.min(99, s.kw + c.plus) + '</small></span></button>'; }).join('') + '</div>';
+      $('cbKknoppen').innerHTML = '<button type="button" class="cb-link" id="cbKlater">Later kiezen</button>';
+      return;
+    }
+    var knop = b || kies; knop.disabled = true;
+    api('/cadeau', kies ? { speler: kies.getAttribute('data-kkies') } : {}).then(function(j){
+      if (!$('cbKlaag')) { if (j.club){ club = j.club; tekenBalk(); if (scherm === 'huis') tekenHuis(); } return; }
+      if (!j.club){ melding(j.fout || 'Dat lukte niet.'); knop.disabled = false; return; }
+      $('cbKlaag').classList.remove('kies'); cadeauKlaar(j);
+    });
+  });
+  /* bij het openen van Clubbaas: het cadeau komt vanzelf in beeld, zodra er geen ander venster open staat */
+  function cadeauAuto(n){
+    if (!club || !club.cadeau || club.cadeau.open || $('cbKlaag')) return;
+    if (document.querySelector('dialog[open]') || scherm === 'wedstrijd' || scherm === 'vragen'){ if ((n || 0) < 120) setTimeout(function(){ cadeauAuto((n || 0) + 1); }, 1000); return; }
+    toonCadeau();
+  }
   function tekenHuis(){
     if (!club) return;
     var t = club, tg = liga && liga.tegen, l = liga || {};
@@ -3633,13 +3696,19 @@
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
-  var UPDATE = { id: 'v657', titel: 'Een intro bij je wedstrijd', punten: [
-    ['🏟️', 'Een intro bij je wedstrijd', 'Een wedstrijd van je eigen club begint nu met een korte intro: de camera vliegt om het stadion van de thuisclub, duikt naar binnen en laat de opstellingen op het veld zien. Hoe groter het stadion, hoe meer tribunes je ziet. Overslaan kan altijd.'],
-    ['🎶', 'Goaltunes zijn weg', 'De goaltunes zijn uit het spel gehaald. Had je er een gekocht, dan heb je de munten teruggekregen.'],
-    ['🔄', 'Wie mag invallen?', 'Bij je opstelling, onder Wedstrijd, kies je nu zelf welke spelers gewisseld mogen worden en wie mag invallen.']
+  var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
+  var UPDATE = { id: 'v661', titel: 'Kerstcadeaus voor je club', punten: [
+    ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
+    ['📅', 'Dit zit erin', 'Maandag 100 munten. Dinsdag is je hele selectie weer helemaal fit. Woensdag 150 munten. Donderdag kies je zelf een speler die 2 punten beter wordt. Vrijdag 250 munten, en je hele selectie is fit en hersteld van blessures.', KERSTEIND],
+    ['💬', 'Een bericht bij je bod', 'Bij een bod op een speler van een klasgenoot kun je nu een kort bericht typen. De andere club kan bij een nee of een tegenbod iets terugzeggen.']
   ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
+    { titel: 'Een intro bij je wedstrijd', datum: '11 december', punten: [
+    ['🏟️', 'Een intro bij je wedstrijd', 'Een wedstrijd van je eigen club begint nu met een korte intro: de camera vliegt om het stadion van de thuisclub, duikt naar binnen en laat de opstellingen op het veld zien. Hoe groter het stadion, hoe meer tribunes je ziet. Overslaan kan altijd.'],
+    ['🎶', 'Goaltunes zijn weg', 'De goaltunes zijn uit het spel gehaald. Had je er een gekocht, dan heb je de munten teruggekregen.'],
+    ['🔄', 'Wie mag invallen?', 'Bij je opstelling, onder Wedstrijd, kies je nu zelf welke spelers gewisseld mogen worden en wie mag invallen.']
+  ] },
     { titel: 'De VAR en de loting van de Kerstbeker', datum: '10 december', punten: [
     ['📺', 'De VAR kijkt mee', 'In de herhaling bekijkt de VAR soms een goal, een buitenspelgoal of een strafschop. Je ziet de buitenspellijn en hoort daarna het besluit.'],
     ['🏆', 'De loting met muziek', 'De loting van de Kerstbeker op het digibord begint nu in het donker: het licht gaat uit, twee spots vinden de beker en dan zet het koor in. Als alle poules compleet zijn, klinkt de finale. Zet op het aftelscherm het geluid aan.'],
@@ -3818,6 +3887,7 @@
       $('cbStart').hidden = true; $('cbInhoud').hidden = false;
       tekenBalk();
       var s = ls('cb-scherm'); naar(SCHERMEN.some(function(x){ return x[0] === s; }) ? s : 'huis', 'stil');
+      if (!laad.cadeau){ laad.cadeau = true; setTimeout(cadeauAuto, 1400); }
       /* de rondleiding alleen bij de eerste keer laden, niet bij elke automatische verversing */
       if (!ls('cb-rondleiding') && !laad.rond){ laad.rond = true; ls('cb-update', UPDATE.id); setTimeout(rondleiding, 600); }
       /* wie Clubbaas al kende, ziet een keer wat er nieuw is (niet midden in vragen of een wedstrijd) */

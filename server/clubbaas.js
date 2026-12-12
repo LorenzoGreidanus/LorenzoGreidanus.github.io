@@ -1878,6 +1878,30 @@ export class Clubbaas extends DurableObject {
     if (p === "/testjuist"){ const v = tm.vraag; return json(v ? { token: v.token, keuze: v.g, tekst: v.o[v.g] } : { fout: "geen vraag" }); }
     if (p === "/testhuurklaar"){ tm.spelers.forEach(s => { if (!s.huur) return; if (o && o.oud) s.huur.sinds = Date.now() - 8 * 864e5; else s.huur.tot = 0; }); await this.bewaarClub(false); return json({ ok: true }); }
     if (p === "/testacademie"){ tm.spelers.forEach(s => { if (s.academie) s.academie = Date.now() - 1000; }); await this.bewaarClub(false); return json({ ok: true }); }
+    /* het kerstcadeau van vandaag uitpakken (C.KERSTCADEAUS): een keer per dag, alleen op de dag zelf */
+    if (p === "/cadeau"){
+      const nu = Date.now(), dag = cadeauDag(tm, nu), c = C.KERSTCADEAUS[dag];
+      if (!c) return json({ fout: "vandaag ligt er geen cadeau" }, 409);
+      tm.kerstC = tm.kerstC || {};
+      if (tm.kerstC[dag]) return json({ fout: "je hebt het cadeau van vandaag al uitgepakt" }, 409);
+      const kreeg = { t: nu };
+      if (c.soort === "training"){
+        /* de leerling kiest zelf wie beter wordt; een gehuurde speler niet, die gaat weer terug */
+        const sp = tm.spelers.filter(x => x.id === String(o.speler || ""))[0];
+        if (!sp) return json({ fout: "kies een speler" }, 400);
+        if (sp.huur) return json({ fout: sp.naam + " is gehuurd: kies een eigen speler" }, 409);
+        if (sp.kw >= 99) return json({ fout: sp.naam + " kan niet beter worden: kies een andere speler" }, 409);
+        kreeg.naam = sp.naam; kreeg.van = sp.kw; sp.kw = Math.min(99, sp.kw + c.plus); if (sp.pot && sp.kw > sp.pot) sp.pot = sp.kw; kreeg.naar = sp.kw;
+      }
+      if (c.munten) tm.munten += c.munten;
+      if (c.soort === "fit" || c.soort === "groot") tm.spelers.forEach(s => { s.fit = 100; s.fitT = nu; if (c.soort === "groot" && (s.blessure || 0) > nu) s.blessure = 0; });
+      tm.kerstC[dag] = kreeg;
+      tm.nieuws.unshift({ t: nu, s: "kerstcadeau", dag, naam: kreeg.naam, van: kreeg.van, naar: kreeg.naar }); tm.nieuws = tm.nieuws.slice(0, 12);
+      await this.bewaarClub(true);
+      return json({ club: this.publiek(), cadeau: Object.assign({ dag }, kreeg) });
+    }
+    /* alleen lokaal: doen alsof het een andere dag is voor het kerstcadeau (leeg = weer de echte dag) */
+    if (p === "/testcadeau"){ tm.testCadeauDag = String((o && o.dag) || ""); if (o && o.wis) delete tm.kerstC; await this.bewaarClub(false); return json({ club: this.publiek() }); }
     if (p === "/testmunten"){ tm.munten += 5000; await this.bewaarClub(false); return json({ club: this.publiek() }); }
     if (p === "/oefenwed"){
       if (tm.oefen && tm.oefen.sleutel){ const w = await this.naarLiga("oefen-wed", { id: tm.id, sleutel: url.searchParams.get("sl") || tm.oefen.sleutel }); return w.sim ? json(Object.assign({ eigen: 0 }, w)) : json({ fout: "deze oefenwedstrijd is er niet meer" }, 404); }
@@ -2249,6 +2273,8 @@ export class Clubbaas extends DurableObject {
       pers: tm.pers || null, persWed: (() => { const w = (tm.nieuws || []).filter(n => n.s === "wedstrijd")[0]; return w ? { ronde: w.ronde, u: w.u, tegen: w.tegen, thuis: w.thuis, voor: w.voor, tegenGoals: w.tegenGoals } : null; })(),
       dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], naamVast: !!tm.naamVast, naamKan: (tm.naamT || 0) + R.naamWachten * 86400000, nieuws: tm.nieuws.slice(0, 6), nu,
       goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakkePlekken(tm.zwak, R), gelezen: (tm.gelezen || []).slice(-30),
+      cadeau: (() => { const d = cadeauDag(tm, nu), c = C.KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(C.KERSTCADEAUS).sort(), k = (tm.kerstC || {})[d];
+        return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined }; })(),
       gemaakt: tm.gemaakt || 0, duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
   }
 
@@ -5090,6 +5116,8 @@ function vsBericht(t){
   if (!s) return "";
   return vies(s) ? null : s;
 }
+/* welke dag het voor het kerstcadeau is: de echte dag, of lokaal een testdag (/test/cadeau) */
+function cadeauDag(tm, nu){ return tm.testCadeauDag || C.dagVan(nu); }
 export async function behandel(req, env, url, hulp){
   const p = url.pathname.replace(/^\/api\/clubbaas/, "") || "/";
   if (!hulp.id) return json({ fout: "log in om een club te hebben", uit: true }, 401);
@@ -5250,6 +5278,11 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/beheer-zet" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return post("/beheer-zet", { marktUit: !!o.marktUit });
+  }
+  if (p === "/cadeau" && req.method === "POST") return post("/cadeau", { speler: o.speler });
+  if (p === "/test/cadeau" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return post("/testcadeau", { dag: o.dag, wis: !!o.wis });
   }
   if (p === "/test/munten" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
