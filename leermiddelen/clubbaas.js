@@ -3480,11 +3480,11 @@
     ['Geel en zwart', '#F2D649', '#1A1C24', '#1A1C24', '#F2D649'], ['Paars en wit', '#9B6BF2', '#FBF6F1', '#FBF6F1', '#9B6BF2'], ['Zee en ijs', '#0E6BA8', '#3CC6E8', '#0E6BA8', '#0E6BA8'],
     ['Roze en zwart', '#F27BB0', '#1A1C24', '#1A1C24', '#1A1C24'], ['Zilver', '#C9CED8', '#14224C', '#14224C', '#C9CED8'], ['Oker en nacht', '#EA9836', '#14224C', '#14224C', '#EA9836']];
   function presetKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], mouw: pr[1], kraag: pr[2], boord: pr[2], broek: pr[3], sok: pr[4], sokband: pr[2] }); }
-  /* snelle keuzes naar de kleuren van bekende clubs: [naam, shirt, tweede kleur, patroon, broek, sok, mouw] in de echte clubkleuren */
-  var WT = '#FFFFFF', ZW = '#111111';
-  var PROFS = [['Ajax', WT, '#D2122E', 'middenbaan', WT, WT], ['Feyenoord', '#E3001B', WT, 'helft', ZW, ZW], ['PSV', '#E30613', WT, 'strepen', ZW, WT], ['AZ', '#E2001A', WT, 'effen', WT, '#E2001A'],
-    ['Vitesse', '#FFD500', ZW, 'strepen', WT, WT], ['Heerenveen', '#0A3FA0', WT, 'strepen', WT, '#0A3FA0'], ['Nederland', '#F36C21', ZW, 'effen', WT, '#F36C21'], ['Barcelona', '#004D98', '#A50044', 'strepen', '#004D98', '#004D98'],
-    ['Real Madrid', WT, '#00529F', 'effen', WT, WT], ['Juventus', WT, ZW, 'strepen', WT, WT], ['Inter', ZW, '#0068A8', 'strepen', ZW, ZW], ['AC Milan', '#E30613', ZW, 'strepen', WT, ZW],
+  /* snelle keuzes naar de kleuren van bekende clubs: [naam, shirt, tweede kleur, patroon, broek, sok, mouw] in de clubkleuren zoals teamcolorcodes.com ze geeft (opgezocht 12 december 2026) */
+  var WT = '#FFFFFF', ZW = '#000000';
+  var PROFS = [['Ajax', WT, '#D2122E', 'middenbaan', WT, WT], ['Feyenoord', '#FF0000', WT, 'helft', ZW, ZW], ['PSV', '#F00000', WT, 'strepen', ZW, WT], ['AZ', '#DB0021', WT, 'effen', WT, '#DB0021'],
+    ['Vitesse', '#FCD205', ZW, 'strepen', WT, WT], ['Heerenveen', '#004993', WT, 'strepen', WT, '#004993'], ['Nederland', '#F36C21', ZW, 'effen', WT, '#F36C21'], ['Barcelona', '#004D98', '#A50044', 'strepen', '#004D98', '#004D98'],
+    ['Real Madrid', WT, '#00529F', 'effen', WT, WT], ['Juventus', WT, ZW, 'strepen', WT, WT], ['Inter', ZW, '#010E80', 'strepen', ZW, ZW], ['AC Milan', '#FB090B', ZW, 'strepen', WT, WT],
     ['Dortmund', '#FDE100', ZW, 'effen', ZW, '#FDE100'], ['PSG', '#004170', '#DA291C', 'middenbaan', '#004170', '#004170'], ['Man City', '#6CABDD', WT, 'effen', WT, '#6CABDD'], ['Chelsea', '#034694', WT, 'effen', '#034694', WT], ['Arsenal', '#EF0107', WT, 'effen', WT, '#EF0107', WT]];
   function profKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], patroon: pr[3], mouw: pr[6] || pr[1], kraag: pr[2], boord: pr[2], broek: pr[4], sok: pr[5], sokband: pr[2] }); }
   var KASTTABS = [['kleuren', 'Kleuren'], ['patroon', 'Patroon'], ['details', 'Details'], ['rug', 'Rug'], ['logo', 'Logo'], ['club', 'Club']];
