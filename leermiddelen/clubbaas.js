@@ -3480,12 +3480,12 @@
     ['Geel en zwart', '#F2D649', '#1A1C24', '#1A1C24', '#F2D649'], ['Paars en wit', '#9B6BF2', '#FBF6F1', '#FBF6F1', '#9B6BF2'], ['Zee en ijs', '#0E6BA8', '#3CC6E8', '#0E6BA8', '#0E6BA8'],
     ['Roze en zwart', '#F27BB0', '#1A1C24', '#1A1C24', '#1A1C24'], ['Zilver', '#C9CED8', '#14224C', '#14224C', '#C9CED8'], ['Oker en nacht', '#EA9836', '#14224C', '#14224C', '#EA9836']];
   function presetKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], mouw: pr[1], kraag: pr[2], boord: pr[2], broek: pr[3], sok: pr[4], sokband: pr[2] }); }
-  /* snelle keuzes naar de kleuren van bekende clubs: [naam, shirt, tweede kleur, patroon, broek, sok, mouw] in de kleuren van het spel */
-  var RD = '#F26749', WT = '#FBF6F1', ZW = '#1A1C24', NB = '#14224C', DB = '#204ECF', LB = '#83A5F2', GL = '#F2D649';
-  var PROFS = [['Ajax', WT, RD, 'middenbaan', WT, WT], ['Feyenoord', RD, WT, 'helft', ZW, ZW], ['PSV', RD, WT, 'strepen', ZW, WT], ['AZ', RD, WT, 'effen', WT, RD],
-    ['Vitesse', GL, ZW, 'strepen', WT, WT], ['Heerenveen', DB, WT, 'strepen', WT, DB], ['Nederland', '#F28A2E', ZW, 'effen', WT, '#F28A2E'], ['Barcelona', DB, '#8C2B3A', 'strepen', DB, DB],
-    ['Real Madrid', WT, NB, 'effen', WT, WT], ['Juventus', WT, ZW, 'strepen', WT, WT], ['Inter', ZW, DB, 'strepen', ZW, ZW], ['AC Milan', RD, ZW, 'strepen', WT, ZW],
-    ['Dortmund', GL, ZW, 'effen', ZW, GL], ['PSG', NB, RD, 'middenbaan', NB, NB], ['Man City', LB, WT, 'effen', WT, LB], ['Chelsea', DB, WT, 'effen', DB, WT], ['Arsenal', RD, WT, 'effen', WT, RD, WT]];
+  /* snelle keuzes naar de kleuren van bekende clubs: [naam, shirt, tweede kleur, patroon, broek, sok, mouw] in de echte clubkleuren */
+  var WT = '#FFFFFF', ZW = '#111111';
+  var PROFS = [['Ajax', WT, '#D2122E', 'middenbaan', WT, WT], ['Feyenoord', '#E3001B', WT, 'helft', ZW, ZW], ['PSV', '#E30613', WT, 'strepen', ZW, WT], ['AZ', '#E2001A', WT, 'effen', WT, '#E2001A'],
+    ['Vitesse', '#FFD500', ZW, 'strepen', WT, WT], ['Heerenveen', '#0A3FA0', WT, 'strepen', WT, '#0A3FA0'], ['Nederland', '#F36C21', ZW, 'effen', WT, '#F36C21'], ['Barcelona', '#004D98', '#A50044', 'strepen', '#004D98', '#004D98'],
+    ['Real Madrid', WT, '#00529F', 'effen', WT, WT], ['Juventus', WT, ZW, 'strepen', WT, WT], ['Inter', ZW, '#0068A8', 'strepen', ZW, ZW], ['AC Milan', '#E30613', ZW, 'strepen', WT, ZW],
+    ['Dortmund', '#FDE100', ZW, 'effen', ZW, '#FDE100'], ['PSG', '#004170', '#DA291C', 'middenbaan', '#004170', '#004170'], ['Man City', '#6CABDD', WT, 'effen', WT, '#6CABDD'], ['Chelsea', '#034694', WT, 'effen', '#034694', WT], ['Arsenal', '#EF0107', WT, 'effen', WT, '#EF0107', WT]];
   function profKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], patroon: pr[3], mouw: pr[6] || pr[1], kraag: pr[2], boord: pr[2], broek: pr[4], sok: pr[5], sokband: pr[2] }); }
   var KASTTABS = [['kleuren', 'Kleuren'], ['patroon', 'Patroon'], ['details', 'Details'], ['rug', 'Rug'], ['logo', 'Logo'], ['club', 'Club']];
   function heeft(x){ return (club.bezit || []).indexOf(x) >= 0; }
@@ -3821,15 +3821,22 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v667', titel: 'De herhaling is mooier', punten: [
+  var UPDATE = { id: 'v672', titel: 'Je tenue in elke kleur', punten: [
     ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Wat erin zit, is een verrassing tot je het uitpakt. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
+    ['🎨', 'Kies elke kleur', 'Bij Club, Tenue en logo kies je nu zelf elke kleur voor je shirt, broek en sokken. Tik op een van de vier rondjes bovenaan en kies je kleur. De vaste kleuren staan er nog als snelle keuze.'],
+    ['👕', 'De kleuren van een bekende club', 'Wil je spelen in de kleuren van een bekende club? Bij Tenue staan zeventien snelle keuzes, van Nederlandse clubs tot grote Europese clubs. Een paar gebruiken een patroon dat munten kost.'],
+    ['📰', 'Meer in de krant', 'Een stunt staat nu groot vooraan in de krant. Er zijn ook nieuwe rubrieken: de ziekenboeg, het talent van de week, wie in vorm is, de titelstrijd en records.'],
+    ['🏆', 'De kampioen wordt gehuldigd', 'Word je kampioen, dan staat je topscorer aan het eind van het seizoen op het podium met de gouden kampioensschaal en het logo van je club.'],
+    ['📱', 'Beter op je telefoon', 'De stand, de tabs en het tenuescherm passen beter op een telefoon. Kleine knoppen zijn makkelijker te raken.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'De herhaling is mooier', datum: '12 december', punten: [
     ['🎥', 'De camera kijkt mee', 'In de herhaling van je wedstrijd volgt de camera het spel van dichterbij. Bij een kans schuift hij in, en een goal zie je daarna nog een keer in slow motion.'],
     ['🟨', 'Een scheidsrechter op het veld', 'Er loopt nu een scheidsrechter mee. Bij een overtreding of een kaart loopt hij ernaartoe en fluit hij.'],
     ['⚽', 'Nieuwe momenten', 'Je ziet nu ook overtredingen met een vrije trap, lange ballen met een kopduel en een spelverlegging naar de andere kant. De uitslag blijft dezelfde.'],
     ['✏️', 'Betere vragen', 'Bij 170 vragen zijn de foute antwoorden herschreven: je kunt het goede antwoord niet meer raden aan de lengte. Klokkijken heeft nu veel meer verschillende klokken.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'Slimmer oefenen', datum: '12 december', punten: [
     ['🗺️', 'Topografie en onderdelen kiezen', 'Bij Vragen kies je nu zelf een onderdeel, zoals breuken of een tijdvak. Er is een nieuw vak Topografie: Nederland, Europa, Afrika en de wereld. Een plek licht op de kaart op en jij zegt welke het is.'],
     ['🎯', 'Kies je weekdoel', 'Kies bij Vragen een vak. Geef daarin deze week 15 goede antwoorden en je krijgt 120 munten, bovenop wat je per dag kunt verdienen.'],
