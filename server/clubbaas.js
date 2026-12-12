@@ -392,7 +392,8 @@ function snap(tm){
   const per = {}; tm.spelers.forEach(s => { per[s.id] = s; });
   const elf = basis.map(id => per[id]);
   const bank = tm.spelers.filter(s => basis.indexOf(s.id) < 0 && !weg(s)).sort((a, b) => b.kw - a.kw).slice(0, 6);
-  const kort = s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst });
+  /* bl: tot wanneer een speler geblesseerd is; jg: een talent uit de eigen jeugdopleiding (voor de ziekenboeg en het talent van de week in de krant) */
+  const kort = s => Object.assign({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst }, (s.blessure || 0) > Date.now() ? { bl: s.blessure } : {}, s.jeugd ? { jg: 1 } : {});
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
     ...uiterlijk(tm), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
@@ -728,8 +729,10 @@ export function schrijfVoorspel(ronde, weds, keuzes, naamVan, zaad){
 export function schrijfTransfer(lijst, record, zaad){
   const r = C.rng(zaad), l = lijst.slice().sort((a, b) => b.bod - a.bod), top = l[0];
   const waarde = x => C.waarde(x.kw), soort = x => x.soort || "veiling";
+  /* een speler van een club uit een andere divisie (x.vanDiv) */
+  const uitDiv = x => x.vanDiv ? " uit divisie " + x.vanDiv : "";
   const hoe = x => soort(x) === "veiling" ? "wint de veiling om " + x.naam : soort(x) === "markt" ? "koopt " + x.naam + " op de transfermarkt" :
-    soort(x) === "koop" ? "koopt " + x.naam + " van " + x.van : "huurt " + x.naam + " van " + x.van + (x.dagen ? " voor " + x.dagen + " dagen" : " voor de rest van het seizoen");
+    soort(x) === "koop" ? "koopt " + x.naam + " van " + x.van + uitDiv(x) : "huurt " + x.naam + " van " + x.van + uitDiv(x) + (x.dagen ? " voor " + x.dagen + " dagen" : " voor de rest van het seizoen");
   const zin = x => x.club + " " + hoe(x) + " (kwaliteit " + x.kw + ") voor " + x.bod + " munten.";
   const perClub = {}; l.forEach(x => { if (soort(x) !== "huur") perClub[x.club] = (perClub[x.club] || 0) + 1; });
   const shopper = Object.keys(perClub).filter(c => perClub[c] >= 3).sort((a, b) => perClub[b] - perClub[a])[0];
@@ -740,7 +743,7 @@ export function schrijfTransfer(lijst, record, zaad){
   const doc = l.find(x => C.isDocent && C.isDocent(x.naam));
   if (doc) bijz.push({ x: doc, kop: kies(r, ["Verrassing: docent " + doc.naam + " tekent bij " + doc.club, doc.naam + " ruilt het lokaal in voor " + doc.club]), zin: "Een docent op het veld: dat zie je niet vaak. " + doc.club + " heeft er " + doc.bod + " munten voor over." });
   const kg = l.find(x => soort(x) === "koop");
-  if (kg) bijz.push({ x: kg, kop: kies(r, ["Transferbom: " + kg.naam + " van " + kg.van + " naar " + kg.club, kg.club + " haalt " + kg.naam + " weg bij " + kg.van]), zin: "Een transfer tussen twee clubs uit dezelfde divisie: dat gebeurt niet vaak. " + kg.van + " moet het nu zonder " + kg.naam + " doen." });
+  if (kg) bijz.push({ x: kg, kop: kies(r, ["Transferbom: " + kg.naam + " van " + kg.van + " naar " + kg.club, kg.club + " haalt " + kg.naam + " weg bij " + kg.van]), zin: (kg.vanDiv ? "Een transfer tussen twee divisies: dat kan pas sinds kort. " : "Een transfer tussen twee clubs uit dezelfde divisie: dat gebeurt niet vaak. ") + kg.van + " moet het nu zonder " + kg.naam + " doen." });
   const sz = l.find(x => soort(x) === "huur" && !x.dagen);
   if (sz) bijz.push({ x: sz, kop: kies(r, [sz.club + " huurt " + sz.naam + " het hele seizoen", sz.naam + " speelt de rest van het seizoen bij " + sz.club]), zin: sz.naam + " komt van " + sz.van + " en speelt de rest van het seizoen bij " + sz.club + ". Daarna gaat hij terug." });
   const ster = l.filter(x => x.kw >= 80).sort((a, b) => b.kw - a.kw)[0];
@@ -760,6 +763,77 @@ export function schrijfTransfer(lijst, record, zaad){
   if (rest.length) tekst.push("Ook gewisseld van club: " + rest.slice(0, 6).map(x => x.naam + " (" + x.kw + ") naar " + x.club + (soort(x) === "huur" ? ", gehuurd," : "") + " voor " + x.bod + " munten").join(", ") + (rest.length > 6 ? ", en nog " + telwoord(rest.length - 6) + " anderen." : "."));
   tekst.push(kies(r, ["Een speler van een klasgenoot kopen of huren kan altijd, bij Spelers van andere clubs.", "Wie is de volgende aankoop? Houd de veilingen en de markt in de gaten.", "Ook een topper in je selectie? Bied mee in de veiling of doe een klasgenoot een voorstel."]));
   return { soort: "transfer", kop: hoofd.kop, intro, tekst, foto: { naam: h.naam, k: 0, bij: h.naam + " in het shirt van " + h.club + "." }, clubs: [{ naam: h.club, k1: h.k1 || "#204ECF", k2: h.k2 || "#FBF6F1" }] };
+}
+/* ---------- rubrieken die alleen verschijnen als er iets te melden is (v669) ---------- */
+/* wie de volgende wedstrijd mist. lijst: [{ club, naam, reden: "rood" | "blessure", tot }] */
+export function schrijfZiekenboeg(lijst, wanneer, zaad){
+  if (!lijst.length) return null;
+  const r = C.rng(zaad), perClub = {};
+  lijst.forEach(x => { (perClub[x.club] = perClub[x.club] || []).push(x); });
+  /* kort per club: de beste spelers eerst, hoogstens drie geblesseerden en twee geschorsten bij naam */
+  const rij = l => l.length > 1 ? l.slice(0, -1).join(", ") + " en " + l[l.length - 1] : l[0];
+  const regel = c => {
+    const bl = perClub[c].filter(x => x.reden !== "rood").sort((a, b) => (b.kw || 0) - (a.kw || 0)), gs = perClub[c].filter(x => x.reden === "rood");
+    const deel = [];
+    if (bl.length) deel.push((bl.length > 3 ? bl.slice(0, 3).map(x => x.naam).join(", ") + " en nog " + telwoord(bl.length - 3) + (bl.length - 3 === 1 ? " ander" : " anderen") : rij(bl.map(x => x.naam))) + " geblesseerd");
+    if (gs.length) deel.push(rij(gs.slice(0, 2).map(x => x.naam)) + " geschorst na rood");
+    return c + ": " + deel.join(", ") + ".";
+  };
+  const clubs = Object.keys(perClub).sort((a, b) => perClub[b].length - perClub[a].length);
+  const tekst = clubs.slice(0, 8).map(regel);
+  tekst.push("Een blessure uit deze speelronde staat hier pas als de club zijn selectie heeft bekeken.");
+  const eerste = lijst[0], meest = clubs[0];
+  const kop = lijst.length === 1 ? eerste.club + " moet het doen zonder " + eerste.naam : perClub[meest].length >= 3 ? "Volle ziekenboeg bij " + meest : kies(r, ["Wie ontbreekt er " + wanneer + "?", "Ziekenboeg en schorsingen: " + telwoord(lijst.length) + " spelers kijken toe"]);
+  return { soort: "ziekenboeg", kop, intro: (lijst.length === 1 ? "Deze speler kan" : "Deze spelers kunnen") + " " + wanneer + " niet meespelen. Kijk of je tegenstander erbij staat.", tekst };
+}
+/* een speler uit de eigen jeugdopleiding die opviel. kand: [{ naam, club, tegen, k1, k2, kw, g, a, winst }], de beste eerst */
+export function schrijfTalent(kand, zaad){
+  const t = kand[0]; if (!t) return null;
+  const r = C.rng(zaad), deed = [];
+  if (t.g) deed.push("scoorde " + (t.g === 1 ? "een keer" : telwoord(t.g) + " keer"));
+  if (t.a) deed.push("gaf " + (t.a === 1 ? "een assist" : telwoord(t.a) + " assists"));
+  const tekst = [t.naam + " heeft nu kwaliteit " + t.kw + "." + (t.winst ? " " + t.club + " won de wedstrijd." : "")];
+  if (kand.length > 1) tekst.push("Ook goed bezig: " + kand.slice(1, 4).map(x => x.naam + " (" + x.club + ")").join(", ") + ".");
+  tekst.push(kies(r, ["Een talent uit je eigen jeugdopleiding wordt beter door te spelen.", "Zet je talenten in de basis: van spelen worden ze beter."]));
+  return { soort: "talent", kop: kies(r, ["Talent van de week: " + t.naam, t.naam + " laat zich zien bij " + t.club]), intro: t.naam + " komt uit de jeugdopleiding van " + t.club + " en " + deed.join(" en ") + " tegen " + t.tegen + ".", tekst,
+    foto: { naam: t.naam, k: 0, bij: t.naam + " in het shirt van " + t.club + "." }, clubs: [{ naam: t.club, k1: t.k1 || "#204ECF", k2: t.k2 || "#FBF6F1" }] };
+}
+/* wie wint er steeds en wie wacht al lang op een zege. rijen: [{ naam, vorm }] met vorm de laatste uitslagen (w, g, v) */
+export function schrijfVorm(rijen, zaad){
+  const r = C.rng(zaad), x = rijen.map(c => Object.assign({ naam: c.naam, lang: String(c.vorm || "").length }, reeksVan(c.vorm)));
+  const aantal = (n, lang) => n >= 6 && n === lang ? "zes of meer" : telwoord(n);
+  const goed = x.filter(c => c.laatste === "w" && c.n >= 3).sort((a, b) => b.n - a.n), slecht = x.filter(c => c.zonder >= 4).sort((a, b) => b.zonder - a.zonder);
+  if (!goed.length && !slecht.length) return null;
+  const tekst = [];
+  if (goed.length) tekst.push("In vorm: " + goed.slice(0, 4).map(c => c.naam + " (" + aantal(c.n, c.lang) + " zeges op rij)").join(", ") + ".");
+  if (slecht.length) tekst.push("Uit vorm: " + slecht.slice(0, 4).map(c => c.naam + " (" + aantal(c.zonder, c.lang) + " wedstrijden zonder zege)").join(", ") + ".");
+  tekst.push(kies(r, ["Een reeks stopt een keer. De vraag is alleen wanneer.", "Vorm zegt veel, maar niet alles: elke wedstrijd begint bij 0-0."]));
+  const kop = goed.length ? goed[0].naam + " is niet te stoppen: " + aantal(goed[0].n, goed[0].lang) + " zeges op rij" : slecht[0].naam + " wacht al " + aantal(slecht[0].zonder, slecht[0].lang) + " wedstrijden op een zege";
+  return { soort: "vorm", kop, intro: "Wie zit er in een goede reeks en wie kan wel een zege gebruiken? De vorm van de laatste wedstrijden op een rij.", tekst };
+}
+/* de titelstrijd en de onderkant. stand: [{ naam, p }] op volgorde; over: speelrondes die nog komen; o: { div, hoger, lager, promotie } */
+export function schrijfTitel(stand, over, o, zaad){
+  if (stand.length < 4 || over < 1) return null;
+  const r = C.rng(zaad), top = stand[0], kan = stand.filter(c => c.p + 3 * over >= top.p), pt = n => n + (n === 1 ? " punt" : " punten");
+  const tekst = [], n = o.promotie || 2;
+  tekst.push("Er " + (over === 1 ? "is nog een speelronde" : "zijn nog " + telwoord(over) + " speelrondes") + ", dus er zijn nog " + pt(3 * over) + " te verdienen.");
+  tekst.push(top.naam + " staat bovenaan met " + pt(top.p) + "." + (stand[1] ? " " + stand[1].naam + (top.p === stand[1].p ? " heeft er evenveel" : " volgt op " + pt(top.p - stand[1].p)) + (stand[2] ? ", " + stand[2].naam + " staat op " + pt(top.p - stand[2].p) + " van de koploper" : "") + "." : ""));
+  if (o.hoger) tekst.push("De bovenste " + telwoord(n) + " promoveren. Dat zijn nu " + stand.slice(0, n).map(c => c.naam).join(" en ") + "." + (stand[n] ? " " + stand[n].naam + " staat " + pt(stand[n - 1].p - stand[n].p) + " achter plek " + n + "." : ""));
+  if (o.lager && stand.length > n + 2){
+    const onder = stand.slice(-n), veilig = stand[stand.length - n - 1];
+    tekst.push("Onderaan staan " + onder.map(c => c.naam).join(" en ") + " op een degradatieplek. " + veilig.naam + " staat er net boven, met " + pt(veilig.p - onder[0].p) + " meer.");
+  }
+  const kop = kan.length === 1 ? top.naam + " kan de titel niet meer ontgaan" : kan.length === 2 ? "Titelstrijd: " + kan[0].naam + " of " + kan[1].naam : kies(r, ["Nog " + telwoord(kan.length) + " clubs in de race om de titel", "Titelstrijd: " + telwoord(kan.length) + " clubs kunnen nog kampioen worden"]);
+  return { soort: "titel", kop, intro: kan.length === 1 ? "Niemand kan " + top.naam + " nog inhalen in de " + C.divNaam(o.div) + "." : "Wie wordt kampioen van de " + C.divNaam(o.div) + "? Op papier kunnen " + telwoord(kan.length) + " clubs het nog worden.", tekst };
+}
+/* een record van dit seizoen dat sneuvelde. nieuw: [{ wat: "vs" | "gl" | "rk", tekst, oud }] */
+export function schrijfRecord(nieuw, div, zaad){
+  if (!nieuw.length) return null;
+  const e = nieuw[0], kop = e.wat === "vs" ? "Record: " + e.tekst : e.wat === "gl" ? "Record: " + telwoord(e.n) + " goals in een wedstrijd" : "Record: " + e.naam + " wint " + telwoord(e.n) + " keer op rij";
+  const zin = x => x.wat === "vs" ? "De grootste zege van dit seizoen: " + x.tekst + "." + (x.oud ? " Het oude record was " + x.oud + "." : "") :
+    x.wat === "gl" ? "Nog nooit vielen er dit seizoen zoveel goals in een wedstrijd: " + x.tekst + "." + (x.oud ? " Het oude record was " + x.oud + "." : "") :
+    x.naam + " won " + telwoord(x.n) + " keer op rij. Dat is de langste reeks van dit seizoen." + (x.oud ? " Het oude record was " + x.oud + "." : "");
+  return { soort: "record", kop, intro: zin(e), tekst: nieuw.slice(1).map(zin).concat(["De records gelden voor dit seizoen in de " + C.divNaam(div) + "."]) };
 }
 /* de cartoon van de week: het gekste moment van de ronde. De pagina tekent hem met gezichtjes en een tekstballon. */
 export function schrijfCartoon(verslagen, ronde, zaad){
@@ -2773,7 +2847,7 @@ export class Clubbaas extends DurableObject {
     for (const dv of (kruis ? [x.div, x.divNaar] : [x.div])) await this.nieuws(dv, "transfer", x.soort === "huur" ? x.vanNaam + " huurt " + sp.naam + " van " + x.naarNaam + (x.dagen ? " voor " + x.dagen + " dagen (" : " voor de rest van het seizoen (") + bedrag + " munten)." : x.vanNaam + " koopt " + sp.naam + " van " + x.naarNaam + " voor " + bedrag + " munten.");
     lg.vs = lg.vs.filter(y => y !== x);
     await this.bewaarLiga();
-    await this.trfErbij(x.div, x.van, { naam: sp.naam, kw: sp.kw, bod: bedrag, club: x.vanNaam, van: x.naarNaam, soort: x.soort === "huur" ? "huur" : "koop", dagen: x.dagen || 0 });
+    await this.trfErbij(x.div, x.van, { naam: sp.naam, kw: sp.kw, bod: bedrag, club: x.vanNaam, van: x.naarNaam, soort: x.soort === "huur" ? "huur" : "koop", dagen: x.dagen || 0, vanDiv: x.divNaar && +x.divNaar !== +x.div ? +x.divNaar : 0 });
     await this.transferKrant(x.div);
     return tot;
   }
@@ -2814,6 +2888,45 @@ export class Clubbaas extends DurableObject {
     if (veranderd) await this.ctx.storage.put("veil:" + div, v);
     if (gewonnen) await this.transferKrant(div);
     return v;
+  }
+  /* de records van het seizoen in een divisie (krec:<div>): grootste zege, meeste goals in een wedstrijd en de langste reeks zeges.
+     De eerste keer opgebouwd uit de bewaarde uitslagen, zonder er iets over te melden. Geeft terug wat er deze ronde sneuvelde. */
+  async recordRonde(div, verslagen, ronde, vorm){
+    const lg = this.lg, sl = "krec:" + div; let k = await this.ctx.storage.get(sl);
+    const beter = (w, n, extra) => { if (n > ((k[w] || {}).n || 0)){ const oud = k[w] && k[w].n ? k[w].tekst : ""; k[w] = Object.assign({ n }, extra); return oud; } return null; };
+    const uitslag = (t, u, s) => t + " - " + u + " " + s[0] + "-" + s[1];
+    if (!k || k.seizoen !== lg.seizoen){
+      k = { seizoen: lg.seizoen, reeks: {} };
+      for (const dg of lg.dagen || []){
+        const u = await this.ctx.storage.get("uit:" + dg + ":" + div); if (!u || !u.wedstrijden) continue;
+        u.wedstrijden.forEach(w => {
+          const s = w.s || [0, 0]; beter("vs", Math.abs(s[0] - s[1]), { tekst: uitslag(w.t, w.u, s) }); beter("gl", s[0] + s[1], { tekst: uitslag(w.t, w.u, s) });
+        });
+      }
+      /* de reeksen per club-id (namen kunnen dubbel voorkomen): de zeges op rij tot voor deze ronde, uit de vorm */
+      verslagen.forEach(v => [v.A, v.B].forEach(c => {
+        const eerder = String((vorm || {})[c.id] || "").slice(0, -1); let n = 0; for (let i = eerder.length - 1; i >= 0 && eerder[i] === "w"; i--) n++;
+        k.reeks[c.id] = n; beter("rk", n, { tekst: c.naam + " met " + n + " zeges op rij" });
+      }));
+    }
+    const nieuw = [];
+    verslagen.forEach(v => {
+      const s = v.sim.score, d = Math.abs(s[0] - s[1]), W = s[0] > s[1] ? v.A : v.B, L = s[0] > s[1] ? v.B : v.A;
+      let oud = d >= 3 ? beter("vs", d, { tekst: uitslag(v.A.naam, v.B.naam, s) }) : null;
+      if (oud !== null) nieuw.push({ wat: "vs", n: d, tekst: W.naam + " wint met " + Math.max(s[0], s[1]) + "-" + Math.min(s[0], s[1]) + " van " + L.naam, oud });
+      oud = s[0] + s[1] >= 5 ? beter("gl", s[0] + s[1], { tekst: uitslag(v.A.naam, v.B.naam, s) }) : null;
+      if (oud !== null) nieuw.push({ wat: "gl", n: s[0] + s[1], tekst: uitslag(v.A.naam, v.B.naam, s), oud });
+      [[v.A, s[0] > s[1]], [v.B, s[1] > s[0]]].forEach(x => {
+        const n = k.reeks[x[0].id] = x[1] ? (k.reeks[x[0].id] || 0) + 1 : 0;
+        const o2 = n >= 4 ? beter("rk", n, { tekst: x[0].naam + " met " + n + " zeges op rij" }) : null;
+        if (o2 !== null) nieuw.push({ wat: "rk", n, naam: x[0].naam, oud: o2 });
+      });
+    });
+    await this.ctx.storage.put(sl, k);
+    /* in de eerste rondes is elke uitslag een record: dan nog geen artikel. Een record per soort, het grootste */
+    if (ronde < 4) return [];
+    const per = {}; nieuw.forEach(x => { if (!per[x.wat] || x.n > per[x.wat].n) per[x.wat] = x; });
+    return ["vs", "gl", "rk"].map(w => per[w]).filter(Boolean);
   }
   /* een transfer onthouden voor het transfernieuws (trf:<div>); het record geldt per seizoen */
   async trfErbij(div, clubId, item){
@@ -5103,6 +5216,26 @@ export class Clubbaas extends DurableObject {
         /* een tweede verslag als er ergens anders veel gebeurde */
         const druk = verslagen.filter(v => v !== kandidaat[0] && (!v.A.bot || !v.B.bot)).sort((x, y) => (y.sim.score[0] + y.sim.score[1]) - (x.sim.score[0] + x.sim.score[1]))[0];
         if (druk && druk.sim.score[0] + druk.sim.score[1] >= 5) art.push(Object.assign(schrijfVerslag(druk.A, druk.B, druk.sim, info, C.hash(dag + ":krant2:" + div)), { wed: { dag, div, m: druk.mi }, ids: [druk.A.id, druk.B.id] }));
+        /* een stunt krijgt een eigen groot verslag, vooraan in de krant: een laagvlieger wint van de nummer een of twee,
+           of een op papier veel zwakkere ploeg wint (hetzelfde als bij Stunt! in het korte nieuws) */
+        {
+          const stuntVan = v => {
+            const s0 = v.sim.score[0], s1 = v.sim.score[1]; if (s0 === s1 || (v.A.bot && v.B.bot)) return null;
+            const W = s0 > s1 ? v.A : v.B, L = s0 > s1 ? v.B : v.A, vk = elfKw(L) - elfKw(W);
+            if (plekVoor[W.id] - plekVoor[L.id] >= 3 && plekVoor[L.id] <= 2) return { W, L, sterk: 100 + plekVoor[W.id] - plekVoor[L.id], zin: "Vooraf stond " + W.naam + " op plek " + plekVoor[W.id] + " en " + L.naam + " op plek " + plekVoor[L.id] + ". Toch gaan de punten naar " + W.naam + "." };
+            if (!W.bot && vk >= 6) return { W, L, sterk: vk, zin: "Op papier was " + L.naam + " (gemiddeld " + Math.round(elfKw(L)) + ") veel sterker dan " + W.naam + " (gemiddeld " + Math.round(elfKw(W)) + "). Toch gaan de punten naar " + W.naam + "." };
+            return null;
+          };
+          const st = verslagen.map(v => ({ v, x: stuntVan(v) })).filter(y => y.x).sort((y1, y2) => y2.x.sterk - y1.x.sterk)[0];
+          if (st){
+            let a = art.find(y => y.wed && y.wed.m === st.v.mi);
+            if (a) art.splice(art.indexOf(a), 1);
+            else a = Object.assign(schrijfVerslag(st.v.A, st.v.B, st.v.sim, info, C.hash(dag + ":krantstunt:" + div)), { wed: { dag, div, m: st.v.mi }, ids: [st.v.A.id, st.v.B.id] });
+            if (!/^(Derby: )?Stunt/.test(a.kop)) a.kop = (a.kop.indexOf(":") >= 0 ? "Stunt! " : "Stunt: ") + a.kop;
+            a.stunt = true; a.tekst = [st.x.zin].concat(a.tekst || []);
+            art.unshift(a);
+          }
+        }
         const stand = deel.slice().sort(this.standSort(d)).map(c => ({ naam: c.naam, p: punt(c) }));
         if (stand[0] && koploperVoor && koploperNa && koploperNa.id !== koploperVoor.id) stand[0].nieuw = true;
         const sc = await this.ctx.storage.get("sc:" + div), top = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst).sort((x, y) => y.g - x.g)[0] : null;
@@ -5121,6 +5254,37 @@ export class Clubbaas extends DurableObject {
           const ct = schrijfCartoon(verslagen, lg.ronde + 1, C.hash(dag + ":cartoon:" + div)); if (ct) art.push(ct);
           const gf = schrijfGrafiek(verslagen, naSort.map(c => { const x = stc(c); return { id: c.id, naam: c.naam, k1: c.k1, dv: x.dv, dt: x.dt, g: x.w + x.g + x.v }; }), plekVoor, plekNa, lg.ronde + 1, C.hash(dag + ":grafiek:" + div)); if (gf) art.push(gf);
         } catch (e){ console.warn("clubbaas: cartoon of grafiek mislukt", e && e.message); }
+        /* rubrieken die alleen verschijnen als er iets te melden is: ziekenboeg, talent, vorm, titelstrijd en records */
+        try {
+          const dagN = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
+          const volgT = C.volgendeWedstrijd(nu + 3600000), wanneerV = dagN[new Date(volgT + C.verschil(volgT)).getUTCDay()];
+          /* ziekenboeg: wie rood kreeg mist de volgende wedstrijd, en wie volgens de selectie dan nog geblesseerd is */
+          const zb = [];
+          verslagen.forEach(v => v.sim.momenten.forEach(x => { const c = [v.A, v.B][x.k]; if (x.s === "rood" && c && !c.bot) zb.push({ club: c.naam, naam: x.naam, reden: "rood" }); }));
+          deel.forEach(c => { if (!c.bot) (c.selectie || []).forEach(s => { if ((s.bl || 0) > volgT && !zb.some(y => y.naam === s.naam && y.club === c.naam)) zb.push({ club: c.naam, naam: s.naam, reden: "blessure", tot: s.bl, kw: s.kw }); }); });
+          const az = schrijfZiekenboeg(zb, wanneerV, C.hash(dag + ":zb:" + div)); if (az) art.push(az);
+          /* talent van de week: een speler uit de eigen jeugdopleiding met een goal of een assist */
+          const tal = [];
+          verslagen.forEach(v => [v.A, v.B].forEach((c, k) => { if (c.bot) return; (c.elf || []).forEach(s => {
+            if (!s.jg) return;
+            const g = v.sim.momenten.filter(x => x.s === "goal" && x.k === k && x.naam === s.naam).length, a = v.sim.momenten.filter(x => x.s === "goal" && x.k === k && x.asNaam === s.naam).length;
+            if (g + a) tal.push({ naam: s.naam, club: c.naam, tegen: [v.B, v.A][k].naam, k1: c.k1, k2: c.k2, kw: s.kw, g, a, winst: v.sim.score[k] > v.sim.score[1 - k], punt: g * 3 + a * 2 });
+          }); }));
+          tal.sort((x, y) => y.punt - x.punt || y.kw - x.kw);
+          /* niet steeds dezelfde: wie de laatste drie keer het talent was, slaat een beurt over */
+          { const eerder = (await this.ctx.storage.get("ktal:" + div)) || [], kan = tal.filter(x => x.punt >= 3 && eerder.indexOf(x.naam + "|" + x.club) < 0);
+            if (kan[0]){ const at = schrijfTalent(kan.concat(tal.filter(x => kan.indexOf(x) < 0)), C.hash(dag + ":talent:" + div)); if (at){ art.push(at); await this.ctx.storage.put("ktal:" + div, eerder.concat([kan[0].naam + "|" + kan[0].club]).slice(-3)); } } }
+          /* vorm: om de drie rondes */
+          if ((lg.ronde + 1) % 3 === 0){ const av = schrijfVorm(naSort.map(c => ({ naam: c.naam, vorm: (d.vorm || {})[c.id] || "" })), C.hash(dag + ":vorm:" + div)); if (av) art.push(av); }
+          /* titelstrijd en onderkant: vanaf de helft van het seizoen om de drie rondes, in de laatste vijf elke ronde */
+          const overR = this.plan(d.rest).length, gespR = Math.max(0, ...naSort.map(c => { const x = stc(c); return x.w + x.g + x.v; }));
+          if (overR >= 1 && overR <= gespR && (overR <= 5 || (lg.ronde + 1) % 3 === 1)){
+            const ati = schrijfTitel(naSort.map(c => ({ naam: c.naam, p: stc(c).p })), overR, { div, hoger: div > 1, lager: !!(lg.divs[div + 1] && lg.divs[div + 1].clubs.length), promotie: R.promotie }, C.hash(dag + ":titel:" + div));
+            if (ati) art.push(ati);
+          }
+          /* records van het seizoen: alleen als er een sneuvelt */
+          const arc = schrijfRecord(await this.recordRonde(div, verslagen, lg.ronde + 1, d.vorm), div, C.hash(dag + ":record:" + div)); if (arc) art.push(arc);
+        } catch (e){ console.warn("clubbaas: extra rubrieken mislukt", e && e.message); }
         /* transfernieuws: de veilingen sinds de vorige ronde */
         const trf = await this.ctx.storage.get("trf:" + div);
         if (trf && trf.lijst && trf.lijst.length){ art.push(schrijfTransfer(trf.lijst, trf.basis || 0, C.hash(dag + ":trf:" + div))); trf.lijst = []; trf.basis = trf.record || 0; await this.ctx.storage.put("trf:" + div, trf); }
