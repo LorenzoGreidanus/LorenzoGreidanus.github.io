@@ -6,7 +6,8 @@
                                  kenmerk van vraag + goed antwoord { a: [goede antwoorden], v? }
      kanOpen(q, vak, lijst)      kan deze vraag open?
      openVraag(q, lijst)         de vraag zoals hij open gesteld wordt
-     keurOpen(q, invoer, vak, lijst) -> { i, goed, bijna }
+     keurOpen(q, invoer, vak, lijst) -> { i, goed, bijna, eenheid? }
+     antwoordVorm(q, vak)        wat voor antwoord er gevraagd wordt (voor de aanwijzing)
 
    Houd dit gelijk met typen.js: verandert daar een regel, dan ook hier. */
 const STRENG = { ned: 1, eng: 1 }, NAMEN = { topografie: 1, vlaggen: 1 };
@@ -34,8 +35,38 @@ export function norm(t, vak){
   if (!STRENG[vak]){
     s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
     s = s.replace(/^(de|het|een|the|a|an) /, "").replace(/['’"]/g, "");
+    s = maat(s);
   }
   return s;
+}
+/* een getal met een eenheid erachter schrijven we op een manier: 0,25kg, 0,25 kg en 0.25 kg zijn hetzelfde,
+   net als 12 m² en 12 m2. Zonder dit telde 0,25kg als fout waar 0,25 kg goed was. */
+const MAAT = /^(€ ?)?(-?\d+(?:[.,]\d+)?) ?(%|°c?|[a-zµ]+[23²³]?(?:\/[a-z]+)?)$/;
+function maat(s){
+  const m = MAAT.exec(s);
+  return m ? (m[1] ? "€ " : "") + m[2].replace(".", ",") + " " + m[3].replace("²", "2").replace("³", "3") : s;
+}
+const KAALGETAL = /^-?\d+(?:,\d+)?$/;
+/* het kale getal van een antwoord met een eenheid ("0,25 kg": 0,25), of "" */
+function getalDeel(t, vak){ const m = MAAT.exec(norm(t, vak)); return m ? m[2].replace(".", ",") : ""; }
+/* staat hetzelfde getal met een andere eenheid ook bij de foute antwoorden (2,5 kg en 2,5 g)? Dan zegt het
+   kale getal niet genoeg en moet de eenheid erbij. */
+export function eenheidMoet(q, vak){
+  const g = getalDeel(q.o[q.g], vak);
+  return !!g && q.o.some((o, k) => k !== q.g && getalDeel(o, vak) === g);
+}
+/* wat voor antwoord wordt er gevraagd? Voor de aanwijzing onder het invulveld:
+   getal, eenheid (mag erbij), eenheid! (moet erbij), geld, procent, breuk, tijd, woord, zin (meer woorden; zin! bij een taalvak) of "" */
+export function antwoordVorm(q, vak){
+  const ruw = kaal(q.o[q.g]), g = norm(ruw, vak);
+  if (/^€/.test(g)) return "geld";
+  if (KAALGETAL.test(g)) return "getal";
+  if (/^-?\d+ ?\/ ?\d+$/.test(g)) return "breuk";
+  const m = MAAT.exec(g);
+  if (m) return m[3] === "%" || m[3] === "procent" ? "procent" : eenheidMoet(q, vak) ? "eenheid!" : "eenheid";
+  if (/^\d{1,2}:\d{2}$/.test(g)) return "tijd";
+  if (!/\s/.test(g) && !/\d/.test(g)) return "woord";
+  return /\s/.test(g) ? (STRENG[vak] ? "zin!" : "zin") : "";
 }
 
 export function kanOpen(q, vak, lijst){
@@ -78,8 +109,12 @@ function goedeVormen(t, vak){
   uit.slice().forEach(d => {
     const z = d.replace(/^(in|door|op|naar|met|bij|van|aan|uit|onder|boven) (de |het |een )?/, "");
     if (z && z !== d && uit.indexOf(z) < 0) uit.push(z);
-    const g = /^(?:€\s*)?(-?\d+(?:,\d+)?)\s*(%|procent|jaar|graden|meter|m|cm|km|euro|kg|gram|g|uur|minuten|seconden|cm2|m2)?$/.exec(d);
+    /* bij een getal met een eenheid telt ook het kale getal: welke eenheid het ook is (liter, mm, km/u) */
+    const g = /^(?:€\s*)?(-?\d+(?:,\d+)?)\s*(%|°c?|[a-zµ]+[23]?(?:\/[a-z]+)?)?$/.exec(d);
     if (g && uit.indexOf(g[1]) < 0) uit.push(g[1]);
+    /* een tijd: 13:30 mag ook als 13.30 (dat wordt 13,30), 13u30 en 13 uur 30 */
+    const tj = /^(\d{1,2}):(\d{2})$/.exec(d);
+    if (tj) [tj[1] + "," + tj[2], tj[1] + "u" + tj[2], tj[1] + " uur " + tj[2], tj[1] + "." + tj[2]].forEach(f => { if (uit.indexOf(f) < 0) uit.push(f); });
   });
   return uit;
 }
@@ -94,6 +129,8 @@ export function keurOpen(q, invoer, vak, lijst){
     return { i: -1, goed: false, bijna: false };
   }
   const xKaal = x.replace(/^€\s*/, "").replace(/\s*(%|procent|euro)$/, "");
+  /* alleen het getal getypt terwijl hetzelfde getal met een andere eenheid een fout antwoord is: de eenheid moet erbij */
+  if (KAALGETAL.test(x) && eenheidMoet(q, vak) && getalDeel(q.o[q.g], vak) === x) return { i: -1, goed: false, bijna: false, eenheid: true };
   if (vormen.indexOf(x) >= 0 || vormen.indexOf(xKaal) >= 0) return { i: q.g, goed: true, bijna: false };
   for (let k = 0; k < q.o.length; k++) if (k !== q.g && goedeVormen(q.o[k], vak).indexOf(x) >= 0) return { i: k, goed: false, bijna: false };
   if (!STRENG[vak] && vormen.some(v => v.length >= 6 && !/\d/.test(v) && afstand(x, v) <= 1)) return { i: q.g, goed: true, bijna: true };

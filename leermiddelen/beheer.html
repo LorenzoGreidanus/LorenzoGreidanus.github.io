@@ -462,6 +462,7 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
   .lijsttabel tbody td:nth-child(n+3)::before{content:attr(data-k) ': ';color:var(--muted)}
 }
 @media(prefers-reduced-motion:reduce){.zij{transition:none}}
+tr.cbstil td{background:rgba(242,103,73,.1)}
 .cbinhaal{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.72rem;font-weight:600;background:#FCDED6;color:#14224C}
 </style>
 <script src="/vangnet.js" defer></script>
@@ -713,6 +714,8 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
       <div class="knopjes" id="cbDivs" role="group" aria-label="Divisie"></div>
       <p class="tip" id="cbStatus" role="status" aria-live="polite"></p>
       <div id="cbLijst" style="overflow-x:auto"></div>
+      <h3 style="margin:22px 0 4px">Wat de clubs leren</h3>
+      <div id="cbLeer" style="overflow-x:auto"></div>
     </div>
     <div class="kaart" style="margin-top:16px">
       <h2>Transfermarkt nu</h2>
@@ -973,11 +976,34 @@ code.code{font-size:.82rem;background:var(--kaart2);border-radius:6px;padding:1p
     cbNuTeken(); cbRegelTeken();
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + '>Divisie ' + d.div + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
-    if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }
+    if (!d || !d.clubs.length){ $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; $('cbLeer').innerHTML = ''; return; }
+    cbLeerTeken(d);
     $('cbLijst').innerHTML = '<p class="tip">Teamgemiddelde van de divisie (basiself, clubs van leerlingen): <b>' + cbGetal(d.gem) + '</b>. Wie 3 of meer punten lager zit, krijgt de inhaalregeling.</p><table class="klik"><thead><tr><th>Club</th><th>Stadion</th><th>Sponsor</th><th>Letters</th><th>Rugnaam</th><th class="getal">Punten</th><th class="getal" title="gemiddelde kwaliteit van de basiself">Elf</th><th class="getal" title="gemiddelde kwaliteit van de hele selectie">Selectie</th><th class="getal" title="verschil met het gemiddelde van de divisie">Verschil</th><th>Laatst</th></tr></thead><tbody>' +
       d.clubs.map(function(c){
         return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + (c.marktUit ? ' <span class="pil" title="doet niet mee aan de verlengde transferdagen en de veilingen voor inhalers">geen inhaalmarkt</span>' : '') + '</span></td>' +
           '<td>' + schoon(c.stadionNaam || '–') + '</td><td>' + schoon(c.sponsor || '–') + '</td><td>' + schoon(c.letters || '–') + '</td><td>' + schoon(c.rugnaam || '–') + '</td><td class="getal">' + c.p + '</td><td class="getal">' + cbGetal(c.kw) + '</td><td class="getal">' + cbGetal(c.sel) + '</td><td class="getal">' + (c.verschil > 0 ? '+' : '') + cbGetal(c.verschil) + (c.inhaal ? ' <span class="cbinhaal" title="krijgt de inhaalregeling: korting op de markt en inhaalgroei">inhaal</span>' : '') + '</td><td>' + cbTijd(c.gezien) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  /* wat elke club deze week leerde: vragen, per vak, het weekdoel, de zwakke plekken en de laatste vraag */
+  var CBVAK = { reken:'Rekenen', ned:'Nederlands', eng:'Engels', wis:'Wiskunde', ges:'Geschiedenis', aard:'Aardrijkskunde', bio:'Biologie', burg:'Mens en maatschappij', eco:'Economie', topo:'Topografie' };
+  function cbSom(vak){ var g = 0, f = 0; Object.keys(vak || {}).forEach(function(k){ g += vak[k][0] || 0; f += vak[k][1] || 0; }); return { g:g, f:f, n:g + f }; }
+  function cbDeel(x){ return x.n ? x.g + ' van ' + x.n + ' goed (' + Math.round(x.g / x.n * 100) + '%)' : '–'; }
+  function cbLeerTeken(d){
+    var week = cbData.week || '', nu = Date.now();
+    var rijen = d.clubs.map(function(c){
+      var l = c.leer, dit = l && l.w === week ? cbSom(l.vak) : { g:0, f:0, n:0 }, vorig = l ? (l.w === week ? cbSom(l.vorig) : cbSom(l.vak)) : { g:0, f:0, n:0 };
+      return { c:c, l:l, dit:dit, vorig:vorig, vak:l && l.w === week ? l.vak : {}, stil:!l || !l.t || nu - l.t > 7 * 864e5 };
+    }).sort(function(a, b){ return b.dit.n - a.dit.n || b.vorig.n - a.vorig.n || a.c.naam.localeCompare(b.c.naam); });
+    var stil = rijen.filter(function(x){ return x.stil; }).length, mee = rijen.filter(function(x){ return x.dit.n; }).length;
+    $('cbLeer').innerHTML = '<p class="tip">Deze week beantwoordden <b>' + mee + ' van de ' + rijen.length + '</b> clubs een vraag.' + (stil ? ' <b>' + stil + '</b> ' + (stil === 1 ? 'club deed' : 'clubs deden') + ' al een week of langer niets (gemarkeerd).' : '') + ' Het tellen begon bij versie 666: wat een club daarvoor deed, staat er niet in.</p>' +
+      '<table><thead><tr><th>Club</th><th>Deze week</th><th>De week ervoor</th><th>Per vak, deze week</th><th>Weekdoel</th><th>Gaat vaak fout</th><th>Laatste vraag</th></tr></thead><tbody>' +
+      rijen.map(function(x){
+        var l = x.l, vakken = Object.keys(x.vak).sort(function(a, b){ return (x.vak[b][0] + x.vak[b][1]) - (x.vak[a][0] + x.vak[a][1]); });
+        return '<tr' + (x.stil ? ' class="cbstil"' : '') + '><td><b>' + schoon(x.c.naam) + '</b></td><td>' + cbDeel(x.dit) + '</td><td>' + cbDeel(x.vorig) + '</td>' +
+          '<td>' + (vakken.length ? vakken.map(function(v){ var n = x.vak[v][0] + x.vak[v][1]; return '<span class="pil" title="' + x.vak[v][0] + ' goed, ' + x.vak[v][1] + ' fout">' + schoon(CBVAK[v] || v) + ' ' + x.vak[v][0] + '/' + n + '</span>'; }).join(' ') : '–') + '</td>' +
+          '<td>' + (l && l.w === week && l.doel ? schoon(CBVAK[l.doel.vak] || l.doel.vak) + ': ' + (l.doel.klaar ? 'gehaald' : l.doel.n + ' van ' + l.doel.doel) : 'niet gekozen') + '</td>' +
+          '<td>' + (l && (l.zwak || []).length ? l.zwak.map(function(z){ return schoon(z.deel || 'onbekend') + ' <small>(' + schoon(CBVAK[z.vak] || z.vak) + ', ' + z.g + ' van ' + (z.g + z.f) + ')</small>'; }).join('<br>') : '–') + '</td>' +
+          '<td>' + (l && l.t ? cbTijd(l.t) : 'nog geen') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   function cbOpen(id){

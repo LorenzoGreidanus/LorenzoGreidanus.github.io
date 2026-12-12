@@ -80,8 +80,22 @@ window.TYPEN = (function(){
     if (!STRENG[vak]){
       s = s.normalize ? s.normalize('NFD').replace(/[̀-ͯ]/g, '') : s;
       s = s.replace(/^(de|het|een|the|a|an) /, '').replace(/['’"]/g, '');
+      s = maat(s);
     }
     return s;
+  }
+  /* een getal met een eenheid erachter schrijven we op een manier: 0,25kg, 0,25 kg en 0.25 kg zijn hetzelfde,
+     net als 12 m² en 12 m2 (gelijk met typen-server.js) */
+  var MAAT = /^(€ ?)?(-?\d+(?:[.,]\d+)?) ?(%|°c?|[a-zµ]+[23²³]?(?:\/[a-z]+)?)$/, KAALGETAL = /^-?\d+(?:,\d+)?$/;
+  function maat(s){
+    var m = MAAT.exec(s);
+    return m ? (m[1] ? '€ ' : '') + m[2].replace('.', ',') + ' ' + m[3].replace('²', '2').replace('³', '3') : s;
+  }
+  function getalDeel(t, vak){ var m = MAAT.exec(norm(t, vak)); return m ? m[2].replace('.', ',') : ''; }
+  /* staat hetzelfde getal met een andere eenheid ook bij de foute antwoorden? Dan moet de eenheid erbij */
+  function eenheidMoet(q, vak){
+    var g = getalDeel(q.o[q.g], vak);
+    return !!g && q.o.some(function(o, k){ return k !== q.g && getalDeel(o, vak) === g; });
   }
   function afstand(a, b){
     if (Math.abs(a.length - b.length) > 1) return 2;
@@ -103,8 +117,11 @@ window.TYPEN = (function(){
     uit.slice().forEach(function(d){
       var z = d.replace(/^(in|door|op|naar|met|bij|van|aan|uit|onder|boven) (de |het |een )?/, '');
       if (z && z !== d && uit.indexOf(z) < 0) uit.push(z);
-      var g = /^(?:€\s*)?(-?\d+(?:,\d+)?)\s*(%|procent|jaar|graden|meter|m|cm|km|euro|kg|gram|g|uur|minuten|seconden|cm2|m2)?$/.exec(d);
+      var g = /^(?:€\s*)?(-?\d+(?:,\d+)?)\s*(%|°c?|[a-zµ]+[23]?(?:\/[a-z]+)?)?$/.exec(d);
       if (g && uit.indexOf(g[1]) < 0) uit.push(g[1]);
+      /* een tijd: 13:30 mag ook als 13.30 (dat wordt 13,30), 13u30 en 13 uur 30 */
+      var tj = /^(\d{1,2}):(\d{2})$/.exec(d);
+      if (tj) [tj[1] + ',' + tj[2], tj[1] + 'u' + tj[2], tj[1] + ' uur ' + tj[2], tj[1] + '.' + tj[2]].forEach(function(f){ if (uit.indexOf(f) < 0) uit.push(f); });
     });
     return uit;
   }
@@ -114,6 +131,7 @@ window.TYPEN = (function(){
     if (!x) return { i:-1, goed:false, bijna:false };
     /* een euroteken of eenheid die je zelf typt, mag ook */
     var xKaal = x.replace(/^€\s*/, '').replace(/\s*(%|procent|euro)$/, '');
+    if (KAALGETAL.test(x) && eenheidMoet(q, vak) && getalDeel(q.o[q.g], vak) === x) return { i:-1, goed:false, bijna:false, eenheid:true };
     if (vormen.indexOf(x) >= 0 || vormen.indexOf(xKaal) >= 0) return { i:q.g, goed:true, bijna:false };
     for (var k = 0; k < q.o.length; k++) if (k !== q.g && goedeVormen(q.o[k], vak).indexOf(x) >= 0) return { i:k, goed:false, bijna:false };
     /* een tikfout in een lang woord, buiten de taalvakken */

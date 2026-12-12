@@ -123,7 +123,7 @@
     dagMax: 300,                        /* munten per dag uit vragen */
     dagMinimum: 150,
     /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
-    derbyBonus: 100, derbyGelijk: 40, rivaalWachten: 7, oefenPerDag: 2,
+    derbyBonus: 100, derbyGelijk: 40, derbyBeker: 50, rivaalWachten: 7, oefenPerDag: 2,
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
     voorspelGoed: 10, voorspelAlles: 40,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
@@ -143,6 +143,11 @@
     kampReeks: 8, kampFit: 11,
     /* zwakke plek: een onderwerp met minstens zoveel fouten en minder dan 2 op de 3 goed; een oefenset van zoveel vragen met dubbele munten */
     zwakMin: 3, zwakSet: 5, zwakFactor: 2,
+    /* leren: een vraag die je fout had komt later terug (herKans, pas na herNa andere vragen) en levert goed beantwoord
+       herFactor keer zoveel op; af en toe (zwakKans) komt een vraag vanzelf uit je zwakste onderwerp van dat vak.
+       Het weekdoel: weekDoelN goede antwoorden in een vak dat je zelf kiest (niet het vak dat je vorige week het meest
+       deed) levert een keer weekDoelMunten op, bovenop het dagmaximum. */
+    zwakKans: 0.25, herKans: 0.4, herNa: 3, herFactor: 1.5, misMax: 30, weekDoelN: 15, weekDoelMunten: 120,
     /* de krant: munten voor een goed beantwoorde leesvraag */
     leesGoed: 30,
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
