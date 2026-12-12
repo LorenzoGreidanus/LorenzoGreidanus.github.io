@@ -3950,8 +3950,29 @@
     /* de afsluiting: de schaal voor de kampioen, een pijl omhoog bij promotie (allebei met confetti), een pijl omlaag bij degradatie */
     var szSoort = g.plek === 1 ? 'kampioen' : laatste && div < g.div ? 'promotie' : laatste && div > g.div ? 'degradatie' : g.plek <= 3 ? 'podium' : 'klaar';
     var szPijl = function(op){ return '<svg viewBox="0 0 64 64" width="104" height="104" aria-hidden="true"><path d="' + (op ? 'M32 6 56 32H42v26H22V32H8z' : 'M32 58 8 32h14V6h20v26h14z') + '" fill="' + (op ? '#EA9836' : '#83A5F2') + '" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/></svg>'; };
+    /* de huldiging van de kampioen in 3D: de topscorer op het podium krijgt de kampioensschaal van zijn divisie, de ploeg juicht ernaast */
+    var szHuldiging = function(){
+      var sp = (club.spelers || []).slice().sort(function(a, b){ return b.kw - a.kw; }), kit = { k1: club.k1, k2: club.k2, patroon: club.patroon || 'effen' };
+      var gz = function(n, m){ return window.AVATAR ? (C.gezichtTenue ? C.gezichtTenue(n, m, kit) : AVATAR.svg(n, m)) : ''; };
+      var held = (g.topscorer && g.topscorer.naam) || (sp[0] && sp[0].naam) || club.naam, maten = sp.filter(function(s){ return s.naam !== held; }).slice(0, 4);
+      /* de kampioensschaal: een gouden schaal (een platte achtkantige rol, rechtop) met in het midden het logo van de club */
+      var rol = function(r, h, kl){
+        var ap = r * 0.92, w = (ap * 0.87).toFixed(1), uit = '';
+        for (var i = 0; i < 8; i++) uit += '<i class="k' + (i % 4) + '" style="left:' + (-w / 2) + 'px;bottom:' + (-h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;transform:rotateY(' + i * 45 + 'deg) translateZ(' + ap.toFixed(1) + 'px)"></i>';
+        var kap = function(y){ return '<i class="kap ' + kl + '" style="left:' + (-r) + 'px;bottom:' + (y - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px"></i>'; };
+        return uit + kap(h / 2) + kap(-h / 2);
+      };
+      var gravure = C.logoSvg(club.logo, club.k1, club.k2, 38, '', club.vorm, club.letters);
+      var trofee = '<div class="cb-tr"><div class="cb-tr-g" style="bottom:50px;transform:rotateX(90deg)">' + rol(46, 7, 'schaal') + '</div>' +
+        '<span class="cb-tr-emb" style="transform:translateZ(4px)">' + gravure + '</span><span class="cb-tr-emb" style="transform:rotateY(180deg) translateZ(4px)">' + gravure + '</span></div>';
+      return '<div class="cb-szwereld"><i class="cb-szvloer"></i>' +
+        maten.map(function(s, n){ return '<span class="cb-szmaat m' + n + '" style="--ring:' + club.k1 + '">' + gz(s.naam, 40) + '</span>'; }).join('') +
+        '<div class="cb-szpod"><i class="links"></i><i class="rechts"></i><i class="boven"></i><i class="voor"><b>1</b></i></div>' +
+        '<div class="cb-szgroep"><span class="cb-szheld" style="--ring:' + club.k1 + '">' + gz(held, 64) + '</span>' +
+        '<div class="cb-szschaal"><div class="cb-szschijf">' + trofee + '</div></div></div></div>';
+    };
     var szScene = '<div class="cb-kdoos cb-szscene ' + szSoort + '" aria-hidden="true">' + (szSoort === 'kampioen' || szSoort === 'promotie' ? '<div class="cb-kconf cb-szconf">' + cadeauConfetti() + '</div><i class="cb-szstraal"></i>' : '') +
-      '<div class="cb-sz3d">' + (szSoort === 'kampioen' ? bekerIcoon(132, '#D4A93A') : szSoort === 'promotie' ? szPijl(true) : szSoort === 'degradatie' ? szPijl(false) : '<span class="cb-szplek">' + g.plek + '<small>e</small></span>') + '</div>' +
+      (szSoort === 'kampioen' ? szHuldiging() : '') + '<div class="cb-sz3d">' + (szSoort === 'kampioen' ? '' : szSoort === 'promotie' ? szPijl(true) : szSoort === 'degradatie' ? szPijl(false) : '<span class="cb-szplek">' + g.plek + '<small>e</small></span>') + '</div>' +
       '<div class="cb-szschild">' + C.logoSvg(club.logo, club.k1, club.k2, 46, '', club.vorm, club.letters) + '</div><b class="cb-szlint">' + (szSoort === 'kampioen' ? 'Kampioen' : szSoort === 'promotie' ? 'Promotie' : szSoort === 'degradatie' ? 'Degradatie' : 'Seizoen ' + g.seizoen) + '</b></div>';
     d.innerHTML = szScene + '<p class="cb-update-sub">seizoen ' + g.seizoen + ' is voorbij</p><h2 id="cbSzovKop">' + (g.plek === 1 ? 'Kampioen van de ' + esc(C.divNaam(g.div)) + '!' : g.plek + 'e in de ' + esc(C.divNaam(g.div))) + '</h2>' +
       '<div class="cb-szcijfers">' + cijfers.map(function(c){ return '<div><span>' + c[0] + '</span><b>' + c[1] + '</b><em>' + c[2] + '</em>' + c[3] + '</div>'; }).join('') + '</div>' +
