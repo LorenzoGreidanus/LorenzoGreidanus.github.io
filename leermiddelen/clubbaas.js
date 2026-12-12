@@ -3489,7 +3489,15 @@
   function profKit(kit, pr){ return Object.assign({}, kit, { k1: pr[1], k2: pr[2], patroon: pr[3], mouw: pr[6] || pr[1], kraag: pr[2], boord: pr[2], broek: pr[4], sok: pr[5], sokband: pr[2] }); }
   var KASTTABS = [['kleuren', 'Kleuren'], ['patroon', 'Patroon'], ['details', 'Details'], ['rug', 'Rug'], ['logo', 'Logo'], ['club', 'Club']];
   function heeft(x){ return (club.bezit || []).indexOf(x) >= 0; }
-  function vormMet(x){ return x.vorm + (x.vul !== 'effen' ? ':' + x.vul : ''); }
+  /* complete emblemen: vorm, vulling, de naam erin en een groot symbool als geheel. [naam, vorm, vulling, naam erin, symbool] */
+  var EMBLEMEN = [['Leeuw', 'rond', 'effen', 'naamring', 'kopleeuw'], ['Adelaar', 'schild', 'kop', 'lint', 'arend'], ['Wolf', 'spits', 'effen', '', 'kopwolf'], ['Stier', 'rondkroon', 'effen', 'naamring', 'kopstier'],
+    ['Uil', 'wapen', 'smal', 'lint', 'kopuil'], ['Hert', 'kroon', 'effen', '', 'kophert'], ['Beer', 'blok', 'rand', '', 'kopbeer'], ['Vos', 'ovaal', 'effen', 'naamring', 'kopvos'],
+    ['Burcht', 'burcht', 'effen', '', 'burchttoren'], ['Zeilschip', 'rond', 'effen', 'naamring', 'zeilschip'], ['Sterren', 'schild', 'sterren', '', 'voetbal'], ['Kroon', 'rondkroon', 'ring', '', 'kroon'],
+    ['Anker', 'rond', 'effen', 'naamring', 'anker'], ['Bliksem', 'blok', 'effen', 'naamring', 'bliksem'], ['Geblokt', 'wapen', 'blokken', '', 'haan'], ['Chevrons', 'spits', 'chevron', '', 'ster']];
+  function embleemPrijs(em){ return (heeft('v:' + em[1]) ? 0 : C.vormPrijs(em[1])) + (heeft('l:' + em[2]) ? 0 : C.uiterlijkPrijs('l:' + em[2])) + (heeft('s:' + em[4]) ? 0 : C.symboolPrijs(em[4])); }
+  /* het logo zoals het eruit komt te zien: met de clubnaam en het jaar erin */
+  function vormToon(x, v){ return C.vormVol(v || vormMet(x), club.naam, C.vormDelen(club.vorm).jaar || new Date().getFullYear()); }
+  function vormMet(x){ return x.extra ? x.vorm + ':' + x.vul + ':' + x.extra : x.vorm + (x.vul !== 'effen' ? ':' + x.vul : ''); }
   function tenueKosten(x){
     var nodig = [];
     function wil(k){ if (C.uiterlijkPrijs(k) && !heeft(k) && nodig.indexOf(k) < 0) nodig.push(k); }
@@ -3526,11 +3534,17 @@
     if (x.tab === 'rug') return '<p class="cb-klein" style="margin:0">De naam en het nummer op de rug van je shirts. Het voorbeeld laat nu de achterkant zien.</p>' +
       '<label class="cb-veld"><span>Rugnaam (hoogstens 10 letters)</span><input id="cbRugNaam" maxlength="10" autocomplete="off" value="' + esc(x.rug.naam) + '" placeholder="bijvoorbeeld DE JONG"></label>' +
       '<label class="cb-veld"><span>Rugnummer (1 tot 99)</span><input id="cbRugNr" type="number" min="1" max="99" inputmode="numeric" value="' + x.rug.nr + '"></label>';
-    if (x.tab === 'logo') return '<div class="cb-veld"><span>Vorm</span><div class="cb-patronen vier">' + C.LOGOVORMEN.map(function(v){ return tegel('data-lg="vorm" data-w="' + v[0] + '"', x.vorm === v[0], C.logoSvg(x.logo, k1, k2, 32, '', v[0] + (x.vul !== 'effen' ? ':' + x.vul : ''), lt), v[1], v[2], 'v:' + v[0]); }).join('') + '</div></div>' +
-      '<div class="cb-veld"><span>Vulling</span><div class="cb-patronen vijf">' + C.LOGOVULLING.map(function(v){ return tegel('data-lg="vul" data-w="' + v[0] + '"', x.vul === v[0], C.logoSvg(x.logo, k1, k2, 32, '', x.vorm + ':' + v[0], lt), v[1], v[2], 'l:' + v[0]); }).join('') + '</div></div>' +
+    if (x.tab === 'logo') return '<div class="cb-veld"><span>Kies een compleet embleem</span><div class="cb-emblemen">' + EMBLEMEN.map(function(em, i){
+        var prijs = embleemPrijs(em), aan = x.vorm === em[1] && x.vul === em[2] && x.extra === em[3] && x.symbool !== 'letters' && x.logo === em[4];
+        return '<button type="button" class="cb-pat" data-embleem="' + i + '" aria-pressed="' + aan + '">' + C.logoSvg(em[4], k1, k2, 64, '', vormToon(x, em[1] + ':' + em[2] + ':' + em[3]), '') + '<b>' + em[0] + '</b><small>' + (prijs ? munt(prijs) : aan || !prijs ? 'gratis' : '') + '</small></button>'; }).join('') + '</div>' +
+        '<span class="cb-klein">Bij de helft staat je clubnaam erin, die komt er vanzelf in. Onder Zelf aanpassen zet je de naam aan of uit. De kleuren zijn die van je thuistenue.</span></div>' +
+      '<details class="cb-meer" id="cbZelfLogo"' + (x.zelfLogo ? ' open' : '') + '><summary>Zelf aanpassen: vorm, vulling, naam en symbool</summary>' +
+      '<div class="cb-veld"><span>Naam in het logo</span><div class="cb-patronen drie">' + C.LOGOEXTRA.map(function(e){ return '<button type="button" class="cb-pat" data-lg="extra" data-w="' + e[0] + '" aria-pressed="' + (x.extra === e[0]) + '">' + C.logoSvg(x.logo, k1, k2, 44, '', vormToon(x, x.vorm + ':' + x.vul + ':' + e[0]), lt) + '<b>' + e[1] + '</b><small>gratis</small></button>'; }).join('') + '</div></div>' +
+      '<div class="cb-veld"><span>Vorm</span><div class="cb-patronen vier">' + C.LOGOVORMEN.map(function(v){ return tegel('data-lg="vorm" data-w="' + v[0] + '"', x.vorm === v[0], C.logoSvg(x.logo, k1, k2, 32, '', vormToon(x, v[0] + ':' + x.vul + ':' + x.extra), lt), v[1], v[2], 'v:' + v[0]); }).join('') + '</div></div>' +
+      '<div class="cb-veld"><span>Vulling</span><div class="cb-patronen vijf">' + C.LOGOVULLING.map(function(v){ return tegel('data-lg="vul" data-w="' + v[0] + '"', x.vul === v[0], C.logoSvg(x.logo, k1, k2, 32, '', vormToon(x, x.vorm + ':' + v[0] + ':' + x.extra), lt), v[1], v[2], 'l:' + v[0]); }).join('') + '</div></div>' +
       '<div class="cb-veld"><span>Symbool of letters</span><div class="cb-logos">' + Object.keys(C.LOGOS).map(function(l){ var pr = C.symboolPrijs(l), te = pr && !heeft('s:' + l); return '<button type="button" data-lg="logo" data-w="' + l + '" aria-pressed="' + (x.symbool === 'symbool' && l === x.logo) + '" aria-label="' + C.LOGOS[l].naam + (te ? ', ' + pr + ' munten' : '') + '" title="' + C.LOGOS[l].naam + (te ? ' · ' + pr + ' munten' : '') + '">' + C.logoSvg(l, k1, k2, 30, '', 'rond') + (te ? '<i class="cb-prijsje">' + pr + '</i>' : '') + '</button>'; }).join('') +
         '<button type="button" data-lg="letters" data-w="1" aria-pressed="' + (x.symbool === 'letters') + '" aria-label="Letters" title="Letters"><b style="color:var(--ink);font-size:.8rem">ABC</b></button></div></div>' +
-      (x.symbool === 'letters' ? '<label class="cb-veld"><span>Letters (hoogstens drie)</span><input id="cbLetters" maxlength="3" autocomplete="off" value="' + esc(x.letters) + '" placeholder="bijvoorbeeld FCV"></label>' : '');
+      (x.symbool === 'letters' ? '<label class="cb-veld"><span>Letters (hoogstens drie)</span><input id="cbLetters" maxlength="3" autocomplete="off" value="' + esc(x.letters) + '" placeholder="bijvoorbeeld FCV"></label>' : '') + '</details>';
     var kanNaam = !club.naamVast && (club.naamKan || 0) <= nu();
     return '<div class="cb-veld"><span>Naam van je club</span><div class="cb-naamrij"><input id="cbClubNaam" maxlength="24" autocomplete="off" value="' + esc(club.naam) + '"' + (kanNaam ? '' : ' disabled') + '>' +
         '<button type="button" class="cb-knop cb-oker cb-smal" id="cbClubNaamBewaar"' + (kanNaam ? '' : ' disabled') + '>Naam wijzigen</button></div>' +
@@ -3577,7 +3591,7 @@
   function tenueVoorbeeld(){
     var x = tenue, kit = x.tenues[x.kit], k1 = x.tenues.thuis.k1, k2 = x.tenues.thuis.k2, lt = x.symbool === 'letters' ? x.letters : '';
     var achter = x.zijde === 'achter' || x.tab === 'rug', nr = x.kit === 'keeper' ? 1 : x.rug.nr;
-    var lgNu = { logo: x.logo, k1: k1, k2: k2, vorm: vormMet(x), letters: lt };
+    var lgNu = { logo: x.logo, k1: k1, k2: k2, vorm: vormToon(x), letters: lt };
     var groot = C.tenueSvg(kit, 210, { heel: true, achter: achter, nr: nr, logo: lgNu, sterren: (club.bekers || []).filter(function(x){ return !x.plek; }).length, sponsor: x.sponsor, rug: { naam: x.rug.naam, nr: nr }, label: (achter ? 'Achterkant' : 'Voorkant') + ' van je ' + x.kit + 'tenue' });
     var kleintjes = KITS.map(function(k){ return '<button type="button" class="cb-kit" data-kit="' + k[0] + '" aria-pressed="' + (k[0] === x.kit) + '">' + C.tenueSvg(x.tenues[k[0]], 46, { nr: k[0] === 'keeper' ? 1 : x.rug.nr, logo: lgNu }) + '<b>' + k[1] + '</b></button>'; }).join('');
     var pop = $('cb-club').querySelector('.cb-pop>svg'), kits = $('cb-club').querySelector('.cb-kits');
@@ -3587,15 +3601,15 @@
   function tekenClub(){
     if (!tenue){
       var dl = C.vormDelen(club.vorm);
-      tenue = { tenues: JSON.parse(JSON.stringify(club.tenues)), logo: club.logo, vorm: dl.vorm, vul: dl.vul, letters: club.letters || '', stadionNaam: club.stadionNaam || '', sponsor: club.sponsor || '', rug: C.rugOk(club.rug), kit: 'thuis', zijde: 'voor', tab: 'kleuren', symbool: club.letters ? 'letters' : 'symbool' };
+      tenue = { tenues: JSON.parse(JSON.stringify(club.tenues)), logo: club.logo, vorm: dl.vorm, vul: dl.vul, extra: dl.extra, letters: club.letters || '', stadionNaam: club.stadionNaam || '', sponsor: club.sponsor || '', rug: C.rugOk(club.rug), kit: 'thuis', zijde: 'voor', tab: 'kleuren', symbool: club.letters ? 'letters' : 'symbool' };
     }
     var x = tenue, kit = x.tenues[x.kit], kosten = tenueKosten(x), k1 = x.tenues.thuis.k1, k2 = x.tenues.thuis.k2, lt = x.symbool === 'letters' ? x.letters : '';
     var achter = x.zijde === 'achter' || x.tab === 'rug', nr = x.kit === 'keeper' ? 1 : x.rug.nr;
-    var lgNu = { logo: x.logo, k1: k1, k2: k2, vorm: vormMet(x), letters: lt };
+    var lgNu = { logo: x.logo, k1: k1, k2: k2, vorm: vormToon(x), letters: lt };
     var groot = C.tenueSvg(kit, 210, { heel: true, achter: achter, nr: nr, logo: lgNu, sterren: (club.bekers || []).filter(function(x){ return !x.plek; }).length, sponsor: x.sponsor, rug: { naam: x.rug.naam, nr: nr }, label: (achter ? 'Achterkant' : 'Voorkant') + ' van je ' + x.kit + 'tenue' });
     var kleintjes = KITS.map(function(k){ return '<button type="button" class="cb-kit" data-kit="' + k[0] + '" aria-pressed="' + (k[0] === x.kit) + '">' + C.tenueSvg(x.tenues[k[0]], 46, { nr: k[0] === 'keeper' ? 1 : x.rug.nr, logo: lgNu }) + '<b>' + k[1] + '</b></button>'; }).join('');
     $('cb-club').innerHTML = '<div class="cb-kast">' +
-      '<section class="cb-kaart cb-paspop" aria-label="Voorbeeld"><div class="cb-rij"><h2>' + esc(club.naam) + '</h2>' + C.logoSvg(x.logo, k1, k2, 54, 'Het logo van je club', vormMet(x), lt) + '</div>' +
+      '<section class="cb-kaart cb-paspop" aria-label="Voorbeeld"><div class="cb-rij"><h2>' + esc(club.naam) + '</h2>' + C.logoSvg(x.logo, k1, k2, 76, 'Het logo van je club', vormToon(x), lt) + '</div>' +
         '<div class="cb-kits" role="group" aria-label="Welk tenue">' + kleintjes + '</div>' +
         '<div class="cb-pop">' + groot + '<div class="cb-seg cb-zijde" role="group" aria-label="Kant"><button type="button" data-zijde="voor" aria-pressed="' + !achter + '">Voorkant</button><button type="button" data-zijde="achter" aria-pressed="' + achter + '">Achterkant</button></div></div>' +
         '<p class="cb-fout" id="cbTenueFout" hidden></p>' +
@@ -3610,7 +3624,7 @@
       el.addEventListener('input', function(){ v[1](this.value); if (v[0] === 'cbStadionNaam') return; var pos = this.selectionStart; tekenClub(); var n = $(v[0]); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e){} });
     });
   }
-  $('cb-club').addEventListener('toggle', function(e){ if (e.target.id === 'cbZelfKleur' && tenue) tenue.zelf = e.target.open; }, true);
+  $('cb-club').addEventListener('toggle', function(e){ if (e.target.id === 'cbZelfKleur' && tenue) tenue.zelf = e.target.open; if (e.target.id === 'cbZelfLogo' && tenue) tenue.zelfLogo = e.target.open; }, true);
   function kleurZet(el){
     var veld = el.getAttribute('data-kleur'), w = String(el.value || '').toUpperCase(), kit = tenue && tenue.tenues[tenue.kit];
     if (!kit || !C.kleurOk(w) || kit[veld] === w) return false;
@@ -3644,10 +3658,15 @@
       (MEELOPEN[veld] || []).forEach(function(f){ if (kit[f] === oud) kit[f] = w; });
       sel = '[data-tk2="' + veld + '"][data-w="' + w + '"]';
     }
+    else if (e.target.closest('[data-embleem]')){
+      var ei = +e.target.closest('[data-embleem]').getAttribute('data-embleem'), em = EMBLEMEN[ei];
+      tenue.vorm = em[1]; tenue.vul = em[2]; tenue.extra = em[3]; tenue.logo = em[4]; tenue.symbool = 'symbool'; sel = '[data-embleem="' + ei + '"]';
+    }
     else if (lg){
       var soort = lg.getAttribute('data-lg');
       if (soort === 'vorm') tenue.vorm = lg.getAttribute('data-w');
       else if (soort === 'vul') tenue.vul = lg.getAttribute('data-w');
+      else if (soort === 'extra') tenue.extra = lg.getAttribute('data-w');
       else if (soort === 'logo'){ tenue.logo = lg.getAttribute('data-w'); tenue.symbool = 'symbool'; }
       else { tenue.symbool = 'letters'; if (!tenue.letters) tenue.letters = C.lettersOk(club.naam.split(' ').map(function(d){ return d[0]; }).join('')); }
       sel = '[data-lg="' + soort + '"][data-w="' + lg.getAttribute('data-w') + '"]';

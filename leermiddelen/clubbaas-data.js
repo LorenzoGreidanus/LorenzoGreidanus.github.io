@@ -563,7 +563,30 @@
     klaver: { naam: 'Klaverblad', d: 'M20 21C18.82 19.43 14.71 16.69 14.71 13.55C14.71 11.59 16.28 10.42 17.65 10.42C18.82 10.42 19.61 11.2 20 12.18C20.39 11.2 21.18 10.42 22.35 10.42C23.72 10.42 25.29 11.59 25.29 13.55C25.29 16.69 21.18 19.43 20 21zM20 21C21.95 20.77 26.38 18.57 29.1 20.14C30.79 21.12 31.03 23.07 30.34 24.26C29.75 25.27 28.68 25.56 27.64 25.41C28.29 26.24 28.58 27.31 27.99 28.33C27.3 29.52 25.5 30.29 23.8 29.31C21.09 27.74 20.77 22.8 20 21zM20 21C19.23 22.8 18.91 27.74 16.2 29.31C14.5 30.29 12.7 29.52 12.01 28.33C11.42 27.31 11.71 26.24 12.36 25.41C11.32 25.56 10.25 25.27 9.66 24.26C8.97 23.07 9.21 21.12 10.9 20.14C13.62 18.57 18.05 20.77 20 21zM18.4 21a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0zM19.1 21.6Q19.6 28.2 15.6 33.6l1.6 1Q21.8 28.2 20.9 21.6z', prijs: 60 },
     kanon: { naam: 'Kanon', d: 'M10.8 27.4a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0zM12.08 21.07L27.59 17.87L28.48 20.95L13.62 26.46zM9.8 21.1L12.1 20.44L13.98 26.98L11.67 27.64zM26.8 17.27L29.1 16.61L30.43 21.22L28.12 21.88zM7.97 24.65a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z', gat: 'M12.3 27.4a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0z', terug: 'M14.9 27.4a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM16.4 27.9L20.8 27.9L20.8 26.9L16.4 26.9zM15.97 27.65L18.17 31.46L19.03 30.96L16.83 27.15zM15.97 27.15L13.77 30.96L14.63 31.46L16.83 27.65zM16.4 26.9L12 26.9L12 27.9L16.4 27.9zM16.83 27.15L14.63 23.34L13.77 23.84L15.97 27.65zM16.83 27.65L19.03 23.84L18.17 23.34L15.97 27.15zM12.08 21.07L27.59 17.87L28.48 20.95L13.62 26.46zM9.8 21.1L12.1 20.44L13.98 26.98L11.67 27.64zM26.8 17.27L29.1 16.61L30.43 21.22L28.12 21.88zM7.97 24.65a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z', prijs: 100 },
     drietand: { naam: 'Drietand', d: 'M19 19h2v14.4h-2zM17.4 19.4h5.2v1.8h-5.2zM19 11.4h2v9h-2zM20 7.4L22.6 11.4L21.1 10.9L21.1 12L18.9 12L18.9 10.9L17.4 11.4zM13.1 8.4L15.7 12.4L14.2 11.9L14.2 13L12 13L12 11.9L10.5 12.4zM26.9 8.4L29.5 12.4L28 11.9L28 13L25.8 13L25.8 11.9L24.3 12.4zM12 12.8h2.2v3.4q0 3 5.8 3t5.8-3v-3.4h2.2v3.6q0 5.4-8 5.4t-8-5.4zM18.5 34.4a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z', prijs: 80 },
-    blad: { naam: 'Blaadje', d: 'M11.6 9.8L24.4 9.8L29.4 14.8L29.4 34.4L11.6 34.4z', gat: 'M24 9.8L25.1 9.8L25.1 14.1L29.4 14.1L29.4 15.2L24 15.2zM14.6 18.2h11.8v1.7h-11.8zM14.6 22.6h11.8v1.7h-11.8zM14.6 27h11.8v1.7h-11.8zM14.6 31.4h7v1.7h-7z', prijs: 60 }
+    blad: { naam: 'Blaadje', d: 'M11.6 9.8L24.4 9.8L29.4 14.8L29.4 34.4L11.6 34.4z', gat: 'M24 9.8L25.1 9.8L25.1 14.1L29.4 14.1L29.4 15.2L24 15.2zM14.6 18.2h11.8v1.7h-11.8zM14.6 22.6h11.8v1.7h-11.8zM14.6 27h11.8v1.7h-11.8zM14.6 31.4h7v1.7h-7z', prijs: 60 },
+    /* grote symbolen in lagen, zoals op een clubwapen: [kleur, pad, opties]. T is de tekenkleur, D de kleur van het veld (uitgespaard).
+       Zonder 'heel' is het pad de linkerhelft en wordt het gespiegeld; 'lijn' tekent een lijn in plaats van een vlak. */
+    kopleeuw: { naam: 'Leeuwenkop', prijs: 100, rijk: [['T', 'M20.3 8.6 16.8 11.2 14 9 12.8 12.6 9.3 12 10 15.6 6.6 17.2 8.8 20.4 6.4 23.6 9.2 25.8 8 29.4 11.8 29.6 12.6 33.2 16 31.6 18 34.6 20.3 32.8z'],
+      ['D', 'M20.3 13.8C16.4 13.8 13.4 16.4 13.4 20.6 13.4 23.4 14.6 24.6 15.4 26.6 16.2 28.8 18 30.6 20.3 31z'], ['T', 'M14.9 19.6 18 20.6 17.6 22 15 21.3z'], ['T', 'M20.3 24.4H17.9L20.3 27z'], ['T', 'M20.3 27v1.3q-1.5 1.5-3 .3', 'lijn']] },
+    kopstier: { naam: 'Stierenkop', prijs: 100, rijk: [['T', 'M20.3 16.2 16.6 15.6C14.2 15 12.8 13.6 11.6 10.6 8.6 12.8 8.4 17.2 12 19.4L13.8 20 9.8 22 13.4 23.4C13.6 27.4 15 30.8 17.2 32.8L20.3 33.8z'],
+      ['D', 'M14.4 22 17.4 22.9 16.9 24.2 14.4 23.5z'], ['D', 'M17.2 30.2a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0z'], ['D', 'M15.4 28.2q2.4-1.2 4.9-1.2', 'lijn'], ['T', 'M17.9 34.4a2.1 2.1 0 1 0 4.2 0', 'heel lijn']] },
+    kopwolf: { naam: 'Wolvenkop', prijs: 100, rijk: [['T', 'M20.3 15.8 17.4 14.6 12.8 8.4 11.6 16.2 9 20 10.8 21.2 8.4 24.8 11.6 25 11 27.8 14.2 27.4 17.4 32.8 20.3 34.2z'],
+      ['D', 'M13.5 11.8 13 15.8 15.5 14.6z'], ['D', 'M13.8 19.6 17.6 21.2 16.6 22.3 14.1 21.5z'], ['D', 'M20.3 30.4H18.3L20.3 32.6z'], ['D', 'M12.6 24.4 16.4 27.4 17.8 30.4', 'lijn']] },
+    arend: { naam: 'Arend', prijs: 100, rijk: [['T', 'M20.3 10.8C19 10.8 18.1 11.9 18.1 13.4L17.8 17.2 13 13.4 6.8 11.8 8.8 14.6 5.8 15 8.6 17.4 6.2 18.8 9.4 20.2 7.4 22 10.8 22.6 9.6 24.6 13.4 24.2 16 22.6 16.6 26 14 30.4 16.6 29.6 17.4 33 18.9 30.2 20.3 34z'],
+      ['D', 'M20.3 14 18.9 14.6 20.3 18.2z'], ['D', 'M18.5 12.6 19.8 13.2 19.7 13.9 18.6 13.5z'], ['D', 'M12.4 16.6 15.6 19.6M10.6 19.4 14.6 21.4', 'lijn'], ['D', 'M20.3 21.4 18.6 23.2 20.3 25.4z']] },
+    kopuil: { naam: 'Uil', prijs: 100, rijk: [['T', 'M20.3 12.8 16.8 12.2 13.4 9.4 13 13.6C11 16 10.4 19 10.6 22.4 10.9 27.8 14.2 32.4 20.3 33.6z'],
+      ['D', 'M12.3 18.4a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0z'], ['T', 'M14.6 18.6a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0z'], ['D', 'M20.3 19.6 18.8 21.2 20.3 23.8z'], ['D', 'M14.4 26.2 15.9 27.5 17.4 26.2M17.2 29.4 18.6 30.6 20 29.4', 'lijn']] },
+    kophert: { naam: 'Hert', prijs: 100, rijk: [['T', 'M20.3 21.2 17.4 20.6 14.4 18.2 13.6 21 15.6 23.2C15.6 27.8 17 31.4 20.3 34.2z'],
+      ['T', 'M17.8 19.8 16.6 15.4 16.2 10 14.8 13.8 12.6 14.2 10 10.2 10.4 14.8 7.4 12.6 9.4 17 13.2 17.6 15.4 20.2z'], ['D', 'M16.8 24.2a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0z'], ['D', 'M20.3 31.2H18.7L20.3 33.2z']] },
+    kopbeer: { naam: 'Berenkop', prijs: 100, rijk: [['T', 'M20.3 12.4C18.2 12.4 16.4 12.9 15 13.8 14.6 11.6 12.4 10.4 10.6 11.6 8.8 12.8 8.8 15.4 10.6 16.6 9.6 18.6 9.2 20.8 9.4 23 9.8 28.8 14 33.2 20.3 33.6z'],
+      ['D', 'M10.5 13.8a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0z'], ['D', 'M14.4 20.4a1 1 0 1 0 2 0 1 1 0 1 0-2 0z'], ['D', 'M20.3 23.6C17.3 23.6 15.6 25.4 15.6 27.4 15.6 29.6 17.6 31 20.3 31z'],
+      ['T', 'M20.3 25H18.2Q18.4 26.9 20.3 27.3z'], ['T', 'M20.3 27.3v1.4q-1 1-2.2.4', 'lijn']] },
+    kopvos: { naam: 'Vossenkop', prijs: 100, rijk: [['T', 'M20.3 17.6 17 16.6 11.6 8.4 10 17.6 7.2 21.6 12.8 26.8 20.3 34.4z'],
+      ['D', 'M12.3 12 11.7 16.8 15 15.8z'], ['D', 'M8.8 21.8 12.8 22.4 16.6 28.6 13 26.6z'], ['D', 'M14.2 20.4 17.4 21.6 16.6 22.6 14.4 22z'], ['D', 'M20.3 31.8H18.7L20.3 34z']] },
+    burchttoren: { naam: 'Burchttoren', prijs: 100, rijk: [['T', 'M20.3 33.4H12V30.8H13.6L14.3 19.6H12V13.2H14.3V15.4H16.4V13.2H18.6V15.4H20.3z'],
+      ['D', 'M20.3 33.4V27.6C18.4 27.6 17.6 28.9 17.6 30.4V33.4z'], ['D', 'M20.3 20.6H19.1V24.2H20.3z'], ['T', 'M19.7 13.4V8.2L24.8 9.7 20.9 11.2V13.4z', 'heel']] },
+    zeilschip: { naam: 'Zeilschip', prijs: 100, rijk: [['T', 'M8.6 27.2H31.4L28.6 32.4H11.6z', 'heel'], ['T', 'M19.4 9.6H20.6V27.2H19.4z', 'heel'], ['T', 'M21.6 11.8C26.8 14.2 28.2 19.8 27.6 25.4H21.6z', 'heel'],
+      ['T', 'M18.4 14C14.4 16.4 12.8 20.8 12.8 25.4H18.4z', 'heel'], ['T', 'M20.6 9.6 24.4 10.6 20.6 11.8z', 'heel'], ['T', 'M8.6 35.2q2.85-2 5.7 0t5.7 0 5.7 0 5.7 0', 'heel lijn'], ['D', 'M10.8 29.3H29.6', 'heel lijn']] }
   };
   /* een ster met n punten (buitenstraal r1, binnenstraal r2), als pad */
   function sterPad(cx, cy, r1, r2, n){
@@ -576,14 +599,28 @@
   /* de vorm van het logo: [id, naam, prijs, pad] */
   var LOGOVORMEN = [['schild', 'Schild', 0, 'M20 2 37 8v14c0 11-7 18-17 22C10 40 3 33 3 22V8z'], ['rond', 'Rond', 0, 'M20 3.5a19 19 0 1 0 .01 0z'],
     ['wapen', 'Wapen', 100, 'M3 4h34v16c0 12-8 19-17 23C11 39 3 32 3 20z'], ['ruit', 'Ruit', 100, 'M20 2 38 23 20 44 2 23z'], ['zeshoek', 'Zeshoek', 150, 'M20 2l17 10v21L20 43 3 33V12z'],
-    ['banier', 'Banier', 150, 'M4 3h32v38l-16-7-16 7z'], ['ster', 'Ster', 200, sterPad(20, 24, 20, 12, 5)], ['ovaal', 'Ovaal', 100, 'M20 2c10 0 17 9.5 17 21s-7 21-17 21S3 34.5 3 23 10 2 20 2z']];
+    ['banier', 'Banier', 150, 'M4 3h32v38l-16-7-16 7z'], ['ster', 'Ster', 200, sterPad(20, 24, 20, 12, 5)], ['ovaal', 'Ovaal', 100, 'M20 2c10 0 17 9.5 17 21s-7 21-17 21S3 34.5 3 23 10 2 20 2z'],
+    /* vormen zoals je ze bij echte clublogo's ziet: een schild met kroonrand, een punt en een modern blok */
+    ['kroon', 'Kroonschild', 150, 'M3 13V4l6 5 5.5-6L20 9l5.5-6L31 9l6-5v18c0 11-8 18-17 22C11 40 3 33 3 22z'], ['punt', 'Punt', 150, 'M3 4h34v9L20 44 3 13z'],
+    ['blok', 'Blok', 150, 'M9 3h22a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6z'],
+    ['rondkroon', 'Gekroonde badge', 200, 'M8 12 6 3l6 4 4-5 4 5 4-5 4 5 6-4-2 9a17 17 0 1 1-24 0z'], ['spits', 'Spits schild', 150, 'M20 2l17 6v14c0 11-8 18-17 22C11 40 3 33 3 22V8z'],
+    ['burcht', 'Burcht', 150, 'M3 4h6v4h5V4h12v4h5V4h6v18c0 11-8 18-17 22C11 40 3 33 3 22z']];
   /* de vulling van het logo: [id, naam, prijs] */
-  var LOGOVULLING = [['effen', 'Effen', 0], ['helft', 'Helften', 80], ['strepen', 'Strepen', 80], ['band', 'Band', 80], ['rand', 'Dubbele rand', 80]];
+  var LOGOVULLING = [['effen', 'Effen', 0], ['helft', 'Helften', 80], ['strepen', 'Strepen', 80], ['band', 'Band', 80], ['rand', 'Dubbele rand', 80],
+    ['ring', 'Ring', 80], ['kwart', 'Vier vakken', 80], ['smal', 'Smalle strepen', 80], ['schuin', 'Schuine baan', 80], ['kruis', 'Kruis', 80], ['kop', 'Kop', 80],
+    ['stralen', 'Zonnestralen', 100], ['chevron', 'Chevrons', 100], ['golven', 'Golven', 100], ['blokken', 'Geblokt', 100], ['sterren', 'Drie sterren', 100], ['lauwer', 'Lauwerkrans', 100]];
+  /* de clubnaam in het logo: [id, naam]. De tekst zelf kiest de leerling niet: de server zet de clubnaam en het jaar erachter. */
+  var LOGOEXTRA = [['', 'Zonder naam'], ['naamring', 'Naam in een ring'], ['lint', 'Naam op een lint']];
+  function logoTekst(t){ return String(t || '').toUpperCase().replace(/[^A-Z0-9 .'\u00C0-\u017F-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
   function vormDelen(v){
     var d = String(v || '').split(':'), vorm = LOGOVORMEN.some(function(x){ return x[0] === d[0]; }) ? d[0] : 'schild', vul = LOGOVULLING.some(function(x){ return x[0] === d[1]; }) ? d[1] : 'effen';
-    return { vorm: vorm, vul: vul };
+    var extra = d[2] && LOGOEXTRA.some(function(x){ return x[0] === d[2]; }) ? d[2] : '';
+    return { vorm: vorm, vul: vul, extra: extra, tekst: extra ? logoTekst(d[3]) : '', jaar: extra && /^\d{4}$/.test(d[4] || '') ? d[4] : '' };
   }
-  function vormOk(v){ var d = vormDelen(v); return d.vorm + (d.vul !== 'effen' ? ':' + d.vul : ''); }
+  /* wat bewaard wordt: vorm, vulling en of de naam erin staat, zonder tekst */
+  function vormOk(v){ var d = vormDelen(v); return d.extra ? d.vorm + ':' + d.vul + ':' + d.extra : d.vorm + (d.vul !== 'effen' ? ':' + d.vul : ''); }
+  /* wat getekend wordt: met de clubnaam en het jaar van oprichting erachter */
+  function vormVol(v, naam, jaar){ var b = vormOk(v); return vormDelen(b).extra ? b + ':' + logoTekst(naam) + ':' + (/^\d{4}$/.test(String(jaar || '')) ? jaar : '') : b; }
   function vormPrijs(v){ var x = LOGOVORMEN.filter(function(y){ return y[0] === vormDelen(v).vorm; })[0]; return x ? x[2] : 0; }
   function vulPrijs(v){ var x = LOGOVULLING.filter(function(y){ return y[0] === v; })[0]; return x ? x[2] : 0; }
   /* wat een onderdeel kost, aan de sleutel in club.bezit: p: patroon, h: hals, v: logovorm, l: vulling, s: symbool, b: sponsor */
@@ -730,7 +767,12 @@
   /* een symbool: vlakken (d), uitsparingen (gat) en vlakken binnen een uitsparing (terug), met een masker zodat de vulling erdoor blijft zien */
   /* elk deelvlak als eigen pad: zo vallen overlappende vlakken samen in plaats van elkaar op te heffen */
   function delen(d, rest){ return d.split(/(?=M)/).map(function(p){ return '<path d="' + p + '"' + rest + '/>'; }).join(''); }
-  function symboolSvg(x, teken, lijn, id){
+  function symboolSvg(x, teken, lijn, id, veld){
+    if (x.rijk) return x.rijk.map(function(l){
+      var k = l[0] === 'T' ? teken : (veld || '#14224C'), o = l[2] || '';
+      var a = o.indexOf('lijn') >= 0 ? ' fill="none" stroke="' + k + '" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"' : ' fill="' + k + '"';
+      return '<path d="' + l[1] + '"' + a + '/>' + (o.indexOf('heel') >= 0 ? '' : '<path d="' + l[1] + '"' + a + ' transform="translate(40 0) scale(-1 1)"/>');
+    }).join('');
     if (!x.gat) return (lijn ? '<g fill="none"' + lijn + '>' + delen(x.d, '') + '</g>' : '') + '<g fill="' + teken + '">' + delen(x.d, '') + '</g>';
     return '<mask id="' + id + 'm" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="46"><g fill="#fff"' + (lijn ? ' stroke="#fff" stroke-width=".6"' : '') + '>' + delen(x.d, '') + '</g><path d="' + x.gat + '" fill="#000"/>' + (x.terug ? '<g fill="#fff">' + delen(x.terug, '') + '</g>' : '') + '</mask>' +
       (lijn ? '<g fill="none"' + lijn + ' mask="url(#' + id + 'm)">' + delen(x.d, '') + '</g>' : '') + '<rect width="40" height="46" fill="' + teken + '" mask="url(#' + id + 'm)"/>';
@@ -740,17 +782,60 @@
     var dl = vormDelen(vorm), v = LOGOVORMEN.filter(function(x){ return x[0] === dl.vorm; })[0], rand = k2 || '#FBF6F1', id = 'cbl' + (++teller);
     var teken = helderheid(k1) > 0.6 ? (k2 && helderheid(k2) < 0.6 ? k2 : '#14224C') : '#FBF6F1';
     var vul = dl.vul === 'helft' ? '<path d="M20 0h20v46H20z" fill="' + rand + '"/>' : dl.vul === 'strepen' ? '<path d="M8 0h5v46H8zM18 0h5v46h-5zM28 0h5v46h-5z" fill="' + rand + '" opacity=".85"/>' :
-      dl.vul === 'band' ? '<path d="M0 29h40v6H0z" fill="' + rand + '"/>' : '';
-    var l = lettersOk(letters), binnen = l ? '<text x="20" y="' + (l.length > 2 ? 26.5 : 28) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (l.length > 2 ? 11 : l.length > 1 ? 14 : 18) + '" fill="' + teken + '"' + (vul ? ' stroke="#14224C" stroke-width=".6"' : '') + '>' + l + '</text>' :
-      symboolSvg(LOGOS[logoOk(logo)], teken, vul ? ' stroke="#14224C" stroke-width=".6"' : '', id);
-    return '<svg viewBox="-1 -1 42 49" width="' + maat + '" height="' + Math.round(maat * 49 / 42) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' +
+      dl.vul === 'band' ? '<path d="M0 29h40v6H0z" fill="' + rand + '"/>' :
+      dl.vul === 'ring' ? '<path d="M-2 -2h44v50h-44z" fill="' + rand + '"/><path d="' + v[3] + '" fill="' + k1 + '" transform="translate(20 23) scale(.68) translate(-20 -23)"/>' :
+      dl.vul === 'kwart' ? '<path d="M20 0h20v23H20zM0 23h20v23H0z" fill="' + rand + '"/>' :
+      dl.vul === 'smal' ? '<path d="M5 0h3v46H5zM12 0h3v46h-3zM19 0h3v46h-3zM26 0h3v46h-3zM33 0h3v46h-3z" fill="' + rand + '" opacity=".9"/>' :
+      dl.vul === 'schuin' ? '<path d="M0 37 29 0h11L9 46H0z" fill="' + rand + '"/>' :
+      dl.vul === 'kruis' ? '<path d="M17 0h6v46h-6zM0 19h40v6H0z" fill="' + rand + '"/>' :
+      dl.vul === 'kop' ? '<path d="M0 0h40v15H0z" fill="' + rand + '"/>' :
+      dl.vul === 'stralen' ? '<path d="M20 23L8.6 -19.5L31.4 -19.5zM20 23L51.1 -8.1L62.5 11.6zM20 23L62.5 34.4L51.1 54.1zM20 23L31.4 65.5L8.6 65.5zM20 23L-11.1 54.1L-22.5 34.4zM20 23L-22.5 11.6L-11.1 -8.1z" fill="' + rand + '" opacity=".9"/>' :
+      dl.vul === 'chevron' ? '<path d="M0 10 20 22 40 10v7L20 29 0 17zM0 25 20 37 40 25v7L20 44 0 32z" fill="' + rand + '"/>' :
+      dl.vul === 'golven' ? '<path d="M0 30q5-4 10 0t10 0 10 0 10 0v4q-5 4-10 0t-10 0-10 0-10 0zM0 39q5-4 10 0t10 0 10 0 10 0v8H0z" fill="' + rand + '"/>' :
+      dl.vul === 'blokken' ? '<path d="M0 -1h8v8h-8zM16 -1h8v8h-8zM32 -1h8v8h-8zM8 7h8v8h-8zM24 7h8v8h-8zM0 15h8v8h-8zM16 15h8v8h-8zM32 15h8v8h-8zM8 23h8v8h-8zM24 23h8v8h-8zM0 31h8v8h-8zM16 31h8v8h-8zM32 31h8v8h-8zM8 39h8v8h-8zM24 39h8v8h-8z" fill="' + rand + '"/>' :
+      dl.vul === 'sterren' ? '<path d="' + sterPad(10, 10, 3.6, 1.6, 5) + sterPad(20, 8, 3.6, 1.6, 5) + sterPad(30, 10, 3.6, 1.6, 5) + '" fill="' + rand + '"/>' :
+      dl.vul === 'lauwer' ? '<g fill="' + rand + '"><ellipse cx="26.8" cy="36.8" rx="3.3" ry="1.5" transform="rotate(124 26.8 36.8)"/><ellipse cx="30.9" cy="33.5" rx="3.3" ry="1.5" transform="rotate(103 30.9 33.5)"/><ellipse cx="33.6" cy="29" rx="3.3" ry="1.5" transform="rotate(82 33.6 29)"/><ellipse cx="34.5" cy="23.7" rx="3.3" ry="1.5" transform="rotate(61 34.5 23.7)"/><ellipse cx="33.4" cy="18.6" rx="3.3" ry="1.5" transform="rotate(40 33.4 18.6)"/><ellipse cx="30.6" cy="14.1" rx="3.3" ry="1.5" transform="rotate(19 30.6 14.1)"/><ellipse cx="26.4" cy="11" rx="3.3" ry="1.5" transform="rotate(-2 26.4 11)"/><ellipse cx="13.2" cy="36.8" rx="3.3" ry="1.5" transform="rotate(236 13.2 36.8)"/><ellipse cx="9.1" cy="33.5" rx="3.3" ry="1.5" transform="rotate(257 9.1 33.5)"/><ellipse cx="6.4" cy="29" rx="3.3" ry="1.5" transform="rotate(278 6.4 29)"/><ellipse cx="5.5" cy="23.7" rx="3.3" ry="1.5" transform="rotate(299 5.5 23.7)"/><ellipse cx="6.6" cy="18.6" rx="3.3" ry="1.5" transform="rotate(320 6.6 18.6)"/><ellipse cx="9.4" cy="14.1" rx="3.3" ry="1.5" transform="rotate(341 9.4 14.1)"/><ellipse cx="13.6" cy="11" rx="3.3" ry="1.5" transform="rotate(362 13.6 11)"/></g>' : '';
+    /* bij een drukke vulling staat het symbool op een medaillon in de hoofdkleur, zoals bij echte clublogo's: zo blijft het leesbaar */
+    var ex = dl.extra, op = helderheid(rand) > 0.6 ? '#14224C' : '#FBF6F1', n = dl.tekst.length, boven = '';
+    var druk = ex !== 'naamring' && ['helft', 'strepen', 'kwart', 'smal', 'schuin', 'kruis', 'stralen', 'chevron', 'blokken'].indexOf(dl.vul) >= 0;
+    /* de naam in een ring: een band in de tweede kleur met de clubnaam erin, het jaar onderaan en het symbool in het midden */
+    if (ex === 'naamring'){
+      /* de band loopt van b0 tot b1; de naam staat er midden in, over hoogstens 215 graden, met het jaar onderaan en een stip aan elke kant */
+      var rondV = dl.vorm === 'rond' || dl.vorm === 'rondkroon', cy = dl.vorm === 'rondkroon' ? 24.4 : 23;
+      var b0 = dl.vorm === 'rond' ? 10.6 : dl.vorm === 'rondkroon' ? 9.2 : 8.7, b1 = dl.vorm === 'rond' ? 17.7 : dl.vorm === 'rondkroon' ? 15.7 : 14.7, mid = (b0 + b1) / 2, br = b1 - b0;
+      var fs = Math.min(br * 0.56, mid * 3.75 / (Math.max(n, 1) * 0.69)), Rb = mid - 0.35 * fs, fj = Math.min(br * 0.44, fs + .4);
+      var hk = 0.61, x0 = (20 - Math.cos(hk) * Rb).toFixed(2), x1 = (20 + Math.cos(hk) * Rb).toFixed(2), y0 = (cy + Math.sin(hk) * Rb).toFixed(2);
+      var stip = dl.jaar ? '<circle cx="' + (20 - Math.cos(0.72) * mid).toFixed(2) + '" cy="' + (cy + Math.sin(0.72) * mid).toFixed(2) + '" r="' + (br * 0.085).toFixed(2) + '" fill="' + op + '"/><circle cx="' + (20 + Math.cos(0.72) * mid).toFixed(2) + '" cy="' + (cy + Math.sin(0.72) * mid).toFixed(2) + '" r="' + (br * 0.085).toFixed(2) + '" fill="' + op + '"/>' : '';
+      vul = (rondV ? '<path d="M-2 -2h44v50h-44z" fill="' + rand + '"/>' : vul + '<circle cx="20" cy="' + cy + '" r="' + b1 + '" fill="' + rand + '" stroke="#14224C" stroke-width=".7"/>') +
+        '<circle cx="20" cy="' + cy + '" r="' + b0 + '" fill="' + k1 + '" stroke="#14224C" stroke-width=".7"/>' +
+        (n ? '<path id="' + id + 'b" d="M' + x0 + ' ' + y0 + 'A' + Rb.toFixed(2) + ' ' + Rb.toFixed(2) + ' 0 1 1 ' + x1 + ' ' + y0 + '" fill="none"/><text font-family="Poppins,sans-serif" font-weight="700" font-size="' + fs.toFixed(2) + '" letter-spacing="' + (fs * 0.03).toFixed(2) + '" fill="' + op + '"><textPath href="#' + id + 'b" startOffset="50%" text-anchor="middle">' + dl.tekst + '</textPath></text>' : '') +
+        (dl.jaar ? '<text x="20" y="' + (cy + mid + 0.35 * fj).toFixed(2) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + fj.toFixed(2) + '" fill="' + op + '">' + dl.jaar + '</text>' + stip : '');
+    }
+    /* de naam op een lint: een band met omgevouwen uiteinden over de onderkant van het logo; de naam staat midden in de band */
+    if (ex === 'lint'){
+      var fl = Math.min(4.5, 34.5 / (Math.max(n, 1) * 0.69)), yl = (33.2 + 0.36 * fl).toFixed(2);
+      boven = '<path d="M1.4 31.6H-2L-.5 35-2 38.6H1.4zM38.6 31.6H42L40.5 35 42 38.6H38.6z" fill="' + rand + '" stroke="#14224C" stroke-width=".7" stroke-linejoin="round"/><path d="M1.4 31.6H-2L-.5 35-2 38.6H1.4zM38.6 31.6H42L40.5 35 42 38.6H38.6z" fill="#0B1029" opacity=".28"/>' +
+        '<path d="M.6 29.4q19.4 3.4 38.8 0v7.6q-19.4 3.4-38.8 0z" fill="' + rand + '" stroke="#14224C" stroke-width=".8" stroke-linejoin="round"/>' +
+        (n ? '<path id="' + id + 'b" d="M2.4 ' + yl + 'q17.6 3.4 35.2 0" fill="none"/><text font-family="Poppins,sans-serif" font-weight="700" font-size="' + fl.toFixed(2) + '" letter-spacing="' + (fl * 0.03).toFixed(2) + '" fill="' + op + '"><textPath href="#' + id + 'b" startOffset="50%" text-anchor="middle">' + dl.tekst + '</textPath></text>' : '');
+    }
+    var krap = dl.vul === 'sterren' || dl.vul === 'lauwer';
+    var zet = ex === 'naamring' ? 'translate(20 ' + (dl.vorm === 'rondkroon' ? 24.4 : 23) + ') scale(' + (dl.vorm === 'rond' ? .72 : dl.vorm === 'rondkroon' ? .62 : .59) + ') translate(-20 -23)' :
+      ex === 'lint' ? 'translate(20 ' + (krap ? 22 : 20) + ') scale(' + (druk ? .9 : krap ? .6 : .84) + ') translate(-20 -23)' : krap ? 'translate(20 ' + (dl.vul === 'sterren' ? 25 : 23.5) + ') scale(.7) translate(-20 -23)' : dl.vul === 'ring' ? 'translate(20 23.6) scale(.66) translate(-20 -23)' : '';
+    var schijf = druk ? '<circle cx="20" cy="23" r="11.6" fill="#14224C"/><circle cx="20" cy="23" r="10.9" fill="' + rand + '"/><circle cx="20" cy="23" r="9.4" fill="' + k1 + '"/>' : '';
+    if (druk) vul += ex === 'lint' ? '<g transform="translate(20 20) scale(.9) translate(-20 -23)">' + schijf + '</g>' : schijf;
+    var l = lettersOk(letters), binnen = l ? '<text x="20" y="' + (l.length > 2 ? (druk ? 26 : 26.5) : l.length > 1 ? (druk ? 27 : 28) : 28) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (l.length > 2 ? (druk ? 8.5 : 11) : l.length > 1 ? (druk ? 11.5 : 14) : (druk ? 15 : 18)) + '" fill="' + teken + '"' + (vul && !druk ? ' stroke="#14224C" stroke-width=".6"' : '') + '>' + l + '</text>' :
+      (druk ? '<g transform="translate(20 23) scale(.74) translate(-20 -23)">' : '') + symboolSvg(LOGOS[logoOk(logo)], teken, vul && !druk && ex !== 'naamring' ? ' stroke="#14224C" stroke-width=".6"' : '', id, k1) + (druk ? '</g>' : '');
+    if (zet) binnen = '<g transform="' + zet + '">' + binnen + '</g>';
+    return '<svg viewBox="-2.4 -1.8 44.8 52.3" width="' + maat + '" height="' + Math.round(maat * 49 / 42) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' +
       '<defs><clipPath id="' + id + '"><path d="' + v[3] + '"/></clipPath><linearGradient id="' + id + 'g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#0B1029" stop-opacity=".08"/></linearGradient></defs>' +
       '<path d="' + v[3] + '" fill="#0B1029" opacity=".18" transform="translate(0 .8)"/>' +
       '<path d="' + v[3] + '" fill="' + k1 + '"/>' + (vul ? '<g clip-path="url(#' + id + ')">' + vul + '</g>' : '') +
       '<path d="' + v[3] + '" fill="url(#' + id + 'g)"/>' +
       '<path d="' + v[3] + '" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width=".8" transform="translate(20 23) scale(.88) translate(-20 -23)"/>' +
       (dl.vul === 'rand' ? '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="1.6" transform="translate(20 23) scale(.8) translate(-20 -23)"/>' : '') +
-      '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' + binnen + '</svg>';
+      '<path d="' + v[3] + '" fill="none" stroke="#14224C" stroke-width="4.1" stroke-linejoin="round"/>' +
+      '<path d="' + v[3] + '" fill="none" stroke="' + rand + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="' + v[3] + '" fill="none" stroke="#14224C" stroke-opacity=".55" stroke-width=".5" transform="translate(20 23) scale(.925) translate(-20 -23)"/>' + binnen + boven + '</svg>';
   }
 
   /* de persconferentie: de leerling bouwt een reactie uit drie vaste blokken (geen vrije tekst).
@@ -791,7 +876,7 @@
 
   g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
-    KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormPrijs: vormPrijs, lettersOk: lettersOk,
+    KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     KERSTCADEAUS: KERSTCADEAUS,

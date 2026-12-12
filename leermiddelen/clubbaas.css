@@ -1708,3 +1708,8 @@ html.cb-volopen{overflow:hidden}
 .cb-eigenkleur label{display:grid;justify-items:center;gap:8px;padding:12px 6px 8px;border-radius:12px;border:1.5px solid var(--rand);cursor:pointer;font-size:.8rem;font-weight:600;text-align:center}
 #cb-club .cb-eigenkleur input.cb-kleurkies{width:44px;height:44px}
 @media(max-width:720px){.cb-eigenkleur{grid-template-columns:repeat(2,minmax(0,1fr))}#cb-club .cb-stalen.klein input.cb-kleurkies{width:34px;height:34px}}
+
+/* het logo: een galerij van complete emblemen */
+.cb-emblemen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cb-emblemen .cb-pat{padding:10px 4px 8px}
+@media(max-width:720px){.cb-emblemen{grid-template-columns:repeat(2,minmax(0,1fr))}}

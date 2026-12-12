@@ -362,7 +362,8 @@ function zetHerstel(tm, nu){
 /* wat in de wedstrijd telt, voor de liga */
 function uiterlijk(tm){
   const tn = C.tenues(tm);
-  return { vorm: C.vormOk(tm.vorm), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
+  /* staat de naam in het logo, dan gaan de clubnaam en het jaar van oprichting mee in de vorm */
+  return { vorm: C.vormVol(tm.vorm, tm.naam, new Date(tm.gemaakt || Date.now()).getFullYear()), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
 }
 /* wanneer een huur begon: staat erbij sinds v654, anders uit het nieuwsbericht van de huur; 0 als het niet meer te vinden is */
 const huurSinds = (tm, sp) => (sp.huur && sp.huur.sinds) || ((tm.nieuws || []).filter(n => n.s === "gehuurd" && n.naam === sp.naam)[0] || {}).t || 0;
