@@ -778,7 +778,7 @@ export function schrijfTransfer(lijst, record, zaad){
   const r = C.rng(zaad), l = lijst.slice().sort((a, b) => b.bod - a.bod), top = l[0];
   const waarde = x => C.waarde(x.kw), soort = x => x.soort || "veiling";
   /* een speler van een club uit een andere divisie (x.vanDiv) */
-  const uitDiv = x => x.vanDiv ? " uit divisie " + x.vanDiv : "";
+  const uitDiv = x => x.vanDiv ? " uit de " + C.divNaam(x.vanDiv) : "";
   const hoe = x => soort(x) === "veiling" ? "wint de veiling om " + x.naam : soort(x) === "markt" ? "koopt " + x.naam + " op de transfermarkt" :
     soort(x) === "koop" ? "koopt " + x.naam + " van " + x.van + uitDiv(x) : "huurt " + x.naam + " van " + x.van + uitDiv(x) + (x.dagen ? " voor " + x.dagen + " dagen" : " voor de rest van het seizoen");
   const zin = x => x.club + " " + hoe(x) + " (kwaliteit " + x.kw + ") voor " + x.bod + " munten.";
@@ -1214,9 +1214,23 @@ const PRESTATIES = [
 ];
 /* de zwakke plekken van een club: onderwerpen met genoeg fouten en minder dan twee op de drie goed, de zwakste eerst */
 /* een artikel naar de client: de leesvraag zonder het goede antwoord */
+/* "divisie 2" in een tekst wordt "de Kantine Kampioen Divisie" (v681). Ook voor artikelen die al bewaard zijn:
+   de krant wordt zo uitgestuurd, de opslag blijft zoals hij was. Aan het begin van een zin met een hoofdletter. */
+export function divTekst(t){
+  if (typeof t !== "string" || !/ivisie \d/.test(t)) return t;
+  return t.replace(/(de |De )?\b[Dd]ivisie (\d{1,2})(?!\d)/g, (m, lid, n, plek) => {
+    if (+n < 1 || +n > C.DIVNAMEN.length) return m;
+    const begin = plek === 0 || /[.!?:]\s$/.test(t.slice(0, plek));
+    return (lid || (begin ? "De " : "de ")) + C.divNaam(+n);
+  });
+}
 function zonderAntwoord(a){
-  if (!a || !a.lv) return a;
-  return Object.assign({}, a, { lv: { v: a.lv.v, o: a.lv.o } });
+  if (!a) return a;
+  const uit = Object.assign({}, a);
+  if (a.lv) uit.lv = { v: a.lv.v, o: a.lv.o };
+  ["kop", "intro", "onder"].forEach(k => { if (typeof a[k] === "string") uit[k] = divTekst(a[k]); });
+  if (Array.isArray(a.tekst)) uit.tekst = a.tekst.map(divTekst);
+  return uit;
 }
 /* topografie als vak: elke kaart is een onderdeel (de plek licht op, je kiest of typt de naam) */
 const TOPO = [["nlp", "Nederland: provincies"], ["nlh", "Nederland: hoofdsteden van de provincies"], ["nlw", "Nederland: Waddeneilanden"], ["eu", "Europa: landen"], ["euh", "Europa: hoofdsteden"],
@@ -2651,7 +2665,7 @@ export class Clubbaas extends DurableObject {
         lg.divGedaan.push(g.id); lg.divOpen = lg.divOpen || {};
         lg.divOpen[g.div] = { seizoen: lg.seizoen, tot: lg.ronde + g.rondes };
         await this.bewaarLiga();
-        if (lg.divs[g.div]) await this.nieuws(g.div, "transfer", "De transfermarkt van divisie " + g.div + " is open, voor de volgende " + g.rondes + " speelrondes. Er staan nieuwe spelers op.");
+        if (lg.divs[g.div]) await this.nieuws(g.div, "transfer", "De transfermarkt van de " + C.divNaam(g.div) + " is open, voor de volgende " + g.rondes + " speelrondes. Er staan nieuwe spelers op.");
       }
       if (this.lg.kerstKlok !== 1){ this.lg.kerstKlok = 1; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
     }
