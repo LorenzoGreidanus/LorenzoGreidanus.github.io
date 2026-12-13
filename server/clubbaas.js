@@ -790,6 +790,41 @@ export function schrijfGerucht(nr, info, zaad){
     lv: twee ? schudVraag(r, "Aan welke woorden zie je dat de krant het niet zeker weet?", "“" + w[1] + "” en “zou”", ["“dit seizoen” en “goals”", "“feit” en “lijst”"])
       : schudVraag(r, "Weet de krant zeker dat er een bod komt op " + s.naam + "?", "Nee, niemand heeft het bevestigd", ["Ja, de club heeft het bevestigd", "Ja, de speler heeft al getekend"]) };
 }
+/* de voorbeschouwing van een bekerronde. duels: [{ A, B, groep, div, plek, vorm, poule }]; info: soort (Klassenbeker of
+   Kerstbeker), rondeNaam, poule, stap, om, dagwoord. De lijst in de krant is dezelfde als bij de competitie. */
+export function schrijfVoorBeker(duels, info, zaad){
+  if (!duels || !duels.length) return null;
+  const r = C.rng(zaad), n = duels.length, kerst = info.soort === "Kerstbeker", tekst = [];
+  const getal = ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien"];
+  let uur = "12.00"; try { uur = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric", minute: "2-digit", hour12: false }).format(new Date(info.om)).replace(":", "."); } catch (e){}
+  const pt = p => p === 1 ? "1 punt" : p + " punten";
+  duels.forEach((x, i) => {
+    const A = x.A.naam, B = x.B.naam; let z = "";
+    if (kerst && info.poule){
+      const pa = x.poule[0] || { p: 0, plek: 0 }, pb = x.poule[1] || { p: 0, plek: 0 };
+      z = "Poule " + x.groep + ": " + A + " tegen " + B + ". ";
+      if (info.stap === 0) z += "Allebei beginnen op nul, dus een goede start is meteen veel waard.";
+      else if (pa.p === pb.p) z += "Ze hebben allebei " + pt(pa.p) + ". De winnaar zet een grote stap.";
+      else { const voor = pa.p > pb.p ? [A, pa, B, pb] : [B, pb, A, pa]; z += voor[0] + " heeft " + pt(voor[1].p) + ", " + voor[2] + " " + pt(voor[3].p) + ". " + (info.stap === 2 ? "Het is de laatste poulewedstrijd: voor " + voor[2] + " is dit de laatste kans." : voor[2] + " kan het gat met een zege dichten."); }
+    } else if (kerst){
+      const pa = x.poule[0], pb = x.poule[1], hoe = (nm, p) => p ? nm + " werd " + (p.plek === 1 ? "eerste" : p.plek === 2 ? "tweede" : p.plek === 3 ? "derde" : p.plek === 4 ? "vierde" : p.plek + "e") + " in poule " + p.naam + " met " + pt(p.p) : "";
+      z = A + " tegen " + B + ". " + [hoe(A, pa), hoe(B, pb)].filter(Boolean).join(", ") + (pa || pb ? ". " : "") + "Wie verliest, ligt eruit.";
+    } else {
+      z = A + " (" + C.divNaam(x.div[0] || 1) + ", plek " + (x.plek[0] || "-") + ") ontvangt " + B + " (" + C.divNaam(x.div[1] || 1) + ", plek " + (x.plek[1] || "-") + "). ";
+      if (x.div[0] && x.div[1] && x.div[0] !== x.div[1]){ const hoog = x.div[0] < x.div[1] ? A : B, laag = x.div[0] < x.div[1] ? B : A; z += hoog + " speelt hoger en is op papier de favoriet. " + kies(r, ["Maar in de beker kan " + laag + " stunten.", "Voor " + laag + " is dit de kans om te verrassen.", laag + " heeft niets te verliezen."]); }
+      else if (x.plek[0] && x.plek[1] && Math.abs(x.plek[0] - x.plek[1]) >= 5){ const hoog = x.plek[0] < x.plek[1] ? A : B; z += hoog + " staat in de competitie " + Math.abs(x.plek[0] - x.plek[1]) + " plekken hoger. In de beker begint iedereen weer op nul."; }
+      else z += kies(r, ["In de competitie ontlopen ze elkaar weinig. Dit kan alle kanten op.", "Twee clubs van hetzelfde niveau: de vorm van de dag beslist."]);
+    }
+    tekst.push(z);
+  });
+  if (!(kerst && info.poule)) tekst.push("In de beker is er altijd een winnaar. Staat het na negentig minuten gelijk, dan volgen er strafschoppen.");
+  const kop = "De voorbeschouwing van de " + info.soort + ": " + info.rondeNaam;
+  const intro = info.dagwoord + " om " + uur + " uur speelt de " + info.soort + " de " + info.rondeNaam + ". " + (n === 1 ? "Een wedstrijd met een club uit deze divisie." : "De " + (getal[n] || n) + " wedstrijden met clubs uit deze divisie op een rij.");
+  const e = duels[0];
+  return { soort: "voorbeschouwing", alle: true, beker: info.soort, rondeNaam: info.rondeNaam, kop, intro, tekst, om: info.om,
+    clubs: [kopVan(e.A), kopVan(e.B)], vorm: e.vorm, plekken: e.plek,
+    duels: duels.map(x => ({ clubs: [kopVan(x.A), kopVan(x.B)], plekken: kerst ? (info.poule && info.stap === 0 ? [0, 0] : [(x.poule[0] || {}).plek || 0, (x.poule[1] || {}).plek || 0]) : x.plek, vorm: x.vorm, derby: false, label: x.groep ? "poule " + x.groep : "" })) };
+}
 export function schrijfColumn(div, rijen, zaad){
   const r = C.rng(zaad), dn = C.divNaam(div), alin = [];
   if (rijen.length < 4 || !rijen.some(x => x.g > 0)) return null;
@@ -3872,6 +3907,57 @@ export class Clubbaas extends DurableObject {
       if (art.length) await this.krant(div, art);
     } catch (e){ console.warn("clubbaas: leesrubriek mislukt", e && e.message); }
   }
+  /* de voorbeschouwing van een bekerronde (v691): een dag voor de Klassenbeker of de Kerstbeker, per divisie de
+     wedstrijden waarin een club van die divisie speelt. Dezelfde lijst als bij de competitie (a.duels). */
+  async krantVoorBeker(div, dwing){
+    const lg = this.lg, d = lg.divs[div], nu = Date.now();
+    if (!d || !d.clubs.length) return;
+    let soort = "", sleutel = "", om = 0, paren = [], rondeNaam = "", k = null, poule = false, stap = -1;
+    const b = lg.beker;
+    if (b && !b.klaar && b.rondes && b.rondes.length){
+      const t = C.volgendeBeker(nu), ronde = b.rondes[b.rondes.length - 1].filter(w => !w.door && w.a && w.b);
+      if (ronde.length && (dwing || t - nu <= 864e5)){ soort = "Klassenbeker"; om = t; paren = ronde.map(w => ({ a: w.a, b: w.b })); rondeNaam = C.bekerRonde(b.rondes[b.rondes.length - 1].length * 2); sleutel = "b:" + b.nr + ":" + b.rondes.length; }
+    }
+    if (!soort && lg.kerst && !lg.kerst.klaar){
+      k = lg.kerst; this.kerstQ(k);
+      const ko = Math.log2(k.q);
+      for (let s = 0; s < 3 + ko; s++) if (!k.gespeeld[s]){ stap = s; break; }
+      if (stap >= 0){
+        poule = stap < 3;
+        const t = k.dagen[poule ? stap : k.dagen.length - ko + (stap - 3)] || 0;
+        if (t > nu && (dwing || t - nu <= 864e5)){
+          if (poule) k.groepen.forEach(g => (g.rondes[stap] || []).forEach(w => paren.push({ a: w[0], b: w[1], groep: g.naam })));
+          else paren = (k.ko.length ? k.ko[k.ko.length - 1] : []).filter(w => !w.door && w.a && w.b).map(w => ({ a: w.a, b: w.b }));
+          if (paren.length){ soort = "Kerstbeker"; om = t; rondeNaam = poule ? "poulefase, ronde " + (stap + 1) : C.bekerRonde(paren.length * 2); sleutel = "k:" + k.nr + ":" + stap; }
+        }
+      }
+    }
+    if (!soort || (!dwing && d.voorBeker === sleutel)) return;
+    d.voorBeker = sleutel; this.vies = true;
+    try {
+      const mijn = paren.filter(w => d.clubs.indexOf(w.a) >= 0 || d.clubs.indexOf(w.b) >= 0).slice(0, 10);
+      if (!mijn.length) return;
+      /* per club: de divisie, de plek daarin en de vorm in de competitie */
+      const divVan = {}, plekIn = {};
+      Object.keys(lg.divs).forEach(dv => { const x = lg.divs[dv], st = id => x.st[id] || this.stand0();
+        x.clubs.slice().sort((p, q) => st(q).p - st(p).p || (st(q).dv - st(q).dt) - (st(p).dv - st(p).dt) || st(q).dv - st(p).dv).forEach((id, i) => { divVan[id] = +dv; plekIn[id] = i + 1; }); });
+      const pouleVan = {};
+      if (k && poule) k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => { pouleVan[id] = { naam: g.naam, plek: i + 1, p: (k.st[id] || {}).p || 0 }; }));
+      else if (k) k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => { pouleVan[id] = { naam: g.naam, plek: i + 1, p: (k.st[id] || {}).p || 0 }; }));
+      const duels = [];
+      for (const w of mijn){
+        const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b);
+        if (!A || !B) continue;
+        const vorm = id => String(((lg.divs[divVan[id]] || {}).vorm || {})[id] || "").slice(-5);
+        duels.push({ A, B, groep: w.groep || "", div: [divVan[w.a] || 0, divVan[w.b] || 0], plek: [plekIn[w.a] || 0, plekIn[w.b] || 0], vorm: [vorm(w.a), vorm(w.b)], poule: [pouleVan[w.a] || null, pouleVan[w.b] || null] });
+      }
+      if (!duels.length) return;
+      const dagen = Math.round((new Date(C.dagVan(om) + "T12:00:00Z") - new Date(C.dagVan(nu) + "T12:00:00Z")) / 864e5);
+      const dagwoord = dagen <= 0 ? "Vandaag" : dagen === 1 ? "Morgen" : ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"][new Date(C.dagVan(om) + "T12:00:00Z").getUTCDay()];
+      const a = schrijfVoorBeker(duels, { soort, rondeNaam, poule, stap, om, dagwoord }, C.hash("voorbeker:" + sleutel + ":" + div));
+      if (a) await this.krant(div, [Object.assign({ ronde: lg.ronde, dag: C.dagVan(nu) }, a)]);
+    } catch (e){ console.warn("clubbaas: voorbeschouwing van de beker mislukt", e && e.message); }
+  }
   async krantExtra(div){
     const lg = this.lg, d = lg.divs[div];
     if (!d || d.krantExtra >= 1) return;
@@ -5227,7 +5313,7 @@ export class Clubbaas extends DurableObject {
         await this.krantNieuw(div);
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
-        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.krantVoorDag(div); await this.krantLees(div); await this.trfInhalen(div);
+        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.krantVoorDag(div); await this.krantVoorBeker(div); await this.krantLees(div); await this.trfInhalen(div);
         { const kr = krantVoor((await this.ctx.storage.get("krant:" + div)) || []);
           if (o.licht){ uit.krantT = (kr[0] && kr[0].t) || 0; /* welke artikelen een leesvraag hebben, voor Wat nu? */ uit.krantLv = kr.filter(x => x.lv && x.id).map(x => x.id); } else uit.krant = elfLogo(kr, uit.clubs).map(zonderAntwoord); }
         uit.poll = await this.pollUit(div, String(o.id || ""));
@@ -5308,6 +5394,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
     /* alleen lokaal: de bekerverslagen van een gespeelde ronde van de Klassenbeker opnieuw schrijven, zonder ze te bewaren */
     /* alleen voor de lokale test: de voorbeschouwing van de volgende ronde nu schrijven */
+    if (p === "/voorronde" && o.beker){ await this.krantVoorBeker(+o.div || 1, true); await this.bewaarLiga(); return json({ ok: true }); }
     if (p === "/voorronde"){ if (o.wis){ delete lg.divs[+o.div || 1].voorDag; await this.krantVoorDag(+o.div || 1, false); } else await this.krantVoorDag(+o.div || 1, true); await this.bewaarLiga(); return json({ ok: true }); }
     if (p === "/krantextra"){
       for (const k of Object.keys(lg.divs)) delete lg.divs[k].krantExtra; await this.bewaarLiga();
@@ -6066,7 +6153,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/test/voorronde" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
-    return liga.fetch("https://liga/liga/voorronde", { method: "POST", body: JSON.stringify({ div: +o.div || 1, wis: !!o.wis }) });
+    return liga.fetch("https://liga/liga/voorronde", { method: "POST", body: JSON.stringify({ div: +o.div || 1, wis: !!o.wis, beker: !!o.beker }) });
   }
   if (p === "/test/krantextra" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
