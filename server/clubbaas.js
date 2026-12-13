@@ -1082,7 +1082,7 @@ const SPELERGIFTEN = [
 const LIJST_TOT_KW = 71;
 /* de ranglijst van de sterkste elftallen in de krant: dit nummer ophogen laat hem voor elke divisie opnieuw schrijven
    met de stand van dat moment (de vorige gaat eruit) */
-const STERKTE_NR = 3;
+const STERKTE_NR = 4;
 const naamIn = (namen, naam) => { const n = String(naam || "").trim().toLowerCase(); return namen.indexOf(C.hash(n)) >= 0 || namen.indexOf(C.hash(n.slice(0, 14))) >= 0; };
 /* verlengde transferdagen voor clubs met de inhaalregeling (en de clubs in namen, als hash van de naam):
    kopen en verkopen op de markt kan voor hen van van tot tot, zonder nieuwe veilingen */
