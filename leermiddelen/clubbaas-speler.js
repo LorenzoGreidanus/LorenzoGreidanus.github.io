@@ -1152,15 +1152,10 @@ window.CBSPELER = function(ctx){
         var wp = $('cbWipe'); if (wp && !stil && !st.snap){ wp.style.setProperty('--wk', ring[s.mom ? s.mom.k : 0]); wp.classList.remove('ga'); void wp.offsetWidth; wp.classList.add('ga'); }
       }
       /* het net bolt op bij een goal */
-      var net = $('cbNet'), bolt = (s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.745) || (s.soort === 'pen' && s.pen.raak && f >= 0.68 && f < 0.95);
-      if (net && bolt !== net.classList.contains('bol')){
-        if (bolt){
-          var rechts = s.soort === 'pen' ? true : !s.mom.k;
-          if (op){ net.style.cssText = 'left:44.6%;width:10.8%;height:1.9%;top:' + (rechts ? '0' : '98.1%') + ';transform-origin:50% ' + (rechts ? '100%' : '0'); }
-          else net.style.cssText = 'top:44.6%;height:10.8%;width:1.9%;left:' + (rechts ? '98.1%' : '0') + ';transform-origin:' + (rechts ? '0' : '100%') + ' 50%';
-        }
-        net.classList.toggle('bol', bolt);
-      }
+      var bolt = (s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.745) || (s.soort === 'pen' && s.pen.raak && f >= 0.68 && f < 0.95);
+      /* het echte doel in 3D deukt naar achteren uit en het net licht even op; er ligt geen plat net meer op het gras */
+      var bolKant = bolt ? ((s.soort === 'pen' ? true : !s.mom.k) ? (op ? 'b' : 'r') : (op ? 'o' : 'l')) : '';
+      if (st.bolKant !== bolKant || bolKant){ var doelen = document.querySelectorAll('#cbWedVeld .cb-doel3d'); for (var idl = 0; idl < doelen.length; idl++){ var aanB = !!bolKant && doelen[idl].classList.contains(bolKant); if (aanB !== doelen[idl].classList.contains('bol')) doelen[idl].classList.toggle('bol', aanB); } st.bolKant = bolKant; }
       /* de camera: bij een kans iets dichterbij, bij de herhaling van een goal nog dichterbij */
       if (!stil){
         var cam = st.cam || (st.cam = { z: 1, x: 0, y: 0 }), stad = $('cbStadion'), lens = $('cbLens');
