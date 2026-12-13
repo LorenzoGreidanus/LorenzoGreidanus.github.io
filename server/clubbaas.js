@@ -705,6 +705,91 @@ export function schrijfFotoWeek(best, div, zaad){
     film: { m: x.m, k: x.k, s: "goal", sh: x.sh || "", naam: x.naam, asNaam: x.asNaam || "", stand: x.stand.slice(), pad: x.pad.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) } };
 }
 /* de column van oud-trainer Toon Kraak: een eigen mening over de stand, de vorm, de aanval en de verdediging */
+/* ---------- drie leesrubrieken (v689): de regel uitgelegd, ingezonden brieven en het gerucht. Elk met een leesvraag
+   die een andere vaardigheid oefent: een instructie volgen, een argument herkennen, zeker en onzeker onderscheiden. ---------- */
+function schudVraag(r, v, goed, fout){
+  const o = [goed].concat(fout).map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return { v, o, g: o.indexOf(goed) };
+}
+const LEESREGELS = [
+  { kop: "De regel uitgelegd: buitenspel",
+    intro: "De krant legt geregeld een regel uit. Deze keer: wanneer sta je buitenspel?",
+    tekst: ["Een aanvaller staat buitenspel als hij op het moment van de pass dichter bij het doel staat dan de bal en dan de op een na laatste tegenstander. Meestal is dat de laatste verdediger, want de keeper staat daar nog achter.",
+      "Het gaat om het moment waarop de bal wordt gespeeld, niet om het moment waarop hij aankomt. Wie pas na de pass voorbij de verdediger rent, staat dus niet buitenspel.",
+      "Op je eigen helft kun je nooit buitenspel staan. In de herhaling zie je bij buitenspel een gele lijn bij de laatste verdediger: de aanvaller staat daar dan net voorbij."],
+    lv: ["Op welk moment telt of een speler buitenspel staat?", "Op het moment dat de bal wordt gespeeld", ["Op het moment dat de bal aankomt", "Op het moment dat de speler schiet"]] },
+  { kop: "De regel uitgelegd: gele kaarten",
+    intro: "De krant legt geregeld een regel uit. Deze keer: wat gebeurt er met gele kaarten?",
+    tekst: ["Een gele kaart is een waarschuwing van de scheidsrechter. De speler mag gewoon doorspelen.",
+      "Toch tellen gele kaarten mee. Wie in een seizoen " + R.geelSchorsing + " gele kaarten verzamelt, is daarna geschorst en kan een wedstrijd niet meedoen.",
+      "Kijk daarom voor elke wedstrijd naar je opstelling. Staat er een geschorste speler in je basis, dan meldt het clubhuis dat bij Wat nu?"],
+    lv: ["Na hoeveel gele kaarten in een seizoen is een speler geschorst?", "Na " + R.geelSchorsing, ["Na " + (R.geelSchorsing - 2), "Na " + (R.geelSchorsing + 3)]] },
+  { kop: "De regel uitgelegd: strafschoppen in de beker",
+    intro: "De krant legt geregeld een regel uit. Deze keer: wanneer komen er strafschoppen?",
+    tekst: ["In de competitie mag een wedstrijd gelijk eindigen. Beide clubs krijgen dan een punt.",
+      "In de knock-out van de beker moet er altijd een winnaar zijn, want maar een van de twee clubs gaat door. Staat het na negentig minuten gelijk, dan volgen er strafschoppen.",
+      "De ploegen nemen om de beurt een strafschop, tot er een winnaar is. In de uitslag staat dat als ns: na strafschoppen."],
+    lv: ["Wanneer worden er strafschoppen genomen?", "Bij een gelijkspel in de knock-out van de beker", ["Bij elk gelijkspel in de competitie", "Als een ploeg een rode kaart krijgt"]] },
+  { kop: "De regel uitgelegd: fitheid",
+    intro: "De krant legt geregeld een regel uit. Deze keer: waarom worden spelers moe?",
+    tekst: ["Een wedstrijd kost fitheid. Hoe meer minuten een speler maakt, hoe vermoeider hij daarna is.",
+      "Ook je tactiek telt mee. Een ploeg die hoge druk zet, loopt meer en verliest dus meer fitheid dan een ploeg die rustig afwacht.",
+      "Tussen de wedstrijden herstellen spelers vanzelf. Is iemand bij de aftrap nog erg moe, zet dan een frisse speler van de bank in de basis. Het clubhuis waarschuwt je daarvoor."],
+    lv: ["Wat kost volgens de tekst extra fitheid?", "Hoge druk zetten", ["Thuis spelen", "Een doelpunt maken"]] },
+  { kop: "De regel uitgelegd: thuisvoordeel",
+    intro: "De krant legt geregeld een regel uit. Deze keer: waarom speelt een club thuis beter?",
+    tekst: ["De club die thuis speelt, heeft een klein voordeel. Het publiek staat achter de ploeg en de spelers kennen het veld.",
+      "Hoe groter het stadion, hoe groter dat voordeel. Een club die zijn stadion uitbouwt, helpt daarmee dus ook het elftal.",
+      "In het programma zie je per wedstrijd of je thuis of uit speelt. Bij een uitwedstrijd heeft juist je tegenstander het voordeel."],
+    lv: ["Waardoor wordt het thuisvoordeel groter?", "Door een groter stadion", ["Door een duurder tenue", "Door meer spelers op de bank"]] }
+];
+export function schrijfRegel(nr, zaad){
+  const x = LEESREGELS[((nr % LEESREGELS.length) + LEESREGELS.length) % LEESREGELS.length], r = C.rng(zaad);
+  return { soort: "regel", kop: x.kop, intro: x.intro, tekst: x.tekst.slice(), lv: schudVraag(r, x.lv[0], x.lv[1], x.lv[2]) };
+}
+/* info: koploper (clubnaam), ronde */
+export function schrijfBrieven(nr, info, zaad){
+  const r = C.rng(zaad), kop1 = info.koploper || "de koploper";
+  const paren = [["Joke de Wit", "Karel Bos"], ["Hennie Kok", "Ruud Smit"], ["Tineke Vos", "Bram Dekker"], ["Wim Jansen", "Ria Mulder"]];
+  const [A, B] = paren[((nr % paren.length) + paren.length) % paren.length];
+  const lijst = [
+    { over: "de VAR", kop: "Brieven: weg met de VAR, of juist niet?",
+      a: "De VAR haalt de vreugde uit het voetbal. Je juicht, en een minuut later telt de goal niet. Laat de scheidsrechter op het veld beslissen.",
+      b: "Daar ben ik het niet mee eens. Zonder de VAR telt een goal mee die buitenspel was. Dat is pas oneerlijk. Een minuut wachten heb ik graag over voor een eerlijke uitslag.",
+      v: "Welk argument gebruikt " + B + " voor de VAR?", goed: "De uitslag wordt er eerlijker van", fout: ["Juichen wordt er leuker van", "De wedstrijd duurt er korter door"] },
+    { over: "kopen of opleiden", kop: "Brieven: kopen of zelf opleiden?",
+      a: "Clubs kopen veel te snel een dure speler. Een talent uit de eigen jeugd kost niets en wordt elk jaar beter. Heb geduld.",
+      b: "Geduld is mooi, maar een talent heeft tijd nodig om goed te worden. Wie nu wil winnen, heeft nu een goede speler nodig. Kopen is dan slimmer, zolang je de munten hebt.",
+      v: "Waarom vindt " + B + " kopen slimmer?", goed: "Een talent heeft tijd nodig om goed te worden", fout: ["Een talent kost te veel munten", "Gekochte spelers raken nooit geblesseerd"] },
+    { over: "de koploper", kop: "Brieven: is " + kop1 + " al kampioen?",
+      a: kop1 + " wordt kampioen, dat ziet iedereen. Wie na " + (info.ronde || 1) + " speelrondes bovenaan staat, staat daar niet toevallig.",
+      b: "Niet zo snel. Het seizoen is nog lang. Een paar blessures of een slechte week, en alles ligt weer open. Ik heb vaker een koploper zien struikelen.",
+      v: "Wat is het argument van " + B + "?", goed: "Er kan in de rest van het seizoen nog veel gebeuren", fout: ["De koploper heeft te weinig punten", "De koploper speelt te vaak uit"] },
+    { over: "hoge druk", kop: "Brieven: hoge druk of rustig afwachten?",
+      a: "Hoge druk is het mooiste voetbal dat er is. Je pakt de bal af dicht bij het doel van de tegenstander en krijgt zo meer kansen.",
+      b: "Mooi is het zeker, maar hoge druk kost veel fitheid. Halverwege het seizoen zijn je spelers dan op. Ik speel liever rustig en houd een fit elftal.",
+      v: "Welk nadeel van hoge druk noemt " + B + "?", goed: "Het kost veel fitheid", fout: ["Het levert weinig kansen op", "Het is saai om naar te kijken"] }
+  ];
+  const x = lijst[((nr % lijst.length) + lijst.length) % lijst.length];
+  return { soort: "brieven", kop: x.kop, intro: "Twee lezers, twee meningen. Deze keer gaat het over " + x.over + ".",
+    tekst: [A + " schrijft: “" + x.a + "”", B + " reageert: “" + x.b + "”", "Lees beide brieven goed. Een mening wordt pas sterk als er een argument bij staat: een reden waarom de schrijver dat vindt."],
+    lv: schudVraag(r, x.v, x.goed, x.fout) };
+}
+/* info: speler { naam, club, g }; zonder topscorer geen gerucht */
+export function schrijfGerucht(nr, info, zaad){
+  const s = info.speler; if (!s || !s.naam || !s.club) return null;
+  const r = C.rng(zaad), w = [["Naar verluidt", "naar verluidt"], ["Volgens ingewijden", "volgens ingewijden"], ["Het schijnt dat er", "het schijnt"]][((nr % 3) + 3) % 3];
+  const wie = info.div === 1 ? "een grote club uit het buitenland" : "een club uit een hogere divisie";
+  const begin = w[0] === "Het schijnt dat er" ? "Het schijnt dat er belangstelling is voor " + s.naam + " van " + s.club + ". " + wie.charAt(0).toUpperCase() + wie.slice(1) + " zou de speler volgen."
+    : w[0] + " staat " + s.naam + " van " + s.club + " in de belangstelling van " + wie + ".";
+  const twee = nr % 2 === 1;
+  return { soort: "gerucht", kop: "Gerucht: belangstelling voor " + s.naam + "?", intro: "Op de tribune wordt gefluisterd. De krant zet op een rij wat zeker is en wat niet.",
+    tekst: [begin + " Dat zou iemand dicht bij de club hebben verteld.",
+      s.naam + " maakte dit seizoen " + (s.g === 1 ? "1 goal" : s.g + " goals") + ". Dat is een feit: het staat in de lijst van topscorers. Of er echt een bod komt, heeft niemand bevestigd.",
+      s.club + " wilde niet reageren. Zolang niemand het bevestigt, blijft het een gerucht. Er is niets beslist."],
+    lv: twee ? schudVraag(r, "Aan welke woorden zie je dat de krant het niet zeker weet?", "“" + w[1] + "” en “zou”", ["“dit seizoen” en “goals”", "“feit” en “lijst”"])
+      : schudVraag(r, "Weet de krant zeker dat er een bod komt op " + s.naam + "?", "Nee, niemand heeft het bevestigd", ["Ja, de club heeft het bevestigd", "Ja, de speler heeft al getekend"]) };
+}
 export function schrijfColumn(div, rijen, zaad){
   const r = C.rng(zaad), dn = C.divNaam(div), alin = [];
   if (rijen.length < 4 || !rijen.some(x => x.g > 0)) return null;
@@ -3763,6 +3848,30 @@ export class Clubbaas extends DurableObject {
       if (a) await this.krant(div, [Object.assign({ ronde: lg.ronde, dag: C.dagVan(nu) }, a)]);
     } catch (e){ console.warn("clubbaas: voorbeschouwing van de ronde mislukt", e && e.message); }
   }
+  /* de leesrubrieken (v689): per speelronde een nieuw artikel, om de beurt de regel, de brieven en het gerucht.
+     De eerste keer komen ze alle drie. Geschreven bij het openen van de stand, zoals de voorbeschouwing. */
+  async krantLees(div){
+    const lg = this.lg, d = lg.divs[div];
+    if (!d || !d.clubs.length || !lg.ronde) return;
+    const sleutel = lg.seizoen + ":" + lg.ronde;
+    if (d.krantLees === sleutel) return;
+    const eerste = !d.krantLees, nr = d.leesNr || 0;
+    d.krantLees = sleutel; d.leesNr = nr + (eerste ? 3 : 1); this.vies = true;
+    try {
+      const deel = await this.deelnemers(div), st = c => (c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0();
+      const sort = deel.slice().sort((a, b) => st(b).p - st(a).p || (st(b).dv - st(b).dt) - (st(a).dv - st(a).dt) || st(b).dv - st(a).dv);
+      const sc = await this.ctx.storage.get("sc:" + div), top = (sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst) : []).filter(x => x.g > 0).sort((a, b) => b.g - a.g);
+      /* het gerucht gaat elke keer over een andere speler uit de topvijf */
+      const info = { div, koploper: sort[0] && sort[0].naam, ronde: lg.ronde, speler: top.length ? top[Math.floor(nr / 3) % Math.min(5, top.length)] : null };
+      const art = [];
+      (eerste ? [0, 1, 2] : [nr % 3]).forEach(soort => {
+        const i = Math.floor(nr / 3), zaad = C.hash("lees:" + sleutel + ":" + div + ":" + soort);
+        const a = soort === 0 ? schrijfRegel(i, zaad) : soort === 1 ? schrijfBrieven(i, info, zaad) : schrijfGerucht(i, info, zaad);
+        if (a) art.push(Object.assign({ ronde: lg.ronde, dag: C.dagVan(Date.now()) }, a));
+      });
+      if (art.length) await this.krant(div, art);
+    } catch (e){ console.warn("clubbaas: leesrubriek mislukt", e && e.message); }
+  }
   async krantExtra(div){
     const lg = this.lg, d = lg.divs[div];
     if (!d || d.krantExtra >= 1) return;
@@ -5118,9 +5227,9 @@ export class Clubbaas extends DurableObject {
         await this.krantNieuw(div);
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
-        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.krantVoorDag(div); await this.trfInhalen(div);
+        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.krantVoorDag(div); await this.krantLees(div); await this.trfInhalen(div);
         { const kr = krantVoor((await this.ctx.storage.get("krant:" + div)) || []);
-          if (o.licht) uit.krantT = (kr[0] && kr[0].t) || 0; else uit.krant = elfLogo(kr, uit.clubs).map(zonderAntwoord); }
+          if (o.licht){ uit.krantT = (kr[0] && kr[0].t) || 0; /* welke artikelen een leesvraag hebben, voor Wat nu? */ uit.krantLv = kr.filter(x => x.lv && x.id).map(x => x.id); } else uit.krant = elfLogo(kr, uit.clubs).map(zonderAntwoord); }
         uit.poll = await this.pollUit(div, String(o.id || ""));
         try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
         { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
