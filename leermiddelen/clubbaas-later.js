@@ -632,10 +632,13 @@
     var chips = function(v){ v = String(v || ''); return v ? v.split('').map(function(u){ return '<i class="kr-vorm ' + u + '">' + ({ w: 'W', g: 'G', v: 'V' })[u] + '</i>'; }).join('') : '<small>nog geen wedstrijden</small>'; };
     /* de voorbeschouwing van de hele ronde: elke wedstrijd op een regel, met plek en vorm */
     if (a.duels && a.duels.length){
-      var klein = function(c){ return K.C.logoSvg(c.logo, c.k1, c.k2, 30, '', c.vorm, c.letters); };
-      return '<div class="kr-vsl"><div class="kr-vsl-kop"><span>' + (a.om ? K.dagKort(a.om) + ' ' + K.uurTekst(a.om) : 'de volgende ronde') + '</span><small>plek en vorm</small></div><ul>' + a.duels.map(function(d){
-        var zij = function(i){ return '<span class="kr-vsl-club' + (i ? ' u' : '') + '">' + klein(d.clubs[i]) + '<b>' + K.esc(d.clubs[i].naam) + '</b><small>' + ((d.plekken || [])[i] || '-') + 'e</small><span class="kr-vs-vorm" aria-label="Vorm: ' + K.esc(String((d.vorm || [])[i] || '').toUpperCase() || 'nog geen wedstrijden') + '">' + chips((d.vorm || [])[i]).replace('<small>nog geen wedstrijden</small>', '') + '</span></span>'; };
-        return '<li' + (d.derby ? ' class="derby"' : '') + '>' + zij(0) + '<i>' + (d.derby ? 'derby' : 'tegen') + '</i>' + zij(1) + '</li>';
+      var klein = function(c){ return K.C.logoSvg(c.logo, c.k1, c.k2, 34, '', c.vorm, c.letters); };
+      var eigen = K.club && K.club.naam, nD = a.duels.length;
+      return '<div class="kr-vsl"><div class="kr-vsl-kop"><span>' + (a.om ? K.dagKort(a.om) + ' ' + K.uurTekst(a.om) : 'de volgende ronde') + '</span><small>' + nD + (nD === 1 ? ' wedstrijd' : ' wedstrijden') + '</small></div><ul>' + a.duels.map(function(d){
+        var pl = d.plekken || [], top = pl[0] && pl[1] && pl[0] <= 4 && pl[1] <= 4, mijn = eigen && (d.clubs[0].naam === eigen || d.clubs[1].naam === eigen);
+        var zij = function(i){ var plek = pl[i] || 0; return '<span class="kr-vsl-club' + (i ? ' u' : ' t') + '">' + klein(d.clubs[i]) + '<span class="kr-vsl-naam"><b>' + K.esc(d.clubs[i].naam) + '</b><em class="kr-vsl-plek' + (plek && plek <= 3 ? ' hoog' : '') + '">' + (plek ? plek + 'e' : '-') + '</em></span><span class="kr-vs-vorm" aria-label="Vorm: ' + K.esc(String((d.vorm || [])[i] || '').toUpperCase() || 'nog geen wedstrijden') + '">' + chips((d.vorm || [])[i]).replace('<small>nog geen wedstrijden</small>', '') + '</span></span>'; };
+        var soort = d.derby ? 'derby' : top ? 'topper' : '';
+        return '<li class="' + soort + (mijn ? ' mijn' : '') + '">' + zij(0) + '<i class="kr-vsl-mid">' + (soort ? '<b>' + soort + '</b>' : '') + '<span>' + (mijn ? 'jouw wedstrijd' : 'tegen') + '</span></i>' + zij(1) + '</li>';
       }).join('') + '</ul></div>';
     }
     var kant = function(i){ var c = a.clubs[i]; return '<div class="kr-vs-club">' + K.C.logoSvg(c.logo, c.k1, c.k2, 52, '', c.vorm, c.letters) + '<b>' + K.esc(c.naam) + '</b><small>plek ' + ((a.plekken || [])[i] || '-') + '</small><span class="kr-vs-vorm" aria-label="Vorm: ' + K.esc(String((a.vorm || [])[i] || '').toUpperCase()) + '">' + chips((a.vorm || [])[i]) + '</span></div>'; };

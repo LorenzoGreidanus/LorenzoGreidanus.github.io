@@ -1803,18 +1803,29 @@ html.cb-volopen{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.cb-aftrap-stip{animation:none}}
 
 /* De voorbeschouwing van de hele ronde in de krant (v680): elke wedstrijd op een regel. Een vast donker vlak, vaste lichte tekst. */
-.kr-vsl{padding:12px 12px 8px;border-radius:8px;background:#14224C;color:#FBF6F1}
-.kr-vsl-kop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-.kr-vsl-kop span{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2D649}
-.kr-vsl-kop small{font-size:.68rem;color:#83A5F2}
+/* de wedstrijdlijst in de voorbeschouwing: thuis en uit gespiegeld naar het midden, op een vast donker vlak */
+.kr-vsl{padding:14px 14px 6px;border-radius:10px;background:#14224C;color:#FBF6F1}
+.kr-vsl-kop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.kr-vsl-kop span{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2D649}
+.kr-vsl-kop small{font-size:.7rem;color:#83A5F2}
 .kr-vsl ul{list-style:none;margin:0;padding:0;display:grid}
-.kr-vsl li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(251,246,241,.14)}
-.kr-vsl li>i{font-family:Caveat,cursive;font-style:normal;font-size:1.15rem;color:#EA9836;line-height:1}
-.kr-vsl li.derby>i{color:#F26749}
-.kr-vsl-club{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 8px;min-width:0}
+.kr-vsl li{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:10px;padding:9px 8px;border-top:1px solid rgba(251,246,241,.12);border-radius:8px}
+.kr-vsl li.mijn{background:rgba(131,165,242,.16);border-top-color:transparent;box-shadow:inset 0 0 0 1.5px #83A5F2}
+.kr-vsl li.mijn+li{border-top-color:transparent}
+.kr-vsl-mid{display:grid;justify-items:center;gap:3px;font-style:normal;text-align:center}
+.kr-vsl-mid span{font-size:.66rem;color:#83A5F2;letter-spacing:.04em}
+.kr-vsl-mid b{padding:2px 8px;border-radius:99px;font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#F2D649;color:#14224C}
+.kr-vsl li.derby .kr-vsl-mid b{background:#F26749;color:#FBF6F1}
+.kr-vsl-club{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 10px;min-width:0}
 .kr-vsl-club svg{grid-row:1/3;flex:none}
-.kr-vsl-club b{font-size:.84rem;font-weight:600;color:#FBF6F1;line-height:1.2;overflow-wrap:anywhere}
-.kr-vsl-club small{font-size:.72rem;color:#83A5F2}
-.kr-vsl-club .kr-vs-vorm{grid-column:2/-1}
+.kr-vsl-club.t{grid-template-columns:minmax(0,1fr) auto;text-align:right}
+.kr-vsl-club.t svg{grid-column:2}
+.kr-vsl-club.t .kr-vsl-naam,.kr-vsl-club.t .kr-vs-vorm{grid-column:1;justify-content:flex-end}
+.kr-vsl-club.t .kr-vsl-naam{flex-direction:row-reverse;justify-content:flex-start}
+.kr-vsl-naam{display:flex;align-items:center;gap:7px;min-width:0}
+.kr-vsl-naam b{font-size:.9rem;font-weight:600;color:#FBF6F1;line-height:1.2;overflow-wrap:anywhere}
+.kr-vsl-plek{flex:none;padding:1px 6px;border-radius:99px;font-style:normal;font-size:.66rem;font-weight:700;background:rgba(251,246,241,.12);color:#FBF6F1}
+.kr-vsl-plek.hoog{background:#D4A93A;color:#14224C}
+.kr-vsl-club .kr-vs-vorm{display:flex;gap:3px}
 .kr-vsl-club .kr-vorm{width:15px;height:15px;font-size:.56rem}
-@media (max-width:720px){.kr-vsl li{grid-template-columns:minmax(0,1fr);gap:4px}.kr-vsl li>i{justify-self:start;padding-left:38px;font-size:1rem}}
+@media (max-width:720px){.kr-vsl{padding:12px 8px 4px}.kr-vsl li{grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 6px}.kr-vsl-club.t{grid-template-columns:auto minmax(0,1fr);text-align:left}.kr-vsl-club.t svg{grid-column:1}.kr-vsl-club.t .kr-vsl-naam,.kr-vsl-club.t .kr-vs-vorm{grid-column:2;justify-content:flex-start}.kr-vsl-club.t .kr-vsl-naam{flex-direction:row;justify-content:flex-start}.kr-vsl-mid{grid-auto-flow:column;justify-content:start;justify-items:start;gap:6px;padding-left:44px}}
