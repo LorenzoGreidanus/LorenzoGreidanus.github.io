@@ -41,6 +41,11 @@
     document.body.appendChild(balk);
   }
 
+  /* een pagina kan zeggen waar het gebeurde (window.VANGNET_INFO): de versie en het scherm */
+  function info(){ try { return typeof window.VANGNET_INFO === 'function' ? ' [' + String(window.VANGNET_INFO()).slice(0, 70) + ']' : ''; } catch (e){ return ''; } }
+  /* een pagina kan zelf iets melden dat geen fout in de code is, zoals een script dat niet laadt */
+  window.VANGNET = { meld: function(wat){ toonBalk(); meld(wat); } };
+
   function meld(wat){
     if (gemeld || typeof fetch !== 'function') return;
     gemeld = true;
@@ -48,7 +53,7 @@
       fetch('/api/melding', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spel: 'storing', opmerking: korte(wat), pad: location.pathname.slice(0, 80) })
+        body: JSON.stringify({ spel: 'storing', opmerking: korte(korte(wat).slice(0, 220) + info()), pad: location.pathname.slice(0, 80) })
       }).catch(function(){});
     } catch (e){}
   }

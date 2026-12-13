@@ -14,7 +14,7 @@
 </script>
 <script>
 /* de clubgegevens al opvragen terwijl de scripts nog laden; clubbaas.js pakt dit antwoord op (laad) */
-(function(){try{if(/[?&]bord=1/.test(location.search))return;var t=new URLSearchParams(location.search).get('test')||'';t=/^[a-z0-9]{1,20}$/.test(t)?t:'';window.CBVOOR=fetch('/api/clubbaas'+(t?'?test='+t:''),{credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j=j||{};j._status=r.status;return j;});}).catch(function(){return {_status:0,fout:'geen verbinding met de server'};});}catch(e){}})();
+(function(){try{if(/[?&]bord=1/.test(location.search))return;var t=new URLSearchParams(location.search).get('test')||'';t=/^[a-z0-9]{1,20}$/.test(t)?t:'';window.CBVOOR=fetch('/api/clubbaas?licht=1'+(t?'&test='+t:''),{credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j=j||{};j._status=r.status;return j;});}).catch(function(){return {_status:0,fout:'geen verbinding met de server'};});}catch(e){}})();
 </script>
 <title>Clubbaas · meneer Greidanus</title>
 <meta name="description" content="Clubbaas: word de baas van je eigen voetbalclub. Train je elftal, bouw je stadion uit en koop spelers met munten uit goed beantwoorde vragen. Drie keer per week speelt je club tegen de andere clubs van je divisie.">
@@ -77,8 +77,6 @@
 <script src="topo-vraag.js"></script>
 <script src="geluid.js"></script>
 <script src="clubbaas-teken.js"></script>
-<script src="clubbaas-speler.js"></script>
-<script src="clubbaas-intro.js"></script>
 <script src="clubbaas.js"></script>
 </body>
 </html>

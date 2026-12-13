@@ -1487,6 +1487,7 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
+      const licht = !!(url && url.searchParams && url.searchParams.get("licht"));
       let veranderd = this.afronden();
       if (await this.spelerGiften()) veranderd = true;
       if (this.kwGiften()) veranderd = true;
@@ -1719,7 +1720,7 @@ export class Clubbaas extends DurableObject {
       }
       if (veranderd) await this.bewaarClub(true);
       let liga = null;
-      try { liga = this.metVerleng(await this.naarLiga("stand", { div: tm.div, id: tm.id })); } catch (e){ liga = null; }
+      try { liga = this.metVerleng(await this.naarLiga("stand", { div: tm.div, id: tm.id, licht })); } catch (e){ liga = null; }
       if (liga && liga.oefen && liga.oefen.vandaag && this.oefenGespeeld(liga.oefen.vandaag)) await this.bewaarClub(false);
       return json({ club: this.publiek(), liga });
     }
@@ -1733,6 +1734,14 @@ export class Clubbaas extends DurableObject {
       if (o.vorm){ const v = C.vormOk(o.vorm), dl = C.vormDelen(v); if (!C.vormPrijs(v) && !C.vulPrijs(dl.vul)) this.tm.vorm = v; }
       const d = await this.naarLiga("inschrijven", snap(this.tm));
       this.tm.div = d.div || 1; this.tm.laatste = d.dag || ""; this.tm.seizoen = d.seizoen || 1;
+      /* instaphulp (v679): wie instapt als de divisie al een paar rondes gespeeld heeft, krijgt munten per gemiste ronde
+         en een week lang snellere inhaalgroei. De gemiste punten in de stand krijg je niet terug. */
+      { const g = Math.max(0, +d.gespeeld || 0);
+        if (g >= R.instapVanaf){
+          const extra = Math.min(R.instapMax, g * R.instapPerRonde);
+          this.tm.munten += extra; this.tm.instap = { tot: Date.now() + R.instapDagen * 864e5, munten: extra, rondes: g };
+          this.tm.nieuws.unshift({ t: Date.now(), s: "instap", munten: extra, rondes: g, dagen: R.instapDagen });
+        } }
       /* echte spelers die nog niemand heeft */
       try { zetNamen(this.tm, (await this.naarLiga("namen", { id: this.tm.id, spelers: this.tm.spelers.map(s => ({ id: s.id, rol: s.rol, kw: s.kw })) })).namen); } catch (e){ console.warn("clubbaas: namen ophalen mislukt", e && e.message); }
       await this.bewaarClub(true);
@@ -1975,7 +1984,7 @@ export class Clubbaas extends DurableObject {
       let inhaal = null;
       if (goed && achter(tm)){
         tm.inhaalV = (tm.inhaalV || 0) + 1;
-        if (tm.inhaalV >= R.inhaalPer){
+        if (tm.inhaalV >= (tm.instap && Date.now() < tm.instap.tot ? R.instapPer : R.inhaalPer)){
           const basis = speelElf(tm), zw = tm.spelers.filter(s => basis.indexOf(s.id) >= 0 && !s.jeugd && !s.huur && s.kw < tm.divGem).sort((a, b) => a.kw - b.kw)[0];
           if (zw){
             tm.inhaalV = 0; zw.kw++;
@@ -4556,7 +4565,8 @@ export class Clubbaas extends DurableObject {
       await this.ctx.storage.put("snap:" + id, o);
       await this.werkRondes(); this.vies = false;
       await this.bewaarLiga();
-      return json({ div, dag: lg.dagen[lg.dagen.length - 1] || "", seizoen: lg.seizoen });
+      /* gespeeld: zoveel speelrondes van dit seizoen heeft deze divisie al achter de rug (voor de instaphulp) */
+      return json({ div, dag: lg.dagen[lg.dagen.length - 1] || "", seizoen: lg.seizoen, gespeeld: Math.max(0, lg.ronde - (dv.start || 0)) });
     }
     if (p === "/uit"){
       const id = String(o.id || "");
@@ -4616,6 +4626,13 @@ export class Clubbaas extends DurableObject {
       return json({ id: B.id, naam: B.naam });
     }
     /* het krantarchief: alles wat er van een divisie bewaard is (de laatste 40 artikelen), zonder antwoorden */
+    /* de krant van nu, voor een pagina die zonder de artikelen geladen is (licht) */
+    if (p === "/krantnu"){
+      const div = +o.div || 1;
+      if (!lg.divs[div]) return json({ fout: "deze divisie is er niet" }, 404);
+      const kr = krantVoor((await this.ctx.storage.get("krant:" + div)) || []);
+      return json({ div, t: (kr[0] && kr[0].t) || 0, krant: elfLogo(kr, await this.deelnemers(div)).map(zonderAntwoord) });
+    }
     if (p === "/krantarchief"){
       const div = +o.div || 1;
       if (!lg.divs[div]) return json({ fout: "deze divisie is er niet" }, 404);
@@ -4983,7 +5000,8 @@ export class Clubbaas extends DurableObject {
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
         await this.krantPlaatjes(div); await this.krantSterkte(div); await this.trfInhalen(div);
-        uit.krant = elfLogo(krantVoor((await this.ctx.storage.get("krant:" + div)) || []), uit.clubs).map(zonderAntwoord);
+        { const kr = krantVoor((await this.ctx.storage.get("krant:" + div)) || []);
+          if (o.licht) uit.krantT = (kr[0] && kr[0].t) || 0; else uit.krant = elfLogo(kr, uit.clubs).map(zonderAntwoord); }
         uit.poll = await this.pollUit(div, String(o.id || ""));
         try { uit.verloop = await this.verloop(div); } catch (e){ uit.verloop = null; }
         { const ps = await this.ctx.storage.get("pers:" + div); uit.pers = ps && ps.ronde === lg.ronde ? { ronde: ps.ronde, lijst: Object.values(ps.lijst || {}).sort((a, b) => a.t - b.t).map(x => ({ naam: x.naam, zin: x.zin })) } : null; }
@@ -5677,7 +5695,8 @@ export async function behandel(req, env, url, hulp){
   const post = (pad, body) => club.fetch("https://club" + pad, { method: "POST", body: JSON.stringify(body || {}) });
   let o = {};
   if (req.method === "POST"){ try { o = await req.json(); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); } }
-  if ((p === "/" || p === "") && req.method === "GET") return club.fetch("https://club/lees");
+  /* licht=1 (v679): zonder de artikelen van de krant; die haalt de pagina zelf op als je de krant opent (/krantnu) */
+  if ((p === "/" || p === "") && req.method === "GET") return club.fetch("https://club/lees" + (url.searchParams.get("licht") ? "?licht=1" : ""));
   /* de directe lijn met de liga: alleen seintjes dat er iets veranderd is (zie ligaLijn) */
   if (p === "/live" && req.method === "GET"){
     if (req.headers.get("Upgrade") !== "websocket") return json({ fout: "hier hoort een WebSocket" }, 426);
@@ -5756,6 +5775,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/kijk" && req.method === "GET"){
     if (!await hulp.magDoor("cb-kijk", 300, 60)) return json({ fout: "even wachten" }, 429);
     return liga.fetch("https://liga/liga/kijk", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
+  }
+  if (p === "/krantnu" && req.method === "GET"){
+    if (!await hulp.magDoor("cb-krantnu", 120, 60)) return json({ fout: "even wachten" }, 429);
+    return liga.fetch("https://liga/liga/krantnu", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
   }
   if (p === "/krantarchief" && req.method === "GET"){
     if (!await hulp.magDoor("cb-archief", 120, 60)) return json({ fout: "even wachten" }, 429);

@@ -223,6 +223,9 @@
     /* inhaalgroei en marktkorting voor een club waarvan de elf zoveel onder het gemiddelde van de klasgenoten in de divisie zit:
        elke inhaalPer goede antwoorden een punt erbij voor de zwakste basisspeler (tot dat gemiddelde), en korting op de markt */
     achterstand: 3, inhaalPer: 8, marktKorting: 0.25,
+    /* instaphulp voor een club die begint als zijn divisie al instapVanaf rondes gespeeld heeft: munten per gemiste ronde
+       (hoogstens instapMax) en instapDagen dagen lang inhaalgroei per instapPer goede antwoorden in plaats van inhaalPer */
+    instapVanaf: 3, instapPerRonde: 30, instapMax: 600, instapDagen: 7, instapPer: 4,
     /* de grootte van de markt groeit mee met het aantal clubs in de divisie */
     marktStart: function(clubs){ return Math.max(16, 2 * clubs); },          /* aan het begin van het seizoen, en de markt vult elke dag aan tot hier */
     marktPerDag: function(clubs){ return Math.max(3, Math.ceil(clubs / 2)); }, /* zoveel nieuwe spelers per dag zolang de markt open is */
