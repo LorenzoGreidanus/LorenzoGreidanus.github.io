@@ -4291,10 +4291,10 @@ export class Clubbaas extends DurableObject {
       /* vrij in de eerste ronde, of de tegenstander is gestopt: door zonder te spelen */
       if (!A || !B){ w.door = A ? w.a : B ? w.b : w.a; w.walk = !!(w.a && w.b); continue; }
       [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
-      const bk = "beker:" + b.nr + ":" + nr + ":" + w.a + ":" + w.b, bv = lg.vast && lg.vast[bk] ? leesVast(lg.vast[bk]) : null;
+      const bk = "beker:" + b.nr + ":" + nr + ":" + w.a + ":" + w.b, bv = null;
       const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":beker:" + m + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1)), x => x.score, bv ? bv.score : null);
       if (sim.score[0] === sim.score[1]) sim.pens = zoekUitslag(p => strafschoppen(A, B, C.hash(dag + ":pens:" + m + (p ? ":" + p : ""))), x => x.stand, bv && bv.pens ? bv.pens : null);
-      if (bv) delete lg.vast[bk];
+      if (lg.vast) delete lg.vast;
       bekerUit.push({ t: A.naam, u: B.naam, s: sim.score, p: sim.pens ? sim.pens.stand : null });
       bekerWeds.push({ A, B, sim, m, rondeNaam: naam });
       const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
@@ -4417,6 +4417,34 @@ export class Clubbaas extends DurableObject {
     /* beheer: de winkansen van de volgende speelronde in een divisie. Elke wedstrijd 200 keer gespeeld in het
        geheugen, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd.
        Er wordt niets bewaard en niets aan de competitie veranderd. */
+    if (p === "/beheer-kans" && o.kerst){
+      /* de volgende ronde van de Kerstbeker: in de poules telt gelijk, in de knock-out volgen strafschoppen */
+      const k = lg.kerst || await this.zorgKerst(Date.now()), N = 200, wed = [];
+      if (!k || k.klaar) return json({ kerst: true, wed, klaar: !!(k && k.klaar), geen: !k });
+      this.kerstQ(k);
+      const ko = Math.log2(k.q); let stap = -1;
+      for (let st = 0; st < 3 + ko; st++) if (!k.gespeeld[st]){ stap = st; break; }
+      if (stap < 0) return json({ kerst: true, wed, klaar: true });
+      const poule = stap < 3, t = k.dagen[poule ? stap : k.dagen.length - ko + (stap - 3)] || 0;
+      let paren = [];
+      if (poule) k.groepen.forEach(g => (g.rondes[stap] || []).forEach(w => paren.push({ a: w[0], b: w[1], groep: g.naam })));
+      else paren = k.ko.length ? k.ko[k.ko.length - 1].filter(w => !w.door) : [];
+      for (const w of paren){
+        const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b); if (!A || !B) continue;
+        [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(sp => { sp.fitW = C.fitNu(sp, t || Date.now()); }));
+        const tel = [0, 0, 0], door = [0, 0], uit = {}, goals = [0, 0];
+        for (let i = 0; i < N; i++){
+          const zaad = "kkans:" + k.nr + ":" + stap + ":" + w.a + ":" + w.b + ":" + i, x = speelWedstrijd(A, B, C.hash(zaad), R.thuisVoordeel(A.stadion || 1)).score;
+          let wn = x[0] > x[1] ? 0 : x[0] < x[1] ? 1 : -1, sleutel = x[0] + "-" + x[1];
+          if (!poule && wn < 0){ const ps = strafschoppen(A, B, C.hash(zaad + ":pens")).stand; wn = ps[0] > ps[1] ? 0 : 1; sleutel += " (" + ps[0] + "-" + ps[1] + " ns)"; }
+          tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; if (wn >= 0) door[wn]++; uit[sleutel] = (uit[sleutel] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
+        }
+        wed.push({ a: w.a, b: w.b, groep: w.groep || "", thuis: A.naam, uit: B.naam, n: N,
+          kans: tel.map(v => Math.round(v / N * 1000) / 10), door: door.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
+          uitslagen: Object.keys(uit).sort((x, y) => uit[y] - uit[x]).slice(0, 3).map(u => ({ u, p: Math.round(uit[u] / N * 1000) / 10 })) });
+      }
+      return json({ kerst: true, nr: k.nr, poule, stap, rondeNaam: poule ? "poulefase, ronde " + (stap + 1) : (paren.length ? C.bekerRonde(paren.length * 2) : "knock-out"), t, wed, wacht: !poule && !paren.length });
+    }
     if (p === "/beheer-kans" && o.beker){
       /* de volgende ronde van de Klassenbeker: na 90 minuten gelijk, dan strafschoppen */
       const b = await this.zorgBeker(), t = C.volgendeBeker(Date.now()), N = 200, wed = [];
@@ -4433,7 +4461,7 @@ export class Clubbaas extends DurableObject {
           if (k < 0){ const ps = strafschoppen(A, B, C.hash(zaad + ":pens")).stand; k = ps[0] > ps[1] ? 0 : 1; sleutel += " (" + ps[0] + "-" + ps[1] + " ns)"; }
           tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; door[k]++; uit[sleutel] = (uit[sleutel] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
         }
-        wed.push({ a: w.a, b: w.b, vast: (lg.vast || {})["beker:" + b.nr + ":" + nr + ":" + w.a + ":" + w.b] || "", thuis: A.naam, uit: B.naam, bot: [false, false], n: N,
+        wed.push({ a: w.a, b: w.b, thuis: A.naam, uit: B.naam, bot: [false, false], n: N,
           kans: tel.map(v => Math.round(v / N * 1000) / 10), door: door.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
           uitslagen: Object.keys(uit).sort((x, y) => uit[y] - uit[x]).slice(0, 3).map(k => ({ u: k, p: Math.round(uit[k] / N * 1000) / 10 })) });
       }
@@ -4453,42 +4481,13 @@ export class Clubbaas extends DurableObject {
           const x = speelWedstrijd(JSON.parse(ja), JSON.parse(jb), C.hash("kans:" + div + ":" + a + ":" + b + ":" + i), R.thuisVoordeel(A.stadion || 1), { vorm: [(d.vorm || {})[a] || "", (d.vorm || {})[b] || ""] }).score;
           tel[x[0] > x[1] ? 0 : x[0] === x[1] ? 1 : 2]++; uit[x[0] + "-" + x[1]] = (uit[x[0] + "-" + x[1]] || 0) + 1; goals[0] += x[0]; goals[1] += x[1];
         }
-        wed.push({ a, b, vast: (lg.vast || {})[div + ":" + a + ":" + b] || "", thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
+        wed.push({ a, b, thuis: A.naam, uit: B.naam, bot: [!!A.bot, !!B.bot], n: N, kans: tel.map(v => Math.round(v / N * 1000) / 10), goals: goals.map(g => Math.round(g / N * 10) / 10),
           uitslagen: Object.keys(uit).sort((x, y) => uit[y] - uit[x]).slice(0, 3).map(k => ({ u: k, p: Math.round(uit[k] / N * 1000) / 10 })) });
       }
       if (this.vies){ this.vies = false; await this.bewaarLiga(); }
       return json({ div, ronde: lg.ronde + 1, t, wed });
     }
-    /* beheer: de uitslag van een wedstrijd uit de volgende speelronde vastzetten ("3-1", thuis eerst) of weghalen ("").
-       Bij het spelen zoekt de server een wedstrijdverloop met precies die uitslag (lg.vast, daarna weg). */
-    if (p === "/beheer-vast" && o.beker){
-      const b = lg.beker, a = String(o.a || ""), bb = String(o.b || ""), u = String(o.uitslag || "").trim().replace(/\s+/g, " ");
-      if (!b || b.klaar) return json({ fout: "er is geen beker bezig" }, 400);
-      const ronde = b.rondes[b.rondes.length - 1], nr = b.rondes.length;
-      if (!ronde.some(w => !w.door && w.a === a && w.b === bb)) return json({ fout: "deze wedstrijd staat niet in de volgende bekerronde" }, 400);
-      if (u){
-        if (!/^\d{1,2}-\d{1,2}( \d{1,2}-\d{1,2})?$/.test(u)) return json({ fout: "schrijf de uitslag als 2-1, of na strafschoppen als 1-1 4-3 (thuis eerst)" }, 400);
-        const v = leesVast(u);
-        if (v.pens && v.score[0] !== v.score[1]) return json({ fout: "strafschoppen komen alleen na een gelijkspel" }, 400);
-        if (v.pens && v.pens[0] === v.pens[1]) return json({ fout: "bij strafschoppen wint altijd een van de twee" }, 400);
-      }
-      const k = "beker:" + b.nr + ":" + nr + ":" + a + ":" + bb;
-      lg.vast = lg.vast || {};
-      if (u) lg.vast[k] = u; else delete lg.vast[k];
-      await this.bewaarLiga();
-      return json({ ok: true, vast: u });
-    }
-    if (p === "/beheer-vast"){
-      const div = +o.div || 1, d = lg.divs[div], a = String(o.a || ""), b = String(o.b || ""), u = String(o.uitslag || "").replace(/\s/g, "");
-      if (!d) return json({ fout: "deze divisie bestaat niet" }, 404);
-      await this.zorgRest(div);
-      if (!(this.komend(d)[0] || []).some(w => w[0] === a && w[1] === b)) return json({ fout: "deze wedstrijd staat niet in de volgende speelronde" }, 400);
-      if (u && !/^\d{1,2}-\d{1,2}$/.test(u)) return json({ fout: "schrijf de uitslag als 3-1 (thuis eerst)" }, 400);
-      lg.vast = lg.vast || {};
-      if (u) lg.vast[div + ":" + a + ":" + b] = u; else delete lg.vast[div + ":" + a + ":" + b];
-      await this.bewaarLiga();
-      return json({ ok: true, vast: u });
-    }
+    /* een uitslag vastzetten via beheer bestaat sinds v688 niet meer; een oude lg.vast wordt bij het spelen weggegooid */
     if (p === "/docentveil"){ await this.laadEig(); const v = await this.laadVeil(+o.div || 1), d = this.docentVeil(+o.div || 1, Math.random); if (d){ v.lijst.push(Object.assign(d, { eind: this.eindVanDag(Date.now(), +o.div || 1) })); await this.ctx.storage.put("veil:" + (+o.div || 1), v); await this.bewaarEig(); } return json({ ok: !!d, naam: d && d.naam }); }
     if (p === "/huurklaar"){ (lg.huur || []).forEach(h => { h.tot = 0; }); await this.bewaarLiga(); return json({ ok: true }); }
     /* Voorstellen tussen leerlingenclubs (lg.vs) en huur (lg.huur); zie /vs-nieuw in de club */
@@ -5429,11 +5428,11 @@ export class Clubbaas extends DurableObject {
       const vsp = (await this.ctx.storage.get("vsp:" + div)) || {}, voorspelUit = {};
       for (let mi = 0; mi < paren.length; mi++){
         const [A, B] = paren[mi];
-        const vk = div + ":" + A.id + ":" + B.id, vast = lg.vast && lg.vast[vk];
+        const vk = div + ":" + A.id + ":" + B.id, vast = null;
         /* de vorm (de laatste uitslagen in de competitie) telt een klein beetje mee */
         const vormNu = [(d.vorm || {})[A.id] || "", (d.vorm || {})[B.id] || ""];
         const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1), { vorm: vormNu }), x => x.score, vast ? leesVast(vast).score : null);
-        if (vast) delete lg.vast[vk];
+        if (lg.vast) delete lg.vast;
         verslagen.push({ A, B, sim, mi });
         svwTel(sim, A, B);
         voorspelUit[A.id + "|" + B.id] = sim.score[0] > sim.score[1] ? "1" : sim.score[0] < sim.score[1] ? "2" : "X";
@@ -5924,6 +5923,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/beheer-inst" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify({ markt: o.markt, beker: o.beker }) });
+  }
+  if (p === "/test/beheer-kans" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/beheer-kans", { method: "POST", body: JSON.stringify({ div: +o.div || 1, beker: !!o.beker, kerst: !!o.kerst }) });
   }
   if (p === "/test/beheer-lijst" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

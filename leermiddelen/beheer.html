@@ -810,7 +810,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <div class="kaart">
         <h2>Winkans volgende speelronde</h2>
         <p class="tip">De server speelt elke wedstrijd van de gekozen divisie 200 keer, met de echte selecties, tactieken, training en de fitheid op het moment van de wedstrijd. Er wordt niets bewaard en niets aan de competitie veranderd. Wat een club voor de wedstrijd nog verandert, telt niet mee.</p>
-        <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button><button class="knop stil" id="cbKansBeker" type="button">Bekerronde</button></div>
+        <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button><button class="knop stil" id="cbKansBeker" type="button">Bekerronde</button><button class="knop stil" id="cbKansKerst" type="button">Kerstbeker</button></div>
         <p class="tip" id="cbKansStatus" role="status" aria-live="polite"></p>
         <div id="cbKansLijst" style="overflow-x:auto"></div>
       </div>
@@ -1110,20 +1110,8 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     var r = e.target.closest('[data-cbclub]'); if (r) cbOpen(r.getAttribute('data-cbclub'));
   });
   document.addEventListener('keydown', function(e){ var r = e.target.closest && e.target.closest('[data-cbclub]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); cbOpen(r.getAttribute('data-cbclub')); } });
-  /* winkansen van de volgende speelronde in de gekozen divisie; per wedstrijd kun je een uitslag vastzetten */
+  /* winkansen van de volgende speelronde in de gekozen divisie: alleen kijken */
   var cbKansWed = [], cbKansDiv = 1, cbKansBeker = false;
-  document.addEventListener('click', function(e){
-    var b = e.target.closest('[data-vzet]'); if (!b) return;
-    var i = +b.getAttribute('data-vzet'), w = cbKansWed[i], inv = document.querySelector('[data-vin="' + i + '"]'); if (!w || !inv) return;
-    var u = cbKansBeker ? inv.value.trim().replace(/\s+/g, ' ') : inv.value.replace(/\s/g, '');
-    if (u && !(cbKansBeker ? /^\d{1,2}-\d{1,2}( \d{1,2}-\d{1,2})?$/ : /^\d{1,2}-\d{1,2}$/).test(u)){ $('cbKansStatus').textContent = cbKansBeker ? 'Schrijf de uitslag als 2-1, of na strafschoppen als 1-1 4-3, thuis eerst.' : 'Schrijf de uitslag als 3-1, thuis eerst.'; return; }
-    b.disabled = true;
-    haal('/api/beheer/clubbaas-vast', { method:'POST', body:JSON.stringify({ div:cbKansDiv, a:w.a, b:w.b, uitslag:u, beker:cbKansBeker }) }).then(function(r){
-      if (!r.ok){ $('cbKansStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
-      w.vast = r.j.vast;
-      $('cbKansStatus').textContent = r.j.vast ? w.thuis + ' tegen ' + w.uit + ' eindigt in ' + r.j.vast.replace(' ', ', na strafschoppen ') + '.' : 'De uitslag van ' + w.thuis + ' tegen ' + w.uit + ' is weer vrij.';
-    }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ b.disabled = false; });
-  });
   $('cbKans').addEventListener('click', function(){
     var div = cbDiv || 1;
     $('cbKans').disabled = true; $('cbKansStatus').textContent = cbDn(div) + ' wordt gesimuleerd…'; $('cbKansLijst').innerHTML = '';
@@ -1133,13 +1121,25 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       $('cbKansStatus').textContent = cbDn(j.div) + ', speelronde ' + j.ronde + ' (' + d.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + '), elke wedstrijd ' + (j.wed[0] ? j.wed[0].n : 200) + ' keer.';
       if (!j.wed.length){ $('cbKansLijst').innerHTML = '<p class="tip">Geen wedstrijden gepland.</p>'; return; }
       var nm = function(n, bot){ return schoon(n) + (bot ? ' <span class="tip">(computer)</span>' : ''); }, pc = function(x){ return String(x).replace('.', ',') + '%'; };
-      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th><th>Uitslag vastzetten</th></tr></thead><tbody>' +
-        j.wed.map(function(w, i){ return '<tr><td>' + nm(w.thuis, w.bot[0]) + '</td><td>' + nm(w.uit, w.bot[1]) + '</td><td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return u.u + ' (' + pc(u.p) + ')'; }).join(', ') + '</td>' +
-          '<td><span style="display:inline-flex;gap:6px;align-items:center"><input class="veld" style="width:4.5em" inputmode="numeric" placeholder="3-1" aria-label="Uitslag ' + schoon(w.thuis) + ' tegen ' + schoon(w.uit) + '" data-vin="' + i + '" value="' + schoon(w.vast) + '"><button class="knop stil" type="button" data-vzet="' + i + '">Zet</button></span></td></tr>'; }).join('') + '</tbody></table>';
+      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th></tr></thead><tbody>' +
+        j.wed.map(function(w, i){ return '<tr><td>' + nm(w.thuis, w.bot[0]) + '</td><td>' + nm(w.uit, w.bot[1]) + '</td><td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return u.u + ' (' + pc(u.p) + ')'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
       cbKansWed = j.wed; cbKansDiv = j.div; cbKansBeker = false;
     }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKans').disabled = false; });
   });
   /* de volgende ronde van de Klassenbeker: na een gelijkspel strafschoppen */
+  /* de volgende ronde van de Kerstbeker: poules met gelijkspel, knock-out met strafschoppen; alleen kijken, niet vastzetten */
+  $('cbKansKerst').addEventListener('click', function(){
+    $('cbKansKerst').disabled = true; $('cbKansStatus').textContent = 'De Kerstbeker wordt gesimuleerd…'; $('cbKansLijst').innerHTML = '';
+    haal('/api/beheer/clubbaas-kans', { method:'POST', body:JSON.stringify({ kerst:true }) }).then(function(r){
+      if (!r.ok){ $('cbKansStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      var j = r.j, d = new Date(j.t || 0), pc = function(x){ return String(x).replace('.', ',') + '%'; }, gl = function(x){ return String(x).replace('.', ','); };
+      cbKansWed = []; cbKansBeker = false;
+      if (!j.wed || !j.wed.length){ $('cbKansStatus').textContent = j.geen ? 'De Kerstbeker is nog niet geloot.' : j.klaar ? 'De Kerstbeker is klaar.' : j.wacht ? 'De knock-out wordt pas na de poules geloot.' : 'Geen wedstrijden gepland.'; return; }
+      $('cbKansStatus').textContent = 'Kerstbeker, ' + j.rondeNaam + (j.t ? ' (' + d.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + ')' : '') + ', elke wedstrijd ' + j.wed[0].n + ' keer.' + (j.poule ? '' : ' Na een gelijkspel strafschoppen (ns).');
+      $('cbKansLijst').innerHTML = '<table><thead><tr>' + (j.poule ? '<th>Poule</th>' : '') + '<th>Thuis</th><th>Uit</th>' + (j.poule ? '<th class="getal">Thuis wint</th><th class="getal">Gelijk</th><th class="getal">Uit wint</th>' : '<th class="getal">Thuis door</th><th class="getal">Uit door</th><th class="getal">Gelijk na 90 min.</th>') + '<th class="getal">Gem. goals</th><th>Vaakste uitslagen</th></tr></thead><tbody>' +
+        j.wed.map(function(w){ return '<tr>' + (j.poule ? '<td>' + schoon(w.groep) + '</td>' : '') + '<td>' + schoon(w.thuis) + '</td><td>' + schoon(w.uit) + '</td>' + (j.poule ? '<td class="getal">' + pc(w.kans[0]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + pc(w.kans[2]) + '</td>' : '<td class="getal">' + pc(w.door[0]) + '</td><td class="getal">' + pc(w.door[1]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td>') + '<td class="getal">' + gl(w.goals[0]) + ' – ' + gl(w.goals[1]) + '</td><td>' + w.uitslagen.map(function(u){ return schoon(u.u) + ' (' + pc(u.p) + ')'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
+    }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKansKerst').disabled = false; });
+  });
   $('cbKansBeker').addEventListener('click', function(){
     $('cbKansBeker').disabled = true; $('cbKansStatus').textContent = 'De bekerronde wordt gesimuleerd…'; $('cbKansLijst').innerHTML = '';
     haal('/api/beheer/clubbaas-kans', { method:'POST', body:JSON.stringify({ beker:true }) }).then(function(r){
@@ -1148,9 +1148,8 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       if (!j.wed.length){ $('cbKansStatus').textContent = j.klaar ? 'De Klassenbeker is klaar.' : 'Geen bekerwedstrijden gepland.'; return; }
       $('cbKansStatus').textContent = 'Klassenbeker ' + j.nr + ', ' + j.rondeNaam + ' (' + d.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0') + '), elke wedstrijd ' + j.wed[0].n + ' keer. Na een gelijkspel strafschoppen (ns).';
       var pc = function(x){ return String(x).replace('.', ',') + '%'; };
-      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis door</th><th class="getal">Uit door</th><th class="getal">Gelijk na 90 min.</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th><th>Uitslag vastzetten</th></tr></thead><tbody>' +
-        j.wed.map(function(w, i){ return '<tr><td>' + schoon(w.thuis) + '</td><td>' + schoon(w.uit) + '</td><td class="getal">' + pc(w.door[0]) + '</td><td class="getal">' + pc(w.door[1]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return schoon(u.u) + ' (' + pc(u.p) + ')'; }).join(', ') + '</td>' +
-          '<td><span style="display:inline-flex;gap:6px;align-items:center"><input class="veld" style="width:6em" placeholder="1-1 4-3" aria-label="Uitslag ' + schoon(w.thuis) + ' tegen ' + schoon(w.uit) + ', strafschoppen erachter" data-vin="' + i + '" value="' + schoon(w.vast) + '"><button class="knop stil" type="button" data-vzet="' + i + '">Zet</button></span></td></tr>'; }).join('') + '</tbody></table>';
+      $('cbKansLijst').innerHTML = '<table><thead><tr><th>Thuis</th><th>Uit</th><th class="getal">Thuis door</th><th class="getal">Uit door</th><th class="getal">Gelijk na 90 min.</th><th class="getal">Gem. goals</th><th>Vaakste uitslagen</th></tr></thead><tbody>' +
+        j.wed.map(function(w, i){ return '<tr><td>' + schoon(w.thuis) + '</td><td>' + schoon(w.uit) + '</td><td class="getal">' + pc(w.door[0]) + '</td><td class="getal">' + pc(w.door[1]) + '</td><td class="getal">' + pc(w.kans[1]) + '</td><td class="getal">' + String(w.goals[0]).replace('.', ',') + ' – ' + String(w.goals[1]).replace('.', ',') + '</td><td>' + w.uitslagen.map(function(u){ return schoon(u.u) + ' (' + pc(u.p) + ')'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
       cbKansWed = j.wed; cbKansBeker = true;
     }).catch(function(){ $('cbKansStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbKansBeker').disabled = false; });
   });
