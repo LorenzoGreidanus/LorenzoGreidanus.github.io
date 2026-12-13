@@ -630,6 +630,14 @@
   function vooruitBeeld(a){
     if (!a.clubs || a.clubs.length < 2) return '';
     var chips = function(v){ v = String(v || ''); return v ? v.split('').map(function(u){ return '<i class="kr-vorm ' + u + '">' + ({ w: 'W', g: 'G', v: 'V' })[u] + '</i>'; }).join('') : '<small>nog geen wedstrijden</small>'; };
+    /* de voorbeschouwing van de hele ronde: elke wedstrijd op een regel, met plek en vorm */
+    if (a.duels && a.duels.length){
+      var klein = function(c){ return K.C.logoSvg(c.logo, c.k1, c.k2, 30, '', c.vorm, c.letters); };
+      return '<div class="kr-vsl"><div class="kr-vsl-kop"><span>' + (a.om ? K.dagKort(a.om) + ' ' + K.uurTekst(a.om) : 'de volgende ronde') + '</span><small>plek en vorm</small></div><ul>' + a.duels.map(function(d){
+        var zij = function(i){ return '<span class="kr-vsl-club' + (i ? ' u' : '') + '">' + klein(d.clubs[i]) + '<b>' + K.esc(d.clubs[i].naam) + '</b><small>' + ((d.plekken || [])[i] || '-') + 'e</small><span class="kr-vs-vorm" aria-label="Vorm: ' + K.esc(String((d.vorm || [])[i] || '').toUpperCase() || 'nog geen wedstrijden') + '">' + chips((d.vorm || [])[i]).replace('<small>nog geen wedstrijden</small>', '') + '</span></span>'; };
+        return '<li' + (d.derby ? ' class="derby"' : '') + '>' + zij(0) + '<i>' + (d.derby ? 'derby' : 'tegen') + '</i>' + zij(1) + '</li>';
+      }).join('') + '</ul></div>';
+    }
     var kant = function(i){ var c = a.clubs[i]; return '<div class="kr-vs-club">' + K.C.logoSvg(c.logo, c.k1, c.k2, 52, '', c.vorm, c.letters) + '<b>' + K.esc(c.naam) + '</b><small>plek ' + ((a.plekken || [])[i] || '-') + '</small><span class="kr-vs-vorm" aria-label="Vorm: ' + K.esc(String((a.vorm || [])[i] || '').toUpperCase()) + '">' + chips((a.vorm || [])[i]) + '</span></div>'; };
     var d = a.om ? new Date(a.om) : null;
     var l = K.ligaNu(), vw = l && l.voorspel && l.voorspel.ronde === (a.ronde || 0) + 1 ? l.voorspel.wedstrijden.filter(function(w){ return w.t === a.clubs[0].naam && w.u === a.clubs[1].naam; })[0] : null;
@@ -902,7 +910,7 @@
     var dicht = !groot && !K.krantOpen[K.artSleutel(a)] && (a.tekst || []).length;
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + K.C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + K.C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
-    var soort = a.soort === 'voorbeschouwing' ? (a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : a.soort === 'column' ? 'Column' : a.soort === 'fotoweek' ? 'Foto van de week' : a.soort === 'poll' || a.soort === 'pollLive' ? 'Lezersvraag' : a.soort === 'cartoon' ? 'Cartoon' : a.soort === 'grafiek' ? 'Grafiek van de week' : a.soort === 'ziekenboeg' ? 'Ziekenboeg en schorsingen' : a.soort === 'talent' ? 'Talent van de week' : a.soort === 'vorm' ? 'In vorm, uit vorm' : a.soort === 'titel' ? 'Titelstrijd' : a.soort === 'record' ? 'Record' : 'Nieuws';
+    var soort = a.soort === 'voorbeschouwing' ? (a.alle ? 'Voorbeschouwing' : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : a.soort === 'column' ? 'Column' : a.soort === 'fotoweek' ? 'Foto van de week' : a.soort === 'poll' || a.soort === 'pollLive' ? 'Lezersvraag' : a.soort === 'cartoon' ? 'Cartoon' : a.soort === 'grafiek' ? 'Grafiek van de week' : a.soort === 'ziekenboeg' ? 'Ziekenboeg en schorsingen' : a.soort === 'talent' ? 'Talent van de week' : a.soort === 'vorm' ? 'In vorm, uit vorm' : a.soort === 'titel' ? 'Titelstrijd' : a.soort === 'record' ? 'Record' : 'Nieuws';
     var foto = a.soort === 'cartoon' ? cartoonBeeld(a) : a.soort === 'grafiek' ? grafiekBeeld(a) : a.soort === 'column' ? columnBeeld(a) : a.soort === 'fotoweek' ? doelFilm(a, true) : a.soort === 'poll' || a.soort === 'pollLive' ? pollBeeld(a) : a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.komt ? indelingBeeld(a) : a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? vooruitBeeld(a) : persFoto(a), film = groot ? doelFilm(a) : '';
     /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
     if (a.soort === 'fotoweek') film = '';
@@ -930,7 +938,8 @@
     if (K.krantRub !== 'voor' && !balkLijst.some(function(a){ return rubVan(a) === K.krantRub; })) K.krantRub = 'voor';
     var voor = K.krantRub === 'voor', vast = voor ? vasteRubrieken(art) : '', hoofd, rest;
     if (voor){
-      hoofd = art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0];
+      /* de dag voor een speelronde opent de krant met de voorbeschouwing, tot de wedstrijden gespeeld zijn */
+      hoofd = (art[0] && art[0].alle && art[0].om > K.nu() ? art[0] : null) || art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0];
       /* wat een vaste rubriek heeft, staat niet nog eens tussen het nieuws */
       rest = art.filter(function(a){ return a !== hoofd && !(vast && /^(svw|elftal|grafiek)$/.test(a.soort)); });
       if (lp) rest.unshift(lp);

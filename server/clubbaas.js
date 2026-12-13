@@ -558,6 +558,53 @@ export function schrijfVoorbeschouwing(A, B, info, zaad){
   tekst.push(kies(r, ["Wie wint? Voorspel de uitslag bij de stand en verdien munten.", "Denk je dat je het weet? Voorspel de uitslag bij de stand."]));
   return { soort: "voorbeschouwing", kop, intro, tekst, clubs: [kopVan(A), kopVan(B)], vorm: [va, vb], plekken: [pa, pb], om: info.om, derby: !!info.derby };
 }
+/* De voorbeschouwing van de hele speelronde (v680), een dag voor de aftrap: elke wedstrijd in een paar zinnen.
+   Wat er op het spel staat volgt uit de stand, daarna de vorm, de vorige ontmoeting en de topscorer. Geen winkans.
+   duels: [{ A, B, derby }], het belangrijkste eerst. info: plek, punten, vorm (per id), scorers (per clubnaam),
+   eerder (per "idA|idB": { voor, tegen } van de thuisclub van nu gezien), ronde, divNaam, dagwoord, om. */
+export function schrijfVoorRonde(duels, info, zaad){
+  if (!duels.length) return null;
+  const r = C.rng(zaad), pnt = p => p + (p === 1 ? " punt" : " punten");
+  const vormKort = c => {
+    const v = String(info.vorm[c.id] || "").slice(-5), x = reeksVan(v);
+    if (!v) return "";
+    if (x.laatste === "w" && x.n >= 3) return c.naam + " won de laatste " + telwoord(x.n) + " wedstrijden.";
+    if (x.zonder >= 4) return c.naam + " wacht al " + telwoord(x.zonder) + " wedstrijden op een zege.";
+    if (x.laatste === "v" && x.n >= 3) return c.naam + " verloor " + telwoord(x.n) + " keer op rij.";
+    return "";
+  };
+  /* dezelfde zin niet twee keer achter elkaar: de varianten om de beurt, met een willekeurig begin */
+  let wissel = Math.floor(r() * 4);
+  const regel = d => {
+    const A = d.A, B = d.B, pa = info.plek[A.id], pb = info.plek[B.id], qa = info.punten[A.id] || 0, qb = info.punten[B.id] || 0, uit = [];
+    uit.push(A.naam + " (plek " + pa + ", " + pnt(qa) + ") ontvangt " + B.naam + " (plek " + pb + ", " + pnt(qb) + ").");
+    const hoog = pa < pb ? A : B, laag = pa < pb ? B : A, verschil = Math.abs(qa - qb);
+    if (d.derby) uit.push(kies(r, ["Het is de derby: de stand telt dan even niet.", "Een derby, dus er staat meer op het spel dan drie punten."]));
+    else if (!info.ronde) uit.push("Het is de eerste wedstrijd van het seizoen: iedereen begint op nul.");
+    else if (Math.max(pa, pb) <= 2) uit.push(kies(r, ["De nummers een en twee tegenover elkaar: de winnaar staat bovenaan.", "Dit is de topper van de ronde: het gaat om de koppositie."]));
+    else if (verschil === 0) uit.push("Ze staan gelijk in punten: de winnaar loopt weg bij de ander.");
+    else if (verschil < 3) uit.push("Bij winst gaat " + laag.naam + " over " + hoog.naam + " heen.");
+    else if (verschil === 3) uit.push("Bij winst komt " + laag.naam + " op gelijke hoogte met " + hoog.naam + ".");
+    else { const v = [hoog.naam + " staat " + pnt(verschil) + " voor en wil dat gat groter maken.", "Het verschil is " + pnt(verschil) + " in het voordeel van " + hoog.naam + ".",
+      laag.naam + " kan het gat van " + pnt(verschil) + " met " + hoog.naam + " kleiner maken.", hoog.naam + " heeft " + pnt(verschil) + " meer, maar dat zegt in een wedstrijd niet alles."]; uit.push(v[(wissel++) % v.length]); }
+    const extra = [];
+    [A, B].forEach(c => { const z = vormKort(c); if (z) extra.push(z); });
+    const e = info.eerder[A.id + "|" + B.id];
+    if (e) extra.push("Eerder dit seizoen " + (e.voor === e.tegen ? "werd het " + e.voor + "-" + e.tegen : "won " + (e.voor > e.tegen ? A.naam : B.naam) + " met " + Math.max(e.voor, e.tegen) + "-" + Math.min(e.voor, e.tegen)) + ".");
+    const sc = [A, B].map(c => info.scorers[c.naam]).filter(Boolean).sort((x, y) => y.g - x.g)[0];
+    if (sc && sc.g >= 2) extra.push("Let op " + sc.naam + " van " + sc.club + ": al " + sc.g + " goals.");
+    return uit.concat(extra.slice(0, 2)).join(" ");
+  };
+  const eerste = duels[0], n = info.ronde + 1;
+  const kop = kies(r, [info.dagwoord + ": speelronde " + n + " in de " + info.divNaam, info.dagwoord + " om 12.00 uur: dit staat er op het spel in ronde " + n, "De voorbeschouwing van speelronde " + n]);
+  const intro = info.dagwoord + " om 12.00 uur speelt de " + info.divNaam + " speelronde " + n + ". " + (duels.length === 1 ? "Er is een wedstrijd." : "De " + telwoord(duels.length) + " wedstrijden op een rij.");
+  const tekst = duels.map(regel);
+  tekst.push(kies(r, ["Zet je opstelling klaar voor de aftrap en voorspel de uitslagen bij de stand.", "Check je opstelling: wie moe of geblesseerd is, kun je nog wisselen tot de aftrap."]));
+  const kort = c => String(info.vorm[c.id] || "").slice(-5);
+  return { soort: "voorbeschouwing", alle: true, kop, intro, tekst, om: info.om, derby: false,
+    clubs: [kopVan(eerste.A), kopVan(eerste.B)], vorm: [kort(eerste.A), kort(eerste.B)], plekken: [info.plek[eerste.A.id], info.plek[eerste.B.id]],
+    duels: duels.map(d => ({ clubs: [kopVan(d.A), kopVan(d.B)], plekken: [info.plek[d.A.id], info.plek[d.B.id]], vorm: [kort(d.A), kort(d.B)], derby: !!d.derby })) };
+}
 /* het elftal van de week in een 4-3-3: per linie de beste spelers op punten; een verdediger krijgt 2 extra per keer de nul */
 export function kiesElftal(spelers){
   const score = s => s.p + (s.pos === "VER" ? 2 * (s.cs || 0) : 0);
@@ -3644,6 +3691,42 @@ export class Clubbaas extends DurableObject {
   }
   /* eenmalig per divisie (v560): oude verslagen met een man van de wedstrijd en een leesvraag, de column en de foto
      van de week voor de weken die al voorbij zijn, en een eerste lezersvraag */
+  /* De voorbeschouwing van de volgende speelronde: een keer per ronde, vanaf een dag voor de aftrap, zodra iemand van de
+     divisie de stand opvraagt. Niet in een vakantie (dan is de volgende ronde meer dan een dag weg) en niet als het seizoen klaar is. */
+  async krantVoorDag(div, dwing){
+    const VOORDAG_VROEG = "2026-12-15";
+    const lg = this.lg, d = lg.divs[div], nu = Date.now();
+    if (!d || !d.clubs.length || (!dwing && d.voorDag === lg.seizoen + ":" + (lg.ronde + 1))) return;
+    const om = C.volgendeWedstrijd(nu);
+    /* eenmalig: de ronde van dinsdag 15 december 2026 krijgt zijn voorbeschouwing al op zondag */
+    if (!dwing && om - nu > 864e5 && C.dagVan(om) !== VOORDAG_VROEG) return;
+    const paren = this.plan(d.rest)[0] || [];
+    if (!paren.length) return;
+    d.voorDag = lg.seizoen + ":" + (lg.ronde + 1); this.vies = true;
+    try {
+      const deel = await this.deelnemers(div), perId = {}, st = c => (c.bot ? (d.botSt || {})[c.id] : d.st[c.id]) || this.stand0();
+      deel.forEach(c => { perId[c.id] = c; });
+      const sort = deel.slice().sort((a, b) => st(b).p - st(a).p || (st(b).dv - st(b).dt) - (st(a).dv - st(a).dt) || st(b).dv - st(a).dv), plek = {}, punten = {};
+      sort.forEach((c, i) => { plek[c.id] = i + 1; punten[c.id] = st(c).p; });
+      const isDv = x => (x.A.rivaal && x.A.rivaal === x.B.id) || (x.B.rivaal && x.B.rivaal === x.A.id) ? 1 : 0;
+      /* alleen wedstrijden met een echte club erin; de derby en de hoogst geplaatste clubs eerst */
+      const duels = paren.map(w => ({ A: perId[w[0]], B: perId[w[1]] })).filter(x => x.A && x.B && (!x.A.bot || !x.B.bot))
+        .map(x => Object.assign(x, { derby: !!isDv(x) })).sort((x, y) => (y.derby ? 1 : 0) - (x.derby ? 1 : 0) || (plek[x.A.id] + plek[x.B.id]) - (plek[y.A.id] + plek[y.B.id])).slice(0, 10);
+      if (!duels.length) return;
+      const sc = await this.ctx.storage.get("sc:" + div), scorers = {};
+      (sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst) : []).forEach(x => { if (x.g && (!scorers[x.club] || x.g > scorers[x.club].g)) scorers[x.club] = x; });
+      /* de vorige ontmoeting van dit seizoen, uit de uitslagen van de thuisclub */
+      const eerder = {}, dagen = lg.ronde ? lg.dagen.slice(-lg.ronde) : [];
+      for (const w of dagen){
+        const res = await this.resVan(w); if (!res) continue;
+        /* alleen als beide clubs dezelfde wedstrijd hebben staan: twee clubs kunnen dezelfde naam hebben */
+        duels.forEach(x => { const u = res[x.A.id], v = res[x.B.id]; if (u && !u.vrij && !u.beker && u.tegen === x.B.naam && typeof u.voor === "number" && (x.B.bot ? !v : v && v.m === u.m && v.tegen === x.A.naam && !v.beker)) eerder[x.A.id + "|" + x.B.id] = { voor: u.voor, tegen: u.tegenGoals }; });
+      }
+      const dagwoord = () => { const n = Math.round((new Date(C.dagVan(om) + "T12:00:00Z") - new Date(C.dagVan(nu) + "T12:00:00Z")) / 864e5); return n <= 0 ? "Vandaag" : n === 1 ? "Morgen" : ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"][new Date(C.dagVan(om) + "T12:00:00Z").getUTCDay()]; };
+      const a = schrijfVoorRonde(duels, { plek, punten, vorm: d.vorm || {}, scorers, eerder, ronde: lg.ronde, divNaam: C.divNaam(div), dagwoord: dagwoord(), om }, C.hash("voorronde:" + lg.seizoen + ":" + lg.ronde + ":" + div));
+      if (a) await this.krant(div, [Object.assign({ ronde: lg.ronde, dag: C.dagVan(nu) }, a)]);
+    } catch (e){ console.warn("clubbaas: voorbeschouwing van de ronde mislukt", e && e.message); }
+  }
   async krantExtra(div){
     const lg = this.lg, d = lg.divs[div];
     if (!d || d.krantExtra >= 1) return;
@@ -4999,7 +5082,7 @@ export class Clubbaas extends DurableObject {
         await this.krantNieuw(div);
         await this.bekerKrantOud(div);
         await this.krantExtra(div);
-        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.trfInhalen(div);
+        await this.krantPlaatjes(div); await this.krantSterkte(div); await this.krantVoorDag(div); await this.trfInhalen(div);
         { const kr = krantVoor((await this.ctx.storage.get("krant:" + div)) || []);
           if (o.licht) uit.krantT = (kr[0] && kr[0].t) || 0; else uit.krant = elfLogo(kr, uit.clubs).map(zonderAntwoord); }
         uit.poll = await this.pollUit(div, String(o.id || ""));
@@ -5079,6 +5162,8 @@ export class Clubbaas extends DurableObject {
     if (p === "/speel"){ await this.spelen(Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
     if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
     /* alleen lokaal: de bekerverslagen van een gespeelde ronde van de Klassenbeker opnieuw schrijven, zonder ze te bewaren */
+    /* alleen voor de lokale test: de voorbeschouwing van de volgende ronde nu schrijven */
+    if (p === "/voorronde"){ if (o.wis){ delete lg.divs[+o.div || 1].voorDag; await this.krantVoorDag(+o.div || 1, false); } else await this.krantVoorDag(+o.div || 1, true); await this.bewaarLiga(); return json({ ok: true }); }
     if (p === "/krantextra"){
       for (const k of Object.keys(lg.divs)) delete lg.divs[k].krantExtra; await this.bewaarLiga();
       const div = +o.div || 0, snap = div ? await this.seizoenTot(div) : [], sn = snap[snap.length - 1];
@@ -5826,6 +5911,10 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/svwoud" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/svwoud", { method: "POST", body: "{}" });
+  }
+  if (p === "/test/voorronde" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/voorronde", { method: "POST", body: JSON.stringify({ div: +o.div || 1, wis: !!o.wis }) });
   }
   if (p === "/test/krantextra" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
