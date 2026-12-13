@@ -19,12 +19,22 @@
   var DAG = 86400000, UUR = 3600000;
 
   /* ---------- tijd: alles in Nederlandse tijd ---------- */
+  /* Het verschil met Nederlandse tijd. Dat is binnen een uur altijd gelijk (zomer- en wintertijd wisselen op het hele uur),
+     dus we onthouden het per uur en maken de opmaker een keer: deze functie loopt honderden keren per scherm en per
+     verzoek aan de server, en was daar het traagste stuk. */
+  var VERSCHILFMT = null, VERSCHILMEM = {}, VERSCHILTEL = 0;
   function verschil(t){
+    var k = Math.floor(t / 3600000), m = VERSCHILMEM[k];
+    if (m !== undefined) return m;
     try {
-      var d = new Date(t), f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d), o = {};
-      f.forEach(function(p){ o[p.type] = p.value; });
-      return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute, +o.second) - Math.floor(t / 1000) * 1000;
+      if (!VERSCHILFMT) VERSCHILFMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      var o = {};
+      VERSCHILFMT.formatToParts(new Date(t)).forEach(function(p){ o[p.type] = p.value; });
+      m = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute, +o.second) - Math.floor(t / 1000) * 1000;
     } catch (e){ return UUR; }
+    if (++VERSCHILTEL > 4000){ VERSCHILMEM = {}; VERSCHILTEL = 0; }
+    VERSCHILMEM[k] = m;
+    return m;
   }
   function dagVan(t){ return new Date(t + verschil(t)).toISOString().slice(0, 10); }
   /* de speeldagen: [dag van de week (ma = 0), uur, minuut] */

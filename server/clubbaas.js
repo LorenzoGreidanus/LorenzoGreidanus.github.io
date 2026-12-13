@@ -1253,11 +1253,67 @@ export class Clubbaas extends DurableObject {
   }
   async fetch(req){
     const url = new URL(req.url), p = url.pathname;
+    if (p === "/liga/live") return this.ligaLijn(url, req);
     let o = {};
     if (req.method === "POST"){ try { o = await req.json(); } catch (e){ o = {}; } }
-    if (p.startsWith("/liga/")) return this.ligaFetch(p.slice(5), o, url);
+    if (p.startsWith("/liga/")){ const r = await this.ligaFetch(p.slice(5), o, url); this.seinen(); return r; }
     return this.clubFetch(p, o, url);
   }
+  /* De directe lijn (v676): de pagina van een club houdt een WebSocket open met de liga. Na elk verzoek aan de liga
+     en na een speelronde rekent de liga voor elke open lijn het kenmerk (stempel) opnieuw uit; is het veranderd, dan
+     krijgt die pagina een seintje ("n" + het kenmerk) en haalt hij alles opnieuw op. Zo komt een bod, een huur of een
+     uitnodiging binnen een paar seconden in beeld. De lijn draagt geen gegevens en neemt geen opdrachten aan; valt hij
+     weg, dan vraagt de pagina het kenmerk nog elke halve minuut op (/hier). De lijnen slapen mee met het object. */
+  async ligaLijn(url, req){
+    if (req.headers.get("Upgrade") !== "websocket") return json({ fout: "hier hoort een WebSocket" }, 426);
+    const id = String(url.searchParams.get("id") || "").slice(0, 200);
+    if (!id) return json({ fout: "geen club" }, 400);
+    await this.laadLiga();
+    /* hoogstens drie lijnen per club (tabbladen, telefoon): de oudste gaat dicht */
+    const al = this.ctx.getWebSockets(id);
+    if (al.length >= 3) try { al[0].close(1000, "vervangen"); } catch (e){}
+    const paar = new WebSocketPair();
+    this.ctx.acceptWebSocket(paar[1], [id]);
+    paar[1].serializeAttachment({ id, s: this.stempel(id), t: Date.now(), weg: url.searchParams.get("weg") === "1" });
+    try { this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("p", "p")); } catch (e){}
+    await this.zieGezien(id);
+    await this.statusSein(id);
+    return new Response(null, { status: 101, webSocket: paar[0] });
+  }
+  seinen(){
+    if (!this.lg) return;
+    let lijnen = [];
+    try { lijnen = this.ctx.getWebSockets(); } catch (e){ return; }
+    for (const ws of lijnen){
+      try {
+        const a = ws.deserializeAttachment() || {}, s = this.stempel(a.id);
+        if (s !== a.s){ ws.serializeAttachment(Object.assign({}, a, { s })); ws.send("n" + s); }
+      } catch (e){}
+    }
+  }
+  /* de pagina zegt alleen of het tabblad in beeld is: "z" (zichtbaar) of "w" (weg) */
+  async webSocketMessage(ws, m){
+    if (m !== "z" && m !== "w") return;
+    let a = {}; try { a = ws.deserializeAttachment() || {}; } catch (e){ return; }
+    if (!a.id) return;
+    try { ws.serializeAttachment(Object.assign({}, a, { weg: m === "w", t: Date.now() })); } catch (e){}
+    if (m === "w"){
+      (this.wegT = this.wegT || {})[a.id] = Date.now();
+      /* even wachten: wie de pagina herlaadt, is zo terug en hoeft niet eerst op weg te springen */
+      try { await scheduler.wait(2500); } catch (e){}
+    } else await this.zieGezien(a.id);
+    await this.statusSein(a.id);
+  }
+  async webSocketClose(ws, code){
+    let a = {}; try { a = ws.deserializeAttachment() || {}; } catch (e){}
+    try { ws.close(code === 1005 || code === 1006 ? 1000 : code, "dicht"); } catch (e){}
+    if (!a.id) return;
+    (this.wegT = this.wegT || {})[a.id] = Date.now();
+    /* even wachten: wie de pagina herlaadt, is zo terug en hoeft niet eerst op weg te springen */
+    try { await scheduler.wait(2500); } catch (e){}
+    await this.statusSein(a.id);
+  }
+  async webSocketError(ws){ try { ws.close(1011, "fout"); } catch (e){} }
 
   /* ---------------- de club ---------------- */
   async laadClub(){ if (this.tm === undefined) this.tm = (await this.ctx.storage.get("club")) || null; return this.tm; }
@@ -2662,8 +2718,49 @@ export class Clubbaas extends DurableObject {
   }
   statusVan(id){
     const t = (this.gz || {})[id], nu = Date.now();
+    if (this.lijnOnline(id)) return "online";
     if (!t) return "weg";
-    return nu - t < 3 * 60000 ? "online" : nu - t < 3600000 ? "recent" : "weg";
+    /* zonder directe lijn: wie de afgelopen drie minuten nog iets vroeg, tenzij zijn lijn daarna dichtging of zijn tabblad wegklapte */
+    const weg = (this.wegT || {})[id] || 0;
+    return nu - t < 3 * 60000 && weg < t ? "online" : nu - t < 3600000 ? "recent" : "weg";
+  }
+  /* Online, direct (v676): een club is online zolang er een directe lijn openstaat van een tabblad dat in beeld is, en die
+     lijn de laatste twee minuten nog iets van zich liet horen (de pagina stuurt elke 45 seconden een tikje). Gaat een club
+     online of weg, dan horen de andere clubs van zijn divisie dat meteen: "o" + { n: clubnaam, s: status }. */
+  lijnOnline(id){
+    const nu = Date.now();
+    let l = []; try { l = this.ctx.getWebSockets(id); } catch (e){ return false; }
+    return l.some(ws => { try {
+      const a = ws.deserializeAttachment() || {}; if (a.weg) return false;
+      const tik = this.ctx.getWebSocketAutoResponseTimestamp(ws);
+      return nu - Math.max(a.t || 0, tik ? tik.getTime() : 0) < 120000;
+    } catch (e){ return false; } });
+  }
+  /* De uitslagen van een speeldag (res:<dag>, alle clubs samen) veranderen na het spelen niet meer. Ze bleven bij elk
+     laden van een club opnieuw uit de opslag komen, een keer per gespeelde ronde: dat was het traagste stuk van het laden
+     en het groeide met het seizoen. Nu onthoudt de liga ze in het geheugen. Wie ze leest, past ze niet aan. */
+  async resVan(dag){
+    const m = this.resMem = this.resMem || {};
+    if (!(dag in m)) m[dag] = (await this.ctx.storage.get("res:" + dag)) || null;
+    return m[dag];
+  }
+  divVan(id){ const d = this.lg.divs; for (const k of Object.keys(d)) if (d[k].clubs.indexOf(id) >= 0) return +k; return 0; }
+  async statusSein(id){
+    try {
+      if (!id) return;
+      await this.laadLiga();
+      if (!this.gz) this.gz = (await this.ctx.storage.get("gz")) || {};
+      const st = this.statusVan(id);
+      this.stLaatst = this.stLaatst || {};
+      if (this.stLaatst[id] === st) return;
+      this.stLaatst[id] = st;
+      const div = this.divVan(id); if (!div) return;
+      const snap = await this.ctx.storage.get("snap:" + id); if (!snap || !snap.naam) return;
+      const leden = this.lg.divs[div].clubs, tekst = "o" + JSON.stringify({ n: snap.naam, s: st });
+      for (const ws of this.ctx.getWebSockets()){
+        try { const a = ws.deserializeAttachment() || {}; if (a.id !== id && leden.indexOf(a.id) >= 0) ws.send(tekst); } catch (e){}
+      }
+    } catch (e){ console.warn("clubbaas: status niet gemeld", e && e.message); }
   }
   clubsIn(div){ const d = this.lg.divs[div]; return d ? d.clubs.length : 8; }
   /* ---------- veilingen: per divisie, veil:<div> = { dag, lijst: [{ id, naam, rol, pos, kw, start, bod, door, doorNaam, eind, klaar }] }.
@@ -2888,7 +2985,7 @@ export class Clubbaas extends DurableObject {
     for (let i = 0; i < over && i < 60; i++) t = C.volgendeWedstrijd(t + 60000);
     return Math.max(nu + 7 * 864e5, t + 3 * 3600000);
   }
-  async meld(id, x){ const k = "vmeld:" + id, l = (await this.ctx.storage.get(k)) || []; l.push(x); await this.ctx.storage.put(k, l.slice(-30)); }
+  async meld(id, x){ const k = "vmeld:" + id, l = (await this.ctx.storage.get(k)) || []; l.push(x); await this.ctx.storage.put(k, l.slice(-30)); (this.meldTel = this.meldTel || {})[id] = (this.meldTel[id] || 0) + 1; }
   /* afgelopen veilingen afhandelen: de winnaar krijgt de speler, zonder bod gaat hij naar de gewone markt */
   async sluitVeilingen(div){
     const v = await this.laadVeil(div), nu = Date.now();
@@ -3134,7 +3231,12 @@ export class Clubbaas extends DurableObject {
     return [lg.seizoen, lg.ronde, (lg.bekerDagen || []).length, b ? b.nr + ":" + b.rondes.length + (b.klaar ? "k" : "") : "",
       k ? k.v + ":" + Object.keys(k.gespeeld || {}).length + ":" + (k.ko || []).length + (k.klaar ? "k" : "") : "",
       ((lg.uitn || {})[id] || []).filter(x => x.d === d).map(x => x.code).join(","),
-      vz ? vz.d + ":" + vz.naar + ":" + vz.status : "", oe ? oe.d + ":" + (oe.n || 1) + ":" + (oe.sleutel || "") : ""].join("|");
+      vz ? vz.d + ":" + vz.naar + ":" + vz.status : "", oe ? oe.d + ":" + (oe.n || 1) + ":" + (oe.sleutel || "") : "",
+      /* v676: ook een bod of antwoord op een voorstel, een huur die begint of eindigt, een melding van de liga (overboden,
+         speler terug, voorspelling) en wat de beheerder instelt. De pagina haalt dan binnen een halve minuut alles opnieuw op. */
+      (lg.vs || []).filter(x => x.van === id || x.naar === id).map(x => x.id + x.status + (x.tegen || 0)).join(","),
+      (lg.huur || []).filter(h => h.van === id || h.naar === id).length, (this.meldTel && this.meldTel[id]) || 0,
+      C.hash(JSON.stringify(lg.inst || 0))].join("|");
   }
   /* een oefenwedstrijd spelen: A thuis. Bewaart de wedstrijd en voor beide (echte) clubs wat er vandaag
      gespeeld is; geeft [voor A, voor B] terug, of alleen die voor A tegen een computerclub. */
@@ -4700,6 +4802,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/hier"){
       const id = String(o.id || "");
       await this.zieGezien(id);
+      await this.statusSein(id);
       /* de loting van de Kerstbeker valt op een vast moment: wie dan online is, laat hem gebeuren */
       if (!(lg.kerst && lg.kerst.test)){ const k0 = lg.kerst; await this.zorgKerst(Date.now(), false); if (lg.kerst !== k0){ this.vies = false; await this.bewaarLiga(); } }
       return json({ ok: true, s: this.stempel(id) });
@@ -4850,7 +4953,7 @@ export class Clubbaas extends DurableObject {
           /* gespeeld: uit de uitslagen van jouw club (die blijven ook kloppen als het schema later is veranderd) */
           const dagen = lg.ronde ? lg.dagen.slice(-lg.ronde) : [];
           for (let r = 0; r < lg.ronde; r++){
-            const dag = dagen[r - (lg.ronde - dagen.length)], res = dag ? await this.ctx.storage.get("res:" + dag) : null, x = res && res[o.id];
+            const dag = dagen[r - (lg.ronde - dagen.length)], res = dag ? await this.resVan(dag) : null, x = res && res[o.id];
             if (!x){ uit.programma.push({ ronde: r + 1, niet: true }); continue; }
             const tk = x.tk || {};
             uit.programma.push({ ronde: r + 1, thuis: !!x.thuis, vrij: !!x.vrij, naam: x.tegen, k1: tk.k1, k2: tk.k2, logo: tk.logo, vorm: tk.vorm, letters: tk.letters,
@@ -4913,7 +5016,7 @@ export class Clubbaas extends DurableObject {
       const id = String(o.id || ""), lijst = [];
       let sz = lg.seizoen, vorige = Infinity;
       const ruw = [];
-      for (const w of lg.dagen){ const res = await this.ctx.storage.get("res:" + w); ruw.push(res || {}); }
+      for (const w of lg.dagen){ const res = await this.resVan(w); ruw.push(res || {}); }
       /* van achter naar voren: zakt de ronde niet, dan begon daar een nieuw seizoen */
       const sznVan = [];
       for (let i = ruw.length - 1; i >= 0; i--){
@@ -4926,7 +5029,7 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/fanshist"){
       const id = String(o.id || ""), lijst = [];
-      for (const w of lg.dagen){ const res = await this.ctx.storage.get("res:" + w); const x = res && res[id]; if (x && !x.vrij && x.u) lijst.push({ u: x.u, derby: !!x.derby, derbyId: x.derbyId || "" }); }
+      for (const w of lg.dagen){ const res = await this.resVan(w); const x = res && res[id]; if (x && !x.vrij && x.u) lijst.push({ u: x.u, derby: !!x.derby, derbyId: x.derbyId || "" }); }
       return json({ ok: true, lijst });
     }
     if (p === "/uitslag"){
@@ -4937,7 +5040,7 @@ export class Clubbaas extends DurableObject {
       /* alles na de laatst opgehaalde speeldag, op volgorde in de lijst (niet als tekst vergelijken: t10 komt voor t9) */
       const vanaf = o.sinds ? lg.dagen.indexOf(o.sinds) + 1 : 0;
       for (const w of lg.dagen.slice(vanaf)){
-        const res = await this.ctx.storage.get("res:" + w);
+        const res = await this.resVan(w);
         if (res && res[id]) lijst.push(Object.assign({ dag: w }, res[id]));
       }
       const beker = [], bd = lg.bekerDagen || [], bv = o.bekerSinds ? bd.indexOf(o.bekerSinds) + 1 : 0;
@@ -5004,6 +5107,7 @@ export class Clubbaas extends DurableObject {
     const nu = Date.now();
     if (C.netGeweest(nu)) try { await this.spelen(nu, false); } catch (e){ console.error("clubbaas: speelronde mislukt", e && e.stack || e); }
     if (C.bekerNetGeweest(nu)) try { await this.bekerSpelen(nu, false); } catch (e){ console.error("clubbaas: bekerronde mislukt", e && e.stack || e); }
+    this.seinen();
     if (C.kerstNetGeweest(nu)) try { await this.kerstSpelen(nu, false); } catch (e){ console.error("clubbaas: kerstbeker mislukt", e && e.stack || e); }
     if (this.lg.supercup && !this.lg.supercup.klaar && nu >= this.lg.supercup.t - 60000) try { await this.superSpelen(nu, false); } catch (e){ console.error("clubbaas: supercup mislukt", e && e.stack || e); }
     try { await this.pushRonde(nu); } catch (e){ console.error("clubbaas: meldingen mislukt", e && e.stack || e); }
@@ -5350,8 +5454,9 @@ export class Clubbaas extends DurableObject {
       } catch (e){ console.warn("clubbaas: krant schrijven mislukt", e && e.message); }
     }
     await this.ctx.storage.put("res:" + dag, res);
+    (this.resMem = this.resMem || {})[dag] = res;
     lg.dagen.push(dag);
-    if (lg.dagen.length > 40){ const oud = lg.dagen.shift(); await this.ctx.storage.delete("res:" + oud); }
+    if (lg.dagen.length > 40){ const oud = lg.dagen.shift(); await this.ctx.storage.delete("res:" + oud); delete this.resMem[oud]; }
     lg.ronde++;
     /* het seizoen is klaar als elke divisie al haar wedstrijden heeft gespeeld */
     if (!Object.keys(lg.divs).some(k => lg.divs[k].clubs.length && (lg.divs[k].rest || []).length)) await this.seizoenKlaar(nu);
@@ -5573,6 +5678,11 @@ export async function behandel(req, env, url, hulp){
   let o = {};
   if (req.method === "POST"){ try { o = await req.json(); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); } }
   if ((p === "/" || p === "") && req.method === "GET") return club.fetch("https://club/lees");
+  /* de directe lijn met de liga: alleen seintjes dat er iets veranderd is (zie ligaLijn) */
+  if (p === "/live" && req.method === "GET"){
+    if (req.headers.get("Upgrade") !== "websocket") return json({ fout: "hier hoort een WebSocket" }, 426);
+    return liga.fetch(new Request("https://liga/liga/live?id=" + encodeURIComponent(hulp.id) + (url.searchParams.get("weg") === "1" ? "&weg=1" : ""), req));
+  }
   if (p === "/start" && req.method === "POST" && (hulp.school === "nee" || hulp.school === "onbekend")){
     /* alleen wie nog geen club heeft, wordt geweigerd */
     const heeft = await (await club.fetch("https://club/lees")).json().catch(() => ({}));

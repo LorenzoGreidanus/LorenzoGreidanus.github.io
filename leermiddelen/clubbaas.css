@@ -1715,6 +1715,8 @@ html.cb-volopen{overflow:hidden}
 @media(max-width:720px){.cb-emblemen{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* het kerstcadeau van vandaag als pakje in de kop, zolang het nog dicht is */
+.cb-bijwerk{border-color:#204ECF}
+.cb-bijwerk svg{width:24px;height:24px;flex:none}
 .cb-pakje{border-color:#F26749;animation:cbPakje 2.4s ease-in-out infinite}
 .cb-pakje svg{width:26px;height:26px;flex:none}
 @keyframes cbPakje{0%,86%,100%{transform:none}90%{transform:rotate(-4deg)}94%{transform:rotate(4deg)}}
