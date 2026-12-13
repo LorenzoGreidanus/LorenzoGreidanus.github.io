@@ -122,7 +122,7 @@
     if (s === 'wedstrijd') return spoiler('competitie') || spoiler('beker') ? 'nieuwe wedstrijd' : '';
     if (s === 'stand') return l.voorspel && l.voorspel.wedstrijden.length && !l.voorspel.wedstrijden.some(function(w){ return w.k; }) ? 'voorspellen' : '';
     if (s === 'krant') return (l.krant || [])[0] && l.krant[0].t > lsGetal('cb-krant-t') ? 'nieuwe krant' : '';
-    if (s === 'transfers') return club.bod || (l.vs && l.vs.in) ? 'bod op je speler' : l.vs && l.vs.tegen ? 'tegenbod' : veilLijst.some(function(v){ return !v.klaar && v.jijBood && !v.jij; }) ? 'overboden' : club.nieuws.some(function(n){ return (n.s === 'overboden' || n.s === 'veiling' || n.s === 'veilvol') && n.t > lsGetal('cb-tr-t'); }) ? 'veilingnieuws' : '';
+    if (s === 'transfers') return l.vs && l.vs.in > 1 ? l.vs.in + ' biedingen' : club.bod || (l.vs && l.vs.in) ? 'bod op je speler' : l.vs && l.vs.tegen ? (l.vs.tegen > 1 ? l.vs.tegen + ' tegenbiedingen' : 'tegenbod') : veilLijst.some(function(v){ return !v.klaar && v.jijBood && !v.jij; }) ? 'overboden' : club.nieuws.some(function(n){ return (n.s === 'overboden' || n.s === 'veiling' || n.s === 'veilvol') && n.t > lsGetal('cb-tr-t'); }) ? 'veilingnieuws' : '';
     if (s === 'beker'){ var b = l.beker; return b && b.ik && b.ik.tegen && b.volgende && b.volgende - nu() < 864e5 && lsGetal('cb-bk-t') < b.volgende - 864e5 ? 'bekerwedstrijd' : ''; }
     return '';
   }
@@ -198,6 +198,7 @@
       '<div class="cb-club">' + metSterren(logo(club, 40), titelsVan(club), 11) + '<div><span class="cb-hand">jouw club</span><b>' + esc(club.naam) + '</b></div></div>' +
       '<button type="button" class="cb-tel cb-munt" data-uitleg="munten" title="Zo verdien en besteed je munten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#EA9836"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#0B1029" stroke-width="2"/></svg><div><b>' + munt(club.munten) + '</b><span>munten</span></div></button>' +
       '<button type="button" class="cb-tel cb-seizoenchip" data-uitleg="seizoen" title="De kalender van dit seizoen"><div><span>Seizoen ' + (l.seizoen || 1) + (l.vakantie ? ' · vakantie' : '') + '</span><b>Ronde ' + ronde + ' van ' + rondes() + '</b></div><div class="cb-meter" aria-hidden="true"><i style="width:' + pct + '%;background:#F26749"></i></div></button>' +
+      (club.cadeau && !club.cadeau.open ? '<button type="button" class="cb-tel cb-pakje" data-cadeau title="Het kerstcadeau van vandaag ligt nog klaar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 6.5h18V10H3z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6.5V20M12 6.5C10 6.5 8 5.5 8 4s2.5-.5 4 2.5C13.5 3.5 16 2.5 16 4s-2 2.5-4 2.5z" fill="none" stroke="#F2D649" stroke-width="1.6" stroke-linejoin="round"/></svg><div><b>Cadeau</b><span>pak uit</span></div></button>' : '') +
       '<button type="button" class="cb-knop cb-rand cb-smal cb-hulpknop" data-uitleg="munten"><span aria-hidden="true">?</span> Zo werkt het</button>';
   }
 
@@ -295,7 +296,8 @@
     if (n.s === 'beker' && (n.kerst || n.supercup)) return '<li>' + (n.supercup ? 'Supercup' : 'Kerstbeker, ' + esc(n.rondeNaam)) + ': ' + (n.walk ? 'door zonder te spelen' : (n.u === 'w' ? (n.poule ? 'gewonnen' : 'gewonnen, door') : n.u === 'g' ? 'gelijk' : n.poule ? 'verloren' : 'verloren, eruit') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? (n.supercup ? ' Jij wint de Supercup!' : ' Je wint de Kerstbeker!') : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
     if (n.s === 'leesterug') return '<li>Alsnog uitbetaald: +' + munt(n.munten) + ' munten voor ' + n.n + (n.n === 1 ? ' goede leesvraag' : ' goede leesvragen') + ' in de krant. Leesvragen tellen niet meer mee voor je dagmaximum.</li>';
     if (n.s === 'kamp') return '<li>Trainingskamp: door ' + R.kampReeks + ' goede antwoorden op rij kreeg je hele selectie +' + n.fit + ' fitheid.</li>';
-    if (n.s === 'kerstcadeau'){ var kc = C.KERSTCADEAUS[n.dag]; return kc ? '<li>Kerstcadeau: ' + esc(kc.titel.charAt(0).toLowerCase() + kc.titel.slice(1)) + '. ' + (n.naam ? esc(n.naam) + ' ging van ' + n.van + ' naar ' + n.naar + '.' : esc(kc.tekst)) + '</li>' : ''; }
+    if (n.s === 'start') return '<li>Je hebt de eerste stappen gedaan: ' + munt(n.munten) + ' munten voor je club.</li>';
+    if (n.s === 'kerstcadeau') return n.titel ? '<li>Kerstcadeau: ' + esc(n.titel.charAt(0).toLowerCase() + n.titel.slice(1)) + '. ' + (n.naam ? esc(n.naam) + ' ging van ' + n.van + ' naar ' + n.naar + '.' : esc(n.tekst || '')) + '</li>' : '<li>Je hebt een kerstcadeau uitgepakt.</li>';
     if (n.s === 'tuneterug') return '<li>De goaltunes zijn uit het spel gehaald. Voor ' + (n.n === 1 ? 'je goaltune' : 'je ' + n.n + ' goaltunes') + ' kreeg je ' + munt(n.munten) + ' munten terug.</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">&#9733;</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
@@ -948,6 +950,7 @@
       return '<details class="cb-kaart cb-meldkaart"><summary>Meldingen staan aan op dit apparaat</summary>' +
         '<label class="cb-meldkeuze"><input type="checkbox" data-meldsoort="wed"' + (so.wed !== false ? ' checked' : '') + '><span>Een uur voor de aftrap, ook in de beker: tegen wie je speelt</span></label>' +
         '<label class="cb-meldkeuze"><input type="checkbox" data-meldsoort="vragen"' + (so.vragen !== false ? ' checked' : '') + '><span>Om half vijf, als je die dag nog geen vragen hebt gedaan</span></label>' +
+        '<label class="cb-meldkeuze"><input type="checkbox" data-meldsoort="bod"' + (so.bod !== false ? ' checked' : '') + '><span>Als een andere club een bod doet op een van je spelers</span></label>' +
         '<button type="button" class="cb-link" data-meld="uit">Meldingen uitzetten op dit apparaat</button></details>';
     }
     if (nu() - Number(ls('cb-push-weg') || 0) < 14 * 864e5) return '';
@@ -1007,7 +1010,7 @@
     document.querySelectorAll('[data-meldsoort]').forEach(function(x){ so[x.getAttribute('data-meldsoort')] = x.checked; });
     api('/push', { soort: so }).then(function(j){ if (j.ok && club.push) club.push.soort = j.soort; else melding(j.fout || 'Dat lukte niet.'); });
   });
-  /* ---------- de eerste stappen van een nieuwe club: drie dingen doen, elk met een knop ----------
+  /* ---------- de eerste stappen van een nieuwe club: vier dingen doen, elk met een knop; wie ze alle vier deed, haalt een beloning op (/startklaar) ----------
      Alleen voor een jonge club (minder dan 15 antwoorden, hoogstens twee weken oud). Wat gedaan is, onthoudt het apparaat
      (cb-start-<moment waarop de club is gemaakt>); de vraag en de oefenwedstrijd leest hij ook uit de club zelf. Weg na Sluiten of als alles klaar is. */
   function startStaat(){
@@ -1024,16 +1027,18 @@
     var st = startStaat(); if (st.weg) return '';
     if ((club.antwoorden || 0) >= 15 || !club.gemaakt || nu() - club.gemaakt > 14 * 864e5) return '';
     if ((club.antwoorden || 0) > 0) st.vraag = 1;
-    if (club.oefen || (club.nieuws || []).some(function(n){ return n.s === 'oefen'; })) st.oefen = 1;
+    if (club.oefen || club.oefenOoit || (club.nieuws || []).some(function(n){ return n.s === 'oefen'; })) st.oefen = 1;
+    if (club.weekdoel && club.weekdoel.vak) st.doel = 1;
     ls('cb-start-' + (club.gemaakt || ''), JSON.stringify(st));
     var l = liga || {}, stappen = [
       ['opst', 'Bekijk je elftal', 'Elf spelers staan al opgesteld. Kijk wie er speelt en kies je formatie.', 'Naar de opstelling', 'data-naar="opstelling"'],
       ['vraag', 'Beantwoord een vraag', 'Met goede antwoorden verdien je munten voor training, stadion en spelers.', 'Naar de vragen', 'data-naar="vragen"'],
+      ['doel', 'Kies je weekdoel', 'Kies bij Vragen een vak voor deze week. Haal je het doel, dan krijgt je club een bonus.', 'Naar het weekdoel', 'data-naar="vragen"'],
       ['oefen', 'Speel een oefenwedstrijd', 'Kies een tegenstander uit je divisie. Het kost geen fitheid en telt niet mee.', 'Naar de oefenwedstrijd', 'data-startoefen="1"']];
     var klaar = stappen.filter(function(x){ return st[x[0]]; }).length, eerst = stappen.filter(function(x){ return !st[x[0]]; })[0];
-    if (!eerst) return '<div class="cb-kaart cb-start klaar"><div class="cb-rij"><h2>Je club staat</h2><button type="button" class="cb-knop cb-rand cb-smal" data-startweg="1">Sluiten</button></div>' +
-      '<p class="cb-klein" style="margin:0">Je hebt de drie eerste stappen gedaan.' + (l.volgende && !l.vakantie ? ' Je eerste wedstrijd is ' + tijdTekst(l.volgende) + '.' : '') + ' Onder Wat nu? staat steeds wat je het beste kunt doen.</p></div>';
-    return '<div class="cb-kaart cb-start"><div class="cb-rij"><h2>Zo begin je</h2><span class="cb-klein">' + klaar + ' van 3 gedaan · <button type="button" class="cb-link" data-startweg="1">overslaan</button></span></div>' +
+    if (!eerst) return '<div class="cb-kaart cb-start klaar"><div class="cb-rij"><h2>Je club staat</h2>' + (club.startBeloond ? '<button type="button" class="cb-knop cb-rand cb-smal" data-startweg="1">Sluiten</button>' : '<button type="button" class="cb-knop cb-oker cb-smal" data-startklaar="1">Haal ' + R.startBeloning + ' munten op</button>') + '</div>' +
+      '<p class="cb-klein" style="margin:0">Je hebt de vier eerste stappen gedaan.' + (l.volgende && !l.vakantie ? ' Je eerste wedstrijd is ' + tijdTekst(l.volgende) + '.' : '') + ' Onder Wat nu? staat steeds wat je het beste kunt doen.</p></div>';
+    return '<div class="cb-kaart cb-start"><div class="cb-rij"><h2>Zo begin je</h2><span class="cb-klein">' + klaar + ' van 4 gedaan' + (club.startBeloond ? '' : ', daarna ' + R.startBeloning + ' munten') + ' · <button type="button" class="cb-link" data-startweg="1">overslaan</button></span></div>' +
       '<ol class="cb-startlijst">' + stappen.map(function(x, i){
         var af = !!st[x[0]], nu_ = x === eerst;
         return '<li class="' + (af ? 'af' : nu_ ? 'nu' : '') + '"><span class="cb-startnr" aria-hidden="true">' + (af ? '\u2713' : i + 1) + '</span><div><b>' + x[1] + '</b>' + (af ? '<span class="sronly"> (gedaan)</span>' : '') + '<span class="cb-klein">' + x[2] + '</span>' +
@@ -1043,6 +1048,8 @@
   document.addEventListener('click', function(e){
     if (e.target.closest('#cbOefen')) startZet('oefen');
     if (e.target.closest('[data-startweg]')){ startZet('weg'); if (scherm === 'huis') tekenHuis(); return; }
+    var sk = e.target.closest('[data-startklaar]');
+    if (sk){ sk.disabled = true; api('/startklaar', {}).then(function(j){ if (j.club){ club = j.club; tekenBalk(); melding('Je club krijgt ' + R.startBeloning + ' munten. Veel succes!'); } else { melding(j.fout || 'Dat lukte niet.'); sk.disabled = false; } if (scherm === 'huis') tekenHuis(); }); return; }
     if (e.target.closest('[data-startoefen]')){ var k = document.querySelector('#cb-huis .cb-oefen'); if (k){ k.scrollIntoView({ behavior: 'smooth', block: 'center' }); k.classList.add('cb-licht'); setTimeout(function(){ k.classList.remove('cb-licht'); }, 1800); var kn = k.querySelector('#cbOefen'); if (kn) kn.focus({ preventScroll: true }); } }
   });
   function watNu(){
@@ -1158,9 +1165,9 @@
     var kt = e.target.closest('[data-kaveltoch]'); if (kt){ kavelToch[kt.getAttribute('data-kaveltoch')] = 1; tekenTransfers(); }
     if (e.target.closest('[data-naartraining]')){ var tr = document.querySelector('.cb-train'); if (tr){ tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('cb-licht'); setTimeout(function(){ tr.classList.remove('cb-licht'); }, 1600); } }
   });
-  /* het kerstcadeau van vandaag (C.KERSTCADEAUS): een laag over het spel met de doos. Opent vanzelf als je Clubbaas opent en
-     er een cadeau ligt (cadeauAuto); er staat geen kaart in het clubhuis. Wie 'Later' kiest, krijgt hem weer te zien als hij
-     Clubbaas opnieuw opent. Op de dag van de training kies je eerst zelf wie beter wordt. */
+  /* het kerstcadeau van vandaag: een laag over het spel met de doos. Opent vanzelf als je Clubbaas opent en er een cadeau
+     ligt (cadeauAuto). Wie 'Later' kiest, vindt het terug als pakje in de kop (tekenBalk). Wat erin zit, weet alleen de
+     server: de pagina hoort het pas na het uitpakken. Moet je eerst een speler kiezen, dan vraagt de server daarom. */
   function cadeauDicht(){ var l = $('cbKlaag'); if (l){ l.remove(); document.removeEventListener('keydown', cadeauToets); } }
   function cadeauToets(e){ if (e.key === 'Escape') cadeauDicht(); }
   function cadeauConfetti(){
@@ -1177,7 +1184,7 @@
       '</div></div>';
   }
   function toonCadeau(){
-    var k = club && club.cadeau, c = k && C.KERSTCADEAUS[k.dag]; if (!c || k.open) return;
+    var k = club && club.cadeau; if (!k || k.open) return;
     cadeauDicht();
     var l = document.createElement('div'); l.className = 'cb-klaag'; l.id = 'cbKlaag'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-modal', 'true'); l.setAttribute('aria-label', 'Kerstcadeau');
     l.innerHTML = '<div class="cb-klaag-in"><div class="cb-kconf" id="cbKconf" aria-hidden="true"></div><div class="cb-kdoos" aria-hidden="true">' + cadeau3d() + '</div>' +
@@ -1188,28 +1195,29 @@
   }
   function cadeauKlaar(j){
     club = j.club; opst = null; tekenBalk(); if (scherm === 'huis') tekenHuis();
-    var k = club.cadeau || {}, c = C.KERSTCADEAUS[k.dag] || {};
+    var k = club.cadeau || {}, c = { titel: k.titel, tekst: k.tekst };
     $('cbKdoos').classList.add('open'); $('cbKconf').innerHTML = cadeauConfetti(); $('cbKlaag').classList.add('uit');
     $('cbKkop').textContent = c.titel || 'Uitgepakt';
     $('cbKtekst').innerHTML = '<p>' + (k.naam ? esc(k.naam) + ' gaat van ' + k.vanKw + ' naar ' + k.naarKw + '.' : esc(c.tekst || '')) + '</p><p class="cb-klein">' + (k.nr < k.van ? 'Morgen ligt er weer een cadeau.' : 'Dat was het laatste cadeau. Fijne kerstvakantie!') + '</p>';
     $('cbKknoppen').innerHTML = '<button type="button" class="cb-knop cb-oker" id="cbKlater">Mooi!</button>'; $('cbKlater').focus({ preventScroll: true });
   }
   document.addEventListener('click', function(e){
+    if (e.target.closest('[data-cadeau]')){ toonCadeau(); return; }
     if (e.target.closest('#cbKlater') || e.target.id === 'cbKlaag'){ cadeauDicht(); return; }
     var b = e.target.closest('#cbKpak'), kies = e.target.closest('[data-kkies]');
     if (!b && !kies) return;
-    var c = C.KERSTCADEAUS[club.cadeau && club.cadeau.dag]; if (!c) return;
-    if (b && c.soort === 'training'){
-      /* de doos gaat open en je kiest zelf wie de training krijgt */
-      $('cbKdoos').classList.add('open'); $('cbKlaag').classList.add('kies'); $('cbKkop').textContent = c.titel;
-      $('cbKtekst').innerHTML = '<p>Kies wie ' + c.plus + ' punten beter wordt.</p><div class="cb-kkies">' + club.spelers.filter(function(s){ return !s.huur && s.kw < 99; }).sort(function(x, y){ return y.kw - x.kw; }).map(function(s){
-        return '<button type="button" data-kkies="' + esc(s.id) + '">' + gezicht(s.naam, 30, s.pos) + '<span><b>' + esc(s.naam) + '</b><small>' + esc(s.pos) + ' · ' + s.kw + ' wordt ' + Math.min(99, s.kw + c.plus) + '</small></span></button>'; }).join('') + '</div>';
-      $('cbKknoppen').innerHTML = '<button type="button" class="cb-link" id="cbKlater">Later kiezen</button>';
-      return;
-    }
+    if (!club || !club.cadeau) return;
     var knop = b || kies; knop.disabled = true;
     api('/cadeau', kies ? { speler: kies.getAttribute('data-kkies') } : {}).then(function(j){
       if (!$('cbKlaag')) { if (j.club){ club = j.club; tekenBalk(); if (scherm === 'huis') tekenHuis(); } return; }
+      if (j.kies){
+        /* de doos gaat open en je kiest zelf wie de training krijgt */
+        $('cbKdoos').classList.add('open'); $('cbKlaag').classList.add('kies'); $('cbKkop').textContent = j.titel || 'Kies een speler';
+        $('cbKtekst').innerHTML = '<p>Kies wie ' + j.plus + ' punten beter wordt.</p><div class="cb-kkies">' + club.spelers.filter(function(s){ return !s.huur && s.kw < 99; }).sort(function(x, y){ return y.kw - x.kw; }).map(function(s){
+          return '<button type="button" data-kkies="' + esc(s.id) + '">' + gezicht(s.naam, 30, s.pos) + '<span><b>' + esc(s.naam) + '</b><small>' + esc(s.pos) + ' · ' + s.kw + ' wordt ' + Math.min(99, s.kw + j.plus) + '</small></span></button>'; }).join('') + '</div>';
+        $('cbKknoppen').innerHTML = '<button type="button" class="cb-link" id="cbKlater">Later kiezen</button>';
+        return;
+      }
       if (!j.club){ melding(j.fout || 'Dat lukte niet.'); knop.disabled = false; return; }
       $('cbKlaag').classList.remove('kies'); cadeauKlaar(j);
     });
@@ -1462,7 +1470,7 @@
       if (v.topo && window.TOPOVRAAG && $('cbTopo')) try { TOPOVRAAG.merk($('cbTopo'), j.juist, !j.goed && !v.open && k >= 0 ? (v.o || [])[k] : null); } catch (e2){}
       $('cbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
       var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' + (j.zwak ? ' (dubbel)' : j.her ? ' (terugkomer: anderhalf keer zoveel)' : '') : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren de meeste munten)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
-      $('cbUitleg').innerHTML = '<div class="cb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="cb-knop cb-room" id="cbVolgende">Volgende vraag</button></div>';
+      $('cbUitleg').innerHTML = '<div class="cb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (!j.goed && j.koos ? '<p class="cb-waaromniet">' + (j.waarom ? '<b>Waarom niet ' + esc(j.koos) + '?</b> ' + esc(j.waarom) : 'Jij koos: <b>' + esc(j.koos) + '</b>.') + '</p>' : '') + (j.uitleg ? '<p>' + (!j.goed && j.koos ? '<b>Wel goed:</b> ' : '') + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="cb-knop cb-room" id="cbVolgende">Volgende vraag</button></div>';
       if (j.eenheid) $('cbUitleg').insertAdjacentHTML('afterbegin', '<p class="cb-klein" style="margin:0 0 6px">Het getal klopt, maar de eenheid ontbrak. Bij deze vraag hoort de eenheid erbij: <b>' + esc(j.juist) + '</b></p>');
       else if (!j.goed) $('cbUitleg').insertAdjacentHTML('beforeend', '<p class="cb-klein" style="margin:6px 0 0">Deze vraag komt later nog een keer terug. Dan levert een goed antwoord extra munten op.</p>');
       if (v.open && j.bijna) $('cbUitleg').insertAdjacentHTML('afterbegin', '<p class="cb-klein" style="margin:0 0 6px">Bijna goed gespeld. Zo schrijf je het: <b>' + esc(j.juist) + '</b></p>');
@@ -3517,7 +3525,7 @@
   }
   function kastInhoud(x, kit, k1, k2, lt){
     if (x.tab === 'kleuren') return '<div class="cb-veld"><span>Kies zelf je kleuren</span><div class="cb-eigenkleur">' + [['k1', 'Shirt'], ['k2', 'Tweede kleur'], ['broek', 'Broek'], ['sok', 'Sokken']].map(function(o){
-        return '<label>' + kleurKies(o[0], o[1], kit) + '<span>' + o[1] + '</span></label>'; }).join('') + '</div></div>' +
+        return '<label>' + kleurKies(o[0], o[1], kit) + '<span>' + o[1] + '</span></label>'; }).join('') + '</div><p class="cb-kleurlet" id="cbKleurLet" role="status"' + (kleurLet(kit) ? '' : ' hidden') + '>' + esc(kleurLet(kit)) + '</p></div>' +
       '<div class="cb-veld"><span>Snel kiezen: een kleurencombinatie</span><div class="cb-patronen cb-presets">' + PRESETS.map(function(pr, i){
         var nieuw = presetKit(kit, pr), aan = ['k1', 'k2', 'broek', 'sok'].every(function(k){ return kit[k] === nieuw[k]; });
         return '<button type="button" class="cb-pat" data-preset="' + i + '" aria-pressed="' + aan + '">' + C.tenueSvg(nieuw, 44, { heel: true }) + '<b>' + pr[0] + '</b></button>'; }).join('') + '</div></div>' +
@@ -3588,6 +3596,12 @@
     api('/goaltune', { id: b.getAttribute('data-tune') }).then(function(j){ if (j.club){ club = j.club; tekenBalk(); tekenClub(); } else { melding(j.fout || 'Dat lukte niet.'); b.disabled = false; } });
   });
   /* alleen het voorbeeld opnieuw tekenen: tijdens het slepen in het kleurvenster mag de rest niet verspringen */
+  /* twee kleuren die te veel op elkaar lijken: strepen, het logo of het rugnummer vallen dan weg */
+  function kleurLet(kit){
+    if (C.kleurAfstand(kit.k1, kit.k2) < 0.13) return 'Let op: je shirt en je tweede kleur lijken veel op elkaar. Strepen, banen en je logo zie je dan bijna niet.';
+    if (C.kleurAfstand(kit.k1, kit.broek) < 0.05 && C.kleurAfstand(kit.k1, kit.sok) < 0.05) return 'Tip: shirt, broek en sokken hebben dezelfde kleur. Met een andere broek of andere sokken valt je tenue meer op.';
+    return '';
+  }
   function tenueVoorbeeld(){
     var x = tenue, kit = x.tenues[x.kit], k1 = x.tenues.thuis.k1, k2 = x.tenues.thuis.k2, lt = x.symbool === 'letters' ? x.letters : '';
     var achter = x.zijde === 'achter' || x.tab === 'rug', nr = x.kit === 'keeper' ? 1 : x.rug.nr;
@@ -3597,6 +3611,7 @@
     var pop = $('cb-club').querySelector('.cb-pop>svg'), kits = $('cb-club').querySelector('.cb-kits');
     if (pop) pop.outerHTML = groot;
     if (kits) kits.innerHTML = kleintjes;
+    var let_ = $('cbKleurLet'); if (let_){ var lt2 = kleurLet(kit); let_.textContent = lt2; let_.hidden = !lt2; }
   }
   function tekenClub(){
     if (!tenue){
@@ -3695,27 +3710,44 @@
   });
 
   /* ---------- nieuwe club, inloggen ---------- */
+  /* de logovormen voor een nieuwe club: alleen onderdelen die niets kosten */
+  var STARTVORMEN = [['schild', 'Schild'], ['rond', 'Rond'], ['rond:effen:naamring', 'Naam in een ring'], ['schild:effen:lint', 'Naam op een lint']];
   function tekenNieuw(){
-    var k1 = '#F26749', k2 = '#FBF6F1', lg = 'vogel';
+    var k1 = '#F26749', k2 = '#FBF6F1', lg = 'vogel', vorm = 'rond:effen:naamring';
     $('cbInhoud').hidden = true; $('cbStart').hidden = false;
+    function vol(v){ return C.vormVol(v, teken.naam || 'Jouw club', new Date().getFullYear()); }
+    function voorbeeld(){ $('cbNieuwTenue').innerHTML = C.shirtSvg(k1, k2, 'strepen', 110, 9) + C.logoSvg(lg, k1, k2, 96, '', vol(vorm)); }
+    function stalen(id, k, naam){
+      return '<div class="cb-veld"><span>' + naam + '</span><div class="cb-stalen" id="' + id + '"><input type="color" class="cb-kleurkies" value="' + esc(k) + '" aria-label="' + naam + ': kies zelf een kleur" title="Kies zelf een kleur">' +
+        C.KLEUREN.map(function(x){ return '<button type="button" class="cb-staal' + (x[0] === k ? ' aan' : '') + '" style="background:' + x[0] + '" data-k="' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === k) + '"></button>'; }).join('') + '</div></div>';
+    }
     function teken(){
       $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><span class="cb-hand">welkom</span><h2>Start je voetbalclub</h2><p>Je krijgt een selectie van zestien spelers, een klein stadion en een trainingsveld. Met munten uit goed beantwoorde vragen train je je elftal, bouw je uit en koop je spelers. Elke dinsdag, donderdag en zaterdag om 12.00 speelt je club tegen een club uit je divisie. Een oefenwedstrijd kan elke dag.</p>' +
-        '<div class="cb-tenue" id="cbNieuwTenue">' + C.shirtSvg(k1, k2, 'strepen', 110, 9) + C.logoSvg(lg, k1, k2, 80) + '</div>' +
+        '<div class="cb-tenue" id="cbNieuwTenue"></div>' +
         '<label class="cb-veld"><span>Naam van je club</span><input id="cbNaam" maxlength="24" autocomplete="off" placeholder="bijvoorbeeld FC Valk" value="' + esc(teken.naam || '') + '"></label>' +
-        '<div class="cb-veld"><span>Eerste kleur</span><div class="cb-stalen" id="cbK1">' + C.KLEUREN.map(function(k){ return '<button type="button" class="cb-staal' + (k[0] === k1 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k1) + '"></button>'; }).join('') + '</div></div>' +
-        '<div class="cb-veld"><span>Tweede kleur</span><div class="cb-stalen" id="cbK2">' + C.KLEUREN.map(function(k){ return '<button type="button" class="cb-staal' + (k[0] === k2 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k2) + '"></button>'; }).join('') + '</div></div>' +
-        '<div class="cb-veld"><span>Logo</span><div class="cb-logos" id="cbLogo">' + Object.keys(C.LOGOS).map(function(l){ return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === lg) + '" aria-label="' + C.LOGOS[l].naam + '">' + C.logoSvg(l, k1, k2, 30) + '</button>'; }).join('') + '</div></div>' +
+        stalen('cbK1', k1, 'Eerste kleur') + stalen('cbK2', k2, 'Tweede kleur') +
+        '<div class="cb-veld"><span>Vorm van je logo</span><div class="cb-logos cb-startvormen" id="cbVorm">' + STARTVORMEN.map(function(v){ return '<button type="button" data-v="' + v[0] + '" aria-pressed="' + (v[0] === vorm) + '">' + C.logoSvg(lg, k1, k2, 64, '', vol(v[0])) + '<b>' + v[1] + '</b></button>'; }).join('') + '</div></div>' +
+        '<div class="cb-veld"><span>Symbool</span><div class="cb-logos" id="cbLogo">' + Object.keys(C.LOGOS).map(function(l){ return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === lg) + '" aria-label="' + C.LOGOS[l].naam + '">' + C.logoSvg(l, k1, k2, 30) + '</button>'; }).join('') + '</div></div>' +
+        '<p class="cb-klein">Later kies je bij Club nog veel meer: een tenue per onderdeel, complete emblemen en een eigen stadionnaam.</p>' +
         '<p class="cb-fout" id="cbNieuwFout" hidden></p><button type="button" class="cb-knop cb-koraal" id="cbMaak">Start mijn club</button></div>';
-      $('cbNaam').addEventListener('input', function(){ teken.naam = this.value; });
-      $('cbK1').onclick = function(e){ var b = e.target.closest('[data-k]'); if (b){ k1 = b.getAttribute('data-k'); teken(); $('cbK1').querySelector('[data-k="' + k1 + '"]').focus(); } };
-      $('cbK2').onclick = function(e){ var b = e.target.closest('[data-k]'); if (b){ k2 = b.getAttribute('data-k'); teken(); $('cbK2').querySelector('[data-k="' + k2 + '"]').focus(); } };
+      voorbeeld();
+      $('cbNaam').addEventListener('input', function(){ teken.naam = this.value; voorbeeld(); });
+      $('cbNaam').addEventListener('change', function(){ var st = this.selectionStart; teken(); });
+      [['cbK1', function(k){ k1 = k; }], ['cbK2', function(k){ k2 = k; }]].forEach(function(x){
+        $(x[0]).onclick = function(e){ var b = e.target.closest('[data-k]'); if (b){ x[1](b.getAttribute('data-k')); teken(); $(x[0]).querySelector('[data-k="' + b.getAttribute('data-k') + '"]').focus(); } };
+        var kies = $(x[0]).querySelector('input');
+        kies.addEventListener('input', function(){ x[1](this.value); voorbeeld(); });
+        kies.addEventListener('change', function(){ x[1](this.value); teken(); });
+      });
+      $('cbVorm').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b){ vorm = b.getAttribute('data-v'); teken(); $('cbVorm').querySelector('[data-v="' + vorm + '"]').focus(); } };
       $('cbLogo').onclick = function(e){ var b = e.target.closest('[data-l]'); if (b){ lg = b.getAttribute('data-l'); teken(); $('cbLogo').querySelector('[data-l="' + lg + '"]').focus(); } };
       $('cbMaak').onclick = function(){
         var naam = $('cbNaam').value.trim(), f = $('cbNieuwFout');
         if (naam.length < 2){ f.textContent = 'Geef je club een naam van minstens twee letters.'; f.hidden = false; $('cbNaam').focus(); return; }
-        if (k1 === k2){ f.textContent = 'Kies twee verschillende kleuren.'; f.hidden = false; return; }
+        if (k1.toLowerCase() === k2.toLowerCase()){ f.textContent = 'Kies twee verschillende kleuren.'; f.hidden = false; return; }
+        if (C.kleurAfstand(k1, k2) < 0.13){ f.textContent = 'Je twee kleuren lijken te veel op elkaar: dan zie je de strepen en je logo niet. Kies een lichtere of donkerdere tweede kleur.'; f.hidden = false; return; }
         this.disabled = true;
-        api('/start', { naam: naam, k1: k1, k2: k2, logo: lg }).then(function(j){ if (j.club){ laad(); } else { f.textContent = j.fout || 'Dat lukte niet.'; f.hidden = false; $('cbMaak').disabled = false; } });
+        api('/start', { naam: naam, k1: k1, k2: k2, logo: lg, vorm: vorm }).then(function(j){ if (j.club){ laad(); } else { f.textContent = j.fout || 'Dat lukte niet.'; f.hidden = false; $('cbMaak').disabled = false; } });
       };
     }
     teken();

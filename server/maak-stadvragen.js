@@ -54,6 +54,8 @@ vm.createContext(ctx);
 laad("bank.js");
 
 function schoon(t){ return String(t == null ? "" : t); }
+/* dezelfde sleutel als WAAROM in bank.js en waaromSleutel in server/clubbaas.js */
+function sleutel(t){ let h = 5381; t = String(t || ""); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
 (async function(){
   await ctx.BANK.zorg();
@@ -97,9 +99,24 @@ function schoon(t){ return String(t == null ? "" : t); }
   }
   for (const vak of ctx.BANK.vakken){
     const lijst = ctx.BRONNEN[vak] || [], nivo = ctx.NIVOS[vak] || [];
-    const rijen = [];
-    lijst.forEach((q, i) => { const r = rij(q, nivo[i], vak); if (r) rijen.push(r); });
+    const rijen = [], dubbel = {}, waarom = {};
+    let oud = {}, weg = 0;
+    try { oud = JSON.parse(fs.readFileSync(path.join(MAP, "waarom", vak + ".json"), "utf8")); } catch (e){ oud = {}; }
+    lijst.forEach((q, i) => {
+      const r = rij(q, nivo[i], vak); if (!r) return;
+      /* een echte dubbele: dezelfde vraag met hetzelfde goede antwoord op hetzelfde niveau, zonder plaatje. De eerste blijft. */
+      const sl = r[5] + "|" + r[0].toLowerCase() + "|" + String(r[1][r[2]]).toLowerCase();
+      if (!r[7] && dubbel[sl]){ weg++; return; }
+      dubbel[sl] = 1;
+      rijen.push(r);
+      /* waarom een fout antwoord fout is: uit de vraag zelf (w) of uit waarom/<vak>.json, op de tekst zoals de server hem kent */
+      const w = q.w && typeof q.w === "object" ? q.w : oud[sleutel(q.v + "|" + q.o[q.g])];
+      if (w && typeof w === "object"){ const uit = {}; r[1].forEach((o, k) => { if (k !== r[2] && typeof w[q.o[k]] === "string") uit[o] = schoon(w[q.o[k]]); }); if (Object.keys(uit).length) waarom[sleutel(r[0] + "|" + r[1][r[2]])] = uit; }
+    });
     schrijf(vak, rijen);
+    const wt = JSON.stringify(waarom);
+    fs.writeFileSync(path.join(UIT, "waarom-" + vak + ".json"), wt);
+    console.log("  " + Object.keys(waarom).length + " vragen met een zin per fout antwoord, " + Math.round(wt.length / 1024) + " kB" + (weg ? "; " + weg + " dubbele overgeslagen" : ""));
   }
   /* Rekenen heeft geen vaste lijst: de sommen worden gemaakt. Hier een grote
      voorraad per niveau en per onderdeel, zonder dubbele. */
