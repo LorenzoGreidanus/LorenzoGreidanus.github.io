@@ -2238,50 +2238,82 @@
   /* ---------- nieuwe club, inloggen ---------- */
   /* de logovormen voor een nieuwe club: alleen onderdelen die niets kosten */
   var STARTVORMEN = [['schild', 'Schild'], ['rond', 'Rond'], ['rond:effen:naamring', 'Naam in een ring'], ['schild:effen:lint', 'Naam op een lint']];
+  /* Beide schermen (inloggen en een club starten) hebben dezelfde opbouw: links het toneel (een donker vlak in vaste
+     merkkleuren, dus met vaste lichte tekst) en rechts de kaart met wat je moet doen. */
+  function poort(toneel, kaart){ return '<div class="cb-poort"><div class="cb-toneel" id="cbToneel">' + toneel + '</div><div class="cb-kaart cb-poortkaart">' + kaart + '</div></div>'; }
+  var STARTNAMEN = [['FC', 'SC', 'VV', 'SV', 'Sportclub'], ['De Valken', 'Krijtwit', 'De Kanjers', 'Bliksem', 'Noorderlicht', 'De Doorzetters', 'Stormvogels', 'De Uilen', 'Hattrick', 'De Leeuwen', 'Zevensprong', 'De Pauze', 'Volle Bak', 'De Sterren', 'Oranje Boven', 'De Wolven', 'Blauwwit', 'De Toppers']];
   function tekenNieuw(){
-    var k1 = '#F26749', k2 = '#FBF6F1', lg = 'vogel', vorm = 'rond:effen:naamring';
+    var k1 = '#F26749', k2 = '#FBF6F1', lg = 'vogel', vorm = 'rond:effen:naamring', naam = '', jaar = new Date().getFullYear();
     $('cbInhoud').hidden = true; $('cbStart').hidden = false;
-    function vol(v){ return C.vormVol(v, teken.naam || 'Jouw club', new Date().getFullYear()); }
-    function voorbeeld(){ $('cbNieuwTenue').innerHTML = C.shirtSvg(k1, k2, 'strepen', 110, 9) + C.logoSvg(lg, k1, k2, 96, '', vol(vorm)); }
-    function stalen(id, k, naam){
-      return '<div class="cb-veld"><span>' + naam + '</span><div class="cb-stalen" id="' + id + '"><input type="color" class="cb-kleurkies" value="' + esc(k) + '" aria-label="' + naam + ': kies zelf een kleur" title="Kies zelf een kleur">' +
-        C.KLEUREN.map(function(x){ return '<button type="button" class="cb-staal' + (x[0] === k ? ' aan' : '') + '" style="background:' + x[0] + '" data-k="' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === k) + '"></button>'; }).join('') + '</div></div>';
+    function vol(v){ return C.vormVol(v, naam.trim() || 'Jouw club', jaar); }
+    function stalen(id, label){
+      return '<div class="cb-veld"><span>' + label + '</span><div class="cb-stalen" id="' + id + '"><input type="color" class="cb-kleurkies" aria-label="' + label + ': kies zelf een kleur" title="Kies zelf een kleur">' +
+        C.KLEUREN.map(function(x){ return '<button type="button" class="cb-staal" style="background:' + x[0] + '" data-k="' + x[0] + '" aria-label="' + x[1] + '"></button>'; }).join('') + '</div></div>';
     }
-    function teken(){
-      $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><span class="cb-hand">welkom</span><h2>Start je voetbalclub</h2><p>Je krijgt een selectie van zestien spelers, een klein stadion en een trainingsveld. Met munten uit goed beantwoorde vragen train je je elftal, bouw je uit en koop je spelers. Elke dinsdag, donderdag en zaterdag om 12.00 speelt je club tegen een club uit je divisie. Een oefenwedstrijd kan elke dag.</p>' +
-        '<div class="cb-tenue" id="cbNieuwTenue"></div>' +
-        '<label class="cb-veld"><span>Naam van je club</span><input id="cbNaam" maxlength="24" autocomplete="off" placeholder="bijvoorbeeld FC Valk" value="' + esc(teken.naam || '') + '"></label>' +
-        stalen('cbK1', k1, 'Eerste kleur') + stalen('cbK2', k2, 'Tweede kleur') +
-        '<div class="cb-veld"><span>Vorm van je logo</span><div class="cb-logos cb-startvormen" id="cbVorm">' + STARTVORMEN.map(function(v){ return '<button type="button" data-v="' + v[0] + '" aria-pressed="' + (v[0] === vorm) + '">' + C.logoSvg(lg, k1, k2, 64, '', vol(v[0])) + '<b>' + v[1] + '</b></button>'; }).join('') + '</div></div>' +
-        '<div class="cb-veld"><span>Symbool</span><div class="cb-logos" id="cbLogo">' + Object.keys(C.LOGOS).map(function(l){ return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === lg) + '" aria-label="' + C.LOGOS[l].naam + '">' + C.logoSvg(l, k1, k2, 30) + '</button>'; }).join('') + '</div></div>' +
-        '<p class="cb-klein">Later kies je bij Club nog veel meer: een tenue per onderdeel, complete emblemen en een eigen stadionnaam.</p>' +
-        '<p class="cb-fout" id="cbNieuwFout" hidden></p><button type="button" class="cb-knop cb-koraal" id="cbMaak">Start mijn club</button></div>';
-      voorbeeld();
-      $('cbNaam').addEventListener('input', function(){ teken.naam = this.value; voorbeeld(); });
-      $('cbNaam').addEventListener('change', function(){ var st = this.selectionStart; teken(); });
-      [['cbK1', function(k){ k1 = k; }], ['cbK2', function(k){ k2 = k; }]].forEach(function(x){
-        $(x[0]).onclick = function(e){ var b = e.target.closest('[data-k]'); if (b){ x[1](b.getAttribute('data-k')); teken(); $(x[0]).querySelector('[data-k="' + b.getAttribute('data-k') + '"]').focus(); } };
-        var kies = $(x[0]).querySelector('input');
-        kies.addEventListener('input', function(){ x[1](this.value); voorbeeld(); });
-        kies.addEventListener('change', function(){ x[1](this.value); teken(); });
+    $('cbStart').innerHTML = poort(
+      '<span class="cb-hand">welkom, clubbaas</span><div class="cb-toneelclub" id="cbNieuwTenue"></div><b class="cb-toneelnaam" id="cbNieuwNaam"></b><span class="cb-toneelsub">opgericht in ' + jaar + '</span>' +
+      '<div class="cb-toneelrij" aria-hidden="true">' + [['start-a', 'K'], ['start-b', 'V'], ['start-c', 'M'], ['start-d', 'M'], ['start-e', 'A']].map(function(x){ return gezicht(x[0], 40, x[1], false); }).join('') + '</div>' +
+      '<ul class="cb-toneelkrijg"><li><b>16</b>spelers</li><li><b>1</b>eigen stadion</li><li><b>3</b>wedstrijden per week</li></ul>',
+      '<h2>Start je voetbalclub</h2><p class="cb-klein">Drie keuzes en je club staat. Je kleuren en je logo kun je later nog veranderen bij Club.</p>' +
+      '<div class="cb-stap"><span class="cb-stapnr" aria-hidden="true">1</span><div><label class="cb-veld" for="cbNaam"><span>Naam van je club</span></label>' +
+        '<div class="cb-naamrij"><input id="cbNaam" maxlength="24" autocomplete="off" placeholder="bijvoorbeeld FC Valk"><button type="button" class="cb-knop cb-rand" id="cbDobbel">Verzin er een</button></div></div></div>' +
+      '<div class="cb-stap"><span class="cb-stapnr" aria-hidden="true">2</span><div class="cb-kleurpaar">' + stalen('cbK1', 'Eerste kleur') + stalen('cbK2', 'Tweede kleur') + '</div></div>' +
+      '<div class="cb-stap"><span class="cb-stapnr" aria-hidden="true">3</span><div><div class="cb-veld"><span>Vorm van je logo</span><div class="cb-logos cb-startvormen" id="cbVorm"></div></div>' +
+        '<div class="cb-veld"><span>Symbool</span><div class="cb-logos" id="cbLogo"></div></div></div></div>' +
+      '<p class="cb-fout" id="cbNieuwFout" role="alert" hidden></p><button type="button" class="cb-knop cb-koraal cb-groot" id="cbMaak">Start mijn club</button>');
+    function tekenVoorbeeld(){
+      $('cbNieuwTenue').innerHTML = C.logoSvg(lg, k1, k2, 150, '', vol(vorm)) + C.shirtSvg(k1, k2, 'strepen', 124, 9);
+      $('cbNieuwNaam').textContent = naam.trim() || 'Jouw club';
+      $('cbToneel').style.setProperty('--k1', k1);
+    }
+    function tekenVormen(){ $('cbVorm').innerHTML = STARTVORMEN.map(function(v){ return '<button type="button" data-v="' + v[0] + '" aria-pressed="' + (v[0] === vorm) + '">' + C.logoSvg(lg, k1, k2, 46, '', vol(v[0])) + '<b>' + v[1] + '</b></button>'; }).join(''); }
+    function tekenSymbolen(){ $('cbLogo').innerHTML = Object.keys(C.LOGOS).map(function(l){ return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === lg) + '" aria-label="' + C.LOGOS[l].naam + '" title="' + C.LOGOS[l].naam + '">' + C.logoSvg(l, k1, k2, 26) + '</button>'; }).join(''); }
+    function tekenStalen(){
+      [['cbK1', k1], ['cbK2', k2]].forEach(function(x){
+        $(x[0]).querySelector('input').value = x[1];
+        [].forEach.call($(x[0]).querySelectorAll('[data-k]'), function(b){ var aan = b.getAttribute('data-k').toLowerCase() === x[1].toLowerCase(); b.classList.toggle('aan', aan); b.setAttribute('aria-pressed', aan); });
       });
-      $('cbVorm').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b){ vorm = b.getAttribute('data-v'); teken(); $('cbVorm').querySelector('[data-v="' + vorm + '"]').focus(); } };
-      $('cbLogo').onclick = function(e){ var b = e.target.closest('[data-l]'); if (b){ lg = b.getAttribute('data-l'); teken(); $('cbLogo').querySelector('[data-l="' + lg + '"]').focus(); } };
-      $('cbMaak').onclick = function(){
-        var naam = $('cbNaam').value.trim(), f = $('cbNieuwFout');
-        if (naam.length < 2){ f.textContent = 'Geef je club een naam van minstens twee letters.'; f.hidden = false; $('cbNaam').focus(); return; }
-        if (k1.toLowerCase() === k2.toLowerCase()){ f.textContent = 'Kies twee verschillende kleuren.'; f.hidden = false; return; }
-        if (C.kleurAfstand(k1, k2) < 0.13){ f.textContent = 'Je twee kleuren lijken te veel op elkaar: dan zie je de strepen en je logo niet. Kies een lichtere of donkerdere tweede kleur.'; f.hidden = false; return; }
-        this.disabled = true;
-        api('/start', { naam: naam, k1: k1, k2: k2, logo: lg, vorm: vorm }).then(function(j){ if (j.club){ laad(); } else { f.textContent = j.fout || 'Dat lukte niet.'; f.hidden = false; $('cbMaak').disabled = false; } });
-      };
     }
-    teken();
+    function alles(){ tekenVoorbeeld(); tekenVormen(); tekenSymbolen(); tekenStalen(); $('cbNieuwFout').hidden = true; }
+    alles();
+    $('cbNaam').addEventListener('input', function(){ naam = this.value; tekenVoorbeeld(); tekenVormen(); $('cbNieuwFout').hidden = true; });
+    $('cbDobbel').onclick = function(){
+      var n; do { n = STARTNAMEN[0][Math.floor(Math.random() * STARTNAMEN[0].length)] + ' ' + STARTNAMEN[1][Math.floor(Math.random() * STARTNAMEN[1].length)]; } while (n.length > 24 || n === naam);
+      naam = n; $('cbNaam').value = n; tekenVoorbeeld(); tekenVormen(); $('cbNieuwFout').hidden = true;
+    };
+    [['cbK1', function(k){ k1 = k; }], ['cbK2', function(k){ k2 = k; }]].forEach(function(x){
+      $(x[0]).onclick = function(e){ var b = e.target.closest('[data-k]'); if (b){ x[1](b.getAttribute('data-k')); alles(); } };
+      $(x[0]).querySelector('input').addEventListener('input', function(){ x[1](this.value); alles(); });
+    });
+    $('cbVorm').onclick = function(e){ var b = e.target.closest('[data-v]'); if (b){ vorm = b.getAttribute('data-v'); tekenVoorbeeld(); tekenVormen(); $('cbVorm').querySelector('[data-v="' + vorm + '"]').focus(); } };
+    $('cbLogo').onclick = function(e){ var b = e.target.closest('[data-l]'); if (b){ lg = b.getAttribute('data-l'); alles(); $('cbLogo').querySelector('[data-l="' + lg + '"]').focus(); } };
+    $('cbNaam').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('cbMaak').click(); });
+    $('cbMaak').onclick = function(){
+      var n = $('cbNaam').value.trim(), f = $('cbNieuwFout'), knop = this;
+      function fout(t, veld){ f.textContent = t; f.hidden = false; if (veld) veld.focus(); }
+      if (n.length < 2) return fout('Geef je club een naam van minstens twee letters.', $('cbNaam'));
+      if (k1.toLowerCase() === k2.toLowerCase()) return fout('Kies twee verschillende kleuren.');
+      if (C.kleurAfstand(k1, k2) < 0.13) return fout('Je twee kleuren lijken te veel op elkaar: dan zie je de strepen en je logo niet. Kies een lichtere of donkerdere tweede kleur.');
+      knop.disabled = true; knop.textContent = 'Je club wordt gemaakt…';
+      api('/start', { naam: n, k1: k1, k2: k2, logo: lg, vorm: vorm }).then(function(j){
+        if (j.club){ laad(); return; }
+        knop.disabled = false; knop.textContent = 'Start mijn club';
+        fout(j.fout === 'kies een andere clubnaam' ? 'Die naam kan niet. Kies een andere clubnaam.' : j.fout || 'Dat lukte niet. Probeer het nog een keer.', $('cbNaam'));
+      });
+    };
   }
   function tekenInloggen(){
     $('cbInhoud').hidden = true; $('cbStart').hidden = false;
-    var adres = window.PROFIEL && PROFIEL.inlogAdres ? PROFIEL.inlogAdres() : '/api/account/inloggen?terug=' + encodeURIComponent(location.pathname);
-    $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><span class="cb-hand">alleen met een account</span><h2>Clubbaas</h2><p>Word de baas van je eigen voetbalclub: train je elftal, bouw je stadion uit en koop spelers met munten die je verdient door vragen goed te beantwoorden. Drie keer per week speelt je club tegen de andere clubs van je divisie.</p><p>Je club hoort bij je account, zodat hij op elke computer hetzelfde is. Log daarom eerst in.</p><a class="cb-knop cb-koraal" href="' + esc(adres) + '">Inloggen met Microsoft</a></div>';
+    var adres = window.PROFIEL && PROFIEL.inlogAdres ? PROFIEL.inlogAdres() : '/api/account/inloggen?terug=' + encodeURIComponent(location.pathname), jaar = new Date().getFullYear();
+    function vb(l, a, b, v, n){ return C.logoSvg(l, a, b, 104, '', C.vormVol(v, n, jaar)); }
+    $('cbStart').innerHTML = poort(
+      '<span class="cb-hand">jouw club, jouw keuzes</span><div class="cb-toneelclub cb-toneeldrie" aria-hidden="true">' + vb('kopwolf', '#204ECF', '#FBF6F1', 'schild:effen:lint', 'De Wolven') + vb('vogel', '#F26749', '#FBF6F1', 'rond:effen:naamring', 'FC Valk') + vb('kophert', '#EA9836', '#14224C', 'schild:effen:lint', 'SV Het Hert') + '</div>' +
+      '<b class="cb-toneelnaam">Clubbaas</b><span class="cb-toneelsub">Word de baas van je eigen voetbalclub</span>' +
+      '<ul class="cb-toneelkrijg"><li><b>16</b>spelers</li><li><b>1</b>eigen stadion</li><li><b>3</b>wedstrijden per week</li></ul>',
+      '<h2>Log in om te spelen</h2>' +
+      '<ol class="cb-zo"><li><b>Beantwoord vragen</b><span>Elk goed antwoord levert munten op.</span></li><li><b>Bouw je club</b><span>Train je elftal, koop spelers en vergroot je stadion.</span></li><li><b>Speel mee</b><span>Dinsdag, donderdag en zaterdag om 12.00 uur tegen de clubs uit je divisie.</span></li></ol>' +
+      '<a class="cb-knop cb-koraal cb-groot" href="' + esc(adres) + '">Inloggen met Microsoft</a>' +
+      '<p class="cb-klein">Gebruik je account van school. Je club hoort bij je account en is daardoor op elke computer hetzelfde.</p>');
   }
 
   /* ---------- laden en de klok ---------- */

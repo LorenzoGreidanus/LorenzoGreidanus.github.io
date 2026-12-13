@@ -1094,7 +1094,7 @@ const VERLENG = [
 const verlengNu = nu => VERLENG.filter(g => nu >= g.van && nu < g.tot);
 /* clubs (als hash van de naam) voor wie de verlengde transferdagen en de veilingen voor inhalers dicht zijn,
    ook als ze op een lijst staan of de inhaalregeling hebben */
-const VERLENG_UIT = [4236863407];
+const VERLENG_UIT = [];
 const verlengUit = tm => !!(tm && tm.marktUit) || naamIn(VERLENG_UIT, tm && tm.naam);
 /* de bekertijden uit de code (C.BEKERANDERS) en die van het beheerscherm (lg.inst.beker) samen: de liga zet ze bij het laden
    en na elke wijziging in C.BEKERANDERS, zodat volgendeBeker en bekerNetGeweest ze volgen */
