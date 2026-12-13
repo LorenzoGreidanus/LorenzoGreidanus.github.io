@@ -1169,8 +1169,11 @@ const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
 const DIVMARKT = [
-  { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 18, 15) }
+  { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
+/* geen nieuwe veilingen in een divisie van en tot en met deze dagen (v684: divisie 2 sluit dinsdag 15 december om 12.00 uur
+   en krijgt vanaf zondag 13 december geen veilingen meer). Wat al onder de hamer staat, loopt gewoon af. */
+const VEILSTOP = { 2: ["2026-12-13", "2026-12-21"] };
 /* het eigen venster van een divisie sluit uiterlijk op dit moment (dicht in DIVMARKT), en telt dan in plaats van het aantal speelrondes; 0 = geen eindmoment */
 const divDicht = div => { let t = 0; DIVMARKT.forEach(g => { if (g.div === div && g.dicht) t = Math.max(t, g.dicht); }); return t; };
 /* eenmalig een kwaliteitsgift van de beheerder: elke eigen speler (geen huur) met kwaliteit tot en met max krijgt er
@@ -2884,7 +2887,9 @@ export class Clubbaas extends DurableObject {
     const r = C.rng(C.hash("veil:" + div + ":" + vandaag)), nu = Date.now(), eind = this.eindVanDag(nu, div);
     const ex = (R.veilExtra || {})[vandaag], plan = await this.ctx.storage.get("plan:" + div + ":" + vandaag);
     /* een vooraf gemaakt plan (beheer-markt): precies die spelers onder de hamer */
-    if (plan && plan.seizoen === this.lg.seizoen) plan.veilingen.forEach(x => { v.lijst.push(Object.assign({}, x, { eind })); this.eig[x.naam] = "veil:" + div; });
+    const stop = VEILSTOP[div] && vandaag >= VEILSTOP[div][0] && vandaag <= VEILSTOP[div][1];
+    if (stop){ /* geen nieuwe veilingen */ }
+    else if (plan && plan.seizoen === this.lg.seizoen) plan.veilingen.forEach(x => { v.lijst.push(Object.assign({}, x, { eind })); this.eig[x.naam] = "veil:" + div; });
     else {
       for (let i = 0, n = ex ? ex.n : R.veilPerDag; i < n; i++) v.lijst.push(Object.assign(this.nieuweVeilSpeler(div, gem, r, ex, "veil:" + div + ":" + vandaag + ":" + i), { eind }));
       /* easteregg: op dinsdag en donderdag af en toe een docent erbij (niet in een vakantie), als die nog nergens in het spel zit.
