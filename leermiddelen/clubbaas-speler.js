@@ -172,7 +172,7 @@ window.CBSPELER = function(ctx){
       /* een gemiste hoekschop is soms een scrimmage voor het doel; een schot naast soms een blok van een verdediger */
       if (x.sh){ x.extra = x.sh === 'hoek' && zaadje(x.m, 17 + x.k) < 0.45 ? 'scrim' : ''; return; }
       /* sinds de berekening van v644 (sim.v 2) beslist de server of een verdediger het schot blokte */
-      var z = zaadje(x.m, 11 + x.k); x.extra = sim.v >= 2 ? (x.blok ? 'blok' : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 ? 'buitenspel' : '') : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 ? 'buitenspel' : z < 0.44 ? 'blok' : '';
+      var z = zaadje(x.m, 11 + x.k), bsKan = x.as >= 0 && x.as !== x.sp; x.extra = sim.v >= 2 ? (x.blok ? 'blok' : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 && bsKan ? 'buitenspel' : '') : z < 0.13 ? 'paal' : z < 0.2 ? 'lat' : z < 0.3 && bsKan ? 'buitenspel' : z < 0.44 ? 'blok' : '';
     });
     /* de VAR: de helft van de afgekeurde goals, een op de acht goals en een deel van de strafschoppen krijgt een controle.
        Alleen beeld en tekst: wat er gebeurt en de uitslag veranderen niet. */
@@ -409,6 +409,8 @@ window.CBSPELER = function(ctx){
       var i0 = achter[h % achter.length], i1 = midden.filter(function(i){ return i !== i0; })[(h >> 3) % Math.max(1, midden.length - 1)];
       return [i0, i1 == null ? veld[4] : i1, eind];
     }
+    /* de buitenspellijn van een afgekeurde goal: een paar meter voor de plek waar de schutter de bal krijgt, altijd op de helft van de tegenstander */
+    function bsLijn(mo){ if (mo.bsX == null){ var q = mo.pad[mo.pad.length - 2], rq = mo.k ? -1 : 1, xq = q[0] - rq * 4.5; if (rq * (xq - 50) < 1.5) xq = 50 + rq * 1.5; mo.bsX = xq; } return mo.bsX; }
     function keeperVan(k){ for (var i = 0; i < 11; i++) if (pl[k][i].pos === 'KEE') return i; return 0; }
     function basis(k, i){ var p = pl[k][i]; return k ? { x: 100 - p.x, y: 100 - p.y } : { x: p.x, y: p.y }; }
     function plaats(k, i, anker, bezit, tijd){
@@ -707,7 +709,8 @@ window.CBSPELER = function(ctx){
           if (as >= 0 && as !== sp){
             var c1 = s.counter ? 0.26 : 0.34, c2 = s.counter ? 0.54 : 0.6;
             acties.push([mo.k, as, terug(f < c1 ? lerp(A0, A1, zacht(fase(0, c1))) : A1), 1]);
-            acties.push([mo.k, sp, terug(S), zacht(fase(0, c2))]);
+            if (mo.extra === 'buitenspel'){ var Pbs = { x: bsLijn(mo) + rr * 2.6, y: S.y }; acties.push([mo.k, sp, f < c1 ? Pbs : lerp(Pbs, terug(S), zacht(fase(c1, c2))), f < c1 ? zacht(fase(0, c1 * 0.8)) : 1]); }
+            else acties.push([mo.k, sp, terug(S), zacht(fase(0, c2))]);
             fasen = [{ a: 0, b: c1, wie: [mo.k, as] }, { a: c1, b: c2, van: [mo.k, as], naar: [mo.k, sp] }, { a: c2, b: 0.62, wie: [mo.k, sp] }];
           } else {
             acties.push([mo.k, sp, terug(lerp(A0, S, zacht(fase(0, 0.6)))), 1]);
@@ -973,6 +976,14 @@ window.CBSPELER = function(ctx){
         var PA = opVeld[q1], PB = opVeld[q2], dxo = (PB.x - PA.x) * 1.05, dyo = (PB.y - PA.y) * 0.68, ddo = Math.hypot(dxo, dyo);
         if (ddo < 4.3){ var dw2 = (4.3 - ddo) / 2, ux = ddo > 0.01 ? dxo / ddo : 1, uy = ddo > 0.01 ? dyo / ddo : 0; PA.x -= ux * dw2 / 1.05; PA.y -= uy * dw2 / 0.68; PB.x += ux * dw2 / 1.05; PB.y += uy * dw2 / 0.68; }
       }
+      /* buitenspel: de verdediging stapt uit tot op de lijn en de schutter staat er echt voorbij, ook als de VAR terugkijkt */
+      var bsM = (s.soort === 'kans' || s.soort === 'na') && s.mom && s.mom.extra === 'buitenspel' && s.mom.pad && s.mom.pad.length >= 3 ? s.mom : null;
+      if (bsM && (s.soort === 'na' ? bsM.var === 'bs' && f < 0.92 : f < 0.8)){
+        var kB = 1 - bsM.k, rB = bsM.k ? -1 : 1, xB = bsLijn(bsM), diepst = -1, dvB = -1e9;
+        for (var ibs = 0; ibs < 11; ibs++){ if (pl[kB][ibs].pos === 'KEE' || weg(kB, ibs)) continue; var qB = posn[kB][ibs]; if (rB * (qB.x - xB) > -0.7) qB.x = xB - rB * 0.7; if (rB * qB.x > dvB){ dvB = rB * qB.x; diepst = ibs; } }
+        if (diepst >= 0) posn[kB][diepst].x = xB - rB * 0.7;
+        var qS = posn[bsM.k][bsM.sp]; if ((s.soort === 'na' || f >= 0.34) && qS && rB * (qS.x - xB) < 2.4) qS.x = xB + rB * 2.4;
+      }
       if (vastP) posn[vastP[0]][vastP[1]] = lerp(posn[vastP[0]][vastP[1]], vastP[2], vastP[3]);
       /* de topsnelheid van een speler, in procenten van het veld per seconde (de wedstrijd is versneld) */
       var VMAX = s.soort === 'kans' || s.soort === 'opbouw' || s.soort === 'pen' || s.soort === 'pens' ? 60 : 34;
@@ -1047,10 +1058,7 @@ window.CBSPELER = function(ctx){
       if (bsl && vlag){
         /* met de VAR gaat de vlag niet omhoog: de lijn komt pas in beeld als de VAR de beelden bekijkt */
         if ((s.soort === 'kans' && s.mom.extra === 'buitenspel' && !s.mom.var && f >= 0.5) || (s.soort === 'na' && s.mom.var === 'bs' && f >= 0.2)){
-          var kVb = 1 - s.mom.k, rb = s.mom.k ? -1 : 1, xs = [], Sb = s.mom.pad[s.mom.pad.length - 2];
-          for (var ib = 0; ib < 11; ib++) if (!weg(kVb, ib)) xs.push(sm[kVb][ib].x);
-          xs.sort(function(p1, p2){ return rb * (p2 - p1); });
-          if (st.bsSeg !== segNr){ var lx = xs[1] != null ? xs[1] : 50 + rb * 30; st.bsx = rb > 0 ? Math.min(lx, Sb[0] - 2.5) : Math.max(lx, Sb[0] + 2.5); st.bsSeg = segNr; }
+          st.bsx = bsLijn(s.mom);
           var lx2 = st.bsx;
           if (op){ bsl.setAttribute('x1', '0'); bsl.setAttribute('x2', '100'); bsl.setAttribute('y1', (100 - lx2).toFixed(2)); bsl.setAttribute('y2', (100 - lx2).toFixed(2)); }
           else { bsl.setAttribute('y1', '0'); bsl.setAttribute('y2', '100'); bsl.setAttribute('x1', lx2.toFixed(2)); bsl.setAttribute('x2', lx2.toFixed(2)); }
