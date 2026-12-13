@@ -1181,7 +1181,9 @@
       var x = { r: r, dag: r.kijk ? r.kijk.split('|')[0] : '' }, i = x.dag ? gesp.findIndex(function(y){ return y.dag && y.dag > x.dag; }) : 0;
       if (i < 0) gesp.push(x); else gesp.splice(i, 0, x);
     });
-    var komt = comp.filter(function(r){ return !r.niet && r.t; }).map(function(r){ return { comp: true, r: r, t: r.t }; })
+    /* een dag waarop je hele divisie niet speelt (r.rust) staat niet in de lijst */
+    var rust = comp.filter(function(r){ return !r.niet && r.t && r.rust; }), laatste = comp.filter(function(r){ return !r.niet && r.t && !r.rust; }).pop();
+    var komt = comp.filter(function(r){ return !r.niet && r.t && !r.rust; }).map(function(r){ return { comp: true, r: r, t: r.t }; })
       .concat(beker.filter(function(r){ return r.t; }).map(function(r){ return { r: r, t: r.t }; })).sort(function(a, b){ return a.t - b.t; });
     if (!gesp.length && !komt.length && !niet.length) return '';
     var verborgen = 0;
@@ -1196,7 +1198,7 @@
       '<p class="cb-klein" style="margin:0 0 8px">Competitie en bekers samen, op datum. De competitie speelt di, do en za om 12.00, en op drie woensdagen (13 en 27 januari, 10 februari). Zo is het seizoen op 20 februari klaar.</p>' +
       (comp.length ? '<div class="cb-prog-voortgang"><div class="cb-meter"><i style="width:' + (gespeeld / K.rondes() * 100).toFixed(1) + '%;background:#F26749"></i></div><span class="cb-klein">competitie: ' + gespeeld + ' van ' + K.rondes() + ' gespeeld</span></div>' : '') +
       (verborgen ? '<button type="button" class="cb-link" id="cbProgAlles">Toon ook de ' + verborgen + ' eerdere wedstrijden</button>' : K.programmaAlles ? '<button type="button" class="cb-link" id="cbProgAlles">Alleen de laatste wedstrijden</button>' : '') +
-      '<ol class="cb-programma cb-bekerprog">' + li + '</ol>' + (later ? '<button type="button" class="cb-link" id="cbProgLater">Toon ook de ' + later + ' wedstrijden daarna</button>' : '') + '<p class="cb-klein">Klik een uitslag om de wedstrijd terug te kijken.</p></div>';
+      '<ol class="cb-programma cb-bekerprog">' + li + '</ol>' + (later ? '<button type="button" class="cb-link" id="cbProgLater">Toon ook de ' + later + ' wedstrijden daarna</button>' : '') + (rust.length && !later ? '<p class="cb-klein" style="margin:8px 0 0">' + (laatste ? 'Je divisie speelt de laatste competitiewedstrijd op ' + K.dagKort(laatste.t) + '.' : 'Je divisie is klaar met de competitie.') + ' Op ' + rust.length + (rust.length === 1 ? ' speeldag' : ' speeldagen') + ' tot ' + K.dagKort(comp[comp.length - 1].t) + ' speelt alleen een grotere divisie; jij speelt dan vriendschappelijk.</p>' : '') + '<p class="cb-klein">Klik een uitslag om de wedstrijd terug te kijken.</p></div>';
   }
   function marktSorteer(lijst, vandaag){
     var l = lijst.filter(function(s){ return (K.marktFilter === 'alles' || s.pos === K.marktFilter) && (!K.marktBetaal || s.prijs <= K.club.munten); });
