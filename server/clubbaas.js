@@ -3487,7 +3487,7 @@ export class Clubbaas extends DurableObject {
     /* een vaste legende op een dag (v692): de eerste uit het rijtje die nog bij geen club speelt; anders het gewone rooster */
     const vastL = (LEGENDEDAG[vandaag] || []).map(n => lijst.find(x => x[0] === n)).filter(Boolean)[0];
     const l = vastL || lijst[C.hash("legende:" + vandaag) % lijst.length];
-    lg.legende = { dag: vandaag, id: "L" + willekeur(7), naam: l[0], rol: l[1], pos: C.ROLLEN[l[1]][1], kw: l[2], prijs: C.legendePrijs(l[2]) };
+    lg.legende = { dag: vandaag, id: "L" + willekeur(7), naam: l[0], rol: l[1], pos: C.ROLLEN[l[1]][1], kw: l[2], prijs: l[3] || C.legendePrijs(l[2]) };
     this.vies = true;
     return lg.legende;
   }
