@@ -1548,6 +1548,9 @@ html.cb-volopen{overflow:hidden}
 .cbi-titel span{font-size:max(14px,4.2cqh);letter-spacing:.2em;text-transform:uppercase;color:#F2D649;font-weight:600}.cbi-titel.lang b{font-size:max(22px,min(8cqh,5.2cqw));letter-spacing:.1em;max-width:92cqw;text-wrap:balance}
 .cbi-tag{position:absolute;left:3cqw;top:11.5cqh;font-size:max(10px,2.4cqh);font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#FBF6F1;border-left:3px solid #F26749;padding-left:.7em;opacity:0;transition:opacity .3s ease;text-shadow:0 1px 8px rgba(5,8,26,.9)}
 .cb-intro3d[data-fase~="clips"] .cbi-tag{opacity:.95}
+.cbi-tag.club{display:flex;align-items:center;gap:.6em;letter-spacing:.08em;border-left:0;padding-left:0;font-size:max(12px,3cqh)}
+.cbi-tag.club svg{width:max(34px,8cqh);height:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(5,8,26,.7))}
+.cbi-tag.club small{display:block;font-size:.62em;letter-spacing:.2em;opacity:.8}
 .cbi-kaart{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;opacity:0;transition:opacity .4s ease;background:radial-gradient(ellipse 80% 70% at center,rgba(9,14,36,.5),rgba(9,14,36,0) 100%)}
 .cb-intro3d[data-fase~="kaart"] .cbi-kaart{opacity:1;transform:none}
 .cb-intro3d[data-fase~="uit"]{opacity:0;transition:opacity .85s ease}.cb-intro3d[data-fase~="land"] .cbi-opst{opacity:0;transition:opacity .45s ease}.cb-intro3d[data-fase~="land"] .cbi-over{opacity:0;pointer-events:none;transition:opacity .3s}

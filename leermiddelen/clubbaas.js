@@ -1558,6 +1558,23 @@
   var intro3d = null;
   /* in welk stadion de herhaling speelt: dat van de thuisclub, maar een bekerwedstrijd altijd in een stadion van niveau R.bekerStadion */
   function stadionNiv(w){ return w.beker ? R.bekerStadion : Math.max(1, Math.min(5, (w.thuis && w.thuis.stadion) || 1)); }
+  /* De doelpunten in de intro van de Kerstbeker (v699): vier vaste duels met clubs uit de competitie, op volgorde van
+     de vier fragmenten. In het eerste en derde scoort de eerste ploeg, in het tweede en vierde de tweede; FC Strafregels
+     scoort dus altijd het eerste doelpunt. namen: zeven veldspelers (de eerste is meestal de schutter) en dan de keeper. */
+  var KERSTGOALS = (function(){
+    var c = {
+      str: { naam: 'FC Strafregels', k1: '#121214', k2: '#6E0202', patroon: 'pixels', ring: '#6E0202', logo: { logo: 'kroonster', k1: '#6E0202', k2: '#121214', vorm: 'schild:strepen:lint:FC STRAFREGELS' }, namen: ['Lamine Yamal', 'Alexander Isak', 'Florian Wirtz', 'Kevin De Bruyne', 'Declan Rice', 'Frenkie de Jong', 'Achraf Hakimi', 'Joe Hart'] },
+      boys: { naam: 'Flevo Boys', k1: '#24242C', k2: '#83A5F2', patroon: 'effen', ring: '#83A5F2', namen: ['Lukeba', 'Pezzella', 'Maffeo', 'Gusto', 'Reijnders', 'Musiala', 'Buurmeester', 'Onana'] },
+      girls: { naam: 'FC Girls4thewin', k1: '#F07AAE', k2: '#FBF6F1', patroon: 'helft', ring: '#F07AAE', namen: ['Iheanacho', 'Yamal', 'Mito', 'Kroos', 'van Dijk', 'Viergever', 'Mendes', 'Courtois'] },
+      heer: { naam: 'SC Heerenveen', k1: '#1F5BB4', k2: '#FBF6F1', patroon: 'strepen', ring: '#1F5BB4', namen: ['Ibrahimović', 'Raphinha', 'Balde', 'Morita', 'Saliba', 'Gvardiol', 'Arambarri', 'García'] },
+      jung: { naam: 'Jung Union FC', k1: '#1B2650', k2: '#C8323C', patroon: 'strepen', ring: '#C8323C', namen: ['Kvaratskhelia', 'Agüero', 'Kimmich', 'Touré', 'Upamecano', 'Koundé', 'Phillips', 'Verbruggen'] },
+      utd: { naam: 'Flevo United', k1: '#F2C230', k2: '#2F5AA8', patroon: 'strepen', ring: '#F2C230', namen: ['Vanaken', 'van den Berg', 'Rodri', 'Barella', 'Souček', 'Chiellini', 'Haddou', 'Martínez'] }
+    };
+    return [['str', 'boys'], ['girls', 'heer'], ['jung', 'utd'], ['utd', 'girls']].map(function(p){
+      var a = c[p[0]], b = c[p[1]];
+      return { ploeg: [a, b], ring: [a.ring, b.ring], namen: [a.namen, b.namen] };
+    });
+  })();
   function stopWedstrijd(){ if (intro3d){ intro3d.stop(true); intro3d = null; lotMuziekStop(); } if (speler2){ cancelAnimationFrame(speler2.raf); speler2 = null; } }
   /* De intro van een wedstrijd (clubbaas-intro.js): een keer per wedstrijd en per apparaat, en altijd over te slaan.
      In de Kerstbeker in het grootste stadion in de sneeuw. Daarbuiten bij elke wedstrijd die je terugkijkt, ook van andere clubs,
@@ -1587,7 +1604,8 @@
     });
     /* een lang woord in de clubnaam: kleinere letters op de kaart, zodat het woord heel blijft */
     var lang = function(c){ return String(c.naam || '').split(/\s+/).some(function(x){ return x.length > 9; }) ? ' lang' : ''; };
-    var gezicht = function(naam, k, i){ return C.gezichtTenue ? C.gezichtTenue(naam, 100, i === 7 ? { k1: '#F2D649', k2: '#14224C', patroon: 'effen' } : kits[k]) : ''; };
+    /* in de Kerstbeker komen de doelpunten van vaste clubs uit de competitie (KERSTGOALS); s is het doelpunt, -1 de wedstrijd zelf */
+    var gezicht = function(naam, k, i, s){ var kit = w.kerst && s >= 0 && KERSTGOALS[s] ? KERSTGOALS[s].ploeg[k] : kits[k]; return C.gezichtTenue ? C.gezichtTenue(naam, 100, i === 7 ? { k1: '#F2D649', k2: '#14224C', patroon: 'effen' } : kit) : ''; };
     /* volledig scherm werkt ook al tijdens de intro: de herhaling (die de knop anders bedient) is er dan nog niet.
        Zodra de herhaling start, neemt die de knop over en gaat schermvullend verder (window.CBVOLAAN) */
     (function(){
@@ -1622,7 +1640,7 @@
       window.addEventListener('resize', opMaat); document.addEventListener('fullscreenchange', opVol);
       if (window.CBVOLAAN) zet(true);
     })();
-    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 5 : stadionNiv(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
+    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 5 : stadionNiv(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
       kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opLanden: landen, opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });
     /* de intro hoort helemaal in beeld: staat het speelveld half onder de rand (telefoon, laptop), dan schuift de pagina ernaartoe */
