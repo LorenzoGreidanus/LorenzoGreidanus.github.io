@@ -514,7 +514,7 @@
     ['sjerp', 'Sjerp', 150], ['blokken', 'Blokken', 150], ['pijl', 'Pijl', 150], ['zijbanen', 'Zijbanen', 150],
     ['krijt', 'Krijtstreep', 100], ['vband', 'V-band', 100], ['schuin', 'Schuin gedeeld', 100], ['diagonaal', 'Diagonaal', 150],
     ['golf', 'Golven', 150], ['kruis', 'Kruis', 150], ['ruit', 'Ruiten', 200], ['verloop', 'Verloop', 200], ['ster', 'Ster', 200],
-    ['wimpels', 'Wimpels', 150], ['zigzag', 'Zigzag', 150], ['stippen', 'Stippen', 200], ['pixels', 'Pixels', 200], ['bliksem', 'Bliksem', 200]];
+    ['wimpels', 'Wimpels', 150], ['zigzag', 'Zigzag', 150], ['stippen', 'Stippen', 200], ['pixels', 'Pixels', 200], ['bliksem', 'Bliksem', 200], ['pompebled', 'Pompeblêden', 200], ['pompstrepen', 'Strepen met pompeblêden', 250]];
   /* de hals van het shirt: [id, naam, prijs] */
   var HALZEN = [['rond', 'Ronde hals', 0], ['v', 'V-hals', 0], ['polo', 'Polokraag', 80]];
   function halsOk(h){ return HALZEN.some(function(x){ return x[0] === h; }) ? h : 'rond'; }
@@ -548,6 +548,7 @@
     vlam: { naam: 'Vlam', d: 'M20 9.4c.9 4.9 7.6 7.6 7.6 14.4a7.6 7.6 0 0 1-15.2 0c0-3.2 1.7-5.7 3.7-7.1.1 2.3 1 3.8 2.4 4.5-.8-4.4.2-8.6 1.5-11.8z' },
     zon: { naam: 'Zon', d: 'M14.6 22a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0zM27.06 20.57L31.6 22L27.06 23.43zM26.73 24.56L28.83 27.1L25.58 26.55zM24.77 27.4L25.8 32.05L22.29 28.83zM21.15 29.11L20 32.2L18.85 29.11zM17.71 28.83L14.2 32.05L15.23 27.4zM14.42 26.55L11.17 27.1L13.27 24.56zM12.94 23.43L8.4 22L12.94 20.57zM13.27 19.44L11.17 16.9L14.42 17.45zM15.23 16.6L14.2 11.95L17.71 15.17zM18.85 14.89L20 11.8L21.15 14.89zM22.29 15.17L25.8 11.95L24.77 16.6zM25.58 17.45L28.83 16.9L26.73 19.44z', prijs: 60 },
     maan: { naam: 'Maan', d: 'M9.2 22a10.8 10.8 0 1 0 21.6 0a10.8 10.8 0 1 0 -21.6 0z', gat: 'M16 18.6a9.2 9.2 0 1 0 18.4 0a9.2 9.2 0 1 0 -18.4 0z', prijs: 60 },
+    pompebled: { naam: 'Pompeblêd', d: 'M21.48 21.17C23.12 18.83 25.47 17.81 27.66 19.14C30.16 20.62 30.78 24.22 28.83 27.03C26.25 30.7 22.5 32.34 19.22 32.19C15.94 32.03 13.28 30.78 11.56 27.89C9.53 24.38 9.38 19.53 12.03 15.47C13.75 12.81 17.5 11.88 20.0 13.75C22.5 15.7 21.88 18.52 20.23 20.31C19.84 20.86 20.23 21.48 20.86 21.44C21.12 21.42 21.34 21.34 21.48 21.17z', prijs: 60 },
     hart: { naam: 'Hart', d: 'M20 32.6C13 27.7 9 23.7 9 18.6 9 15.2 11.6 12.4 14.8 12.4c2.2 0 4.1 1.2 5.2 3 1.1-1.8 3-3 5.2-3 3.2 0 5.8 2.8 5.8 6.2 0 5.1-4 9.1-11 14z', prijs: 60 },
     kruis: { naam: 'Kruis', d: 'M17.5 10.5h5v8.9h8.6v5h-8.6v9.1h-5v-9.1H8.9v-5h8.6z', prijs: 60 },
     berg: { naam: 'Berg', d: 'M7.4 31.4L16 15.6L20.6 23.4L24.2 18L32.6 31.4z', prijs: 60 },
@@ -660,7 +661,9 @@
   }
   var teller = 0;
   /* de patronen, in het vlak van het shirt (120 x 130); het lijf loopt van x 22 tot 98 */
-  function patroonSvg(p, k2, id){
+  /* het pompeblêd als eenheidsvorm (breedte 1, rond 0,0) voor de patronen */
+  var POMP = 'M0.07 -0.08C0.16 -0.2 0.27 -0.25 0.38 -0.18C0.51 -0.11 0.54 0.07 0.44 0.21C0.31 0.39 0.12 0.48 -0.04 0.47C-0.2 0.46 -0.34 0.4 -0.42 0.25C-0.52 0.08 -0.53 -0.16 -0.4 -0.37C-0.31 -0.5 -0.12 -0.55 0.0 -0.45C0.12 -0.36 0.09 -0.21 0.01 -0.12C-0.01 -0.1 0.01 -0.07 0.04 -0.07C0.06 -0.07 0.07 -0.07 0.07 -0.08z';
+  function patroonSvg(p, k2, id, k1){
     var s = '', i, x, y;
     if (p === 'strepen'){ for (i = 28; i <= 92; i += 16) s += '<path d="M' + i + ' 0v130" stroke="' + k2 + '" stroke-width="8"/>'; }
     else if (p === 'smal'){ for (i = 33; i <= 87; i += 9) s += '<path d="M' + i + ' 0v130" stroke="' + k2 + '" stroke-width="3.5"/>'; }
@@ -686,6 +689,12 @@
     else if (p === 'zigzag'){ for (y = 34; y < 130; y += 24){ var zz = 'M0 ' + y; for (x = 0; x < 120; x += 15) zz += 'l7.5 -9 7.5 9'; s += '<path d="' + zz + '" fill="none" stroke="' + k2 + '" stroke-width="5" stroke-linejoin="miter"/>'; } }
     else if (p === 'stippen'){ for (y = 58; y < 132; y += 7) for (x = (y / 7) % 2 ? 23.5 : 20; x < 100; x += 7) s += '<circle cx="' + x + '" cy="' + y + '" r="' + Math.min(3.6, (y - 52) / 20).toFixed(2) + '" fill="' + k2 + '"/>'; }
     else if (p === 'pixels'){ for (y = 46; y < 130; y += 6) for (x = 22; x < 98; x += 6){ var kans = (y - 40) / 90, h = ((x * 73 + y * 151) % 97) / 97; if (h < kans) s += '<rect x="' + x + '" y="' + y + '" width="6" height="6" fill="' + k2 + '"/>'; } }
+    else if (p === 'pompstrepen'){ /* verticale strepen in de tweede kleur, met daaroverheen rode pompeblêden (wit als het shirt zelf rood is) */
+      for (i = 28; i <= 92; i += 16) s += '<path d="M' + i + ' 0v130" stroke="' + k2 + '" stroke-width="8"/>';
+      var rood = k1 && kleurAfstand(k1, '#C8102E') < 0.25 ? '#FBF6F1' : '#C8102E';
+      for (y = 50, i = 0; y < 128; y += 27, i++) for (x = i % 2 ? 46 : 30; x < 100; x += 30) s += '<path transform="translate(' + x + ' ' + y + ') scale(19)" d="' + POMP + '" fill="' + rood + '"/>'; }
+    else if (p === 'pompebled'){ /* pompeblêden zoals op de Friese vlag: rijen schuine bladeren, om en om verschoven */
+      for (y = 50, i = 0; y < 128; y += 27, i++) for (x = i % 2 ? 46 : 30; x < 100; x += 30) s += '<path transform="translate(' + x + ' ' + y + ') scale(19)" d="' + POMP + '" fill="' + k2 + '"/>'; }
     else if (p === 'bliksem') s = '<path d="M72 14 44 70h17l-12 56 33-68H65l13-44z" fill="' + k2 + '"/>';
     return s;
   }
@@ -723,7 +732,7 @@
         (opties.nr && !achter ? '<text x="36" y="157" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="9" fill="' + bk + '" opacity=".9">' + opties.nr + '</text>' : '') +
         '<path d="' + BROEK + '" fill="url(#' + id + 'b)"/><path d="' + BROEK + '" fill="none" stroke="#14224C" stroke-width="3" stroke-linejoin="round"/>';
     }
-    s += '<path d="' + body + '" fill="' + tn.k1 + '"/><g clip-path="url(#' + id + ')">' + patroonSvg(tn.patroon, tn.k2, id) +
+    s += '<path d="' + body + '" fill="' + tn.k1 + '"/><g clip-path="url(#' + id + ')">' + patroonSvg(tn.patroon, tn.k2, id, tn.k1) +
       '<path d="' + MOUW_L + MOUW_R + '" fill="' + tn.mouw + '"/>' +
       '<path d="M4 42 22 54M116 42 98 54" stroke="' + tn.boord + '" stroke-width="7"/>' +
       '<path d="M31 119.5Q60 124.5 89 119.5" fill="none" stroke="' + tn.boord + '" stroke-width="3.5"/><path d="M0 0h120v130H0z" fill="url(#' + id + 't)"/>';
@@ -766,7 +775,7 @@
   function gezichtTenue(naam, maat, kit){
     var A = typeof window !== 'undefined' && window.AVATAR; if (!A || !A.svg) return '';
     if (!kit || !kleurOk(kit.k1)) return A.svg(naam, maat);
-    return A.svg(naam, maat, '', { kit: { k1: kit.k1, laag: patroonSvg(patroonOk(kit.patroon), kleurOk(kit.k2) ? kit.k2 : '#FBF6F1', 'gzt' + (++gztNr)) } });
+    return A.svg(naam, maat, '', { kit: { k1: kit.k1, laag: patroonSvg(patroonOk(kit.patroon), kleurOk(kit.k2) ? kit.k2 : '#FBF6F1', 'gzt' + (++gztNr), kit.k1) } });
   }
   /* het clublogo binnen een andere svg: lg = { logo, k1, k2, vorm, letters } */
   function logoOp(lg, x, y, maat){

@@ -1235,7 +1235,9 @@ const GIFTEN = [
   { id: "g2026-12-08-a", hash: 1720470605, munten: 350, voor: 1796751450049, tot: "2026-12-22", stil: true },
   { id: "g2026-12-10-a", hash: 594010856, munten: 1800, voor: 1796919823445, tot: "2026-12-24", stil: true },
   { id: "g2026-12-10-b", hash: 1581095474, munten: 500, voor: 1796919844559, tot: "2026-12-24", stil: true },
-  { id: "g2026-12-10-c", hash: 1257823738, munten: 1500, voor: 1796920163626, tot: "2026-12-24", stil: true }
+  { id: "g2026-12-10-c", hash: 1257823738, munten: 1500, voor: 1796920163626, tot: "2026-12-24", stil: true },
+  /* (v701) geen munten maar uiterlijk: de patronen met pompeblêden en het logo-icoon, gratis in club.bezit */
+  { id: "g2026-12-14-pomp", hash: 1107502724, munten: 0, bezit: ["p:pompebled", "p:pompstrepen", "s:pompebled"], voor: 1797271786683, tot: "2026-12-28", stil: true }
 ];
 /* eenmalig een speler van de beheerder: een vrije speler van de markt (linie pos, kwaliteit min tot max), stil.
    De club staat er als hash van de naam in (C.hash van de naam in kleine letters), zoals bij GIFTEN alleen
@@ -1595,6 +1597,7 @@ export class Clubbaas extends DurableObject {
       if (tm.giften.indexOf(g.id) >= 0 || C.dagVan(nu) > g.tot) continue;
       { const nm = String(tm.naam || "").trim().toLowerCase(); if ((g.hash ? C.hash(nm) !== g.hash : nm !== g.naam) || (tm.naamT && tm.naamT > g.voor)) continue; }
       tm.giften.push(g.id); tm.munten += g.munten; iets = true;
+      if (g.bezit){ tm.bezit = tm.bezit || []; g.bezit.forEach(b => { if (tm.bezit.indexOf(b) < 0) tm.bezit.push(b); }); }
       if (!g.stil) tm.nieuws.unshift({ t: nu, s: "gift", munten: g.munten });   /* stil: zonder bericht in het clubnieuws */
     }
     /* goaltunes zijn uit het spel gehaald: wie er een kocht, krijgt per tune de prijs terug. Een keer per club (tm.tuneTerug). */
