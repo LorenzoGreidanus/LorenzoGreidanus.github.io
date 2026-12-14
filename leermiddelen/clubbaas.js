@@ -2472,16 +2472,24 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v672', titel: 'Je tenue in elke kleur', punten: [
+  var UPDATE = { id: 'v701', titel: 'De Kerstbeker komt eraan', punten: [
     ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Wat erin zit, is een verrassing tot je het uitpakt. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
+    ['🎬', 'Een nieuwe intro voor de Kerstbeker', 'Voor elke wedstrijd in de Kerstbeker zie je eerst het stadion in de sneeuw. De camera duikt naar binnen en laat vier doelpunten van clubs uit de competitie zien. Daarna komen de opstellingen.'],
+    ['⚽', 'De herhaling lijkt meer op voetbal', 'De bal springt niet meer van de ene ploeg naar de andere. Bij een counter pakt je speler de bal af met een sliding. Voor een hoekschop of vrije trap rolt de bal eerst naar de plek. Zet het geluid aan, dan hoor je het publiek, elke pass en het net bij een goal.'],
+    ['⚡', 'Alles meteen in beeld', 'Doet iemand een bod op je speler of nodigt iemand je uit voor een oefenwedstrijd, dan zie je dat binnen een seconde, zonder te verversen. In de stand zie je meteen wie er online is.'],
+    ['📰', 'Lezen in de krant', 'De dag voor een speelronde staat er een voorbeschouwing in de krant, ook voor de Klassenbeker en de Kerstbeker. Er zijn drie nieuwe rubrieken: De regel uitgelegd, Ingezonden brieven en Het gerucht. Bij elke rubriek hoort een leesvraag, en bij Wat nu? zie je hoeveel munten je in de krant nog kunt verdienen.'],
+    ['📺', 'Samen kijken', 'Na een speelronde telt een balk af naar de aftrap. Zo kijkt de hele klas tegelijk naar dezelfde minuut.'],
+    ['❤️', 'Pompeblêden', 'Bij Tenue staan twee nieuwe patronen met pompeblêden, ook met verticale strepen. Bij Logo staat het pompeblêd als nieuw icoon.']
+  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'Je tenue in elke kleur', datum: '13 december', punten: [
     ['🎨', 'Kies elke kleur', 'Bij Club, Tenue en logo kies je nu zelf elke kleur voor je shirt, broek en sokken. Tik op een van de vier rondjes bovenaan en kies je kleur. De vaste kleuren staan er nog als snelle keuze.'],
     ['👕', 'De kleuren van een bekende club', 'Wil je spelen in de kleuren van een bekende club? Bij Tenue staan zeventien snelle keuzes, van Nederlandse clubs tot grote Europese clubs. Een paar gebruiken een patroon dat munten kost.'],
     ['📰', 'Meer in de krant', 'Een stunt staat nu groot vooraan in de krant. Er zijn ook nieuwe rubrieken: de ziekenboeg, het talent van de week, wie in vorm is, de titelstrijd en records.'],
     ['🏆', 'De kampioen wordt gehuldigd', 'Word je kampioen, dan staat je topscorer aan het eind van het seizoen op het podium met de gouden kampioensschaal en het logo van je club.'],
     ['📱', 'Beter op je telefoon', 'De stand, de tabs en het tenuescherm passen beter op een telefoon. Kleine knoppen zijn makkelijker te raken.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'De herhaling is mooier', datum: '12 december', punten: [
     ['🎥', 'De camera kijkt mee', 'In de herhaling van je wedstrijd volgt de camera het spel van dichterbij. Bij een kans schuift hij in, en een goal zie je daarna nog een keer in slow motion.'],
     ['🟨', 'Een scheidsrechter op het veld', 'Er loopt nu een scheidsrechter mee. Bij een overtreding of een kaart loopt hij ernaartoe en fluit hij.'],
