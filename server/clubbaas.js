@@ -4041,15 +4041,16 @@ export class Clubbaas extends DurableObject {
   async verloop(div){
     const laatst = this.lg.dagen[this.lg.dagen.length - 1] || "", sl = "verloop:" + div;
     const oud = await this.ctx.storage.get(sl);
-    if (oud && oud.dag === laatst && oud.v === 1) return oud.data;
-    const snap = await this.seizoenTot(div), namen = {}, rondes = [];
+    if (oud && oud.dag === laatst && oud.v === 2) return oud.data;
+    const snap = await this.seizoenTot(div), namen = {}, punten = {}, rondes = [];
     snap.forEach((s, i) => {
       rondes.push(s.ronde);
       s.rijen.slice().sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv || (a.naam < b.naam ? -1 : 1))
-        .forEach((x, j) => { (namen[x.naam] = namen[x.naam] || [])[i] = j + 1; });
+        .forEach((x, j) => { (namen[x.naam] = namen[x.naam] || [])[i] = j + 1; (punten[x.naam] = punten[x.naam] || [])[i] = x.p; });
     });
-    const data = { rondes, namen };
-    await this.ctx.storage.put(sl, { dag: laatst, v: 1, data });
+    /* v2: ook de punten na elke ronde, voor de afspeelbare stand (verloop in de pagina) */
+    const data = { rondes, namen, punten };
+    await this.ctx.storage.put(sl, { dag: laatst, v: 2, data });
     return data;
   }
   async pollUit(div, id){

@@ -993,8 +993,47 @@
     var mp = mijn && v.namen[mijn], beste = mp ? Math.min.apply(null, mp.filter(Boolean)) : 0, slechtste = mp ? Math.max.apply(null, mp.filter(Boolean)) : 0;
     return '<div class="cb-kaart cb-verloop"><div class="cb-rij"><h2>Zo liep het seizoen</h2><span class="cb-klein">plek na elke ronde</span></div>' +
       '<svg viewBox="0 0 ' + B + ' ' + H + '" role="img" aria-label="Seizoensgrafiek' + (mp ? ': ' + K.esc(mijn) + ' stond het hoogst ' + beste + 'e en het laagst ' + slechtste + 'e' : '') + '"><g class="as">' + raster + '</g><g class="lijnen">' + paden + '</g></svg>' +
-      '<p class="cb-legenda cb-verloopleg">' + (mp ? '<span><i class="mijn"></i>' + K.esc(mijn) + ' (hoogst ' + beste + 'e, laagst ' + slechtste + 'e)</span>' : '') + (kop && kop !== mijn ? '<span><i class="kop"></i>' + K.esc(kop) + ', de koploper</span>' : '') + '</p></div>';
+      '<p class="cb-legenda cb-verloopleg">' + (mp ? '<span><i class="mijn"></i>' + K.esc(mijn) + ' (hoogst ' + beste + 'e, laagst ' + slechtste + 'e)</span>' : '') + (kop && kop !== mijn ? '<span><i class="kop"></i>' + K.esc(kop) + ', de koploper</span>' : '') + '</p>' +
+      (v.punten ? '<button type="button" class="cb-knop cb-koraal cb-smal" data-verloopspeel="1">Speel de stand af</button>' : '') + '</div>';
   }
+  /* de stand als film: elke speelronde schuiven de clubs naar hun nieuwe plek en tellen de punten op */
+  function speelVerloop(){
+    var l = K.ligaNu(), v = l.verloop; if (!v || !v.punten || !v.rondes || v.rondes.length < 2) return;
+    var per = {}; (l.clubs || []).forEach(function(c){ per[c.naam] = c; });
+    var namen = Object.keys(v.namen).filter(function(nm){ return per[nm]; }), n = namen.length, R2 = v.rondes.length, RIJ = 30;
+    var d = document.createElement('dialog'); d.className = 'cb-update cb-race'; d.setAttribute('aria-labelledby', 'cbRaceKop');
+    d.innerHTML = '<p class="cb-update-sub">zo liep het seizoen</p><h2 id="cbRaceKop">' + K.esc(K.C.divNaam(l.div || 1)) + '</h2>' +
+      '<p class="cb-racestand" aria-live="polite">Voor de eerste speelronde</p>' +
+      '<div class="cb-racebaan" style="height:' + (n * RIJ) + 'px">' + namen.map(function(nm, i){
+        var c = per[nm];
+        return '<div class="cb-racerij' + (c.jij ? ' mijn' : '') + '" data-race="' + i + '" style="transform:translateY(' + (i * RIJ) + 'px)"><b class="cb-raceplek">' + (i + 1) + '</b>' + K.C.logoSvg(c.logo, c.k1, c.k2, 24, '', c.vorm, c.letters) + '<span class="cb-racenaam">' + K.esc(nm) + '</span><em class="cb-racept">0</em></div>';
+      }).join('') + '</div>' +
+      '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-racenog="1">Opnieuw</button><button type="button" class="cb-knop cb-koraal" data-racedicht="1">Sluiten</button></div>';
+    document.body.appendChild(d);
+    var rijen = d.querySelectorAll('[data-race]'), kop = d.querySelector('.cb-racestand'), klok = 0, stil = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function zet(r){
+      namen.forEach(function(nm, i){
+        var pl = v.namen[nm][r], pt = v.punten[nm][r], el = rijen[i];
+        if (!pl){ el.classList.add('nog'); return; }
+        el.classList.remove('nog'); el.style.transform = 'translateY(' + ((pl - 1) * RIJ) + 'px)';
+        el.querySelector('.cb-raceplek').textContent = pl; el.querySelector('.cb-racept').textContent = pt || 0;
+        el.classList.toggle('kop', pl === 1);
+      });
+      kop.textContent = 'Na speelronde ' + v.rondes[r] + (r === R2 - 1 ? ' (nu)' : '');
+    }
+    function speel(){
+      clearTimeout(klok); var r = 0;
+      namen.forEach(function(nm, i){ rijen[i].style.transform = 'translateY(' + (i * RIJ) + 'px)'; });
+      if (stil){ zet(R2 - 1); return; }
+      var stap = function(){ zet(r); r++; if (r < R2) klok = setTimeout(stap, r === 1 ? 900 : Math.max(450, 9000 / R2)); };
+      klok = setTimeout(stap, 700);
+    }
+    var dicht = function(){ clearTimeout(klok); if (d.open) d.close(); d.remove(); };
+    d.addEventListener('cancel', function(){ clearTimeout(klok); setTimeout(function(){ d.remove(); }, 0); });
+    d.addEventListener('click', function(e){ if (e.target.closest('[data-racedicht]') || e.target === d) dicht(); else if (e.target.closest('[data-racenog]')) speel(); });
+    d.showModal(); speel();
+  }
+  document.addEventListener('click', function(e){ if (e.target.closest('[data-verloopspeel]')) speelVerloop(); });
   /* de laatste rondes: wat kan er nog? Alleen op punten: gelijk eindigen telt als "kan nog" */
   function spanningKaart(l){
     var tot = l.rondes || K.rondes(), rest = tot - (l.ronde || 0);

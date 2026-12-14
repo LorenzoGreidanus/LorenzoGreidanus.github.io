@@ -11,7 +11,7 @@ window.CBSPELER = function(ctx){
     var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.3, kop: 0.26, pass: 0.24, goal: 0.34, net: 0.26, mis: 0.24, paal: 0.32, redding: 0.26, stilte: 0.2 };
     var ctx = null, uit = null, buf = {}, bezig = false, pubG = null, spanG = null, spanBron = null, spanNr = 0, tik = 0, klok = 0, hard = 1, gespeeld = [];
     function haal(naam){
-      fetch(MAP + naam + '.mp3').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(a){
+      fetch(MAP + (naam === 'pass' ? 'pass2' : naam) + '.mp3').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(a){
         if (!a || !ctx) return;
         ctx.decodeAudioData(a, function(b){ buf[naam] = b; if (naam === 'publiek') lus(); }, function(){});
       }).catch(function(){});

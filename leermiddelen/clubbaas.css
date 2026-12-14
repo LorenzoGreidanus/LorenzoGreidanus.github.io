@@ -135,7 +135,21 @@
 .cb-schotlegenda{list-style:none;margin:6px 0 0;padding:0;display:flex;gap:14px;font-size:.72rem;color:var(--zacht)}.cb-schotlegenda li{display:flex;align-items:center;gap:5px}
 .cb-schotlegenda i{width:10px;height:10px;border-radius:50%;display:grid;place-items:center;font-style:normal;line-height:1}.cb-schotlegenda .goal{background:var(--zacht)}.cb-schotlegenda .gered{border:2px solid var(--zacht);box-sizing:border-box}.cb-schotlegenda .naast{color:var(--zacht);font-weight:700}
 .cb-schottel{margin-top:8px;display:grid;gap:4px}.cb-schottel p{margin:0;font-size:.78rem;line-height:1.4}.cb-schottel i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(var(--op) / .35)}
-.cb-verloop svg{display:block;width:100%;height:auto;margin-top:6px}.cb-verloop .as text{font-size:8px;fill:var(--zacht)}
+.cb-verloop svg{display:block;width:100%;height:auto;margin-top:6px}
+.cb-verloop [data-verloopspeel]{margin-top:10px}
+.cb-race{width:min(560px,calc(100% - 24px))}
+.cb-race h2{margin:0 0 4px}
+.cb-racestand{margin:0 0 12px;font-weight:600;color:#F2D649}
+.cb-racebaan{position:relative;margin-bottom:16px}
+.cb-racerij{position:absolute;left:0;right:0;top:0;height:27px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-radius:9px;background:rgba(251,246,241,.06);transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .4s,background .4s}
+.cb-racerij.mijn{background:rgba(242,103,73,.28);box-shadow:inset 0 0 0 1.5px #F26749}
+.cb-racerij.kop{background:rgba(212,169,58,.3)}
+.cb-racerij.nog{opacity:.35}
+.cb-raceplek{width:24px;text-align:right;font-variant-numeric:tabular-nums}
+.cb-racerij svg{flex:none}
+.cb-racenaam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-racept{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+@media (prefers-reduced-motion:reduce){.cb-racerij{transition:none}}.cb-verloop .as text{font-size:8px;fill:var(--zacht)}
 .cb-verloop .lijnen path{fill:none;stroke:rgb(var(--op) / .16);stroke-width:1.2;stroke-linejoin:round}.cb-verloop .lijnen g:hover path{stroke:rgb(var(--op) / .5)}
 .cb-verloop .lijnen g.kop path{stroke:#D4A93A;stroke-width:2}.cb-verloop .lijnen g.kop circle{fill:#D4A93A}
 .cb-verloop .lijnen g.mijn path{stroke:#F26749;stroke-width:2.6}.cb-verloop .lijnen g.mijn circle{fill:#F26749}
