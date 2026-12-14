@@ -2352,7 +2352,7 @@ export class Clubbaas extends DurableObject {
         kreeg.naam = sp.naam; kreeg.van = sp.kw; sp.kw = Math.min(99, sp.kw + c.plus); if (sp.pot && sp.kw > sp.pot) sp.pot = sp.kw; kreeg.naar = sp.kw;
       }
       if (c.munten) tm.munten += c.munten;
-      if (c.soort === "fit" || c.soort === "groot") tm.spelers.forEach(s => { s.fit = 100; s.fitT = nu; if (c.soort === "groot" && (s.blessure || 0) > nu) s.blessure = 0; });
+      if (c.soort === "fit" || c.soort === "groot" || c.fit) tm.spelers.forEach(s => { s.fit = 100; s.fitT = nu; if (c.soort === "groot" && (s.blessure || 0) > nu) s.blessure = 0; });
       tm.kerstC[dag] = kreeg;
       tm.nieuws.unshift({ t: nu, s: "kerstcadeau", dag, titel: c.titel, tekst: c.tekst, naam: kreeg.naam, van: kreeg.van, naar: kreeg.naar }); tm.nieuws = tm.nieuws.slice(0, 12);
       await this.bewaarClub(true);
@@ -6036,10 +6036,10 @@ async function laadWaarom(env, origin, vak){
    of groot (munten, en iedereen fit en hersteld). */
 const KERSTCADEAUS = {
   "2026-12-14": { soort: "munten", munten: 100, titel: "Een zak munten", tekst: "100 munten voor je club." },
-  "2026-12-15": { soort: "fit", titel: "Een dag rust", tekst: "Je hele selectie is weer helemaal fit." },
-  "2026-12-16": { soort: "munten", munten: 150, titel: "Een dikke envelop", tekst: "150 munten voor je club." },
+  "2026-12-15": { soort: "training", plus: 1, fit: true, titel: "Rust en een training", tekst: "Je hele selectie is weer helemaal fit, en je kiest zelf welke speler 1 punt beter wordt." },
+  "2026-12-16": { soort: "munten", munten: 250, titel: "Een dikke envelop", tekst: "250 munten voor je club." },
   "2026-12-17": { soort: "training", plus: 2, titel: "Een extra training", tekst: "Kies zelf welke speler 2 punten beter wordt." },
-  "2026-12-18": { soort: "groot", munten: 250, titel: "Het grote kerstcadeau", tekst: "250 munten, en je hele selectie is fit en hersteld van blessures." }
+  "2026-12-18": { soort: "groot", munten: 400, titel: "Het grote kerstcadeau", tekst: "400 munten, en je hele selectie is fit en hersteld van blessures." }
 };
 /* welke dag het voor het kerstcadeau is: de echte dag, of lokaal een testdag (/test/cadeau) */
 function cadeauDag(tm, nu){ return tm.testCadeauDag || C.dagVan(nu); }
