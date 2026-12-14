@@ -1290,6 +1290,8 @@ const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
 /* op deze dagen kiest de beheerder de legende: dinsdag 15 december 2026 een middenvelder van 2.000 tot 2.400 munten (kwaliteit 87 of 88) */
 const LEGENDEDAG = { "2026-12-15": ["Wim van Hanegem", "Phillip Cocu"] };
+/* zoveel eerder dan de finale speelt de troostfinale van de Klassenbeker */
+const TROOST_VOOR = 10 * 60000;
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -4414,7 +4416,7 @@ export class Clubbaas extends DurableObject {
     const lg = this.lg;
     if (!lg.bordBeker || lg.bordBeker.dag !== dag) lg.bordBeker = { dag, t: nu, lijst: [] };
     lg.bordBeker.t = nu;
-    lg.bordBeker.lijst = lg.bordBeker.lijst.filter(x => x.m !== m).concat([{ m, ids: [A.id, B.id], bot: [!!A.bot, !!B.bot], namen: [A.naam, B.naam], beker, rondeNaam: rondeNaam || "" }]).slice(-64);
+    lg.bordBeker.lijst = lg.bordBeker.lijst.filter(x => x.m !== m).concat([{ m, ids: [A.id, B.id], bot: [!!A.bot, !!B.bot], namen: [A.naam, B.naam], beker, rondeNaam: rondeNaam || "", t: nu }]).slice(-64);
     this.vies = true;
   }
   async superSpelen(nu, test){
@@ -4476,9 +4478,27 @@ export class Clubbaas extends DurableObject {
     });
     return res;
   }
+  /* De troostfinale van de Klassenbeker speelt tien minuten voor de finale (v695), zodat het digibord beide wedstrijden
+     kan laten zien. troostOm geeft dat moment, of 0 als er geen troostfinale meer te spelen is. */
+  troostOm(nu){
+    const b = this.lg.beker;
+    if (!b || b.klaar || !b.rondes || !b.rondes.length) return 0;
+    const fin = b.rondes[b.rondes.length - 1], t = b.troost;
+    if (fin.length !== 1 || fin[0].door || !t || t.door || !t.a || !t.b) return 0;
+    return C.volgendeBeker(nu) - TROOST_VOOR;
+  }
+  /* de uitslag wacht in b.troost.res tot de finale: bekerSpelen deelt hem dan uit, met het brons erbij */
+  async troostSpelen(nu, finale, test){
+    const b = this.lg.beker, nr = b.rondes.length;
+    const dag = test ? C.dagVan(nu - 3600000) + "-b" + ((this.lg.bekerTestNr || (this.lg.bekerDagen || []).length) + 1) : C.dagVan(finale - 3600000);
+    b.troost.res = await this.speelTroost(b.troost, dag, nu, 1, { beker: true, nr: b.nr, rondeNaam: "troostfinale", ronde: nr }, nr - 1, "btroost");
+    this.vies = false; await this.bewaarLiga();
+  }
   async bekerSpelen(nu, test){
     const lg = this.lg; lg.bekerDagen = lg.bekerDagen || [];
-    const dag = C.dagVan(nu - 3600000) + (test ? "-b" + (lg.bekerDagen.length + 1) : "");
+    /* de lokale test telt zelf door: bekerDagen houdt er maar veertig vast */
+    if (test) lg.bekerTestNr = (lg.bekerTestNr || lg.bekerDagen.length) + 1;
+    const dag = C.dagVan(nu - 3600000) + (test ? "-b" + lg.bekerTestNr : "");
     if (lg.bekerDagen.indexOf(dag) >= 0) return;
     const b = await this.zorgBeker();
     if (!b || b.klaar){ if (this.vies){ this.vies = false; await this.bewaarLiga(); } return; }
@@ -4508,7 +4528,10 @@ export class Clubbaas extends DurableObject {
           tk: { k1: t2.k1, k2: t2.k2, logo: t2.logo, vorm: t2.vorm, letters: t2.letters } };
       });
     }
-    if (ronde.length === 1 && b.troost) Object.assign(res, await this.speelTroost(b.troost, dag, nu, 1, { beker: true, nr: b.nr, rondeNaam: "troostfinale", ronde: nr }, nr - 1, "btroost"));
+    if (ronde.length === 1 && b.troost){
+      if (b.troost.res){ Object.assign(res, b.troost.res); delete b.troost.res; }
+      else Object.assign(res, await this.speelTroost(b.troost, dag, nu, 1, { beker: true, nr: b.nr, rondeNaam: "troostfinale", ronde: nr }, nr - 1, "btroost"));
+    }
     const verder = ronde.map(w => w.door).filter(Boolean);
     if (verder.length <= 1){
       b.klaar = true; b.winnaar = verder[0] || null;
@@ -5182,7 +5205,8 @@ export class Clubbaas extends DurableObject {
           nieuw.t = Math.max(nieuw.t, wd.gespeeld || 0);
           nieuw.lijst.push({ m: w.m, ids: wd.ids, bot: [!!wd.thuis.bot, !!wd.uit.bot], namen: [wd.thuis.naam, wd.uit.naam], beker: "Klassenbeker", rondeNaam: wd.rondeNaam || "" });
         }
-        if (nieuw.lijst.length){ lg.bordBeker = nieuw; this.vies = true; }
+        /* nooit over een nieuwere wedstrijd heen (v695): de troostfinale, de Kerstbeker of de Supercup van daarna */
+        if (nieuw.lijst.length && (!lg.bordBeker || nieuw.t > lg.bordBeker.t)){ lg.bordBeker = nieuw; this.vies = true; }
       }
       let kov = null;
       try { kov = await this.kerstOverzicht(""); } catch (e){ kov = null; }
@@ -5191,7 +5215,8 @@ export class Clubbaas extends DurableObject {
       if (bb && bb.lijst && bb.lijst.length && (!topper || bb.t > topper.t)){
         /* liefst een wedstrijd met clubs uit deze divisie, en met echte clubs in plaats van bots */
         const hier = (lg.divs[div] || { clubs: [] }).clubs, punt = x => x.ids.filter(id => hier.indexOf(id) >= 0).length * 2 + x.bot.filter(b => !b).length;
-        const w = bb.lijst.slice().sort((a, b) => punt(b) - punt(a) || a.m - b.m)[0];
+        const nieuwst = bb.lijst.filter(x => (x.t || bb.t) >= bb.t - 60000);
+        const w = (nieuwst.length ? nieuwst : bb.lijst).slice().sort((a, b) => punt(b) - punt(a) || a.m - b.m)[0];
         topper = { wed: { dag: bb.dag, div: 0, m: w.m }, kop: w.beker + (w.rondeNaam ? ", " + w.rondeNaam : "") + ": " + w.namen[0] + " - " + w.namen[1], beker: w.beker, t: bb.t };
       }
       /* de hele speelronde van de topper, voor Alle wedstrijden op het digibord */
@@ -5206,6 +5231,8 @@ export class Clubbaas extends DurableObject {
       let volgende = C.volgendeWedstrijd(nuB), soort = "";
       if (lg.beker && !lg.beker.klaar && lg.beker.rondes && lg.beker.rondes.length && tBek && tBek < volgende){ volgende = tBek; soort = "Klassenbeker"; }
       if (tKerst && tKerst < volgende){ volgende = tKerst; soort = "Kerstbeker"; }
+      const trB = soort === "Klassenbeker" ? this.troostOm(nuB) : 0, troostStraks = trB > nuB;
+      if (troostStraks) volgende = trB;
       let straks = null;
       try {
         const dv = lg.divs[div];
@@ -5216,13 +5243,13 @@ export class Clubbaas extends DurableObject {
           const mens = deel.filter(x => !x.bot).map(kort);
           if (soort === "Klassenbeker"){
             /* de open wedstrijden van de lopende bekerronde, die met clubs uit deze divisie eerst */
-            const br = lg.beker.rondes[lg.beker.rondes.length - 1] || [], weds = [];
+            const br = troostStraks ? [lg.beker.troost] : lg.beker.rondes[lg.beker.rondes.length - 1] || [], weds = [];
             for (const w of br){
               if (w.door || !w.a || !w.b) continue;
               const A = per[w.a] || await this.ctx.storage.get("snap:" + w.a), B = per[w.b] || await this.ctx.storage.get("snap:" + w.b);
               if (A && B) weds.push({ p: (per[w.a] ? 1 : 0) + (per[w.b] ? 1 : 0), w: [kort(A), kort(B)] });
             }
-            straks = { beker: soort, rondeNaam: C.bekerRonde(br.length * 2), clubs: mens, wedstrijden: weds.sort((x, y) => y.p - x.p).slice(0, 8).map(x => x.w) };
+            straks = { beker: soort, rondeNaam: troostStraks ? "troostfinale" : C.bekerRonde(br.length * 2), clubs: mens, wedstrijden: weds.sort((x, y) => y.p - x.p).slice(0, 8).map(x => x.w) };
           } else if (soort){
             straks = { beker: soort, rondeNaam: "", clubs: mens, wedstrijden: [] };
           } else {
@@ -5395,6 +5422,9 @@ export class Clubbaas extends DurableObject {
       return json(uit);
     }
     if (p === "/speel"){ await this.spelen(/^\d{4}-\d\d-\d\d$/.test(o.op || "") ? Date.parse(o.op + "T11:00:30Z") : Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
+    /* alleen voor de lokale test: de finale en de troostfinale weer open zetten */
+    if (p === "/beker" && o.terug && lg.beker){ const b = lg.beker, f = (b.rondes[b.rondes.length - 1] || [])[0]; if (f && b.rondes[b.rondes.length - 1].length === 1){ ["door", "s", "p", "walk"].forEach(k => { delete f[k]; if (b.troost) delete b.troost[k]; }); if (b.troost) delete b.troost.res; b.klaar = false; b.winnaar = null; delete b.tweede; delete b.derde; await this.bewaarLiga(); } return json({ ok: true, beker: lg.beker }); }
+    if (p === "/beker" && o.troost){ const tr = this.troostOm(Date.now()); if (tr) await this.troostSpelen(Date.now(), tr + TROOST_VOOR, true); return json({ ok: true, troost: !!tr, beker: lg.beker }); }
     if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
     /* alleen lokaal: de bekerverslagen van een gespeelde ronde van de Klassenbeker opnieuw schrijven, zonder ze te bewaren */
     /* alleen voor de lokale test: de voorbeschouwing van de volgende ronde nu schrijven */
@@ -5445,6 +5475,7 @@ export class Clubbaas extends DurableObject {
     }
     const nu = Date.now();
     if (C.netGeweest(nu)) try { await this.spelen(nu, false); } catch (e){ console.error("clubbaas: speelronde mislukt", e && e.stack || e); }
+    { const tr = this.troostOm(nu); if (tr && nu >= tr - 30000 && nu < tr + TROOST_VOOR - 60000) try { await this.troostSpelen(nu, tr + TROOST_VOOR, false); } catch (e){ console.error("clubbaas: troostfinale mislukt", e && e.stack || e); } }
     if (C.bekerNetGeweest(nu)) try { await this.bekerSpelen(nu, false); } catch (e){ console.error("clubbaas: bekerronde mislukt", e && e.stack || e); }
     this.seinen();
     if (C.kerstNetGeweest(nu)) try { await this.kerstSpelen(nu, false); } catch (e){ console.error("clubbaas: kerstbeker mislukt", e && e.stack || e); }
@@ -5456,7 +5487,8 @@ export class Clubbaas extends DurableObject {
     const sc = this.lg.supercup, kerst = C.volgendeKerst(nu + 60000);
     /* zijn er clubs met meldingen, dan loopt de klok ook af een uur voor een speelronde of bekerronde en om half vijf 's middags */
     const meld = this.lg.push && Object.keys(this.lg.push).length ? Math.min(Math.min(C.volgendeWedstrijd(nu + PUSH_VOOR + 60000), C.volgendeBeker(nu + PUSH_VOOR + 60000), C.volgendeKerst(nu + PUSH_VOOR + 60000) || Infinity) - PUSH_VOOR, pushVragenMoment(nu)) : Infinity;
-    return Math.min(C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity, meld);
+    const tr = this.troostOm(nu + 60000);
+    return Math.min(tr > nu + 60000 ? tr : Infinity, C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity, meld);
   }
   /* de meldingen van dit moment: een uur voor de aftrap (competitie, Klassenbeker, Kerstbeker) wie tegen wie speelt, en om half vijf wie zijn vragen nog niet deed.
      Elke soort gaat een keer per moment de deur uit (lg.pushGedaan, vooraf gezet: liever een keer niet dan twee keer).
@@ -6173,7 +6205,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/test/beker" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
-    return liga.fetch("https://liga/liga/beker", { method: "POST", body: "{}" });
+    return liga.fetch("https://liga/liga/beker", { method: "POST", body: JSON.stringify({ troost: !!o.troost, terug: !!o.terug }) });
   }
   if (p === "/test/zwak" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

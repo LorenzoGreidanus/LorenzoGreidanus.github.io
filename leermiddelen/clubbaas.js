@@ -2813,7 +2813,11 @@
       (lotAfMoment() ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLotAf">' + bekerIcoon(18, '#F26749') + ' Aftellen naar de loting</button>' : '') + '</span>' +
       (j.divisies && j.divisies.length > 1 ? '<label class="cb-bord-div"><select id="cbBordDiv" aria-label="Divisie">' + j.divisies.map(function(d){ return '<option value="' + d + '"' + (d === j.div ? ' selected' : '') + '>' + C.divNaam(d) + '</option>'; }).join('') + '</select></label>' : '<span class="cb-bord-div">' + C.divNaam(j.div) + '</span>');
   }
+  var bordBegon = 0;
+  /* loopt er op het bord een verse wedstrijd (intro of herhaling)? Dan wacht de aftelling en de volgende wedstrijd (v695: troostfinale voor de finale) */
+  function bordLoopt(){ return bordVers && (Date.now() - bordBegon < 25000 || !!(speler2 && speler2.speelt && speler2.t < speler2.totaal)); }
   function bordSpeel(t){
+    bordBegon = Date.now();
     wedKeuze = { dag: t.wed.dag, div: t.wed.div, m: t.wed.m };
     $('cbBordWacht').style.display = 'none'; $('cb-wedstrijd').hidden = false; tekenWedstrijd();
   }
@@ -2834,7 +2838,7 @@
       if (bordFase){
         /* tijdens het aftellen en het wachten: alleen de wedstrijd van na de aftrap komt in beeld */
         if (t && sleutel !== bordGezien && t.t >= bordAftrap - 120000){ bordFase = ''; bordAfTeken(); bordGezien = sleutel; bordVers = true; bordConf = null; bordVol = true; bordKop(); bordSpeel(t); }
-      } else if (t && (sleutel !== bordGezien) && (vers || eerst)){
+      } else if (t && (sleutel !== bordGezien) && (vers || eerst) && !(bordGezien && bordLoopt())){
         bordGezien = sleutel; bordVers = !!vers; bordConf = null; bordSpeel(t);
       } else if (!t){
         $('cb-wedstrijd').hidden = true; $('cbBordWacht').style.display = '';
@@ -2850,7 +2854,7 @@
      bord om de paar seconden of de wedstrijd er al is, en speelt hem dan vanzelf af. */
   function bordTik(){
     var r = bordVolgende - nu(), el = $('cbBordAftel'); if (el) el.textContent = r > 0 ? duur(r) : 'nu bezig';
-    if (!bordFase && r > 0 && r <= 5 * 60000){
+    if (!bordFase && r > 0 && r <= 5 * 60000 && !bordLoopt()){
       bordFase = 'af'; bordAftrap = bordVolgende; bordConf = null; bordUitDicht();
       stopWedstrijd(); $('cb-wedstrijd').innerHTML = ''; $('cb-wedstrijd').hidden = true; bordKop();
     }
@@ -2883,7 +2887,7 @@
       var rij = band.map(function(c){ return logo(c, 84); }).join('');
       bordDuel = -2; el.classList.add('cb-introaan'); el.classList.remove('slot');
       el.innerHTML = '<div class="cb-intro' + (st.beker ? ' beker' : '') + '"><i class="cb-intro-licht a"></i><i class="cb-intro-licht b"></i>' +
-        '<header><span class="cb-intro-live"><i></i>' + (st.beker ? esc(st.beker) + ' live' : 'Clubbaas live') + '</span><span class="cb-hand">' + (st.beker ? (st.rondeNaam ? esc(st.rondeNaam.charAt(0).toUpperCase() + st.rondeNaam.slice(1)) + ' · winnen of eruit' : 'Winnen of eruit') : C.divNaam(bordDiv) + (weds.length && st.ronde ? ' · speelronde ' + st.ronde : '')) + '</span></header>' +
+        '<header><span class="cb-intro-live"><i></i>' + (st.beker ? esc(st.beker) + ' live' : 'Clubbaas live') + '</span><span class="cb-hand">' + (st.beker ? (st.rondeNaam ? esc(st.rondeNaam.charAt(0).toUpperCase() + st.rondeNaam.slice(1)) + (st.rondeNaam === 'troostfinale' ? ' · om de derde plek' : ' · winnen of eruit') : 'Winnen of eruit') : C.divNaam(bordDiv) + (weds.length && st.ronde ? ' · speelronde ' + st.ronde : '')) + '</span></header>' +
         '<div class="cb-intro-duel" id="cbIntroDuel"></div>' +
         '<div class="cb-intro-klok"><span>Aftrap over</span><b id="cbIntroKlok"></b></div>' +
         (rij ? '<div class="cb-intro-band" aria-hidden="true"><div style="animation-duration:' + Math.max(50, Math.round(band.length * 2.8)) + 's">' + rij + rij + '</div></div>' : '') +
