@@ -8,7 +8,7 @@ window.CBSPELER = function(ctx){
   var SFX = window.CBSFX || (window.CBSFX = (function(){
     var MAP = 'clubbaas-sfx/', NAMEN = ['publiek', 'spanning1', 'spanning2', 'schot', 'kop', 'pass', 'goal', 'net', 'mis', 'paal', 'redding', 'stilte'];
     /* hoe hard elk geluid meedoet (0 tot 1): bewust laag, het is achtergrond bij de beelden */
-    var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.3, kop: 0.26, pass: 0.16, goal: 0.34, net: 0.26, mis: 0.24, paal: 0.32, redding: 0.26, stilte: 0.2 };
+    var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.3, kop: 0.26, pass: 0.24, goal: 0.34, net: 0.26, mis: 0.24, paal: 0.32, redding: 0.26, stilte: 0.2 };
     var ctx = null, uit = null, buf = {}, bezig = false, pubG = null, spanG = null, spanBron = null, spanNr = 0, tik = 0, klok = 0, hard = 1, gespeeld = [];
     function haal(naam){
       fetch(MAP + naam + '.mp3').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(a){
@@ -1076,6 +1076,7 @@ window.CBSPELER = function(ctx){
       if (fasen){
         var fz = fasen[fasen.length - 1];
         for (var z = 0; z < fasen.length; z++) if (f < fasen[z].b){ fz = fasen[z]; break; }
+        var fzNr = z;
         var u = Math.max(0, Math.min(1, (f - fz.a) / (fz.b - fz.a)));
         if (fz.wie){ balPos = voet(fz.wie[0], fz.wie[1]); balPos.h = 0; houder = fz.wie; }
         else if (fz.rust){ balPos = { x: fz.rust.x, y: fz.rust.y, h: 0 }; }
@@ -1238,7 +1239,9 @@ window.CBSPELER = function(ctx){
       var inSpel = s.soort !== 'intro' && s.soort !== 'opst' && s.soort !== 'begin' && s.soort !== 'eind';
       SFX.sfeer(!!(st.geluid && st.speelt && !st.wacht && inSpel && st.t < st.totaal), s.soort === 'kans' && !herhaal ? (f < 0.2 ? f * 5 : f < 0.78 ? 1 : Math.max(0, 1 - (f - 0.78) * 6)) : s.soort === 'pen' && f < 0.56 ? 0.6 : 0);
       if (st.geluid && st.speelt && window.GELUID){
-        var klank = function(naam, sl){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; if (naam.charAt(0) === '~') SFX.speel(naam.slice(1)); else GELUID.speel(naam); };
+        var klank = function(naam, sl, keer){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; if (naam.charAt(0) === '~') SFX.speel(naam.slice(1), keer); else GELUID.speel(naam); };
+        /* elke pass: een tik op de bal als hij vertrekt, iets harder bij een lange bal (v698) */
+        if (fasen && fz && fz.van && fz.naar && !fz.schot && !herhaal && !(s.soort === 'aftrap')) klank('~pass', segNr + 'p' + fzNr, fz.lang ? 1.5 : 1);
         if (segNr <= 2 && s.soort !== 'intro' && s.soort !== 'opst') klank('fluit', 'begin');
         if (s.soort === 'na' && s.mom.var === 'bs' && f >= 0.5) klank('fluit', segNr + 'v');
         if (s.soort === 'kans' && !herhaal){
