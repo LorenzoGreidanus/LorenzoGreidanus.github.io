@@ -137,19 +137,32 @@
 .cb-schottel{margin-top:8px;display:grid;gap:4px}.cb-schottel p{margin:0;font-size:.78rem;line-height:1.4}.cb-schottel i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(var(--op) / .35)}
 .cb-verloop svg{display:block;width:100%;height:auto;margin-top:6px}
 .cb-verloop [data-verloopspeel]{margin-top:10px}
-.cb-race{width:min(560px,calc(100% - 24px))}
-.cb-race h2{margin:0 0 4px}
-.cb-racestand{margin:0 0 12px;font-weight:600;color:#F2D649}
+.cb-race{width:min(600px,calc(100% - 24px))}
+.cb-race h2{margin:0 0 6px}
+.cb-racekop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 6px}
+.cb-racestand{font-size:1.15rem;color:#F2D649;font-variant-numeric:tabular-nums}
+.cb-raceteller{font-size:.85rem;opacity:.75}
+.cb-racetijd{height:4px;border-radius:2px;background:rgba(251,246,241,.12);margin:0 0 12px;overflow:hidden}
+.cb-racetijd i{display:block;height:100%;width:0;background:#EA9836;transition:width var(--schuif,600ms) linear}
 .cb-racebaan{position:relative;margin-bottom:16px}
-.cb-racerij{position:absolute;left:0;right:0;top:0;height:27px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-radius:9px;background:rgba(251,246,241,.06);transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .4s,background .4s}
-.cb-racerij.mijn{background:rgba(242,103,73,.28);box-shadow:inset 0 0 0 1.5px #F26749}
-.cb-racerij.kop{background:rgba(212,169,58,.3)}
-.cb-racerij.nog{opacity:.35}
-.cb-raceplek{width:24px;text-align:right;font-variant-numeric:tabular-nums}
+.cb-racerij{position:absolute;left:0;right:0;top:0;height:27px;display:flex;align-items:center;gap:8px;padding:0 6px;will-change:transform;transition:transform var(--schuif,600ms) cubic-bezier(.45,0,.2,1)}
+.cb-raceplek{width:22px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .cb-racerij svg{flex:none}
-.cb-racenaam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cb-racept{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
-@media (prefers-reduced-motion:reduce){.cb-racerij{transition:none}}.cb-verloop .as text{font-size:8px;fill:var(--zacht)}
+.cb-racebalk{position:relative;flex:1;min-width:0;height:23px;border-radius:6px;background:rgba(251,246,241,.06);overflow:hidden;display:flex;align-items:center}
+.cb-racebalk i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--kl);opacity:.55;border-radius:6px;transition:width var(--schuif,600ms) cubic-bezier(.45,0,.2,1)}
+.cb-racenaam{position:relative;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.cb-racerij.mijn .cb-racebalk{box-shadow:inset 0 0 0 2px #F26749}
+.cb-racerij.mijn .cb-racenaam{font-weight:700}
+.cb-racerij.kop .cb-raceplek{color:#D4A93A}
+.cb-racerij.kop .cb-racebalk{box-shadow:inset 0 0 0 2px #D4A93A}
+.cb-racerij.kop.mijn .cb-racebalk{box-shadow:inset 0 0 0 2px #D4A93A,inset 0 0 0 4px #F26749}
+.cb-racept{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;width:30px;flex:none;text-align:right}
+.cb-racepijl{width:12px;flex:none;font-size:.7rem;text-align:center}
+.cb-racepijl.op{color:#7BD88F}
+.cb-racepijl.neer{color:#F26749}
+.cb-race .cb-rij{justify-content:flex-end;gap:8px}
+.cb-racedirect .cb-racerij,.cb-racedirect .cb-racebalk i,.cb-racedirect .cb-racetijd i{transition:none}
+@media (prefers-reduced-motion:reduce){.cb-racerij,.cb-racebalk i,.cb-racetijd i{transition:none}}.cb-verloop .as text{font-size:8px;fill:var(--zacht)}
 .cb-verloop .lijnen path{fill:none;stroke:rgb(var(--op) / .16);stroke-width:1.2;stroke-linejoin:round}.cb-verloop .lijnen g:hover path{stroke:rgb(var(--op) / .5)}
 .cb-verloop .lijnen g.kop path{stroke:#D4A93A;stroke-width:2}.cb-verloop .lijnen g.kop circle{fill:#D4A93A}
 .cb-verloop .lijnen g.mijn path{stroke:#F26749;stroke-width:2.6}.cb-verloop .lijnen g.mijn circle{fill:#F26749}

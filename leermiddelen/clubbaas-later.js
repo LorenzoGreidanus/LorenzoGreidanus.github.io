@@ -996,41 +996,81 @@
       '<p class="cb-legenda cb-verloopleg">' + (mp ? '<span><i class="mijn"></i>' + K.esc(mijn) + ' (hoogst ' + beste + 'e, laagst ' + slechtste + 'e)</span>' : '') + (kop && kop !== mijn ? '<span><i class="kop"></i>' + K.esc(kop) + ', de koploper</span>' : '') + '</p>' +
       (v.punten ? '<button type="button" class="cb-knop cb-koraal cb-smal" data-verloopspeel="1">Speel de stand af</button>' : '') + '</div>';
   }
-  /* de stand als film: elke speelronde schuiven de clubs naar hun nieuwe plek en tellen de punten op */
+  /* de stand als film. De plek per ronde wordt hier opnieuw bepaald uit de punten van de clubs die nu in de divisie
+     spelen (zo kunnen twee clubs nooit dezelfde plek hebben, ook niet als er clubs bij kwamen of weggingen). Een stap
+     duurt langer dan het schuiven, zodat de rijen altijd stilstaan voor de volgende ronde. */
   function speelVerloop(){
     var l = K.ligaNu(), v = l.verloop; if (!v || !v.punten || !v.rondes || v.rondes.length < 2) return;
     var per = {}; (l.clubs || []).forEach(function(c){ per[c.naam] = c; });
-    var namen = Object.keys(v.namen).filter(function(nm){ return per[nm]; }), n = namen.length, R2 = v.rondes.length, RIJ = 30;
+    var namen = (l.clubs || []).map(function(c){ return c.naam; }), n = namen.length, R2 = v.rondes.length, RIJ = 30;
+    if (!n) return;
+    var STAP = Math.max(650, Math.min(1300, 17000 / R2)), SCHUIF = Math.round(STAP * 0.6);
+    /* per ronde: punten en plek van elke club; zonder gegevens (nog niet in de divisie) telt de club als 0 punten */
+    var pt = [], plek = [];
+    for (var r = 0; r < R2; r++){
+      var p = namen.map(function(nm){ var a = v.punten[nm]; return a && a[r] != null ? +a[r] : (r && pt[r - 1] ? pt[r - 1][namen.indexOf(nm)] : 0); });
+      var oud = r ? plek[r - 1] : namen.map(function(x, k){ return k; });
+      var sv = namen.map(function(nm){ var a = v.namen[nm]; return a && a[r] ? a[r] : 99; });
+      var volg = namen.map(function(x, k){ return k; }).sort(function(a, b){ return p[b] - p[a] || (r === R2 - 1 ? a - b : sv[a] - sv[b] || oud[a] - oud[b]); });
+      var pl = []; volg.forEach(function(k, q){ pl[k] = q; });
+      pt.push(p); plek.push(pl);
+    }
+    var maxPt = Math.max(1, Math.max.apply(null, pt[R2 - 1]));
     var d = document.createElement('dialog'); d.className = 'cb-update cb-race'; d.setAttribute('aria-labelledby', 'cbRaceKop');
+    d.style.setProperty('--schuif', SCHUIF + 'ms');
     d.innerHTML = '<p class="cb-update-sub">zo liep het seizoen</p><h2 id="cbRaceKop">' + K.esc(K.C.divNaam(l.div || 1)) + '</h2>' +
-      '<p class="cb-racestand" aria-live="polite">Voor de eerste speelronde</p>' +
-      '<div class="cb-racebaan" style="height:' + (n * RIJ) + 'px">' + namen.map(function(nm, i){
+      '<div class="cb-racekop"><b class="cb-racestand" aria-live="polite"></b><span class="cb-raceteller"></span></div>' +
+      '<div class="cb-racetijd"><i></i></div>' +
+      '<div class="cb-racebaan" style="height:' + (n * RIJ) + 'px">' + namen.map(function(nm, k){
         var c = per[nm];
-        return '<div class="cb-racerij' + (c.jij ? ' mijn' : '') + '" data-race="' + i + '" style="transform:translateY(' + (i * RIJ) + 'px)"><b class="cb-raceplek">' + (i + 1) + '</b>' + K.C.logoSvg(c.logo, c.k1, c.k2, 24, '', c.vorm, c.letters) + '<span class="cb-racenaam">' + K.esc(nm) + '</span><em class="cb-racept">0</em></div>';
+        return '<div class="cb-racerij' + (c.jij ? ' mijn' : '') + '" data-race="' + k + '" style="transform:translateY(' + (k * RIJ) + 'px);--kl:' + K.esc(c.k1 || '#83A5F2') + '"><b class="cb-raceplek">' + (k + 1) + '</b>' + K.C.logoSvg(c.logo, c.k1, c.k2, 22, '', c.vorm, c.letters) +
+          '<span class="cb-racebalk"><i></i><span class="cb-racenaam">' + K.esc(nm) + '</span></span><em class="cb-racept">0</em><span class="cb-racepijl" aria-hidden="true"></span></div>';
       }).join('') + '</div>' +
-      '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-racenog="1">Opnieuw</button><button type="button" class="cb-knop cb-koraal" data-racedicht="1">Sluiten</button></div>';
+      '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-racepauze="1">Pauze</button><button type="button" class="cb-knop cb-rand" data-racenog="1">Opnieuw</button><button type="button" class="cb-knop cb-koraal" data-racedicht="1">Sluiten</button></div>';
     document.body.appendChild(d);
-    var rijen = d.querySelectorAll('[data-race]'), kop = d.querySelector('.cb-racestand'), klok = 0, stil = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function zet(r){
-      namen.forEach(function(nm, i){
-        var pl = v.namen[nm][r], pt = v.punten[nm][r], el = rijen[i];
-        if (!pl){ el.classList.add('nog'); return; }
-        el.classList.remove('nog'); el.style.transform = 'translateY(' + ((pl - 1) * RIJ) + 'px)';
-        el.querySelector('.cb-raceplek').textContent = pl; el.querySelector('.cb-racept').textContent = pt || 0;
-        el.classList.toggle('kop', pl === 1);
+    var rijen = [].slice.call(d.querySelectorAll('[data-race]')), kop = d.querySelector('.cb-racestand'), tel = d.querySelector('.cb-raceteller'), tijd = d.querySelector('.cb-racetijd i'), pauzeKnop = d.querySelector('[data-racepauze]');
+    var klok = 0, nu = -1, loopt = false, telAnim = 0, stil = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function zet(r, direct){
+      var vorig = nu; nu = r;
+      if (direct){ d.classList.add('cb-racedirect'); void d.offsetHeight; }
+      rijen.forEach(function(el, k){
+        var q = plek[r][k], van = vorig >= 0 ? plek[vorig][k] : q;
+        el.style.transform = 'translateY(' + (q * RIJ) + 'px)';
+        el.querySelector('.cb-raceplek').textContent = q + 1;
+        el.querySelector('.cb-racebalk i').style.width = (pt[r][k] / maxPt * 100).toFixed(1) + '%';
+        el.classList.toggle('kop', q === 0);
+        var pijl = el.querySelector('.cb-racepijl');
+        pijl.className = 'cb-racepijl' + (direct || vorig < 0 || q === van ? '' : q < van ? ' op' : ' neer');
+        pijl.textContent = direct || vorig < 0 || q === van ? '' : q < van ? '▲' : '▼';
       });
-      kop.textContent = 'Na speelronde ' + v.rondes[r] + (r === R2 - 1 ? ' (nu)' : '');
+      /* de punten tellen mee op met het schuiven */
+      cancelAnimationFrame(telAnim);
+      var van0 = vorig >= 0 && !direct ? pt[vorig] : pt[r], t0 = performance.now();
+      var telStap = function(t){
+        var f = direct ? 1 : Math.min(1, (t - t0) / SCHUIF);
+        rijen.forEach(function(el, k){ el.querySelector('.cb-racept').textContent = Math.round(van0[k] + (pt[r][k] - van0[k]) * f); });
+        if (f < 1) telAnim = requestAnimationFrame(telStap);
+      };
+      telAnim = requestAnimationFrame(telStap);
+      if (direct){ void d.offsetHeight; d.classList.remove('cb-racedirect'); }
+      kop.textContent = 'Na speelronde ' + v.rondes[r];
+      tel.textContent = (r + 1) + ' van ' + R2 + (r === R2 - 1 ? ' · de stand van nu' : '');
+      tijd.style.width = ((r + 1) / R2 * 100).toFixed(1) + '%';
     }
-    function speel(){
-      clearTimeout(klok); var r = 0;
-      namen.forEach(function(nm, i){ rijen[i].style.transform = 'translateY(' + (i * RIJ) + 'px)'; });
-      if (stil){ zet(R2 - 1); return; }
-      var stap = function(){ zet(r); r++; if (r < R2) klok = setTimeout(stap, r === 1 ? 900 : Math.max(450, 9000 / R2)); };
-      klok = setTimeout(stap, 700);
+    function stop(){ clearTimeout(klok); loopt = false; pauzeKnop.textContent = nu >= R2 - 1 ? 'Pauze' : 'Verder'; pauzeKnop.disabled = nu >= R2 - 1; }
+    function verder(){
+      loopt = true; pauzeKnop.textContent = 'Pauze'; pauzeKnop.disabled = false;
+      var stap = function(){ if (nu >= R2 - 1){ stop(); return; } zet(nu + 1); klok = setTimeout(stap, nu === R2 - 1 ? 0 : STAP); };
+      klok = setTimeout(stap, nu < 0 ? 0 : STAP);
     }
-    var dicht = function(){ clearTimeout(klok); if (d.open) d.close(); d.remove(); };
-    d.addEventListener('cancel', function(){ clearTimeout(klok); setTimeout(function(){ d.remove(); }, 0); });
-    d.addEventListener('click', function(e){ if (e.target.closest('[data-racedicht]') || e.target === d) dicht(); else if (e.target.closest('[data-racenog]')) speel(); });
+    function speel(){ clearTimeout(klok); nu = -1; zet(0, true); if (stil){ zet(R2 - 1, true); stop(); return; } nu = 0; klok = setTimeout(verder, 900); }
+    var dicht = function(){ clearTimeout(klok); cancelAnimationFrame(telAnim); if (d.open) d.close(); d.remove(); };
+    d.addEventListener('cancel', function(){ clearTimeout(klok); cancelAnimationFrame(telAnim); setTimeout(function(){ d.remove(); }, 0); });
+    d.addEventListener('click', function(e){
+      if (e.target.closest('[data-racedicht]') || e.target === d) dicht();
+      else if (e.target.closest('[data-racenog]')) speel();
+      else if (e.target.closest('[data-racepauze]')){ if (loopt) stop(); else if (nu < R2 - 1) verder(); }
+    });
     d.showModal(); speel();
   }
   document.addEventListener('click', function(e){ if (e.target.closest('[data-verloopspeel]')) speelVerloop(); });
