@@ -1288,6 +1288,8 @@ const DOCENTVEIL = [{ id: "d2026-12-15", div: 1, naam: "Mevrouw Schipper", van: 
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
+/* op deze dagen kiest de beheerder de legende: dinsdag 15 december 2026 een van 2.000 tot 2.400 munten (kwaliteit 87 of 88) */
+const LEGENDEDAG = { "2026-12-15": ["Patrick Kluivert", "Marc Overmars", "David Beckham", "Ruud Krol", "Johnny Rep"] };
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -3482,7 +3484,9 @@ export class Clubbaas extends DurableObject {
     await this.laadEig();
     const lijst = C.LEGENDES.filter(l => !this.eig[l[0]]);
     if (!lijst.length){ lg.legende = { dag: vandaag, geen: true }; return lg.legende; }
-    const l = lijst[C.hash("legende:" + vandaag) % lijst.length];
+    /* een vaste legende op een dag (v692): de eerste uit het rijtje die nog bij geen club speelt; anders het gewone rooster */
+    const vastL = (LEGENDEDAG[vandaag] || []).map(n => lijst.find(x => x[0] === n)).filter(Boolean)[0];
+    const l = vastL || lijst[C.hash("legende:" + vandaag) % lijst.length];
     lg.legende = { dag: vandaag, id: "L" + willekeur(7), naam: l[0], rol: l[1], pos: C.ROLLEN[l[1]][1], kw: l[2], prijs: C.legendePrijs(l[2]) };
     this.vies = true;
     return lg.legende;
