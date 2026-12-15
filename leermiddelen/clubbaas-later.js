@@ -1291,8 +1291,13 @@
       (verborgen ? '<button type="button" class="cb-link" id="cbProgAlles">Toon ook de ' + verborgen + ' eerdere wedstrijden</button>' : K.programmaAlles ? '<button type="button" class="cb-link" id="cbProgAlles">Alleen de laatste wedstrijden</button>' : '') +
       '<ol class="cb-programma cb-bekerprog">' + li + '</ol>' + (later ? '<button type="button" class="cb-link" id="cbProgLater">Toon ook de ' + later + ' wedstrijden daarna</button>' : '') + (rust.length && !later ? '<p class="cb-klein" style="margin:8px 0 0">' + (laatste ? 'Je divisie speelt de laatste competitiewedstrijd op ' + K.dagKort(laatste.t) + '.' : 'Je divisie is klaar met de competitie.') + ' Op ' + rust.length + (rust.length === 1 ? ' speeldag' : ' speeldagen') + ' tot ' + K.dagKort(comp[comp.length - 1].t) + ' speelt alleen een grotere divisie; jij speelt dan vriendschappelijk.</p>' : '') + '<p class="cb-klein">Klik een uitslag om de wedstrijd terug te kijken.</p></div>';
   }
+  /* (v718) een talent: groeit nog tot zijn plafond (pot) als hij speelt. Ook op de markt en bij andere clubs zichtbaar. */
+  function isTalent(s){ return !!(s && s.jeugd && s.pot > s.kw); }
+  function talentTag(s){ return isTalent(s) ? ' <i class="cb-talent" title="Talent: groeit tot ' + s.pot + ' als hij speelt">talent</i>' : ''; }
+  function talentTekst(s){ return isTalent(s) ? ' · <b class="cb-talgroei">groeit tot ' + s.pot + '</b>' : ''; }
+  function zoekPast(s){ var z = (K.marktZoek || '').trim().toLowerCase(); return !z || s.naam.toLowerCase().indexOf(z) >= 0 || (s.club || '').toLowerCase().indexOf(z) >= 0; }
   function marktSorteer(lijst, vandaag){
-    var l = lijst.filter(function(s){ return (K.marktFilter === 'alles' || s.pos === K.marktFilter) && (!K.marktBetaal || s.prijs <= K.club.munten); });
+    var l = lijst.filter(function(s){ return (K.marktFilter === 'alles' || (K.marktFilter === 'talent' ? isTalent(s) : s.pos === K.marktFilter)) && (!K.marktBetaal || s.prijs <= K.club.munten) && zoekPast(s); });
     var f = { nieuw: function(a, b){ return (b.dag === vandaag) - (a.dag === vandaag); }, kw: function(a, b){ return b.kw - a.kw; }, prijs: function(a, b){ return a.prijs - b.prijs; }, waarde: function(a, b){ return (b.kw / b.prijs) - (a.kw / a.prijs); } }[K.marktSort] || function(){ return 0; };
     return l.sort(f);
   }
@@ -1369,6 +1374,7 @@
     if (!x.n) return '<span class="cb-vgl beter">je hebt geen ' + K.LINIE[l] + '</span>';
     if (x.zwak && s.kw > x.zwak.kw) return '<span class="cb-vgl beter">wordt basisspeler: +' + (s.kw - x.zwak.kw) + ' op ' + K.esc(achternaam(x.zwak.naam)) + '</span>';
     var d = s.kw - x.beste.kw;
+    if (isTalent(s) && s.pot > x.beste.kw && d <= 0) return '<span class="cb-vgl beter">nu ' + (d === 0 ? 'even goed als' : -d + ' onder') + ' je beste ' + K.LINIE[l] + ', later +' + (s.pot - x.beste.kw) + '</span>';
     return '<span class="cb-vgl">' + (d > 0 ? '+' + d + ' op je beste ' + K.LINIE[l] : d === 0 ? 'even goed als je beste ' + K.LINIE[l] : d + ' onder je beste ' + K.LINIE[l]) + '</span>';
   }
   function nodigKaart(per){
@@ -1383,7 +1389,7 @@
     var actie = kv ? '<span class="cb-tekort">kopen vanaf ' + kv.uur + '</span>' : vol ? '<span class="cb-tekort">selectie vol</span>' : te ? '<span class="cb-tekort">nog ' + K.munt(s.prijs - t.munten) + ' munten nodig</span>' :
       '<span class="cb-koopknoppen"><button type="button" class="cb-knop cb-oker" data-koop="' + s.id + '">' + (s.club ? 'Kopen' : 'Contract geven') + '</button></span>';
     var ster = '<button type="button" class="cb-ster" data-volg="' + s.id + '" aria-pressed="' + gevolgd + '" title="' + (gevolgd ? 'Van je volglijst halen' : 'Op je volglijst zetten') + '" aria-label="' + K.esc(s.naam) + (gevolgd ? ' van je volglijst halen' : ' volgen') + '">' + (gevolgd ? '★' : '☆') + '</button>';
-    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + '">' + K.gezicht(s.naam, 30, s.pos) + '<div><b>' + K.esc(s.naam) + docentTag(s.naam) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + K.esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + K.linie(s) + ' · kwaliteit ' + s.kw + '</span></small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + K.rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + (s.was ? '<s class="cb-was">' + K.munt(s.was) + '</s> ' : '') + K.munt(s.prijs) + '</b>' + actie + ster + '</div>';
+    return '<div class="cb-mrij' + (te || vol ? ' cb-te' : '') + (isTalent(s) ? ' cb-mtalent' : '') + '" data-zoek="' + K.esc((s.naam + ' ' + (s.club || '')).toLowerCase()) + '">' + K.gezicht(s.naam, 30, s.pos) + '<div><b>' + K.esc(s.naam) + docentTag(s.naam) + talentTag(s) + (s.dag === vandaag ? ' <span class="cb-vers">nieuw</span>' : '') + '</b><small>' + (s.club ? 'van ' + K.esc(s.club) : 'vrije speler') + '<span class="cb-telkw"> · ' + K.linie(s) + ' · kwaliteit ' + s.kw + '</span>' + talentTekst(s) + '</small>' + vergelijk(s, per) + '</div><b class="cb-mplek">' + K.rolTag(s) + '</b><span class="cb-weg"><b>' + s.kw + '</b></span><b class="cb-mprijs">' + (s.was ? '<s class="cb-was">' + K.munt(s.was) + '</s> ' : '') + K.munt(s.prijs) + '</b>' + actie + ster + '</div>';
   }
   /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
   function selectieRij(s, per, open){
@@ -1427,8 +1433,9 @@
         K.vsSoort === 'koop' && (sp.vast > K.nu() || weekVol) ? '<p class="cb-vsnee">' + (sp.vast > K.nu() ? K.esc(sp.naam) + ' is net van club gewisseld en kan tot ' + K.tijdTekst(sp.vast).split(' om ')[0] + ' niet gekocht worden.' : 'Je hebt deze week al ' + kp.max + ' transfers met klasgenoten gedaan. Maandag kan het weer.') + ' Huren kan wel.</p>' :
         '<label class="cb-veld"><span>Jouw bod in munten' + (pr ? ' <small>(tussen ' + K.munt(pr[0]) + ' en ' + K.munt(pr[1]) + ')</small>' : '') + '</span><input type="number" inputmode="numeric" id="cbVsBedrag" min="' + (pr ? pr[0] : K.R.vsMin) + '" max="' + (pr ? Math.min(pr[1], K.club.munten) : K.club.munten) + '" step="10" value="' + Math.min(K.club.munten, K.vsVoorstel(sp)) + '"></label>' + vsZinKeuze('bod', 'cbVsZin', K.vsZinBod) +
         '<button type="button" class="cb-knop cb-oker" data-vsstuur="' + K.esc(sp.id) + '">Voorstel sturen</button>') +
+        (isTalent(sp) ? '<p class="cb-klein cb-talentuitleg"><i class="cb-talent">talent</i> ' + K.esc(sp.naam) + ' is nu ' + sp.kw + ' en groeit tot ' + sp.pot + ' als hij speelt: elke ' + K.R.jeugdGroeiPer + ' wedstrijden een punt. Hij blijft een talent als je hem koopt of huurt.</p>' : '') +
         '<p class="cb-klein">Hij is ' + K.munt(K.vsWaarde(sp.kw)) + ' munten waard. Je munten gaan opzij tot ' + K.esc(c.naam) + ' antwoordt; zegt de club nee of antwoordt hij niet binnen een dag, dan krijg je ze terug.' + (K.vsSoort === 'huur' ? ' Na de huur gaat hij vanzelf terug.' : '') + '</p></div>';
-      return '<div class="cb-vsrij">' + K.gezicht(sp.naam, 28, sp.pos) + '<div><b>' + K.esc(sp.naam) + '</b><small>' + K.rolTag(sp) + ' · kwaliteit ' + sp.kw + ' · waard ' + K.munt(K.vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
+      return '<div class="cb-vsrij">' + K.gezicht(sp.naam, 28, sp.pos) + '<div><b>' + K.esc(sp.naam) + talentTag(sp) + '</b><small>' + K.rolTag(sp) + ' · kwaliteit ' + sp.kw + talentTekst(sp) + ' · waard ' + K.munt(K.vsWaarde(sp.kw)) + '</small></div>' + knop + form + '</div>';
     }).join('');
     return '<section class="cb-kaart"><div class="cb-rij"><h2>Spelers van andere clubs</h2><span class="cb-klein">altijd kopen of huren, de andere club beslist</span></div>' +
       kies + '<label class="cb-veld cb-vsclubs"><span>Club</span><select id="cbVsClub">' + clubs.map(function(x){ return '<option value="' + K.esc(x.id) + '"' + (x.id === K.vsClub ? ' selected' : '') + '>' + K.esc(x.naam) + ' (' + x.spelers.length + ' spelers)</option>'; }).join('') + '</select></label>' +
@@ -1473,6 +1480,7 @@
     var bod = t.bod ? '<div class="cb-kaart cb-bod"><h3>Bod op ' + K.esc(t.bod.naam) + '</h3><p class="cb-klein" style="margin:0">' + K.esc(t.bod.club) + ' biedt ' + K.munt(t.bod.prijs) + ' munten. Hij is ' + K.munt((K.speler(t.bod.id) || {}).waarde || 0) + ' waard.</p>' +
       '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-bod="0">Weigeren</button><button type="button" class="cb-knop cb-oker" data-bod="1">Verkopen voor ' + K.munt(t.bod.prijs) + '</button></div></div>' : '';
     var filters = [['alles', 'Alles'], ['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']];
+    if ((K.marktLijst || []).some(isTalent) || K.marktFilter === 'talent') filters.push(['talent', 'Talenten']);
     var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij ' + K.R.middenRondes + ' speelrondes open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + K.R.transferTot + '.') + '</p>' :
       !K.marktLijst ? '<p class="cb-klein">De markt wordt geladen...</p>' :
       '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span><span></span></div>' + marktSorteer(K.marktLijst, vandaag).map(function(s){ return marktRij(s, per, vandaag); }).join('') + '</div>';
@@ -1491,7 +1499,8 @@
       (open && vn.dicht && vn.dicht > K.nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + K.duur(vn.dicht - K.nu()) + '</b><small>' + K.dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
       (open ? '<div class="cb-seg" role="group" aria-label="Welke spelers">' + filters.map(function(f){ return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (f[0] === K.marktFilter) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-marktopties"><label>Sorteer op <select id="cbMarktSort">' + [['nieuw', 'nieuw eerst'], ['kw', 'kwaliteit (hoog eerst)'], ['prijs', 'prijs (laag eerst)'], ['waarde', 'meeste kwaliteit per munt']].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === K.marktSort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (K.marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label></div>' : '') + markt + '</section>' + vsAndereKaart() +
+        '<label class="cb-vink"><input type="checkbox" id="cbMarktBetaal"' + (K.marktBetaal ? ' checked' : '') + '> alleen wat ik kan betalen</label>' +
+        '<label class="cb-marktzoek"><span class="sronly">Zoek een speler</span><input type="search" id="cbMarktZoek" placeholder="Zoek op naam of club" autocomplete="off" value="' + K.esc(K.marktZoek || '') + '"></label></div>' : '') + markt + '</section>' + vsAndereKaart() +
       (open ? '' : selectie) + '</div><aside class="cb-kol">' + bod + vsKaart() + volgKaart(open) + K.legendeKaart(true) + (open ? selectie : '') + '</aside></div>';
     /* om het koopmoment opnieuw tekenen, zodat de koopknoppen verschijnen */
     var kvT = K.C.koopVanaf(K.nu()); clearTimeout(tekenTransfers.kv);

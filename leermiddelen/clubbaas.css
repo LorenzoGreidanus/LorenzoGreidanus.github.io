@@ -524,7 +524,33 @@ details.cb-meldkaart[open] summary{margin-bottom:10px}.cb-meldkeuze{display:flex
 /* waarom */
 .cb-waarom ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.82rem;color:var(--ink2);line-height:1.45}
 /* transfermarkt */
-.cb-marktopties{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:.8rem;color:var(--zacht)}.cb-marktopties select{margin-left:6px;min-height:32px;border-radius:8px;background:var(--vlak3);color:var(--ink);border:1px solid rgba(131,165,242,.4);font:inherit;padding:0 6px}
+.cb-marktopties{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:.8rem;color:var(--zacht)}
+/* (v718) zoeken op de markt en talenten zichtbaar bij kopen en bieden */
+.cb-marktzoek{flex:1 1 180px;min-width:0}
+/* (v718) opstelling: slepen met een vinger, waarschuwingen, talenten */
+#cbVeld .cb-plek{touch-action:none}
+.cb-bankspeler{-webkit-touch-callout:none;user-select:none}
+.cb-geest{box-shadow:0 10px 26px rgba(9,14,36,.45);border-radius:12px}
+.cb-plek small.moe{background:#EA9836;color:#14224C}
+.cb-plektal{position:absolute;left:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:#83A5F2;color:#14224C;font:700 .55rem/15px Poppins,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1.5px #14224C}
+.cb-zorgen ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.cb-zorgen li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cb-zorgen li span{flex:1 1 200px;min-width:0}
+.cb-talkaart ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}
+.cb-talkaart li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.cb-talinfo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cb-talinfo small{font-size:.75rem;color:var(--zacht)}
+.cb-talinfo small.ok{color:var(--okertekst,#EA9836);font-weight:600}
+.cb-talinfo small.let{color:#F26749;font-weight:600}
+.cb-talbalk{display:block;height:6px;border-radius:999px;background:rgb(var(--op) / .12);overflow:hidden}
+.cb-talbalk i{display:block;height:100%;border-radius:inherit;background:#83A5F2}
+.cb-vglrij em.plus,.cb-vglrij em.min{font-style:normal;font-weight:600}
+.cb-vglrij small em.plus{color:#1F7A4D}.cb-vglrij small em.min{color:#C2410C}
+.cb-marktzoek input{width:100%;box-sizing:border-box;min-height:36px;border-radius:999px;background:var(--vlak3);color:var(--ink);border:1px solid rgba(131,165,242,.4);font:inherit;font-size:.85rem;padding:0 14px}
+.cb-marktzoek input:focus-visible{outline:2px solid #204ECF;outline-offset:2px}
+.cb-talgroei{color:var(--link);font-weight:600}
+.cb-mrij.cb-mtalent{box-shadow:inset 3px 0 0 #83A5F2}
+.cb-talentuitleg{margin:6px 0 0;padding:6px 8px;border-radius:8px;background:rgba(131,165,242,.14)}.cb-marktopties select{margin-left:6px;min-height:32px;border-radius:8px;background:var(--vlak3);color:var(--ink);border:1px solid rgba(131,165,242,.4);font:inherit;padding:0 6px}
 /* rondleiding */
 .cb-ronde{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:900;width:min(460px,calc(100% - 32px));padding:16px 18px;border-radius:16px;background:#14224C;color:#FBF6F1;box-shadow:0 0 0 2px #EA9836,0 14px 40px rgba(0,0,0,.5);display:grid;gap:6px}
 .cb-ronde h2{margin:0;font-size:1.15rem}.cb-ronde p{margin:0;font-size:.88rem;line-height:1.5;color:#E3E8F7}.cb-ronde-stap{font-size:.7rem!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#EA9836!important}
@@ -848,6 +874,16 @@ html.cb-lot-open{overflow:hidden}
   .cb-mrij{grid-template-columns:34px minmax(0,1fr) auto 32px}.cb-mrij .cb-mplek{display:none}.cb-mrij .cb-ster{grid-row:1;grid-column:4}
   .cb-mrij .cb-koopknoppen,.cb-mrij .cb-tekort{grid-column:2/-1;justify-content:flex-start;text-align:left}
   .cb-mrij.cb-kop{display:none}.cb-mrij .cb-telkw{display:inline}
+  /* (v718) compacter: prijs en knop samen rechts, de ster rechtsboven, 'nieuw' klein achter de naam */
+  .cb-mrij{grid-template-columns:30px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;position:relative;padding:8px 34px 8px 8px}
+  .cb-mrij>.cb-gz{grid-row:1/3}
+  .cb-mrij>div{grid-row:1;grid-column:2}
+  .cb-mrij .cb-mprijs{grid-row:1;grid-column:3;text-align:right;align-self:start;padding-top:1px}
+  .cb-mrij .cb-koopknoppen,.cb-mrij .cb-tekort{grid-row:2;grid-column:2/-1;justify-content:flex-start;text-align:left;justify-self:start}
+  .cb-mrij .cb-koopknoppen .cb-knop{grid-column:auto;min-height:36px;padding:0 14px}
+  .cb-mrij .cb-tekort{font-size:.72rem}
+  .cb-mrij .cb-ster{position:absolute;top:4px;right:2px;grid-row:auto;grid-column:auto}
+  .cb-mrij .cb-vers{font-size:.6rem;padding:0 4px}
   .cb-nodig{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cb-bankgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cb-plek .cb-fitstreep{width:36px}

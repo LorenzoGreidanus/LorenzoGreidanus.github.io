@@ -113,7 +113,9 @@
   /* problemen in de basis: geschorst of erg moe bij de aftrap */
   function basisZorgen(){
     var b = (club.basis || []).map(speler).filter(Boolean);
-    return { geschorst: b.filter(function(s){ return weg(s); }), moe: b.filter(function(s){ return !weg(s) && fitAftrap(s) < 50; }) };
+    /* (v718) ook wie op een plek staat waar hij niet past (bijvoorbeeld na een automatische wijziging) */
+    var pl = C.plekken(club.formatie), scheef = (club.basis || []).map(function(id, i){ var s = speler(id); return s && pl[i] && C.pasBij(rol(s), pl[i].rol, pl[i].pos) < 0.9 ? { s: s, p: pl[i] } : null; }).filter(Boolean);
+    return { geschorst: b.filter(function(s){ return weg(s); }), moe: b.filter(function(s){ return !weg(s) && fitAftrap(s) < 50; }), scheef: scheef };
   }
   /* ---------- een melding bij een tab: waarom je daar moet kijken (leeg: niets) ---------- */
   function lsGetal(k){ return +(ls(k) || 0); }
@@ -121,7 +123,7 @@
     if (!club || !club.nieuws) return '';
     var l = liga || {};
     if (s === 'vragen') return (club.dag || 0) < R.dagMinimum ? 'munten te halen' : '';
-    if (s === 'opstelling'){ var z = basisZorgen(); return z.geschorst.length ? (z.geschorst[0].geschorst ? 'geschorste speler' : 'geblesseerde speler') : z.moe.length ? 'moe in de basis' : ''; }
+    if (s === 'opstelling'){ var z = basisZorgen(); return z.geschorst.length ? (z.geschorst[0].geschorst ? 'geschorste speler' : 'geblesseerde speler') : z.scheef.length ? 'verkeerde plek' : z.moe.length ? 'moe in de basis' : ''; }
     if (s === 'wedstrijd') return spoiler('competitie') || spoiler('beker') ? 'nieuwe wedstrijd' : '';
     if (s === 'stand') return l.voorspel && l.voorspel.wedstrijden.length && !l.voorspel.wedstrijden.some(function(w){ return w.k; }) ? 'voorspellen' : '';
     if (s === 'krant') return (l.krantT || ((l.krant || [])[0] || {}).t || 0) > lsGetal('cb-krant-t') ? 'nieuwe krant' : '';
@@ -328,6 +330,7 @@
     if (n.s === 'vsterug') return '<li>' + (n.reden === 'nee' ? esc(n.club) + ' wil ' + esc(n.naam) + ' niet kwijt.' : n.reden === 'markt' ? 'De transfermarkt is dicht: je voorstel voor ' + esc(n.naam) + ' gaat niet door.' : n.reden === 'weg' ? esc(n.naam) + ' speelt niet meer bij ' + esc(n.club) + '.' : esc(n.club) + ' antwoordde niet op je voorstel voor ' + esc(n.naam) + '.') + (n.reden === 'nee' && n.zin ? ' "' + esc(n.zin) + '"' : '') + ' Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'huurklaar') return '<li>' + (n.eerder ? 'Je stuurde ' + esc(n.naam) + ' eerder terug naar ' + esc(n.club) + '.' : 'De huur is voorbij: ' + esc(n.naam) + ' gaat terug naar ' + esc(n.club) + '.') + '</li>';
     if (n.s === 'huurterug') return '<li>' + esc(n.naam) + (n.eerder ? ' is eerder terug: ' + esc(n.club) + ' stuurde hem terug voor de huur voorbij was.' : ' is terug van zijn huurperiode bij ' + esc(n.club) + '.') + '</li>';
+    if (n.s === 'opstauto') return '<li>Je opstelling is aangepast: ' + (n.weg === 1 ? 'een basisspeler speelt' : (n.weg || 'een paar') + ' basisspelers spelen') + ' niet meer bij je club. De assistent zette een nieuwe elf neer' + (n.scheef ? ', maar ' + n.scheef + (n.scheef === 1 ? ' speler staat' : ' spelers staan') + ' niet op de eigen plek. Kijk bij Opstelling.' : '.') + '</li>';
     if (n.s === 'record') return '<li>Nieuw weekrecord: ' + n.n + ' goede antwoorden in een week. +' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'welkom') return '<li>Welkom terug na de ' + esc(n.naam) + 'vakantie: +' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'weekdoel') return '<li>Weekdoel gehaald: ' + R.weekDoelN + ' goede antwoorden bij ' + esc(vakNaam(n.vak).toLowerCase()) + '. +' + munt(n.munten) + ' munten.</li>';
@@ -643,6 +646,7 @@
   function watNu(){
     var l = liga || {}, uit = [], z = basisZorgen(), sp = spoiler('competitie') || spoiler('beker');
     if (z.geschorst.length) uit.push(['schorst', 'In je basis staat een speler die niet kan spelen: ' + esc(z.geschorst[0].naam) + ' is ' + redenUit(z.geschorst[0]) + '.', 'Beste elf kiezen', 'data-huisbeste="1"']);
+    else if (z.scheef.length) uit.push(['scheef', esc(z.scheef[0].s.naam) + ' staat niet op zijn eigen plek: een ' + esc(ROLNAAM(z.scheef[0].s)) + ' als ' + esc(LINIE[z.scheef[0].p.pos]) + (z.scheef.length > 1 ? ', en nog ' + (z.scheef.length - 1) + ' andere' : '') + '. Dat kost kracht.', 'Beste elf kiezen', 'data-huisbeste="1"']);
     else if (z.moe.length) uit.push(['moe', esc(z.moe[0].naam) + (z.moe.length > 1 ? ' en nog ' + (z.moe.length - 1) : '') + ' ' + (z.moe.length > 1 ? 'zijn' : 'is') + ' bij de aftrap erg moe.', 'Beste elf kiezen', 'data-huisbeste="1"']);
     if (sp) uit.push(['kijk', 'Je ' + (sp.s === 'beker' ? 'bekerwedstrijd' : 'wedstrijd') + ' tegen ' + esc(sp.tegen) + ' is gespeeld.', 'Kijk hem terug', 'data-kijk="' + esc(wedSleutel(sp)) + '"']);
     if ((club.dag || 0) < R.dagMax) uit.push(['vragen', 'Je kunt vandaag nog ' + (R.dagMax - (club.dag || 0)) + ' munten verdienen met vragen.', 'Vragen beantwoorden', 'data-naar="vragen"']);
@@ -679,7 +683,8 @@
     return '<div class="cb-kaart cb-watnu">' + kop + tel + '<div class="cb-watnu-eerst"><p class="cb-watnu-groot">' + eerst[1] + '</p><button type="button" class="cb-knop cb-koraal" ' + eerst[3] + '>' + eerst[2] + '</button></div>' +
       (uit.length > 1 ? '<ul>' + uit.slice(1, 4).map(function(x){ return '<li><span>' + x[1] + '</span><button type="button" class="cb-knop cb-rand cb-smal" ' + x[3] + '>' + x[2] + '</button></li>'; }).join('') + '</ul>' : '') + vinkjes + '</div>';
   }
-  var WATNU_KLAAR = { beter: 'Beter dan vorige week', schorst: 'Je elftal kan spelen', moe: 'Je elftal is fit genoeg', kijk: 'Wedstrijd teruggekeken', vragen: 'Munten van vandaag verdiend', lees: 'Leesvragen in de krant beantwoord', bod: 'Bod op je speler afgehandeld', vs: 'Voorstel afgehandeld', oefen: 'Uitnodiging voor een oefenwedstrijd beantwoord', tegen: 'Tegenbod afgehandeld', voorspel: 'Uitslagen voorspeld', doel: 'Seizoensdoel gekozen', training: 'Trainingsvelden bezet' };
+  var ROLNAAM = function(s){ return (C.ROLLEN[rol(s)] || ['speler'])[0]; };
+  var WATNU_KLAAR = { scheef: 'Iedereen staat op zijn eigen plek', beter: 'Beter dan vorige week', schorst: 'Je elftal kan spelen', moe: 'Je elftal is fit genoeg', kijk: 'Wedstrijd teruggekeken', vragen: 'Munten van vandaag verdiend', lees: 'Leesvragen in de krant beantwoord', bod: 'Bod op je speler afgehandeld', vs: 'Voorstel afgehandeld', oefen: 'Uitnodiging voor een oefenwedstrijd beantwoord', tegen: 'Tegenbod afgehandeld', voorspel: 'Uitslagen voorspeld', doel: 'Seizoensdoel gekozen', training: 'Trainingsvelden bezet' };
   /* (v717) na een vakantie mag je je seizoensdoel een keer bijstellen (club.doelWinter, de server houdt het bij) */
   function doelKanNu(){ return R.doelKan(club.szRonde, nu()) || !!club.doelWinter; }
   function dagNaam(d){ var t = new Date(d + 'T12:00:00Z'); return ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][t.getUTCMonth()]; }
@@ -733,7 +738,7 @@
       '<div class="cb-elftal-gz" aria-hidden="true">' + b.map(function(s){ return gezicht(s.naam, 26, s.pos); }).join('') + '</div>' +
       '<div class="cb-elftal-cijfers"><div><b>' + kw + '</b><span>kwaliteit van je basis</span></div><div><b>' + fAf + '%</b><span>fit bij de aftrap' + (fNu < fAf ? ' (nu ' + fNu + '%)' : '') + '</span></div><div><b>' + t.spelers.length + '</b><span>van ' + R.selectieMax(t.complex) + ' spelers</span></div></div>' +
       '<div class="cb-meter" role="img" aria-label="Fit bij de aftrap: ' + fAf + ' procent"><i style="width:' + fAf + '%;background:' + fitKleur(fAf) + '"></i></div>' +
-      (z.geschorst.length ? '<p class="cb-elftal-let">' + z.geschorst.map(function(s){ return esc(s.naam) + ' is ' + redenUit(s); }).join(', ') + '.</p>' : z.moe.length ? '<p class="cb-elftal-let">' + z.moe.length + (z.moe.length > 1 ? ' basisspelers zijn' : ' basisspeler is') + ' bij de aftrap erg moe.</p>' : '') +
+      (z.geschorst.length ? '<p class="cb-elftal-let">' + z.geschorst.map(function(s){ return esc(s.naam) + ' is ' + redenUit(s); }).join(', ') + '.</p>' : z.scheef.length ? '<p class="cb-elftal-let">' + (z.scheef.length === 1 ? esc(z.scheef[0].s.naam) + ' staat niet op zijn eigen plek.' : z.scheef.length + ' spelers staan niet op hun eigen plek.') + '</p>' : z.moe.length ? '<p class="cb-elftal-let">' + z.moe.length + (z.moe.length > 1 ? ' basisspelers zijn' : ' basisspeler is') + ' bij de aftrap erg moe.</p>' : '') +
       (talent ? '<p class="cb-klein" style="margin:0"><i class="cb-talent">talent</i> Nog ' + nog + ' goede ' + (nog === 1 ? 'antwoord' : 'antwoorden') + ' tot je talent een punt groeit.</p>' : '') +
       '<button type="button" class="cb-knop cb-rand cb-smal" data-huisbeste="1">Beste elf kiezen</button></div>';
   }
@@ -1248,6 +1253,19 @@
     return '<svg class="cb-vormlijn" viewBox="-3 -3 ' + (w + 6) + ' ' + (h + 6) + '" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/><circle r="2.6" cx="' + pts[pts.length - 1].split(',')[0] + '" cy="' + pts[pts.length - 1].split(',')[1] + '"/></svg><span class="cb-vormgetal">' + g[0] + ' naar ' + g[g.length - 1] + '</span>';
   }
   /* 3. wie er ook kan staan: bij een gekozen veldspeler de bank, bij een gekozen bankspeler de plekken op het veld */
+  /* (v718) talenten: groeien alleen als ze spelen, elke R.jeugdGroeiPer wedstrijden een punt tot hun plafond */
+  function isTalentS(s){ return !!(s && s.jeugd && s.pot > s.kw); }
+  function talentKaart(){
+    var l = club.spelers.filter(isTalentS).sort(function(a, b){ return (opst.basis.indexOf(b.id) >= 0) - (opst.basis.indexOf(a.id) >= 0) || (b.pot - b.kw) - (a.pot - a.kw); });
+    if (!l.length) return '';
+    return '<div class="cb-kaart cb-talkaart"><div class="cb-rij"><h3>Je talenten</h3><span class="cb-klein">groeien als ze spelen</span></div><ul>' + l.map(function(s){
+      var inBasis = opst.basis.indexOf(s.id) >= 0, per = R.jeugdGroeiPer || 2, nog = per - ((s.groei || 0) % per), w = Math.round(100 * s.kw / Math.max(1, s.pot));
+      return '<li>' + gezicht(s.naam, 28, s.pos) + '<div class="cb-talinfo"><b>' + esc(s.naam) + '</b><small>' + rolTag(s) + ' · ' + s.kw + ' van ' + s.pot + '</small>' +
+        '<span class="cb-talbalk" role="img" aria-label="' + s.kw + ' van de ' + s.pot + '"><i style="width:' + w + '%"></i></span>' +
+        '<small class="' + (inBasis ? 'ok' : 'let') + '">' + (weg(s) ? esc(redenUit(s)) + ': hij groeit nu niet.' : inBasis ? 'In de basis: nog ' + nog + (nog === 1 ? ' wedstrijd' : ' wedstrijden') + ' tot ' + (s.kw + 1) + '.' : 'Op de bank: hij groeit niet.') + '</small></div>' +
+        (!inBasis && !weg(s) ? '<button type="button" class="cb-knop cb-rand cb-smal" data-talentkies="' + esc(s.id) + '">Opstellen</button>' : '') + '</li>';
+    }).join('') + '</ul><p class="cb-klein" style="margin:0">Een talent groeit ook als hij invalt: na elke ' + R.jeugdGroeiPer + ' wedstrijden komt er een punt bij, tot zijn plafond.</p></div>';
+  }
   function vergelijkKaart(pl){
     if (!gekozen) return '';
     var rijen = [], kop = '';
@@ -1256,9 +1274,10 @@
     if (gekozen.veld){
       var p = pl[gekozen.i], nu1 = speler(opst.basis[gekozen.i]); if (!p || !nu1) return '';
       kop = 'Wie kan er staan op de plek van ' + esc(nu1.naam) + ' (' + nu1.kw + ', fit ' + fitAftrap(nu1) + '%)?';
+      var fitV = function(c){ var d = fitAftrap(c) - fitAftrap(nu1); return d ? ' <em class="' + (d > 0 ? 'plus' : 'min') + '">' + (d > 0 ? '+' : '') + d + '% fit</em>' : ''; };
       rijen = club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && C.pasBij(rol(c), p.rol, p.pos) >= 0.8; })
         .sort(function(a, b){ return b.kw * (0.4 + 0.6 * fitAftrap(b) / 100) - a.kw * (0.4 + 0.6 * fitAftrap(a) / 100); }).slice(0, 5)
-        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(C.pasBij(rol(c), p.rol, p.pos))) + ' · fit ' + fitAftrap(c) + '%</small></span><span class="cb-vglkw">' + c.kw + verschil(c.kw, nu1.kw) + '</span></button>'; });
+        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + (isTalentS(c) ? ' <i class="cb-talent">talent</i>' : '') + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(C.pasBij(rol(c), p.rol, p.pos))) + ' · fit ' + fitAftrap(c) + '%' + fitV(c) + (isTalentS(c) ? ' · groeit als hij speelt' : '') + '</small></span><span class="cb-vglkw">' + c.kw + verschil(c.kw, nu1.kw) + '</span></button>'; });
     } else {
       var b = speler(gekozen.id); if (!b) return '';
       kop = 'Waar kan ' + esc(b.naam) + ' (' + b.kw + ', fit ' + fitAftrap(b) + '%) staan?';
@@ -1300,13 +1319,13 @@
     if (tkAnim) [].forEach.call(document.querySelectorAll('#cbVeld [data-plek]'), function(el){ var r = el.getBoundingClientRect(); oud[el.getAttribute('data-plek')] = [r.left, r.top]; });
     var plekken = pl.map(function(p, i){
       var s = speler(opst.basis[i]); if (!s) return '';
-      var past = C.pasBij(rol(s), p.rol, p.pos), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i;
+      var past = C.pasBij(rol(s), p.rol, p.pos), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i, isMoe = !fout && fitAftrap(s) < 70;
       return '<button type="button" draggable="true" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" title="' + esc(s.naam) + ': ' + linie(s) + ', kwaliteit ' + s.kw + ', fit ' + s.fit + '% nu en ' + fitAftrap(s) + '% bij de aftrap" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + ', fit ' + s.fit + ' procent">' +
-        '<span class="cb-gzw">' + gezicht(s.naam, rechtop ? 32 : 40, p.pos) + '<b class="cb-kwb' + (s.kw >= 75 ? ' top' : '') + '" aria-hidden="true">' + s.kw + '</b></span><span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (fout ? '<small>' + (weg(s) ? redenUit(s) : 'geen ' + LINIE[p.pos]) + '</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
+        '<span class="cb-gzw">' + gezicht(s.naam, rechtop ? 32 : 40, p.pos) + '<b class="cb-kwb' + (s.kw >= 75 ? ' top' : '') + '" aria-hidden="true">' + s.kw + '</b>' + (isTalentS(s) ? '<i class="cb-plektal" aria-hidden="true" title="Talent: groeit tot ' + s.pot + '">T</i>' : '') + '</span><span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (fout ? '<small>' + (weg(s) ? redenUit(s) : 'geen ' + LINIE[p.pos]) + '</small>' : isMoe ? '<small class="moe">moe</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
     }).join('');
     var bank = club.spelers.filter(function(s){ return opst.basis.indexOf(s.id) < 0; }).sort(function(a, b){ return volg(a) - volg(b) || b.kw - a.kw; }).map(function(s){
       var kies = gekozen && !gekozen.veld && gekozen.id === s.id;
-      return '<button type="button" draggable="true" class="cb-bankrij cb-bankspeler' + (kies ? ' kies' : '') + '" data-bank="' + s.id + '" aria-pressed="' + !!kies + '" title="fit ' + s.fit + '% nu, ' + fitAftrap(s) + '% bij de aftrap">' + gezicht(s.naam, 30, s.pos) + '<span class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + '</b><small>' + (s.geschorst ? 'geschorst · ' : '') + rolTag(s) + ' · ' + s.kw + ' · ' + fitAftrap(s) + '%</small>' + fitStreep(fitAftrap(s), true) + '</span></button>';
+      return '<button type="button" draggable="true" class="cb-bankrij cb-bankspeler' + (kies ? ' kies' : '') + '" data-bank="' + s.id + '" aria-pressed="' + !!kies + '" title="fit ' + s.fit + '% nu, ' + fitAftrap(s) + '% bij de aftrap">' + gezicht(s.naam, 30, s.pos) + '<span class="cb-selinfo"><b>' + esc(s.naam) + kaartjes(s) + (isTalentS(s) ? ' <i class="cb-talent">talent</i>' : '') + '</b><small>' + (s.geschorst ? 'geschorst · ' : '') + rolTag(s) + ' · ' + s.kw + (isTalentS(s) ? ' → ' + s.pot : '') + ' · ' + fitAftrap(s) + '%</small>' + fitStreep(fitAftrap(s), true) + '</span></button>';
     }).join('');
     var perLinie = ['VER', 'MID', 'AAN'].map(function(pos){ return [pos, gem(pl.map(function(p, i){ return p.pos === pos ? speler(opst.basis[i]) : null; }).filter(Boolean))]; }).filter(function(x){ return x[1]; });
     /* 6. een linie die duidelijk zwakker is dan de rest */
@@ -1318,7 +1337,32 @@
       moe.length ? [(moe.length === 1 ? moe[0].naam + ' is moe (' + gemMoe + '% bij de aftrap).' : moe.length + ' basisspelers zijn moe (' + gemMoe + '% bij de aftrap).') + ' Zet frisse spelers in.', 'moe', 'Wissel de moeste'] :
       verkeerd ? [verkeerd + (verkeerd === 1 ? ' speler staat' : ' spelers staan') + ' niet op de eigen plek. Dat kost kracht.', 'beste', 'Beste elf kiezen'] :
       zwakLinie ? ['Je ' + { VER: 'verdediging', MID: 'middenveld', AAN: 'aanval' }[zwakLinie[0][0]] + ' (' + zwakLinie[0][1] + ') is ' + (zwakLinie[zwakLinie.length - 1][1] - zwakLinie[0][1]) + ' punten zwakker dan je ' + { VER: 'verdediging', MID: 'middenveld', AAN: 'aanval' }[zwakLinie[zwakLinie.length - 1][0]] + ' (' + zwakLinie[zwakLinie.length - 1][1] + '). Kijk of er op de bank of op de markt iemand beter is.', 'zwak', 'Wie kan er beter staan?'] : ['Iedereen is fit en staat op de goede plek.', '', ''];
-    var adviesHtml = '<div class="cb-advies2' + (advies[1] ? ' let' : '') + '"><b>Je assistent</b><span>' + esc(advies[0]) + '</span>' + (advies[1] ? '<button type="button" class="cb-knop cb-oker cb-smal" data-advies="' + advies[1] + '">' + advies[2] + '</button>' : '') + '</div>';
+    /* (v718) alle zorgen op een rij, de belangrijkste eerst, elk met een knop die het oplost */
+    var zorgen = [];
+    /* wie er bij de aftrap voor een uitvaller speelt, zoals de server het doet (speelElf): eerst wie op die plek past */
+    if (geschorst.length){
+      var bezetA = {}; opst.basis.forEach(function(id){ var s = speler(id); if (s && !weg(s)) bezetA[id] = 1; });
+      var invul = opst.basis.map(function(id, i){
+        var s = speler(id); if (!s || !weg(s)) return '';
+        var p = pl[i], past = function(c){ return C.pasBij(rol(c), p.rol, p.pos); };
+        var k = club.spelers.filter(function(c){ return !weg(c) && !bezetA[c.id]; }).sort(function(x, y){ return (past(y) >= 1) - (past(x) >= 1) || past(y) * y.kw - past(x) * x.kw; })[0];
+        if (!k) return s.naam + ' is ' + redenUit(s) + ' en er is niemand om in te vallen.';
+        bezetA[k.id] = 1;
+        return s.naam + ' is ' + redenUit(s) + '. Bij de aftrap speelt ' + k.naam + ' op zijn plek' + (past(k) < 0.9 ? ', maar die is geen ' + LINIE[p.pos] + '.' : '.');
+      }).filter(Boolean);
+      zorgen.push(['geschorst', invul.join(' '), 'Zet zelf een vervanger neer']);
+    }
+    if (moe.length) zorgen.push(['moe', (moe.length === 1 ? moe[0].naam + ' is moe (' + gemMoe + '% bij de aftrap).' : moe.length + ' basisspelers zijn moe (' + gemMoe + '% bij de aftrap).'), 'Wissel de moeste']);
+    if (verkeerd) zorgen.push(['beste', verkeerd + (verkeerd === 1 ? ' speler staat' : ' spelers staan') + ' niet op de eigen plek. Dat kost kracht.', 'Beste elf kiezen']);
+    if (!pl.some(function(p, i){ var s = speler(opst.basis[i]); return p.pos === 'KEE' && s && s.pos === 'KEE' && !weg(s); })) zorgen.push(['beste', 'Er staat geen fitte keeper in het doel.', 'Beste elf kiezen']);
+    /* alleen een talent dat bijna net zo goed is als een basisspeler op een plek waar hij past: anders kost het te veel kracht */
+    var talBank = club.spelers.filter(function(s){ return isTalentS(s) && opst.basis.indexOf(s.id) < 0 && !weg(s) && pl.some(function(p, i){ var b = speler(opst.basis[i]); return b && C.pasBij(rol(s), p.rol, p.pos) >= 0.9 && s.kw >= b.kw - 3; }); }).sort(function(a, b){ return b.kw - a.kw; })[0];
+    if (talBank) zorgen.push(['talent:' + talBank.id, 'Talent ' + talBank.naam + ' zit op de bank. Alleen als hij speelt, groeit hij (nu ' + talBank.kw + ', kan ' + talBank.pot + ' worden).', 'Waar kan hij staan?']);
+    if (zwakLinie && !zorgen.length) zorgen.push(['zwak', advies[0], advies[2]]);
+    var adviesHtml = !zorgen.length ? '<div class="cb-advies2"><b>Je assistent</b><span>' + esc(advies[0]) + '</span></div>' :
+      '<div class="cb-advies2 let cb-zorgen"><b>Je assistent' + (zorgen.length > 1 ? ' · ' + zorgen.length + ' punten' : '') + '</b><ul>' + zorgen.map(function(z, n){
+        var attr = z[0].indexOf('talent:') === 0 ? 'data-talentkies="' + esc(z[0].slice(7)) + '"' : 'data-advies="' + z[0] + '"';
+        return '<li><span>' + esc(z[1]) + '</span><button type="button" class="cb-knop ' + (n ? 'cb-rand' : 'cb-oker') + ' cb-smal" ' + attr + '>' + z[2] + '</button></li>'; }).join('') + '</ul></div>';
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
@@ -1381,7 +1425,7 @@
       '<p class="cb-klein" style="margin:0">Klik of sleep een speler naar een andere plek of naar de bank om te wisselen. Klik je een speler aan, dan zie je wie er ook kan staan.</p>' +
       setsKaart() +
       '<div class="cb-bankvak"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bankgrid">' + bank + '</div></div></section>' +
-      '<aside class="cb-kol">' + scoutKaart(tg) +
+      '<aside class="cb-kol">' + talentKaart() + scoutKaart(tg) +
       '<div class="cb-kaart cb-tactiekkaart"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div><p class="cb-samenvatting">' + samenvatting + '</p>' + plannen + meters +
         '<div class="cb-kasttabs" role="tablist" aria-label="Onderdeel van je tactiek">' + TTABS.map(function(x){ return '<button type="button" role="tab" data-ttab="' + x[0] + '" aria-selected="' + (opstTab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-kastvak">' + tabInhoud + '</div></div></aside></div>';
@@ -1435,13 +1479,60 @@
   $('cb-opstelling').addEventListener('drop', function(e){
     var el = sleep && e.target.closest('[data-plek],[data-bank]'); if (!el) return;
     e.preventDefault();
-    var a = sleep, b = plekVan(el); sleep = null;
+    var a = sleep; sleep = null;
+    sleepWissel(a, plekVan(el));
+  });
+  function sleepWissel(a, b){
     if (a.veld && b.veld){ if (a.i === b.i) return tekenOpstelling(); var x = opst.basis[b.i]; opst.basis[b.i] = opst.basis[a.i]; opst.basis[a.i] = x; }
     else if (a.veld) opst.basis[a.i] = b.id;
     else if (b.veld) opst.basis[b.i] = a.id;
     else return tekenOpstelling();
-    tekenOpstelling(); bewaarOpstelling(); focusNa('#cbVeld');
-  });
+    gekozen = null; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbVeld');
+  }
+  /* (v718) slepen met een vinger of pen: HTML-slepen werkt niet op een touchscherm. Op het veld begint slepen
+     meteen (het veld scrollt niet); op de bank na even vasthouden, zodat je de bank nog kunt scrollen. */
+  (function(){
+    var v = null, geest = null, klikWeg = false;
+    function doelOnder(x, y){ var el = document.elementFromPoint(x, y); return el && el.closest && el.closest('#cb-opstelling [data-plek], #cb-opstelling [data-bank]'); }
+    function begin(){
+      v.bezig = true; gekozen = null; v.el.classList.add('sleept');
+      var r = v.el.getBoundingClientRect(); geest = v.el.cloneNode(true); geest.className += ' cb-geest'; geest.removeAttribute('data-plek'); geest.removeAttribute('data-bank');
+      geest.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;transform:none;pointer-events:none;z-index:2000;opacity:.92';
+      document.body.appendChild(geest); v.dx = v.x - r.left; v.dy = v.y - r.top;
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e){}
+    }
+    function stop(){ clearTimeout(v && v.wacht); if (geest) geest.remove(); geest = null; [].forEach.call(document.querySelectorAll('#cb-opstelling .doel, #cb-opstelling .sleept'), function(x){ x.classList.remove('doel', 'sleept'); }); v = null; }
+    $('cb-opstelling').addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      var el = e.target.closest('[data-plek],[data-bank]'); if (!el) return;
+      v = { el: el, van: plekVan(el), x: e.clientX, y: e.clientY, id: e.pointerId, bezig: false, veld: el.hasAttribute('data-plek') };
+      if (!v.veld) v.wacht = setTimeout(function(){ if (v && !v.bezig) begin(); }, 380);
+    });
+    document.addEventListener('pointermove', function(e){
+      if (!v || e.pointerId !== v.id) return;
+      var dx = e.clientX - v.x, dy = e.clientY - v.y;
+      if (!v.bezig){ if (Math.abs(dx) + Math.abs(dy) < 10) return; if (!v.veld){ clearTimeout(v.wacht); v = null; return; } begin(); }
+      e.preventDefault();
+      geest.style.left = (e.clientX - v.dx) + 'px'; geest.style.top = (e.clientY - v.dy) + 'px';
+      var d = doelOnder(e.clientX, e.clientY);
+      [].forEach.call(document.querySelectorAll('#cb-opstelling .doel'), function(x){ if (x !== d) x.classList.remove('doel'); });
+      if (d && d !== v.el && (v.van.veld || d.hasAttribute('data-plek'))) d.classList.add('doel');
+    }, { passive: false });
+    document.addEventListener('pointerup', function(e){
+      if (!v || e.pointerId !== v.id) return;
+      if (!v.bezig){ stop(); return; }
+      var d = doelOnder(e.clientX, e.clientY), a = v.van; klikWeg = true; setTimeout(function(){ klikWeg = false; }, 400);
+      stop();
+      if (d){ var b = plekVan(d); if (a.veld || b.veld) sleepWissel(a, b); }
+    });
+    document.addEventListener('pointercancel', function(e){ if (v && e.pointerId === v.id) stop(); });
+    /* na vasthouden op de bank: niet scrollen maar slepen (anders breekt de browser het slepen af) */
+    document.addEventListener('touchmove', function(e){ if (v && v.bezig) e.preventDefault(); }, { passive: false });
+    /* na slepen geen klik: anders kiest de klik de speler opnieuw */
+    $('cb-opstelling').addEventListener('click', function(e){ if (klikWeg){ e.stopPropagation(); e.preventDefault(); klikWeg = false; } }, true);
+    /* tijdens vasthouden op de bank geen tekstselectie of menu */
+    $('cb-opstelling').addEventListener('contextmenu', function(e){ if (v && v.bezig) e.preventDefault(); });
+  })();
   /* wat je in de opstelling kiest: ook een aparte tactiek voor uitwedstrijden, specialisten en de training van de week */
   function nieuweOpst(bewerk){
     return { formatie: club.formatie, basis: club.basis.slice(), tactiek: C.tactiek(club.tactiek), tactiekUit: club.tactiekUit ? C.tactiek(club.tactiekUit) : null,
@@ -1544,6 +1635,12 @@
       opst.basis[ri] = rid; gekozen = null;
     }
     else if (e.target.closest('[data-vglweg]')){ gekozen = null; tekenOpstelling(); focusNa('#cbVeld'); return; }
+    else if (e.target.closest('[data-talentkies]')){
+      var tid = e.target.closest('[data-talentkies]').getAttribute('data-talentkies');
+      gekozen = { veld: false, id: tid }; tekenOpstelling();
+      var vk2 = document.querySelector('.cb-vergelijk'); if (vk2) vk2.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     else if (e.target.closest('[data-advies="zwak"]')){
       /* de zwakste speler in de zwakste linie aanklikken, zodat je ziet wie er beter kan staan */
       var plz = C.plekken(opst.formatie), zw = null;
@@ -2083,10 +2180,19 @@
   document.addEventListener('click', function(e){ if (e.target.closest('#cbProgAlles, #cbProgLater')){ programmaAlles = !programmaAlles; tekenStand(); } });
 
   /* ---------- transfers ---------- */
-  var marktLijst = null, marktFilter = 'alles', veilLijst = [], marktSort = ls('cb-marktsort') || 'nieuw', marktBetaal = ls('cb-marktbetaal') === '1';
+  var marktZoek = '', marktLijst = null, marktFilter = 'alles', veilLijst = [], marktSort = ls('cb-marktsort') || 'nieuw', marktBetaal = ls('cb-marktbetaal') === '1';
   document.addEventListener('change', function(e){
     if (e.target.id === 'cbMarktSort'){ marktSort = e.target.value; ls('cb-marktsort', marktSort); tekenTransfers(); }
     if (e.target.id === 'cbMarktBetaal'){ marktBetaal = e.target.checked; ls('cb-marktbetaal', marktBetaal ? '1' : '0'); tekenTransfers(); }
+  });
+  /* (v718) zoeken op naam of club: rijen verbergen zonder opnieuw te tekenen, zodat je door kunt typen */
+  document.addEventListener('input', function(e){
+    if (e.target.id !== 'cbMarktZoek') return;
+    marktZoek = e.target.value; var z = marktZoek.trim().toLowerCase(), n = 0;
+    [].forEach.call(document.querySelectorAll('#cb-transfers .cb-markt .cb-mrij[data-zoek]'), function(r){ var ok = !z || r.getAttribute('data-zoek').indexOf(z) >= 0; r.hidden = !ok; if (ok) n++; });
+    var leeg = $('cbMarktLeeg'), m = document.querySelector('#cb-transfers .cb-markt');
+    if (!n && z && m && !leeg) m.insertAdjacentHTML('beforeend', '<p class="cb-klein" id="cbMarktLeeg">Niemand gevonden met deze naam.</p>');
+    else if ((n || !z) && leeg) leeg.remove();
   });
   var kavelToch = {};
   /* snel een bedrag kiezen en zien wat je overhoudt */
@@ -3119,7 +3225,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'ae5cd737';
+  var LATER_V = '0277c727';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3204,6 +3310,7 @@
     ls: { get: function(){ return ls; } },
     marktBetaal: { get: function(){ return marktBetaal; }, set: function(v){ marktBetaal = v; } },
     marktFilter: { get: function(){ return marktFilter; }, set: function(v){ marktFilter = v; } },
+    marktZoek: { get: function(){ return marktZoek; } },
     marktLijst: { get: function(){ return marktLijst; }, set: function(v){ marktLijst = v; } },
     marktSort: { get: function(){ return marktSort; }, set: function(v){ marktSort = v; } },
     metSterren: { get: function(){ return metSterren; } },

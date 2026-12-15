@@ -288,16 +288,12 @@
      De echte posities (ROLLEN) bepalen alleen welke namen bij een linie horen. */
   var NABIJ = {}; ['LA-CV', 'CV-RA', 'LA-RA', 'CV-VM', 'VM-CM', 'CM-AM', 'AM-SP', 'AM-LB', 'AM-RB', 'LB-RB', 'LB-SP', 'RB-SP', 'LA-LB', 'RA-RB'].forEach(function(p){ var a = p.split('-'); NABIJ[a[0] + a[1]] = NABIJ[a[1] + a[0]] = 1; });
   function pasBij(a, b, rij){
-    if (a === b) return 1;
-    if (a === 'K' || b === 'K') return 0.3;
-    /* rij: de linie waarin de plek staat. In een 4-4-2 staan de buitenspelers op het middenveld:
-       daar past een linksbuiten (zijn positie) en ook elke middenvelder (zijn linie). */
-    if (rij && ROLLEN[a] && ROLLEN[a][1] === rij) return 1;
-    /* een plek met een andere linie dan zijn rij (de buitenspelers op het middenveld van een 4-4-2): daar past ook een
-       buitenspeler, links of rechts, maar geen spits. Bij de vleugelverdedigers op het middenveld van een 3-5-2 net zo:
-       een links- of rechtsachter past, een centrale verdediger niet. Eerst paste daar elke aanvaller zonder verlies */
-    if (rij && ROLLEN[b] && ROLLEN[b][1] !== rij) return ((a === 'LB' || a === 'RB') && (b === 'LB' || b === 'RB')) || ((a === 'LA' || a === 'RA') && (b === 'LA' || b === 'RA')) ? 1 : 0.8;
-    return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 1 : 0.8;
+    /* (v718) in het spel koop je keepers, verdedigers, middenvelders en aanvallers: een speler past op elke plek van zijn
+       eigen linie en nergens anders. De rij van de plek telt (in een 4-4-2 heet de buitenkant van het middenveld
+       linksbuiten, maar het is een plek voor een middenvelder). Eerst paste een buitenspeler daar ook. */
+    if (a === 'K' || b === 'K') return a === b ? 1 : 0.3;
+    var la = ROLLEN[a] && ROLLEN[a][1], lb = rij || (ROLLEN[b] && ROLLEN[b][1]);
+    return la && la === lb ? 1 : 0.8;
   }
   /* de formaties: per linie hoeveel spelers (voor de motor), en per rij de plek (x) en de posities van links naar rechts */
   var FORMATIES = { '4-3-3': [4, 3, 3], '4-4-2': [4, 4, 2], '4-2-3-1': [4, 5, 1], '3-5-2': [3, 5, 2], '3-4-3': [3, 4, 3], '5-3-2': [5, 3, 2], '4-1-4-1': [4, 5, 1], '4-3-2-1': [4, 5, 1], '5-4-1': [5, 4, 1], '4-4-2 ruit': [4, 4, 2], '4-2-2-2': [4, 4, 2], '4-3-1-2': [4, 4, 2], '3-4-2-1': [3, 6, 1] };
@@ -490,8 +486,11 @@
     /* wie geschorst of geblesseerd is, speelt niet */
     var vrij = spelers.filter(function(s){ return !s.geschorst && !((s.blessure || 0) > (t || 0)) && !((s.academie || 0) > (t || 0)); });
     var pl = plekken(formatie), uit = pl.map(function(){ return ''; }), paren = [];
-    var voorkeur = function(a, b){ if (a === b) return 1; if (a === 'K' || b === 'K') return 0.1; return ROLLEN[a] && ROLLEN[b] && ROLLEN[a][1] === ROLLEN[b][1] ? 0.93 : 0.6; };
-    pl.forEach(function(p, i){ vrij.forEach(function(s){ paren.push([s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * voorkeur(rolVan(s), p.rol), i, s.id]); }); });
+    /* (v718) dezelfde maat als pasBij, met de rij van de plek erbij. Eerst keek dit alleen naar de linie van de rol:
+       een spits kwam dan op de buitenkant van het middenveld van een 4-4-2 (rol linksbuiten), terwijl de opstelling
+       die plek terecht fout rekent. Een speler die niet past, komt er alleen als er echt niemand anders is. */
+    var voorkeur = function(a, b, rij){ if (a === 'K' || b === 'K') return a === b ? 1 : 0.1; var pf = pasBij(a, b, rij); return pf < 1 ? (pf >= 0.8 ? 0.55 : 0.1) : a === b ? 1 : 0.93; };
+    pl.forEach(function(p, i){ vrij.forEach(function(s){ paren.push([s.kw * (0.7 + 0.3 * fitNu(s, t) / 100) * voorkeur(rolVan(s), p.rol, p.pos), i, s.id]); }); });
     paren.sort(function(a, b){ return b[0] - a[0] || a[1] - b[1]; });
     var bezet = {};
     paren.forEach(function(x){ if (!uit[x[1]] && !bezet[x[2]]){ uit[x[1]] = x[2]; bezet[x[2]] = 1; } });
