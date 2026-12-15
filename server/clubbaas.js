@@ -1225,7 +1225,8 @@ export function herbouwRecords(oud, lijst, geschiedenis){
    voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
 /* eenmalig een transfer met klasgenoten extra in een week (de week begint op maandag); de club als hash van de naam in kleine letters */
 const VSEXTRA = [
-  { hash: 1257823738, week: "2026-12-07", n: 1 }
+  { hash: 1257823738, week: "2026-12-07", n: 1 },
+  { hash: 1461135039, week: "2026-12-14", n: 2 }
 ];
 const GIFTEN = [
   { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
