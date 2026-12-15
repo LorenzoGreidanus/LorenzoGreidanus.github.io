@@ -128,6 +128,24 @@
 .tb-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(251,246,241,.06)}.tb-seg button{min-height:38px;padding:0 12px;border-radius:9px;border:0;background:transparent;color:var(--tb-ink);font:600 .8rem Poppins,sans-serif;cursor:pointer}.tb-seg button[aria-selected="true"]{background:var(--tb-ink);color:#14224C}
 .tb-stalen>div,.tb-stalenrij{display:flex;flex-wrap:wrap;gap:6px}
 .tb-staal{width:34px;height:34px;border-radius:50%;border:2px solid rgba(251,246,241,.25);cursor:pointer}.tb-staal.aan{box-shadow:0 0 0 3px #0B1029,0 0 0 5px #FBF6F1}
+.tb-eigenkleur{position:relative;display:inline-grid;place-items:center;background:conic-gradient(#F26749,#EA9836,#F2D649,#3CC6E8,#204ECF,#9B6BF2,#F27BB0,#F26749)}
+.tb-eigenkleur input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.tb-eigenkleur span{font-weight:700;font-size:1.1rem;color:#0B1029;background:#FBF6F1;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;line-height:1;pointer-events:none}
+.tb-eigenkleur.aan span{display:none}
+.tb-eigenkleur:focus-within{outline:3px solid #F2D649;outline-offset:2px}
+.tb-team .tb-embleem{flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.tb-standteam{display:inline-flex;align-items:center;gap:8px}.tb-standteam .tb-embleem{flex:none}
+.tb-teamvak{margin-bottom:16px}
+.tb-teamraster{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:20px;align-items:start}
+.tb-teamvoorbeeld{display:grid;justify-items:center;gap:10px;padding:18px 10px;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(131,165,242,.18),transparent 70%)}
+.tb-teamvoorbeeld b{font-size:1.05rem;text-align:center}
+.tb-teamkeus{display:grid;gap:12px;min-width:0}
+.tb-emkeus{display:flex;flex-wrap:wrap;gap:6px}
+.tb-emknop{display:grid;justify-items:center;gap:2px;width:68px;padding:6px 4px;border-radius:10px;border:2px solid rgba(251,246,241,.15);background:rgba(251,246,241,.04);color:inherit;cursor:pointer;font:inherit}
+.tb-emknop small{font-size:.66rem;line-height:1.1;text-align:center}
+.tb-emknop.aan{border-color:#F2D649;background:rgba(242,214,73,.12)}
+.tb-emknop:focus-visible{outline:3px solid #F2D649;outline-offset:2px}
+@media (max-width:720px){.tb-teamraster{grid-template-columns:1fr}.tb-emknop{width:60px}}
 .tb-vakjes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tb-vakjes.tb-drie{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tb-vakje{min-height:56px;border-radius:12px;border:1.5px solid rgba(251,246,241,.2);background:transparent;color:var(--tb-ink);font-family:Poppins,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
 .tb-vakje b{font-size:.75rem;font-weight:600}.tb-vakje small{font-size:.68rem;color:var(--tb-zacht)}.tb-vakje i{width:34px;height:9px;border-radius:5px}

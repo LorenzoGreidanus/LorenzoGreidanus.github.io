@@ -178,7 +178,7 @@
     if (!team){ $('tbBalk').innerHTML = ''; return; }
     var b = Math.round(team.betrouwbaarheid * 100);
     $('tbBalk').innerHTML =
-      '<div class="tb-team"><span class="tb-kleuren"><i style="background:' + team.k1 + '"></i><i style="background:' + team.k2 + '"></i></span><div><span class="tb-hand">jouw raceteam</span><b>' + esc(team.naam) + '</b></div></div>' +
+      '<div class="tb-team">' + T.embleemSvg(team.embleem, team.k1, team.k2, 38, team.naam) + '<div><span class="tb-hand">jouw raceteam</span><b>' + esc(team.naam) + '</b></div></div>' +
       '<div class="tb-tel tb-munt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#EA9836"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#0B1029" stroke-width="2"/></svg><div><b>' + munt(team.munten) + '</b><span>munten</span></div></div>' +
       '<div class="tb-tel tb-betr" title="Je laatste 30 antwoorden. Meer fout betekent meer kans dat een auto uitvalt."><div><span>Betrouwbaarheid</span><b>' + b + '%</b></div><div class="tb-meter"><i style="width:' + b + '%"></i></div><small>uitvalkans ' + Math.round(team.uitval * 100) + '% per auto</small></div>' +
       '<button type="button" class="tb-knop tb-koraal" data-naar="vragen">Vragen beantwoorden</button>';
@@ -570,7 +570,7 @@
     var st = liga && liga.teams ? liga.teams : [];
     var tabel = '<table class="tb-tabel"><thead><tr><th>Plek</th><th>Team</th><th class="r">Punten</th></tr></thead><tbody>' + st.map(function(x, i){
       var zone = i < R.promotie && (liga.div > 1) ? ' op' : i >= st.length - R.promotie && liga.div < liga.divisies ? ' neer' : '';
-      return '<tr class="' + (x.id === 'jij' ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td><i class="tb-bol" style="background:' + x.k1 + '"></i>' + esc(x.naam) + (x.bot ? ' <small class="tb-klein">(vult aan)</small>' : '') + '</td><td class="r">' + x.punten + '</td></tr>';
+      return '<tr class="' + (x.id === 'jij' ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td><span class="tb-standteam">' + (x.embleem ? T.embleemSvg(x.embleem, x.k1, x.k2 || '#FBF6F1', 22, x.naam) : '<i class="tb-bol" style="background:' + x.k1 + '"></i>') + esc(x.naam) + (x.bot ? ' <small class="tb-klein">(vult aan)</small>' : '') + '</span>' + '</td><td class="r">' + x.punten + '</td></tr>';
     }).join('') + '</tbody></table>';
     var uitslag = '<p class="tb-klein">Na de eerste race zie je hier de uitslag.</p>';
     if (race && race.sim){
@@ -593,9 +593,9 @@
     var pat = T.PATRONEN.filter(function(p){ return p.id === h.patroon; })[0], viz = T.VIZIEREN.filter(function(v){ return v.id === h.vizier; })[0];
     if (pat.prijs && t.bezit.indexOf('p:' + pat.id) < 0) kosten += pat.prijs;
     if (viz.prijs && t.bezit.indexOf('v:' + viz.id) < 0) kosten += viz.prijs;
-    function stalen(kop, sl){ return '<div class="tb-kaart tb-stalen"><h3>' + kop + '</h3><div>' + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (h[sl] === k[0] ? ' aan' : '') + '" style="background:' + k[0] + '" data-helm="' + sl + '" data-w="' + k[0] + '" aria-pressed="' + (h[sl] === k[0]) + '" aria-label="' + kop + ': ' + k[1] + '" title="' + k[1] + '"></button>'; }).join('') + '</div></div>'; }
+    function stalen(kop, sl){ return '<div class="tb-kaart tb-stalen"><h3>' + kop + '</h3><div>' + eigenKleur('helm', sl, h[sl]) + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (h[sl] === k[0] ? ' aan' : '') + '" style="background:' + k[0] + '" data-helm="' + sl + '" data-w="' + k[0] + '" aria-pressed="' + (h[sl] === k[0]) + '" aria-label="' + kop + ': ' + k[1] + '" title="' + k[1] + '"></button>'; }).join('') + '</div></div>'; }
     function prijsTekst(x, soort){ if (x.zege) return t.zeges ? 'verdiend' : 'na een zege'; if (!x.prijs) return 'gratis'; return t.bezit.indexOf(soort + ':' + x.id) >= 0 ? 'gekocht' : munt(x.prijs); }
-    $('tb-garage').innerHTML = '<div class="tb-garage"><section class="tb-kaart tb-helmvak"><div class="tb-rij"><h2>Garage: helmen</h2><div class="tb-seg" role="tablist" aria-label="Welke coureur">' + t.c.map(function(c, i){ return '<button type="button" role="tab" data-gnr="' + i + '" aria-selected="' + (i === garageNr) + '">' + esc(c.naam) + '</button>'; }).join('') + '</div></div>' +
+    $('tb-garage').innerHTML = teamVak() + '<div class="tb-garage"><section class="tb-kaart tb-helmvak"><div class="tb-rij"><h2>Garage: helmen</h2><div class="tb-seg" role="tablist" aria-label="Welke coureur">' + t.c.map(function(c, i){ return '<button type="button" role="tab" data-gnr="' + i + '" aria-selected="' + (i === garageNr) + '">' + esc(c.naam) + '</button>'; }).join('') + '</div></div>' +
       '<div id="tbGroteHelm" class="tb-grotehelm"></div><div class="tb-rij tb-midden"><span class="tb-klein">Sleep om te draaien</span><button type="button" class="tb-knop tb-blauw tb-smal" id="tbVizier" aria-pressed="' + garageOpen + '">' + (garageOpen ? 'Vizier dicht' : 'Vizier open') + '</button></div>' +
       '<div class="tb-tweehelm"><div><span id="tbKlein0"></span><small>' + esc(t.c[0].naam) + '</small></div><div><span id="tbKlein1"></span><small>' + esc(t.c[1].naam) + '</small></div></div></section>' +
       '<aside class="tb-kol">' + stalen('Basiskleur', 'basis') + stalen('Streep', 'streep') + stalen('Accent en vizierrand', 'accent') +
@@ -611,7 +611,44 @@
       api('/helm', { nr: garageNr + 1, helm: garageOntwerp }).then(function(j){ if (j.team){ team = j.team; tekenBalk(); melding(j.kosten ? 'Gekocht en opgeslagen.' : 'Opgeslagen.'); garageOntwerp = null; tekenGarage(); } else { melding(j.fout || 'Opslaan lukte niet.'); knop.disabled = false; } });
     };
   }
+  /* een eigen kleur naast de snelle keuzes: een kleurkiezer van het apparaat */
+  function eigenKleur(soort, sl, nu){
+    var vast = T.KLEUREN.some(function(k){ return k[0] === nu; });
+    return '<label class="tb-staal tb-eigenkleur' + (vast ? '' : ' aan') + '" title="Eigen kleur"' + (vast ? '' : ' style="background:' + nu + '"') + '><input type="color" value="' + (T.kleurOk(nu) ? nu.toLowerCase() : '#f26749') + '" data-eigen="' + soort + '" data-sl="' + sl + '" aria-label="Eigen kleur kiezen"><span aria-hidden="true">+</span></label>';
+  }
+  /* (v711) de teamkleuren en het embleem, boven de helmen */
+  var teamOntwerp = null;
+  function teamVak(){
+    var t = team; if (!teamOntwerp) teamOntwerp = { k1: t.k1, k2: t.k2, embleem: T.embleemOk(t.embleem) };
+    var o = teamOntwerp, e = o.embleem, anders = o.k1 !== t.k1 || o.k2 !== t.k2 || JSON.stringify(e) !== JSON.stringify(T.embleemOk(t.embleem));
+    var rij = function(kop, sl){ return '<div class="tb-veld"><span>' + kop + '</span><div class="tb-stalenrij">' + eigenKleur('team', sl, o[sl]) + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (o[sl] === k[0] ? ' aan' : '') + '" style="background:' + k[0] + '" data-team="' + sl + '" data-w="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (o[sl] === k[0]) + '"></button>'; }).join('') + '</div></div>'; };
+    var keus = function(lijst, sl){ return '<div class="tb-emkeus">' + lijst.map(function(x){ var aan = e[sl] === x[0], v = { vorm: e.vorm, teken: e.teken, naam: '' }; v[sl] = x[0]; return '<button type="button" class="tb-emknop' + (aan ? ' aan' : '') + '" data-em="' + sl + '" data-w="' + x[0] + '" aria-pressed="' + aan + '">' + T.embleemSvg(v, o.k1, o.k2, 34) + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>'; };
+    var namen = T.EMNAAM.filter(function(x){ return x[0] !== 'ring' || e.vorm === 'rond' || e.vorm === 'zeshoek'; });
+    return '<section class="tb-kaart tb-teamvak"><div class="tb-rij"><h2>Garage: je team</h2><span class="tb-klein">Kleuren en embleem zijn gratis</span></div><div class="tb-teamraster">' +
+      '<div class="tb-teamvoorbeeld">' + T.embleemSvg(e, o.k1, o.k2, 150, t.naam, 'Embleem van ' + esc(t.naam)) + '<b>' + esc(t.naam) + '</b></div>' +
+      '<div class="tb-teamkeus">' + rij('Eerste kleur', 'k1') + rij('Tweede kleur', 'k2') +
+      '<div class="tb-veld"><span>Vorm</span>' + keus(T.EMVORMEN, 'vorm') + '</div><div class="tb-veld"><span>Teken</span>' + keus(T.EMTEKENS, 'teken') + '</div>' +
+      '<div class="tb-veld"><span>Naam</span><div class="tb-vakjes tb-drie">' + namen.map(function(x){ return '<button type="button" class="tb-vakje' + (e.naam === x[0] ? ' aan' : '') + '" data-em="naam" data-w="' + x[0] + '" aria-pressed="' + (e.naam === x[0]) + '"><b>' + x[1] + '</b></button>'; }).join('') + '</div></div>' +
+      '<p class="tb-fout" id="tbTeamFout" hidden></p><div class="tb-rij tb-opslaanbalk"><span class="tb-klein">' + (anders ? 'Nog niet opgeslagen' : 'Zo ziet iedereen je team in de stand en de race') + '</span><button type="button" class="tb-knop tb-blauw" id="tbTeamBewaar"' + (anders ? '' : ' disabled') + '>Opslaan</button></div>' +
+      '</div></div></section>';
+  }
+  function garageOpnieuw(){ var open = garageOpen; helmen.forEach(function(x){ x.stop(); }); helmen = []; garageOpen = open; tekenGarage(); }
+  $('tb-garage').addEventListener('change', function(e){
+    var i = e.target.closest('[data-eigen]'); if (!i) return;
+    var k = i.value.toUpperCase(), sl = i.getAttribute('data-sl');
+    if (i.getAttribute('data-eigen') === 'team') teamOntwerp[sl] = k; else garageOntwerp[sl] = k;
+    garageOpnieuw();
+  });
   $('tb-garage').addEventListener('click', function(e){
+    var tk = e.target.closest('[data-team]'); if (tk){ teamOntwerp[tk.getAttribute('data-team')] = tk.getAttribute('data-w'); garageOpnieuw(); return; }
+    var em = e.target.closest('[data-em]'); if (em){ var x = Object.assign({}, teamOntwerp.embleem); x[em.getAttribute('data-em')] = em.getAttribute('data-w'); teamOntwerp.embleem = T.embleemOk(x); garageOpnieuw(); return; }
+    if (e.target.closest('#tbTeamBewaar')){
+      var f = $('tbTeamFout');
+      if (teamOntwerp.k1 === teamOntwerp.k2){ f.textContent = 'Kies twee verschillende kleuren.'; f.hidden = false; return; }
+      e.target.closest('#tbTeamBewaar').disabled = true;
+      api('/uiterlijk', teamOntwerp).then(function(j){ if (j.team){ team = j.team; teamOntwerp = null; tekenBalk(); melding('Je team is opgeslagen.'); garageOpnieuw(); } else { f.textContent = j.fout || 'Opslaan lukte niet.'; f.hidden = false; $('tbTeamBewaar').disabled = false; } });
+      return;
+    }
     var g = e.target.closest('[data-gnr]'); if (g){ garageNr = +g.getAttribute('data-gnr'); garageOntwerp = null; helmen.forEach(function(x){ x.stop(); }); helmen = []; tekenGarage(); return; }
     var b = e.target.closest('[data-helm]'); if (!b || b.disabled) return;
     garageOntwerp[b.getAttribute('data-helm')] = b.getAttribute('data-w');
@@ -636,9 +673,16 @@
     $('tbInhoud').hidden = true; $('tbStart').hidden = false;
     $('tbStart').innerHTML = '<div class="tb-kaart tb-nieuw"><span class="tb-hand">welkom</span><h2>Start je raceteam</h2><p>Je krijgt twee coureurs, een auto en een hoofdkwartier. Met munten uit goed beantwoorde vragen maak je ze beter. Elke zondag om 20.00 racen alle teams van je divisie.</p>' +
       '<label class="tb-veld"><span>Naam van je team</span><input id="tbNaam" maxlength="24" autocomplete="off" placeholder="bijvoorbeeld Team Valk"></label>' +
-      '<div class="tb-veld"><span>Eerste kleur</span><div class="tb-stalenrij" id="tbK1">' + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (k[0] === k1 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k1) + '"></button>'; }).join('') + '</div></div>' +
-      '<div class="tb-veld"><span>Tweede kleur</span><div class="tb-stalenrij" id="tbK2">' + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (k[0] === k2 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k2) + '"></button>'; }).join('') + '</div></div>' +
+      '<div class="tb-veld"><span>Eerste kleur</span><div class="tb-stalenrij" id="tbK1">' + eigenKleur('nieuw', 'k1', k1) + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (k[0] === k1 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k1) + '"></button>'; }).join('') + '</div></div>' +
+      '<div class="tb-veld"><span>Tweede kleur</span><div class="tb-stalenrij" id="tbK2">' + eigenKleur('nieuw', 'k2', k2) + T.KLEUREN.map(function(k){ return '<button type="button" class="tb-staal' + (k[0] === k2 ? ' aan' : '') + '" style="background:' + k[0] + '" data-k="' + k[0] + '" aria-label="' + k[1] + '" aria-pressed="' + (k[0] === k2) + '"></button>'; }).join('') + '</div></div>' +
       '<p class="tb-fout" id="tbNieuwFout" hidden></p><button type="button" class="tb-knop tb-koraal" id="tbMaak">Start mijn team</button></div>';
+    ['tbK1', 'tbK2'].forEach(function(id){ $(id).addEventListener('change', function(e){
+      var i = e.target.closest('[data-eigen]'); if (!i) return;
+      var k = i.value.toUpperCase(), lab = i.closest('label');
+      this.querySelectorAll('[data-k]').forEach(function(x){ x.classList.remove('aan'); x.setAttribute('aria-pressed', 'false'); });
+      lab.classList.add('aan'); lab.style.background = k;
+      if (id === 'tbK1') k1 = k; else k2 = k;
+    }); });
     ['tbK1', 'tbK2'].forEach(function(id){ $(id).addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; this.querySelectorAll('[data-k]').forEach(function(x){ x.classList.toggle('aan', x === b); x.setAttribute('aria-pressed', x === b); }); if (id === 'tbK1') k1 = b.getAttribute('data-k'); else k2 = b.getAttribute('data-k'); }); });
     $('tbMaak').onclick = function(){
       var naam = $('tbNaam').value.trim(), f = $('tbNieuwFout');
@@ -674,7 +718,62 @@
     var a = $('tbAftel'); if (a && liga) a.textContent = duur(liga.volgende - nu);
     var jt = $('tbJobTijd'), jb = team.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt && jb) jt.textContent = duur(jb.eind - nu);
     var klaar = team.jobs.some(function(j){ return j.eind <= nu; }), race = liga && liga.volgende && liga.volgende <= nu - 5000;
-    if ((klaar || race) && !laad.bezig){ laad.bezig = true; api('').then(function(j){ laad.bezig = false; if (j.team){ team = j.team; liga = j.liga; tekenBalk(); if (scherm === 'hq') tekenHq(); } }); }
+    if ((klaar || race || (seinNieuw && kalm())) && !laad.bezig){
+      var sein = seinNieuw; seinNieuw = false; laad.bezig = true;
+      api('').then(function(j){
+        laad.bezig = false; if (!j.team) return;
+        team = j.team; liga = j.liga; tekenBalk();
+        /* na een seintje van de directe lijn ook het scherm waar je bent opnieuw tekenen (de stand, het hoofdkwartier) */
+        if (scherm === 'hq' || (sein && (scherm === 'stand' || scherm === 'race'))) naar(scherm, 'stil');
+      });
+    }
   }, 1000);
-  laad();
+
+  /* ---------- de directe wsLijn en een nieuwe versie ----------
+     Een WebSocket waarover alleen een seintje komt dat er iets veranderd is (een gereden race, een team dat erbij komt).
+     De pagina haalt dan alles opnieuw op zodra je niet midden in iets zit. Een nieuwe versie van de site laat de wsLijn
+     wegvallen; is hij er weer, dan kijkt de pagina welke versie er staat en laadt hij die als je even niets doet. */
+  var seinNieuw = false, wsLijn = null, lijnWacht = 2000, lijnOoit = false, lijnStempel = null, laatstBezig = Date.now();
+  var versieNu = null, versieNieuw = false, versieT = 0;
+  function kalm(){
+    var typt = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    return scherm !== 'vragen' && !(scherm === 'race' && race) && !typt && !document.querySelector('dialog[open]');
+  }
+  function versieKijk(pauze){
+    if (versieNieuw || Date.now() - versieT < (pauze || 20000)) return;
+    versieT = Date.now();
+    fetch('/sw.js', { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+      var m = /VERSIE = "(v\d+)"/.exec(t || ''); if (!m) return;
+      if (versieNu === null) versieNu = m[1]; else if (m[1] !== versieNu) versieNieuw = true;
+    }).catch(function(){});
+  }
+  function lijnOpen(){
+    if (wsLijn || !team || !('WebSocket' in window)) return;
+    var w;
+    try { w = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/teambaas/live' + (TEST ? '?test=' + TEST : '')); } catch (e){ return; }
+    wsLijn = w;
+    w.onopen = function(){ lijnWacht = 2000; if (lijnOoit){ versieKijk(); setTimeout(versieKijk, 60000); } lijnOoit = true; };
+    w.onmessage = function(e){
+      var t = String(e.data || ''); if (t.charAt(0) !== 'n') return;
+      var st = t.slice(1); if (st && st === lijnStempel) return;
+      lijnStempel = st;
+      /* een race raakt iedereen tegelijk: dan niet allemaal in dezelfde tel ophalen */
+      setTimeout(function(){ seinNieuw = true; }, Math.random() * 4000);
+    };
+    w.onclose = function(){ if (wsLijn === w) wsLijn = null; setTimeout(lijnOpen, lijnWacht); lijnWacht = Math.min(60000, lijnWacht * 2); };
+    w.onerror = function(){ try { w.close(); } catch (e){} };
+  }
+  setInterval(function(){ if (wsLijn && wsLijn.readyState === 1 && document.visibilityState === 'visible') try { wsLijn.send('p'); } catch (e){} }, 45000);
+  ['pointerdown', 'keydown', 'scroll'].forEach(function(n){ addEventListener(n, function(){ laatstBezig = Date.now(); }, { passive: true, capture: true }); });
+  setInterval(function(){
+    if (!team) return;
+    lijnOpen();
+    if (!wsLijn || wsLijn.readyState !== 1) versieKijk(600000);
+    if (versieNieuw && kalm() && document.visibilityState === 'visible' && Date.now() - laatstBezig > 60000){ versieNieuw = false; location.reload(); }
+  }, 5000);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'visible') return;
+    if (versieNieuw && kalm()){ versieNieuw = false; location.reload(); } else versieKijk(120000);
+  });
+  laad().then(function(){ versieKijk(); lijnOpen(); });
 })();

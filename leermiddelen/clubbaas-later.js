@@ -20,6 +20,8 @@
   function prijzen(){
     var uit = [];
     (K.club.bekers || []).forEach(function(x){ var p = PRIJS[x.soort || 'klassen'] || PRIJS.klassen; uit.push({ vorm: 'beker', kleur: x.plek ? PLEKKLEUR[x.plek] : '#D4A93A', titel: p[0] + (x.soort === 'super' ? '' : ' ' + (x.nr || '')) + (x.plek ? (x.plek === 2 ? ', tweede' : ', derde') : ', gewonnen') }); });
+    /* de Derbybeker staat in de kast zolang je de laatste derby tegen je aartsrivaal niet verloor */
+    var rv = K.club.rivaal; if (rv && rv.beker === 'ik') uit.push({ vorm: 'beker', kleur: '#83A5F2', titel: 'Derbybeker' + (rv.naam ? ' tegen ' + rv.naam : '') });
     (K.club.geschiedenis || []).forEach(function(g){ if (g.plek >= 1 && g.plek <= 3) uit.push({ vorm: g.plek === 1 ? 'schaal' : 'medaille', kleur: g.plek === 1 ? '#D4A93A' : PLEKKLEUR[g.plek], titel: (g.plek === 1 ? 'Kampioen' : g.plek === 2 ? 'Tweede' : 'Derde') + ' in seizoen ' + g.seizoen + (g.div ? ', ' + K.C.divNaam(g.div) : '') }); });
     return uit;
   }

@@ -173,7 +173,7 @@ function zetNiveau(tm, wat, n){
 function prijs(wat, naar){ return wat === "hq" ? R.hq(naar) : /^c[12]\./.test(wat) ? R.training(naar) : R.onderdeel(naar); }
 /* wat in de race telt, voor de liga */
 function snap(tm){
-  return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw,
+  return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, embleem: T.embleemOk(tm.embleem), motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw,
     uitval: R.uitval(R.betrouw(tm.hist), tm.betrouw), gemiddeld: (tm.motor + tm.aero + tm.c[0].snel + tm.c[1].snel) / 4,
     c: tm.c.map(c => ({ naam: c.naam, snel: c.snel, inhalen: c.inhalen, constant: c.constant, helm: c.helm, strat: c.strat })) };
 }
@@ -190,11 +190,49 @@ export class Teambaas extends DurableObject {
   }
   async fetch(req){
     const url = new URL(req.url), p = url.pathname;
+    if (p === "/liga/live") return this.ligaLijn(url, req);
     let o = {};
     if (req.method === "POST"){ try { o = await req.json(); } catch (e){ o = {}; } }
-    if (p.startsWith("/liga/")) return this.ligaFetch(p.slice(5), o, url);
+    if (p.startsWith("/liga/")){ const r = await this.ligaFetch(p.slice(5), o, url); this.seinen(); return r; }
     return this.teamFetch(p, o, url);
   }
+  /* De directe lijn (zoals in Clubbaas sinds v676): de pagina van een team houdt een WebSocket open met de liga. Na elk
+     verzoek aan de liga en na een race rekent de liga voor elke open lijn het kenmerk opnieuw uit; is het veranderd, dan
+     krijgt die pagina een seintje ("n" + het kenmerk) en haalt hij alles opnieuw op. De lijn draagt geen gegevens en neemt
+     geen opdrachten aan. Bij een nieuwe versie van de site valt hij weg; de pagina kijkt dan welke versie er staat. */
+  async ligaLijn(url, req){
+    if (req.headers.get("Upgrade") !== "websocket") return json({ fout: "hier hoort een WebSocket" }, 426);
+    const id = String(url.searchParams.get("id") || "").slice(0, 200);
+    if (!id) return json({ fout: "geen team" }, 400);
+    await this.laadLiga();
+    const al = this.ctx.getWebSockets(id);
+    if (al.length >= 3) try { al[0].close(1000, "vervangen"); } catch (e){}
+    const paar = new WebSocketPair();
+    this.ctx.acceptWebSocket(paar[1], [id]);
+    paar[1].serializeAttachment({ id, s: this.stempel(id) });
+    try { this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("p", "p")); } catch (e){}
+    return new Response(null, { status: 101, webSocket: paar[0] });
+  }
+  /* wat een open pagina opnieuw moet ophalen: een gereden race, een nieuw seizoen, een team dat erbij komt of weggaat */
+  stempel(id){
+    const lg = this.lg; if (!lg) return "";
+    let div = 0; for (const k of Object.keys(lg.divs)) if (lg.divs[k].teams.indexOf(id) >= 0) div = +k;
+    return [lg.seizoen, lg.race, lg.weken.length, div, div ? lg.divs[div].teams.length : 0].join("|");
+  }
+  seinen(){
+    if (!this.lg) return;
+    let lijnen = [];
+    try { lijnen = this.ctx.getWebSockets(); } catch (e){ return; }
+    for (const ws of lijnen){
+      try {
+        const a = ws.deserializeAttachment() || {}, s = this.stempel(a.id);
+        if (s !== a.s){ ws.serializeAttachment(Object.assign({}, a, { s })); ws.send("n" + s); }
+      } catch (e){}
+    }
+  }
+  async webSocketMessage(ws, m){}
+  async webSocketClose(ws, code){ try { ws.close(code === 1005 || code === 1006 ? 1000 : code, "dicht"); } catch (e){} }
+  async webSocketError(ws){ try { ws.close(1011, "fout"); } catch (e){} }
 
   /* ---------------- het team ---------------- */
   async laadTeam(){ if (this.tm === undefined) this.tm = (await this.ctx.storage.get("team")) || null; return this.tm; }
@@ -324,6 +362,14 @@ export class Teambaas extends DurableObject {
       await this.bewaarTeam(true);
       return json({ team: this.publiek() });
     }
+    /* (v711) de teamkleuren en het embleem: gratis, net als de kleuren van de helm */
+    if (p === "/uiterlijk"){
+      const k1 = T.kleurOk(o.k1) ? o.k1.toUpperCase() : tm.k1, k2 = T.kleurOk(o.k2) ? o.k2.toUpperCase() : tm.k2;
+      if (k1 === k2) return json({ fout: "kies twee verschillende kleuren" }, 400);
+      tm.k1 = k1; tm.k2 = k2; tm.embleem = T.embleemOk(o.embleem);
+      await this.bewaarTeam(true);
+      return json({ team: this.publiek() });
+    }
     if (p === "/helm"){
       const nr = o.nr === 2 ? 1 : 0, h = T.helm(o.helm, tm.c[nr].helm.basis);
       let kosten = 0;
@@ -342,7 +388,7 @@ export class Teambaas extends DurableObject {
   }
   publiek(){
     const tm = this.tm;
-    return { naam: tm.naam, k1: tm.k1, k2: tm.k2, munten: tm.munten, hq: tm.hq, motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw, c: tm.c,
+    return { naam: tm.naam, k1: tm.k1, k2: tm.k2, embleem: T.embleemOk(tm.embleem), munten: tm.munten, hq: tm.hq, motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw, c: tm.c,
       jobs: tm.jobs, betrouwbaarheid: R.betrouw(tm.hist), antwoorden: tm.hist.length, uitval: R.uitval(R.betrouw(tm.hist), tm.betrouw),
       dag: tm.dag.d === T.dagVan(Date.now()) ? tm.dag.m : 0, vakken: vakInfo(tm, T.dagVan(Date.now()), R), bezit: tm.bezit, zeges: tm.zeges, div: tm.div, nieuws: tm.nieuws.slice(0, 6), nu: Date.now() };
   }
@@ -384,7 +430,7 @@ export class Teambaas extends DurableObject {
     for (let i = 0; uit.length + mensen.length < R.perDivisie; i++){
       const id = "bot:" + div + ":" + i, rr = rng(hash(id + this.lg.seizoen)), lv = Math.max(1, Math.min(10, Math.round(gem + (rr() - 0.5) * 3)));
       const naam = namen[(div * 7 + i) % namen.length], kl = kleuren[(div * 5 + i * 3) % kleuren.length], kl2 = kleuren[(div * 5 + i * 3 + 4) % kleuren.length];
-      uit.push({ id, naam, k1: kl, k2: kl2, bot: true, motor: lv, aero: Math.max(1, lv - 1 + Math.round(rr() * 2)), accu: lv, betrouw: lv, uitval: 0.05,
+      uit.push({ id, naam, k1: kl, k2: kl2, embleem: T.embleemOk({ vorm: T.EMVORMEN[(div + i) % T.EMVORMEN.length][0], teken: T.EMTEKENS[(div * 3 + i) % T.EMTEKENS.length][0] }), bot: true, motor: lv, aero: Math.max(1, lv - 1 + Math.round(rr() * 2)), accu: lv, betrouw: lv, uitval: 0.05,
         c: [1, 2].map(n => ({ naam: T.naamVoor(id + ":" + n), snel: Math.max(1, Math.min(10, lv + Math.round((rr() - 0.5) * 2))), inhalen: lv, constant: lv, helm: T.helm({ basis: n === 1 ? kl : kl2, accent: n === 1 ? kl2 : kl }), strat: T.STANDAARD[(i + n) % 2] })) });
     }
     return { mensen, bots: uit };
@@ -424,8 +470,8 @@ export class Teambaas extends DurableObject {
       const uit = { div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, race: lg.race, races: R.seizoen, volgende: T.volgendeRace(nu), baan: wk.baan.id, herhaling: wk.herhaling, teams: [], laatste: null };
       if (d){
         const { mensen, bots } = await this.bots(div);
-        mensen.forEach(s => uit.teams.push({ id: s.id === o.id ? "jij" : "", naam: s.naam, k1: s.k1, punten: d.punten[s.id] || 0 }));
-        bots.forEach(b => uit.teams.push({ id: "", naam: b.naam, k1: b.k1, punten: (d.botPunten || {})[b.id] || 0, bot: true }));
+        mensen.forEach(s => uit.teams.push({ id: s.id === o.id ? "jij" : "", naam: s.naam, k1: s.k1, k2: s.k2, embleem: T.embleemOk(s.embleem), punten: d.punten[s.id] || 0 }));
+        bots.forEach(b => uit.teams.push({ id: "", naam: b.naam, k1: b.k1, k2: b.k2, embleem: b.embleem, punten: (d.botPunten || {})[b.id] || 0, bot: true }));
         uit.teams.sort((a, b) => b.punten - a.punten);
         const laatst = lg.weken[lg.weken.length - 1];
         if (laatst) uit.laatste = { week: laatst, div };
@@ -466,6 +512,7 @@ export class Teambaas extends DurableObject {
       this.lg.termijn = 1; await this.bewaarLiga();
     }
     try { await this.rijden(Date.now(), false); } catch (e){ console.error("teambaas: race mislukt", e && e.stack || e); }
+    this.seinen();
     await this.ctx.storage.setAlarm(T.volgendeRace(Date.now() + 60000));
   }
   /* de race van deze week in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
@@ -490,7 +537,7 @@ export class Teambaas extends DurableObject {
       });
       await this.ctx.storage.put("race:" + week + ":" + div, {
         week, div, baan: wk.baan.id, herhaling: wk.herhaling, gereden: nu,
-        deelnemers: deel.map(e => ({ naam: e.naam, k1: e.k1, k2: e.k2, bot: !!e.bot, c: e.c.map(c => ({ naam: c.naam, helm: c.helm })) })),
+        deelnemers: deel.map(e => ({ naam: e.naam, k1: e.k1, k2: e.k2, embleem: T.embleemOk(e.embleem), bot: !!e.bot, c: e.c.map(c => ({ naam: c.naam, helm: c.helm })) })),
         /* de accounts achter de teams gaan nooit mee naar de pagina; alleen welk team van de vrager is */
         ids: deel.map(e => e.id), sim: uit
       });
@@ -527,6 +574,11 @@ export async function behandel(req, env, url, hulp){
   let o = {};
   if (req.method === "POST"){ try { o = await req.json(); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); } }
   if ((p === "/" || p === "") && req.method === "GET") return team.fetch("https://team/lees");
+  /* de directe lijn met de liga: alleen seintjes dat er iets veranderd is (zie ligaLijn) */
+  if (p === "/live" && req.method === "GET"){
+    if (req.headers.get("Upgrade") !== "websocket") return json({ fout: "hier hoort een WebSocket" }, 426);
+    return liga.fetch(new Request("https://liga/liga/live?id=" + encodeURIComponent(hulp.id), req));
+  }
   if (p === "/start" && req.method === "POST") return post("/start", { naam: o.naam, k1: o.k1, k2: o.k2, id: hulp.id });
   if (p === "/upgrade" && req.method === "POST") return post("/upgrade", { wat: o.wat });
   if (p === "/vraag" && req.method === "GET"){
@@ -535,6 +587,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/antwoord" && req.method === "POST") return post("/antwoord", { token: o.token, keuze: o.keuze, job: o.job });
   if (p === "/strategie" && req.method === "POST") return post("/strategie", { nr: o.nr, strat: o.strat });
+  if (p === "/uiterlijk" && req.method === "POST") return post("/uiterlijk", { k1: o.k1, k2: o.k2, embleem: o.embleem });
   if (p === "/helm" && req.method === "POST") return post("/helm", { nr: o.nr, helm: o.helm });
   if (p === "/coureur" && req.method === "POST") return post("/coureur", { nr: o.nr, naam: o.naam });
   if (p === "/race" && req.method === "GET"){

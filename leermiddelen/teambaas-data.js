@@ -209,7 +209,69 @@
   /* ---------- kleuren en de helm ---------- */
   var KLEUREN = [['#F26749', 'koraal'], ['#204ECF', 'diepblauw'], ['#EA9836', 'oker'], ['#83A5F2', 'lichtblauw'], ['#FBF6F1', 'wit'], ['#14224C', 'nachtblauw'],
     ['#9B6BF2', 'paars'], ['#F27BB0', 'roze'], ['#F2D649', 'geel'], ['#3CC6E8', 'ijsblauw'], ['#A8683A', 'kastanje'], ['#1A1C24', 'zwart']];
-  function kleurOk(k){ for (var i = 0; i < KLEUREN.length; i++) if (KLEUREN[i][0] === k) return true; return false; }
+  /* (v711) elke kleur mag, zoals in Clubbaas: een kleurcode #RRGGBB. KLEUREN blijft voor de snelle keuzes */
+  function kleurOk(k){ return typeof k === 'string' && /^#[0-9A-Fa-f]{6}$/.test(k); }
+  function helder(k){ var x = parseInt(String(k).slice(1), 16); return (((x >> 16) & 255) * 0.299 + ((x >> 8) & 255) * 0.587 + (x & 255) * 0.114) / 255; }
+  function kleurVerschil(a, b){ var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs(((x >> 16) & 255) - ((y >> 16) & 255)) + Math.abs(((x >> 8) & 255) - ((y >> 8) & 255)) + Math.abs((x & 255) - (y & 255)); }
+
+  /* ---------- het embleem van een team (v711) ----------
+     Een vorm, een teken in het midden en de teamnaam op een lint of in een ring. Alles in de twee teamkleuren. */
+  var EMVORMEN = [['schild', 'Schild', 'M20 2 37 8v14c0 11-7 18-17 22C10 40 3 33 3 22V8z'], ['rond', 'Rond', 'M20 3a19 19 0 1 0 0.01 0z'],
+    ['ruit', 'Ruit', 'M20 1.5 38.5 22 20 42.5 1.5 22z'], ['zeshoek', 'Zeshoek', 'M20 2 37 11.5v21L20 42 3 32.5v-21z'],
+    ['vleugel', 'Vleugel', 'M1.5 9C8 5 14 5.5 20 10 26 5.5 32 5 38.5 9 37 25 31 35 20 42.5 9 35 3 25 1.5 9z'], ['wapen', 'Wapen', 'M4 3h32v19c0 10-7 17-16 20.5C11 39 4 32 4 22z']];
+  var EMTEKENS = [
+    ['helm', 'Helm', 'M4.5 14.5C4.5 8.5 9 4.5 14.5 4.5c4.5 0 7.5 3 7.5 7.5v3.5H12.5l-2.5 3H5.5c-.6-1.3-1-2.6-1-4zM12 9.5h9', 1],
+    ['bliksem', 'Bliksem', 'M14 2 5 14h6l-2.5 8L19 9.5h-6.5L15 2z', 0],
+    ['vlag', 'Finishvlag', 'vlag', 0],
+    ['ster', 'Ster', 'M12 2.5l2.8 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.8 6 20.3l1.6-6.6-5.1-4.4 6.7-.6z', 0],
+    ['wiel', 'Wiel', 'wiel', 0],
+    ['vleugels', 'Vleugels', 'M12 9c-2-3-6-4.5-10-4 1.5 2 2 3 2.2 4.6C2.5 10 1.6 11 1 12.5c2.4-.6 4.4-.4 6 .4-1 1-1.5 2.4-1.6 4 2.5-1.6 4.5-2.4 6.6-2.4 2.1 0 4.1.8 6.6 2.4-.1-1.6-.6-3-1.6-4 1.6-.8 3.6-1 6-.4-.6-1.5-1.5-2.5-3.2-2.9.2-1.6.7-2.6 2.2-4.6-4-.5-8 1-10 4z', 0],
+    ['pijl', 'Pijlen', 'M3 5l7 7-7 7M12 5l7 7-7 7', 1],
+    ['kroon', 'Kroon', 'M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11z', 0],
+    ['vuur', 'Vuur', 'M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.6-4.6 3-6 .2 2 1 3.2 2.4 3.6C10.6 8.5 11 5 12 2z', 0],
+    ['stuur', 'Stuur', 'stuur', 0]];
+  var EMNAAM = [['', 'Zonder naam'], ['lint', 'Naam op een lint'], ['ring', 'Naam in een ring']];
+  function embleemOk(e){
+    e = e || {};
+    var vorm = EMVORMEN.some(function(x){ return x[0] === e.vorm; }) ? e.vorm : 'schild', teken = EMTEKENS.some(function(x){ return x[0] === e.teken; }) ? e.teken : 'helm';
+    var naam = e.naam === 'lint' || e.naam === 'ring' ? e.naam : '';
+    if (naam === 'ring' && vorm !== 'rond' && vorm !== 'zeshoek') naam = 'lint';
+    return { vorm: vorm, teken: teken, naam: naam };
+  }
+  var emTel = 0;
+  function tekenPad(t, kl, lijnK){
+    var x = EMTEKENS.filter(function(y){ return y[0] === t; })[0] || EMTEKENS[0];
+    if (x[2] === 'vlag'){ var r = '<path d="M5 3v19" stroke="' + kl + '" stroke-width="1.8" stroke-linecap="round"/>'; for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) r += '<rect x="' + (6 + i * 3.6) + '" y="' + (4 + j * 3.4) + '" width="3.6" height="3.4" fill="' + ((i + j) % 2 ? lijnK : kl) + '"/>'; return r + '<rect x="6" y="4" width="14.4" height="10.2" fill="none" stroke="' + kl + '" stroke-width=".8"/>'; }
+    if (x[2] === 'wiel') return '<circle cx="12" cy="12" r="8.5" fill="none" stroke="' + kl + '" stroke-width="2.6"/><circle cx="12" cy="12" r="2.4" fill="' + kl + '"/><path d="M12 3.5v6M12 14.5v6M3.5 12h6M14.5 12h6M6 6l4.2 4.2M13.8 13.8 18 18M18 6l-4.2 4.2M10.2 13.8 6 18" stroke="' + kl + '" stroke-width="1.4"/>';
+    if (x[2] === 'stuur') return '<path d="M3 8.5h18l-1.5 7.5h-15z" fill="' + kl + '"/><circle cx="12" cy="12.2" r="2.2" fill="' + lijnK + '"/><path d="M2.5 8.5v-2M21.5 8.5v-2" stroke="' + kl + '" stroke-width="2" stroke-linecap="round"/>';
+    return x[4] ? '<path d="' + x[2] + '" fill="none" stroke="' + kl + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="' + x[2] + '" fill="' + kl + '"/>';
+  }
+  /* het embleem als svg. e: { vorm, teken, naam }; tekst: de teamnaam (alleen bij een lint of ring) */
+  function embleemSvg(e, k1, k2, maat, tekst, label){
+    e = embleemOk(e); k1 = kleurOk(k1) ? k1 : '#F26749'; k2 = kleurOk(k2) ? k2 : '#FBF6F1';
+    var id = 'tbem' + (++emTel), vorm = EMVORMEN.filter(function(x){ return x[0] === e.vorm; })[0][2];
+    /* het teken in de tweede kleur; lijkt die te veel op de eerste, dan wit of nachtblauw */
+    var kt = kleurVerschil(k1, k2) > 120 ? k2 : (helder(k1) > 0.6 ? '#14224C' : '#FBF6F1'), rand = helder(k1) > 0.85 ? '#14224C' : '#0B1029';
+    var naam = e.naam && tekst ? String(tekst).toUpperCase().slice(0, 24) : '', ring = naam && e.naam === 'ring', lint = naam && e.naam === 'lint';
+    var sch = ring ? 0.62 : lint ? 0.7 : 0.86, ty = lint ? 17.5 : 22;
+    var s = '<svg class="tb-embleem" viewBox="0 0 40 44" width="' + maat + '" height="' + Math.round(maat * 1.1) + '"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + ' xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><clipPath id="' + id + 'c"><path d="' + vorm + '"/></clipPath></defs>' +
+      '<path d="' + vorm + '" fill="' + k1 + '"/>' +
+      '<g clip-path="url(#' + id + 'c)"><path d="M0 0h40v11H0z" fill="#fff" opacity=".08"/></g>' +
+      '<path d="' + vorm + '" fill="none" stroke="' + kt + '" stroke-width="1.6" transform="translate(20 22) scale(.86) translate(-20 -22)" opacity=".9"/>' +
+      '<path d="' + vorm + '" fill="none" stroke="' + rand + '" stroke-width="1.4"/>';
+    s += '<g transform="translate(20 ' + ty + ') scale(' + sch + ') translate(-12 -12)">' + tekenPad(e.teken, kt, k1) + '</g>';
+    if (ring){
+      var f = Math.max(3, Math.min(4.6, 70 / Math.max(6, naam.length)));
+      s += '<path id="' + id + 'r" d="M8 22a12 12 0 0 1 24 0" fill="none"/><text font-family="Poppins,Arial,sans-serif" font-weight="700" font-size="' + f.toFixed(2) + '" fill="' + kt + '" letter-spacing=".3"><textPath href="#' + id + 'r" startOffset="50%" text-anchor="middle">' + naam.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textPath></text>';
+    }
+    if (lint){
+      var f2 = Math.max(2.6, Math.min(4.4, 64 / Math.max(6, naam.length)));
+      s += '<path d="M3 28.5h34l-2 3.2 2 3.3H3l2-3.3z" fill="' + kt + '" stroke="' + rand + '" stroke-width=".8"/>' +
+        '<text x="20" y="' + (31.75 + f2 * 0.36).toFixed(2) + '" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="700" font-size="' + f2.toFixed(2) + '" fill="' + k1 + '"' + (naam.length > 14 ? ' textLength="29" lengthAdjust="spacingAndGlyphs"' : '') + '>' + naam.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+    }
+    return s + '</svg>';
+  }
   var PATRONEN = [{ id: 'effen', naam: 'Effen', prijs: 0 }, { id: 'midden', naam: 'Middenstreep', prijs: 0 }, { id: 'zij', naam: 'Zijband', prijs: 100 },
     { id: 'pijl', naam: 'Pijl', prijs: 200 }, { id: 'ruiten', naam: 'Finishvlag', prijs: 0, zege: true }];
   var VIZIEREN = [{ id: 'donker', naam: 'Donker', prijs: 0, kleur: '#22306A' }, { id: 'blauw', naam: 'Blauw', prijs: 150, kleur: '#2D5FD6' }, { id: 'goud', naam: 'Goud', prijs: 300, kleur: '#D9A33A' }];
@@ -227,7 +289,7 @@
 
   g.TEAMBAAS = { BANEN: BANEN, RONDEN: RONDEN, REGELS: REGELS, ONDERDELEN: ONDERDELEN, EIGENSCHAPPEN: EIGENSCHAPPEN, BAND: BAND, PIT: PIT, PIT_SC: PIT_SC,
     bandTijd: bandTijd, strategie: strategie, STANDAARD: STANDAARD, rondetijden: rondetijden, besteEenStop: besteEenStop,
-    KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, VIZIEREN: VIZIEREN, helm: helm, naamVoor: naamVoor, BOTTEAMS: BOTTEAMS,
+    KLEUREN: KLEUREN, kleurOk: kleurOk, EMVORMEN: EMVORMEN, EMTEKENS: EMTEKENS, EMNAAM: EMNAAM, embleemOk: embleemOk, embleemSvg: embleemSvg, PATRONEN: PATRONEN, VIZIEREN: VIZIEREN, helm: helm, naamVoor: naamVoor, BOTTEAMS: BOTTEAMS,
     profiel: profiel, sector: sector, NP: NP, dagVan: dagVan, weekVan: weekVan, raceVanWeek: raceVanWeek, volgendeRace: volgendeRace, baanVanWeek: baanVanWeek, baan: baan };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.TEAMBAAS;
