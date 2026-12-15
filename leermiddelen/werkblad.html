@@ -215,6 +215,19 @@ main h1{font-size:clamp(1.8rem,4vw,2.5rem);margin-top:2px}
 .blad{background:#fff;color:#14224C;border-radius:6px;box-shadow:0 14px 40px rgba(20,34,76,.18);padding:clamp(18px,5vw,56px);max-width:820px;width:100%;margin-inline:auto;overflow-wrap:anywhere}
 .blad .bkop{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid #14224C;padding-bottom:10px}
 .blad h2{font-size:1.35rem}
+/* startopdracht (werkblad-start.js): op papier twee keer op een A4 om door te knippen; de kopie staat alleen op papier */
+.bladen .blad.kopie{display:none}
+.blad.start .bkop{padding-bottom:6px;align-items:flex-end}
+.blad.start h2{font-size:1.1rem}
+.blad.start .sub{font-size:.8rem}
+.blad.start .invul{grid-template-columns:auto 1fr auto 1fr;gap:4px 8px;font-size:.82rem;min-width:300px}
+.blad.start .invul span:nth-child(3),.blad.start .invul span:nth-child(4){display:none}
+.blad.start .bladintro{font-size:.8rem;margin-top:6px}
+.blad.start > ol{margin-top:6px;font-size:.92rem}
+.blad.start > ol > li{padding-top:5px;padding-bottom:5px}
+.blad.start > ol > li::before{top:5px;width:22px;height:22px;font-size:.72rem}
+.blad.start .opties{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:3px;font-size:.88rem}
+.blad.start .voet{margin-top:4px;font-size:.7rem}
 .blad .sub{color:#4a5270;font-size:.88rem;margin-top:2px}
 /* de stempel op het antwoordblad: de nagekeken g in een kring, in oranje inkt, iets scheef */
 .blad .stempel{color:#D9522F;transform:rotate(-8deg);margin:-10px 0 -14px;line-height:0}
@@ -373,6 +386,8 @@ main h1{font-size:clamp(1.8rem,4vw,2.5rem);margin-top:2px}
   .blad{box-shadow:none;border-radius:0;padding:0;max-width:none;display:block}
   /* in een raster (grid) negeert de browser een pagina-einde; daarom hierboven gewone blokken */
   .blad + .blad{break-before:page;page-break-before:always;margin-top:0}
+  .blad.start + .blad.kopie{break-before:auto;page-break-before:auto;margin-top:7mm;padding-top:7mm;border-top:1px dashed #14224C;position:relative}
+  .blad.start + .blad.kopie::before{content:"\2702  knippen";position:absolute;top:-2.6mm;left:0;background:#fff;padding-right:6px;font-size:8pt;color:#4a5270;line-height:1}
   /* zonder de rand van het blad stak het scheve stempel een paar millimeter over de kant */
   /* en met de negatieve marge erboven stak de bovenrand boven de nieuwe pagina uit, onderaan de opdrachten */
   .blad .stempel{margin:6px 8px -14px 0}
@@ -452,6 +467,16 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
             <div class="wm-seg" id="vormSeg" role="group" aria-labelledby="vormLbl"></div>
           </div>
         </div>
+        <div class="wm-veldje" id="startVeld">
+          <span class="wm-lbl" id="startLbl">Startopdracht</span>
+          <div class="wm-seg" id="startSeg" role="group" aria-labelledby="startLbl">
+            <button type="button" data-v="">Uit</button>
+            <button type="button" data-v="5">5 min</button>
+            <button type="button" data-v="7">7 min</button>
+            <button type="button" data-v="10">10 min</button>
+          </div>
+          <p class="tip">Een korte opdracht voor het begin van de les: er komen zoveel vragen op als in de tijd passen. Op papier staat hij twee keer op een A4, om door te knippen; met Op het bord zet je hem groot op het digibord, met een klok.</p>
+        </div>
         <div class="wm-veldje hide" id="woordVeld">
           <span class="wm-lbl" id="woordLbl">Vraag bij woordjes</span>
           <div class="wm-seg" id="woordSeg" role="group" aria-labelledby="woordLbl">
@@ -479,6 +504,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
         <select id="blad" aria-hidden="true" tabindex="-1"></select>
         <select id="niveau" aria-hidden="true" tabindex="-1"></select>
         <select id="aantal" aria-hidden="true" tabindex="-1"><option>10</option><option selected>20</option><option>30</option><option>40</option></select>
+        <select id="start" aria-hidden="true" tabindex="-1"><option value="" selected>uit</option><option>5</option><option>7</option><option>10</option></select>
         <select id="vorm" aria-hidden="true" tabindex="-1"><option value="mk">meerkeuze</option><option value="open">open</option><option value="mix">door elkaar</option></select>
       </div>
     </section>
@@ -496,6 +522,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
         <div class="wm-acties">
           <button class="knop stil" id="opnieuw" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/></svg>Andere vragen</button>
           <button class="knop stil" id="link" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span id="linkTekst" aria-live="polite">Link</span></button>
+          <button class="knop stil hide" id="bord" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>Op het bord</button>
           <button class="knop stil" id="word" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12l1.5 6 1.5-4.5 1.5 4.5 1.5-6"/></svg><span id="wordTekst" aria-live="polite">Word</span></button>
           <button class="knop" id="print" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Printen</button>
         </div>
@@ -558,6 +585,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
 <script src="werkblad-schema.js"></script>
 <script src="werkblad-zinsdelen.js"></script>
 <script src="werkblad-samen.js"></script>
+<script src="werkblad-start.js"></script>
 <script>
 (function(){
   'use strict';
@@ -762,6 +790,9 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
     $('delenTip').textContent = S ? S.delenTip : 'Kies je niets, dan komt het hele vak aan bod. De vragen worden eerlijk over de gekozen onderdelen verdeeld.';
     $('aantalNaam').textContent = S ? S.aantalNaam : 'Aantal vragen';
     $('aantalVeld').classList.toggle('hide', !!(S && S.geenAantal));
+    /* een startopdracht kan alleen met vragen uit de vragenbank */
+    $('startVeld').classList.toggle('hide', !!S);
+    if (S) $('start').value = '';
     zetAantallen(S ? S.aantallen : AANTAL_BANK, S ? S.standaard : 20);
     if (S){ $('delen').innerHTML = S.delen(aan || []); if (S.vormen) $('vorm').value = S.vormStandaard || 'mk'; }
     else {
@@ -835,6 +866,10 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
     druk($('soorten').querySelectorAll('.wm-soort'), 'data-blad', $('blad').value);
     druk($('niveauSeg').children, 'data-v', $('niveau').value);
     druk($('vormSeg').children, 'data-v', $('vorm').value);
+    druk($('startSeg').children, 'data-v', $('start').value);
+    /* bij een startopdracht volgt het aantal vragen uit de tijd */
+    if (!spel()) $('aantalVeld').classList.toggle('hide', !!$('start').value);
+    $('bord').classList.toggle('hide', !!spel() || !$('start').value);
     var a = $('aantal'), i = a.selectedIndex;
     $('aantalUit').textContent = a.value;
     $('minder').disabled = i <= 0;
@@ -865,6 +900,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
   });
   $('niveauSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if (b) zet('niveau', b.getAttribute('data-v')); });
   $('vormSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if (b) zet('vorm', b.getAttribute('data-v')); });
+  $('startSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if (b) zet('start', b.getAttribute('data-v')); });
   function stapAantal(d){ var a = $('aantal'), i = a.selectedIndex + d; if (i >= 0 && i < a.options.length) zet('aantal', a.options[i].value); }
   $('minder').addEventListener('click', function(){ stapAantal(-1); });
   $('meer').addEventListener('click', function(){ stapAantal(1); });
@@ -873,6 +909,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
   $('blad').addEventListener('change', function(){ tekenDelen([]); tekenSoorten(); zetKnoppen(); plan(); });
   $('niveau').addEventListener('change', function(){ zetKnoppen(); plan(); });
   $('aantal').addEventListener('change', function(){ zetKnoppen(); plan(); });
+  $('start').addEventListener('change', function(){ zetKnoppen(); plan(); });
   /* uitleg of de soort vragen omzetten hoeft geen nieuwe trekking */
   function zelfdeBlad(){ return stand === 'klaar' && laatste && laatste.vak === $('vak').value && (laatste.spel || null) === spel(); }
   function vormVerder(){
@@ -894,6 +931,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
   tekenDelen(gevraagd);
   if ([].some.call($('aantal').options, function(o){ return o.value === zoek.get('aantal'); })) $('aantal').value = zoek.get('aantal');
   if (/^(open|mk|mix)$/.test(zoek.get('vorm') || '')) $('vorm').value = zoek.get('vorm');
+  if (/^(5|7|10)$/.test(zoek.get('start') || '') && !spel()) $('start').value = zoek.get('start');
   tekenSoorten();
   zetKnoppen();
 
@@ -996,6 +1034,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
     if ($('blad').value) q.set('blad', $('blad').value);
     if (vorm) q.set('vorm', vorm);
     if (delen.length) q.set('deel', delen.join(','));
+    if ($('start').value && !spel()) q.set('start', $('start').value);
     /* een eigen topografieset blijft in het adres staan */
     if (zoek.get('topo')) q.set('topo', zoek.get('topo'));
     try { history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e){}
@@ -1047,6 +1086,7 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
     tekenDelen((q.get('deel') || '').split(',').filter(Boolean));
     if ([].some.call($('aantal').options, function(o){ return o.value === q.get('aantal'); })) $('aantal').value = q.get('aantal');
     if (q.get('vorm')) $('vorm').value = q.get('vorm');
+    $('start').value = /^(5|7|10)$/.test(q.get('start') || '') ? q.get('start') : '';
     $('metUitleg').checked = laatste.uitleg !== false;
     tekenSoorten(); zetKnoppen();
   }
@@ -1081,15 +1121,19 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
     var sl = schrijfAdres();
     if (S) return maakSpel(S, mijn, soort, nieuw, sl);
     var delen = gekozen(), n = parseInt($('aantal').value, 10) || 20, r = rang(), vorm = $('vorm').value, uitleg = $('metUitleg').checked, niveau = $('niveau').value;
+    /* een startopdracht: eerst ruim trekken, dan zoveel houden als in de tijd passen (werkblad-start.js) */
+    var min = parseInt($('start').value, 10) || 0;
+    if (min) n = 30;
     toonWacht(mijn, nieuw, 'Vragen ophalen…');
     BANK.zorg(vak).then(function(){
       if (mijn !== beurt) return;
       var ruw = trek(vak, delen, n, r);
       if (!ruw.length) return fout('Hier zijn geen vragen voor. Kies een ander onderdeel of niveau.');
       var vragen = ruw.map(function(q){ return klaarzetten(vak, q); });
-      laatste = { vak:vak, delen:delen, niveau:niveau, vragen:vragen, vorm:vorm, uitleg:uitleg, sleutel:sl };
+      if (min) vragen = STARTOPDRACHT.kies(vragen, min, function(q, i){ return isOpen(vorm, i) ? OPENVRAAG.vorm({ v:q.v, o:q.o, g:q.g }) : { soort:'mk', v:q.v }; }, vak);
+      laatste = { vak:vak, delen:delen, niveau:niveau, vragen:vragen, vorm:vorm, uitleg:uitleg, sleutel:sl, start:min };
       laatsteSoort = soort;
-      klaar(vragen.length < n ? 'Er waren er ' + vragen.length + ' die passen; meer staan er niet in de vragenbank voor deze keuze.' : '');
+      klaar(!min && vragen.length < n ? 'Er waren er ' + vragen.length + ' die passen; meer staan er niet in de vragenbank voor deze keuze.' : '');
     }, function(){ if (mijn === beurt) fout('De vragen laden lukte niet. Probeer het nog eens.'); });
   }
   function maakSpel(S, mijn, soort, nieuw, sl){
@@ -1142,12 +1186,16 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
   function papier(titel, sub, klasse, vragen, antwoorden, intro, boven, antwoordKop, antwoordIntro, bovenkop){
     var datum = new Date().toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' });
     var b = $('bladen'), bk = bovenkop ? '<p class="ob-bovenkop">' + schoon(bovenkop) + '</p>' : '';
-    b.classList.remove('bezig');
-    b.innerHTML =
-      '<section class="blad wb-voor" aria-label="Werkblad"><div class="bkop"><div>' + bk + '<h2>' + schoon(titel) + '</h2><p class="sub">' + schoon(sub) + '</p></div>' +
+    /* een startopdracht staat op papier twee keer op een A4 (de kopie zie je alleen op papier) */
+    var start = /(^| )start( |$)/.test(klasse || '');
+    var voor = '<div class="bkop"><div>' + bk + '<h2>' + schoon(titel) + '</h2><p class="sub">' + schoon(sub) + '</p></div>' +
         '<div class="invul"><span>Naam</span><span></span><span>Klas</span><span></span><span>Datum</span><span></span></div></div>' +
         (intro ? '<p class="bladintro">' + schoon(intro) + '</p>' : '') + (boven || '') +
-        '<ol' + (klasse ? ' class="' + klasse + '"' : '') + '>' + vragen + '</ol><p class="voet">meneergreidanus.nl · gemaakt op ' + datum + '</p></section>' +
+        '<ol' + (klasse ? ' class="' + klasse + '"' : '') + '>' + vragen + '</ol><p class="voet">meneergreidanus.nl · gemaakt op ' + datum + '</p>';
+    b.classList.remove('bezig');
+    b.innerHTML =
+      '<section class="blad wb-voor' + (start ? ' start' : '') + '" aria-label="Werkblad">' + voor + '</section>' +
+      (start ? '<section class="blad wb-voor start kopie" aria-hidden="true">' + voor.replace(/ id="[^"]*"/g, '') + '</section>' : '') +
       '<section class="blad wb-achter" aria-label="' + schoon(antwoordKop || 'Antwoordblad') + '"><div class="bkop"><div><h2>' + schoon(antwoordKop || 'Antwoorden') + '</h2><p class="sub">' + schoon(titel) + ' · ' + schoon(sub) + '</p></div>' +
         (!antwoordKop && window.NAGEKEKEN ? '<div class="stempel">' + NAGEKEKEN.stempel({ maat: 78 }) + '</div>' : '') + '</div>' +
         (antwoordIntro ? '<p class="bladintro">' + schoon(antwoordIntro) + '</p>' : '') +
@@ -1193,34 +1241,44 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
   function tekenBank(){
     var w = laatste, vakNaam = (VAKKEN.filter(function(v){ return v.id === w.vak; })[0] || {}).naam || '';
     var niv = (NIVEAUS.filter(function(x){ return x.id === w.niveau; })[0] || {}).naam || '';
-    var titel = 'Werkblad ' + vakNaam + (w.delen.length === 1 ? ': ' + deelNaam(w.vak, w.delen[0]) : '');
-    var sub = (w.delen.length > 1 ? w.delen.map(function(d){ return deelNaam(w.vak, d); }).join(', ') + ' · ' : '') + niv + ' · ' + w.vragen.length + ' vragen';
+    var titel = (w.start ? 'Startopdracht ' : 'Werkblad ') + vakNaam + (w.delen.length === 1 ? ': ' + deelNaam(w.vak, w.delen[0]) : '');
+    var sub = (w.delen.length > 1 ? w.delen.map(function(d){ return deelNaam(w.vak, d); }).join(', ') + ' · ' : '') + niv + ' · ' + w.vragen.length + ' vragen' + (w.start ? ' · ongeveer ' + w.start + ' minuten' : '');
     /* het kopje boven een vraag alleen als er meer onderdelen door elkaar staan */
     var kopjes = w.delen.length !== 1;
     var vormen = w.vragen.map(papierVorm);
     var vragen = w.vragen.map(function(q, i){ return bankLi(q, vormen[i], kopjes); }).join('');
     var antwoorden = w.vragen.map(function(q, i){ return bankAntw(q, vormen[i], w.uitleg); }).join('');
-    return { titel:titel, sub:sub, klasse:'', vragen:vragen, antwoorden:antwoorden, intro:OPENVRAAG.uitleg(vormen) };
+    return { titel:titel, sub:sub, klasse:w.start ? 'start' : '', vragen:vragen, antwoorden:antwoorden, intro:OPENVRAAG.uitleg(vormen) };
   }
 
   /* ---------- de tabs: het werkblad of de antwoorden ----------
      Het aantal bladzijden is een meting: het blad zo breed als op A4 (182 mm
      tussen de marges van 14 mm) en elke 269 mm een bladzijde. */
-  var blz = 0;
+  var blz = 0, halfA4 = false;
   function telBladzijden(){
-    var bl = $('bladen').querySelectorAll('.blad:not(.skeletblad)'), m = $('meet');
+    var bl = $('bladen').querySelectorAll('.blad:not(.skeletblad):not(.kopie)'), m = $('meet');
     if (bl.length !== 2 || !m) return;
     var c = bl[0].cloneNode(true);
     c.classList.remove('wb-voor');
     m.appendChild(c);
-    blz = Math.max(1, Math.ceil((c.getBoundingClientRect().height - 2) / 1017));
+    var hoog = c.getBoundingClientRect().height;
+    blz = Math.max(1, Math.ceil((hoog - 2) / 1017));
     m.innerHTML = '';
+    /* een startopdracht: twee op een A4 als hij op een half blad past (de helft van 1017, min de knipstreep) */
+    halfA4 = false;
+    if (bl[0].classList.contains('start')){
+      halfA4 = hoog <= 480;
+      if (!halfA4){
+        var k = $('bladen').querySelector('.blad.kopie'); if (k) k.remove();
+        $('melding').textContent = 'Deze vragen passen niet op een half A4, dus de startopdracht komt op een heel blad. Met 5 minuten of kortere vragen (zoals sommen) passen er vaak twee op een A4.';
+      }
+    }
     zetTabs();
   }
   function zetTabs(){
     var heeft = !!$('bladen').querySelector('.blad:not(.skeletblad)'), toon = $('bladen').getAttribute('data-toon');
     $('tabs').classList.toggle('hide', !heeft);
-    $('tabWerk').textContent = 'Werkblad' + (blz ? ' · ' + blz + ' blz.' : '');
+    $('tabWerk').textContent = 'Werkblad' + (halfA4 ? ' · 2 op een A4' : blz ? ' · ' + blz + ' blz.' : '');
     $('tabAntw').textContent = antwNaam;
     [['tabWerk', 'werk'], ['tabAntw', 'antw']].forEach(function(t){
       var aan = toon === t[1];
@@ -1248,6 +1306,19 @@ footer{color:var(--muted);font-size:.85rem;padding:20px 0 40px}
 
   /* ---------- de knoppen bij het blad ---------- */
   $('opnieuw').addEventListener('click', function(){ if (!vraagEerst(maak, function(){})) maak(); });
+  /* de startopdracht op het digibord: het blad zoals het nu is (ook samengesteld), groot en met een klok */
+  function opBord(){
+    var voor = $('bladen').querySelector('.blad.wb-voor:not(.kopie)'), achter = $('bladen').querySelector('.blad.wb-achter');
+    if (!voor || !window.STARTOPDRACHT) return;
+    var h = voor.querySelector('h2'), sub = voor.querySelector('.sub');
+    STARTOPDRACHT.bord({ titel:h ? h.textContent : 'Startopdracht', sub:sub ? sub.textContent : '', minuten:parseInt($('start').value, 10) || 5,
+      werk:voor.querySelector(':scope > ol'), antw:achter ? achter.querySelector(':scope > ol') : null });
+  }
+  $('bord').addEventListener('click', function(){
+    if (stand === 'wacht') maak();
+    if (stand === 'bezig'){ wachters.push(function(s){ if (s === 'klaar') opBord(); }); return; }
+    if (stand === 'klaar') opBord();
+  });
   /* printen wacht op het blad als er nog een keuze onderweg is */
   function printen(){
     if (stand === 'wacht') maak();

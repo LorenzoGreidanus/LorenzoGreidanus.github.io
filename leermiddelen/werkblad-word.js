@@ -547,7 +547,7 @@ window.WORDBLAD = (function(){
   function maak(wat){
     var bron = document.getElementById('bladen'), meet = document.getElementById('meet');
     if (!bron || !meet) return Promise.reject(new Error('Er is geen blad.'));
-    var enkel = bron.hasAttribute('data-enkel'), bl = [].slice.call(bron.querySelectorAll('.blad:not(.skeletblad)')).filter(function(b){
+    var enkel = bron.hasAttribute('data-enkel'), bl = [].slice.call(bron.querySelectorAll('.blad:not(.skeletblad):not(.kopie)')).filter(function(b){
       var achter = b.classList.contains('wb-achter');
       if (achter && enkel) return false;
       return wat === 'beide' || (wat === 'antw' ? achter : !achter);
