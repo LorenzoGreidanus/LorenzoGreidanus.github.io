@@ -4660,7 +4660,16 @@ export class Clubbaas extends DurableObject {
   }
   async ligaFetch(p, o, url){
     const lg = await this.laadLiga();
+    try { await this.klokNakijken(); } catch (e){ console.error("clubbaas: klok nakijken mislukt", e && e.stack || e); }
     /* een club zet meldingen aan of uit: de liga houdt bij wie hij een seintje moet sturen, en zet de klok erop */
+    if (p === "/testklok"){ /* alleen bereikbaar via /test/klok, en die werkt alleen lokaal */
+      const nu = +o.nu || Date.now(), dagen = lg.dagen;
+      if (o.dagen) lg.dagen = o.dagen;
+      const open = this.openMomenten(nu), volg = this.volgendAlarm(nu), tel = C.speeldagenTot(nu, "2026-12-31");
+      lg.dagen = dagen;
+      if (o.zet){ await this.ctx.storage.setAlarm(+o.zet); }
+      return json({ open: open.map(x => new Date(x).toISOString()), volgend: new Date(volg).toISOString(), wekker: (await this.ctx.storage.getAlarm()) ? new Date(await this.ctx.storage.getAlarm()).toISOString() : null, telt: tel.slice(0, 3) });
+    }
     if (p === "/pushclub"){
       const id = String(o.id || ""); lg.push = lg.push || {};
       if (id && !!lg.push[id] !== !!o.aan){
@@ -5513,6 +5522,13 @@ export class Clubbaas extends DurableObject {
   }
   async alarm(){
     if (await this.ctx.storage.get("club")){ await this.weg(); return; }
+    /* (v712) wat er ook misgaat: aan het eind staat de klok altijd weer goed. Zonder dit bleef er na een fout geen klok over */
+    try { await this.alarmWerk(); }
+    finally {
+      try { await this.ctx.storage.setAlarm(this.lg ? this.volgendAlarm(Date.now()) : Date.now() + 60000); } catch (e){ console.error("clubbaas: klok zetten mislukt", e && e.stack || e); }
+    }
+  }
+  async alarmWerk(){
     await this.laadLiga();
     /* eenmalig: clubs van voor de termijn krijgen alsnog hun klok */
     if (!this.lg.termijn){
@@ -5529,14 +5545,49 @@ export class Clubbaas extends DurableObject {
     if (C.kerstNetGeweest(nu)) try { await this.kerstSpelen(nu, false); } catch (e){ console.error("clubbaas: kerstbeker mislukt", e && e.stack || e); }
     if (this.lg.supercup && !this.lg.supercup.klaar && nu >= this.lg.supercup.t - 60000) try { await this.superSpelen(nu, false); } catch (e){ console.error("clubbaas: supercup mislukt", e && e.stack || e); }
     try { await this.pushRonde(nu); } catch (e){ console.error("clubbaas: meldingen mislukt", e && e.stack || e); }
-    await this.ctx.storage.setAlarm(this.volgendAlarm(nu));
+  }
+  /* (v712) Speelmomenten die nu aan de beurt zijn (vanaf drie uur geleden tot over een minuut) en nog niet gespeeld.
+     Op dinsdag 15 december 2026 verdween de ronde van 12.00 uur: een leerling opende de pagina tussen 11.59 en 12.00,
+     planExtra telde vanaf een minuut later (zonder de ronde van 12.00), zette er woensdag bij en zette de klok met
+     volgendAlarm, dat ook vanaf een minuut later zocht. Zo sprong de klok over de ronde heen. Elke plek die de klok zet,
+     gaat via volgendAlarm; met deze lijst kan die nooit meer over een ronde heen springen die nog gespeeld moet worden. */
+  openMomenten(nu){
+    const lg = this.lg, uit = [], binnen = x => x > nu - 3 * 3600000 && x <= nu + 61000;
+    if (!(lg.playoff && !lg.playoff.klaar)) C.speeldagenRond(nu).forEach(x => {
+      if (!binnen(x) || C.vakantieVan(x) || lg.dagen.indexOf(C.dagVan(x)) >= 0) return;
+      if (SEIZOEN_VANAF[lg.seizoen] && x < SEIZOEN_VANAF[lg.seizoen]) return;
+      uit.push(x);
+    });
+    if (lg.beker && !lg.beker.klaar) C.speeldagenRond(nu, C.BEKERDAG).forEach(x => {
+      if (binnen(x) && C.bekerNetGeweest(x) && !C.vakantieVan(x) && (lg.bekerDagen || []).indexOf(C.dagVan(x)) < 0) uit.push(x);
+    });
+    const k = lg.kerst;
+    if (k && !k.klaar && k.dagen) k.dagen.forEach(x => { if (!binnen(x)) return; const st = this.kerstStap(k, x); if (st >= 0 && !(k.gespeeld || {})[st]) uit.push(x); });
+    const tr = this.troostOm(nu);
+    if (tr && tr > nu - 5 * 60000 && tr <= nu + 61000) uit.push(tr);
+    return uit.sort((a, b) => a - b);
+  }
+  /* (v712) de klok nakijken bij een bezoek: staat er een ronde open en loopt de klok later af, dan zo snel mogelijk spelen */
+  async klokNakijken(){
+    const nu = Date.now();
+    if (nu - (this.klokGekeken || 0) < 20000) return;
+    this.klokGekeken = nu;
+    const open = this.openMomenten(nu);
+    if (!open.length) return;
+    const wekker = await this.ctx.storage.getAlarm(), moet = this.volgendAlarm(nu);
+    if (wekker == null || wekker > moet + 1000){
+      console.warn("clubbaas: klok stond verkeerd", wekker, "wordt", moet);
+      await this.ctx.storage.setAlarm(moet);
+    }
   }
   volgendAlarm(nu){
     const sc = this.lg.supercup, kerst = C.volgendeKerst(nu + 60000);
     /* zijn er clubs met meldingen, dan loopt de klok ook af een uur voor een speelronde of bekerronde en om half vijf 's middags */
     const meld = this.lg.push && Object.keys(this.lg.push).length ? Math.min(Math.min(C.volgendeWedstrijd(nu + PUSH_VOOR + 60000), C.volgendeBeker(nu + PUSH_VOOR + 60000), C.volgendeKerst(nu + PUSH_VOOR + 60000) || Infinity) - PUSH_VOOR, pushVragenMoment(nu)) : Infinity;
     const tr = this.troostOm(nu + 60000);
-    return Math.min(tr > nu + 60000 ? tr : Infinity, C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity, meld);
+    /* nog open: precies op het moment zelf, of meteen als het al voorbij is (een keer per minuut opnieuw proberen) */
+    const open = this.openMomenten(nu), eerst = open.length ? (open[0] > nu ? open[0] : nu + (open[0] > nu - 60000 ? 1000 : 60000)) : Infinity;
+    return Math.min(eerst, tr > nu + 60000 ? tr : Infinity, C.volgendeWedstrijd(nu + 60000), C.volgendeBeker(nu + 60000), kerst || Infinity, sc && !sc.klaar && sc.t > nu ? sc.t : Infinity, meld);
   }
   /* de meldingen van dit moment: een uur voor de aftrap (competitie, Klassenbeker, Kerstbeker) wie tegen wie speelt, en om half vijf wie zijn vragen nog niet deed.
      Elke soort gaat een keer per moment de deur uit (lg.pushGedaan, vooraf gezet: liever een keer niet dan twee keer).
@@ -6212,6 +6263,11 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/beheer-lijst" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/beheer-lijst", { method: "POST", body: "{}" });
+  }
+  /* (v712) alleen lokaal: wat de klok zou doen op moment nu, met dagen die als gespeeld of open gelden */
+  if (p === "/test/klok" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/testklok", { method: "POST", body: JSON.stringify(o || {}) });
   }
   if (p === "/test/speel" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
