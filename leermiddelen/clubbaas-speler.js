@@ -7,8 +7,10 @@ window.CBSPELER = function(ctx){
      Het publiek dooft vanzelf als de speler stopt met tekenen (pauze, weg van het scherm, wedstrijd dicht). */
   var SFX = window.CBSFX || (window.CBSFX = (function(){
     var MAP = 'clubbaas-sfx/', NAMEN = ['publiek', 'spanning1', 'spanning2', 'schot', 'kop', 'pass', 'goal', 'net', 'mis', 'paal', 'redding', 'stilte'];
-    /* hoe hard elk geluid meedoet (0 tot 1): bewust laag, het is achtergrond bij de beelden */
-    var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.3, kop: 0.26, pass: 0.24, goal: 0.34, net: 0.26, mis: 0.24, paal: 0.32, redding: 0.26, stilte: 0.2 };
+    /* hoe hard elk geluid meedoet (0 tot 1): bewust laag, het is achtergrond bij de beelden. Afgesteld op het gemeten
+       gemiddelde volume van elk bestand (v714): publiek en spanning rond -43 dB, de pass het zachtst van de knallen (-36),
+       kop, mis en stilte rond -33, schot, paal en redding rond -31, het net -30 en de goal het hardst (-28). */
+    var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.36, kop: 0.23, pass: 0.12, goal: 0.53, net: 0.34, mis: 0.19, paal: 0.33, redding: 0.42, stilte: 0.15 };
     var ctx = null, uit = null, buf = {}, bezig = false, pubG = null, spanG = null, spanBron = null, spanNr = 0, tik = 0, klok = 0, hard = 1, gespeeld = [];
     function haal(naam){
       fetch(MAP + (naam === 'pass' ? 'pass2' : naam) + '.mp3').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(a){

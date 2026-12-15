@@ -3039,7 +3039,9 @@ export class Clubbaas extends DurableObject {
     await this.ctx.storage.put("veil:" + div, v); await this.bewaarEig();
   }
   docentVeil(div, r, wie){
-    const vrij = C.DOCENTEN.filter(d => !this.eig[d[0]] && (!wie || d[0] === wie));
+    /* wie: een vaste docent (DOCENTVEIL). Zit die al bij een club, dan een andere vrije docent, zodat de veiling niet vervalt */
+    let vrij = C.DOCENTEN.filter(d => !this.eig[d[0]] && (!wie || d[0] === wie));
+    if (!vrij.length && wie) vrij = C.DOCENTEN.filter(d => !this.eig[d[0]]);
     if (!vrij.length) return null;
     const [naam, rol, kw] = vrij[Math.floor(r() * vrij.length)], start = Math.max(50, Math.round(C.waarde(kw) * R.veilStart / 10) * 10);
     this.eig[naam] = "veil:" + div;
@@ -3871,12 +3873,10 @@ export class Clubbaas extends DurableObject {
   /* De voorbeschouwing van de volgende speelronde: een keer per ronde, vanaf een dag voor de aftrap, zodra iemand van de
      divisie de stand opvraagt. Niet in een vakantie (dan is de volgende ronde meer dan een dag weg) en niet als het seizoen klaar is. */
   async krantVoorDag(div, dwing){
-    const VOORDAG_VROEG = "2026-12-15";
     const lg = this.lg, d = lg.divs[div], nu = Date.now();
     if (!d || !d.clubs.length || (!dwing && d.voorDag === lg.seizoen + ":" + (lg.ronde + 1))) return;
     const om = C.volgendeWedstrijd(nu);
-    /* eenmalig: de ronde van dinsdag 15 december 2026 krijgt zijn voorbeschouwing al op zondag */
-    if (!dwing && om - nu > 864e5 && C.dagVan(om) !== VOORDAG_VROEG) return;
+    if (!dwing && om - nu > 864e5) return;
     const paren = this.komend(d)[0] || [];
     if (!paren.length) return;
     d.voorDag = lg.seizoen + ":" + (lg.ronde + 1); this.vies = true;

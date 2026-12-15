@@ -1142,7 +1142,8 @@
       rij({ soort: soort, kleur: kleur, ronde: 'troostfinale', troost: true, t: w.s || w.door ? 0 : volgende, tegen: ikA ? w.b : w.a, thuis: ikA,
         s: w.s ? (ikA ? w.s : [w.s[1], w.s[0]]) : null, door: w.door ? (w.door === (ikA ? 'a' : 'b')) : null, kijk: w.s && w.dag ? w.dag + '|0|' + w.m : '' });
     }
-    if (l.beker) troostRij(l.beker.troost, 'Klassenbeker', '#EA9836', l.beker.volgende);
+    /* de troostfinale van de Klassenbeker speelt tien minuten voor de finale (server: TROOST_VOOR, v695) */
+    if (l.beker) troostRij(l.beker.troost, 'Klassenbeker', '#EA9836', l.beker.volgende && l.beker.volgende - 600000 > K.nu() ? l.beker.volgende - 600000 : l.beker.volgende);
     /* Supercup */
     var su = l.supercup;
     if (su && (su.a.jij || su.b.jij)) rij({ soort: 'Supercup', kleur: '#83A5F2', ronde: 'Supercup', t: su.klaar ? 0 : su.t, tegen: su.a.jij ? su.b : su.a, thuis: su.a.jij,
