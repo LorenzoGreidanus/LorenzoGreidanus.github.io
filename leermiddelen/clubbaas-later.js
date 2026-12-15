@@ -1008,7 +1008,7 @@
     /* per ronde: punten en plek van elke club; zonder gegevens (nog niet in de divisie) telt de club als 0 punten */
     var pt = [], plek = [];
     for (var r = 0; r < R2; r++){
-      var p = namen.map(function(nm){ var a = v.punten[nm]; return a && a[r] != null ? +a[r] : (r && pt[r - 1] ? pt[r - 1][namen.indexOf(nm)] : 0); });
+      var p = namen.map(function(nm){ var a = v.punten[nm]; if (r === R2 - 1 && per[nm].p != null) return +per[nm].p; return a && a[r] != null ? +a[r] : (r && pt[r - 1] ? pt[r - 1][namen.indexOf(nm)] : 0); });
       var oud = r ? plek[r - 1] : namen.map(function(x, k){ return k; });
       var sv = namen.map(function(nm){ var a = v.namen[nm]; return a && a[r] ? a[r] : 99; });
       var volg = namen.map(function(x, k){ return k; }).sort(function(a, b){ return p[b] - p[a] || (r === R2 - 1 ? a - b : sv[a] - sv[b] || oud[a] - oud[b]); });

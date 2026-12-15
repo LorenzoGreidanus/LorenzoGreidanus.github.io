@@ -1236,6 +1236,7 @@ const GIFTEN = [
   { id: "g2026-12-10-a", hash: 594010856, munten: 1800, voor: 1796919823445, tot: "2026-12-24", stil: true },
   { id: "g2026-12-10-b", hash: 1581095474, munten: 500, voor: 1796919844559, tot: "2026-12-24", stil: true },
   { id: "g2026-12-10-c", hash: 1257823738, munten: 1500, voor: 1796920163626, tot: "2026-12-24", stil: true },
+  { id: "g2026-12-15-a", hash: 1257823738, munten: 340, voor: 1797330094935, tot: "2026-12-29", stil: true },
   /* (v701) geen munten maar uiterlijk: de patronen met pompeblêden en het logo-icoon, gratis in club.bezit */
   { id: "g2026-12-14-pomp", hash: 1107502724, munten: 0, bezit: ["p:pompebled", "p:pompstrepen", "s:pompebled"], voor: 1797271786683, tot: "2026-12-28", stil: true }
 ];
@@ -4041,17 +4042,38 @@ export class Clubbaas extends DurableObject {
   async verloop(div){
     const laatst = this.lg.dagen[this.lg.dagen.length - 1] || "", sl = "verloop:" + div;
     const oud = await this.ctx.storage.get(sl);
-    if (oud && oud.dag === laatst && oud.v === 2) return oud.data;
-    const snap = await this.seizoenTot(div), namen = {}, punten = {}, rondes = [];
-    snap.forEach((s, i) => {
-      rondes.push(s.ronde);
-      s.rijen.slice().sort((a, b) => b.p - a.p || (b.dv - b.dt) - (a.dv - a.dt) || b.dv - a.dv || (a.naam < b.naam ? -1 : 1))
-        .forEach((x, j) => { (namen[x.naam] = namen[x.naam] || [])[i] = j + 1; (punten[x.naam] = punten[x.naam] || [])[i] = x.p; });
-    });
-    /* v2: ook de punten na elke ronde, voor de afspeelbare stand (verloop in de pagina) */
-    const data = { rondes, namen, punten };
-    await this.ctx.storage.put(sl, { dag: laatst, v: 2, data });
-    return data;
+    const lg = this.lg, deel = await this.deelnemers(div), naamVan = {};
+    deel.forEach(x => { naamVan[x.id] = x.naam; });
+    /* bewaard per club-id; de namen van nu komen er pas bij het uitgeven bij (een naamwijziging wist de opslag niet) */
+    const geef = d => { const namen = {}, punten = {}; Object.keys(d.plek).forEach(id => { if (naamVan[id]){ namen[naamVan[id]] = d.plek[id]; punten[naamVan[id]] = d.punten[id]; } }); return { rondes: d.rondes, namen, punten }; };
+    if (oud && oud.dag === laatst && oud.v === 4) return geef(oud.data);
+    /* v4: per club-id in plaats van per naam. Een club die zijn naam veranderde (of een computerclub die een andere
+       naam kreeg) houdt zo zijn punten; de namen zijn die van nu. Het id staat in de bewaarde wedstrijd (wed:...). */
+    const st = {}, plek = {}, punten = {}, rondes = [], nmId = {};
+    Object.keys(naamVan).forEach(id => { nmId[naamVan[id]] = id; });
+    let vorige = 0;
+    for (const dag of lg.dagen){
+      const x = await this.ctx.storage.get("uit:" + dag + ":" + div);
+      if (!x || !x.wedstrijden || !x.wedstrijden.length) continue;
+      if (x.ronde <= vorige){ for (const k of Object.keys(st)) delete st[k]; rondes.length = 0; for (const k of Object.keys(plek)) delete plek[k]; for (const k of Object.keys(punten)) delete punten[k]; }
+      vorige = x.ronde;
+      const sleutels = x.wedstrijden.map(w => "wed:" + dag + ":" + div + ":" + w.m), wd = new Map();
+      for (let a = 0; a < sleutels.length; a += 64){ const m = await this.ctx.storage.get(sleutels.slice(a, a + 64)); m.forEach((v, k) => wd.set(k, v)); }
+      x.wedstrijden.forEach((w, q) => {
+        const r = wd.get(sleutels[q]), ids = r && r.ids ? r.ids : [null, null];
+        [[ids[0], w.t, w.s[0], w.s[1]], [ids[1], w.u, w.s[1], w.s[0]]].forEach(([id, nm, v, t]) => {
+          const k = id || nmId[nm] || ("n:" + nm);
+          const s = st[k] = st[k] || { p: 0, dv: 0, dt: 0 };
+          s.p += v > t ? 3 : v === t ? 1 : 0; s.dv += v; s.dt += t;
+        });
+      });
+      const i = rondes.length; rondes.push(x.ronde);
+      Object.keys(st).sort((a, b) => st[b].p - st[a].p || (st[b].dv - st[b].dt) - (st[a].dv - st[a].dt) || st[b].dv - st[a].dv)
+        .forEach((k, q) => { (plek[k] = plek[k] || [])[i] = q + 1; (punten[k] = punten[k] || [])[i] = st[k].p; });
+    }
+    const data = { rondes, plek, punten, ids: Object.keys(plek) };
+    await this.ctx.storage.put(sl, { dag: laatst, v: 4, data });
+    return geef(data);
   }
   async pollUit(div, id){
     const p = await this.ctx.storage.get("poll:" + div);
