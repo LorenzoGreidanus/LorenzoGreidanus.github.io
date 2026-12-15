@@ -95,6 +95,13 @@
   function koopVanaf(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var e = MARKTEXTRA[i]; if (!e[2]) continue; var a = lokaal(e[0]), k = lokaal(e[2]); if (t >= a && t < k) return { t: k, uur: String(+e[2].slice(11, 13)) + '.' + e[2].slice(14, 16) }; } return null; }
   function volgendExtra(t){ var x = 0; MARKTEXTRA.forEach(function(e){ var a = lokaal(e[0]); if (a > t && (!x || a < x)) x = a; }); return x; }
   function vakantieVan(t){ var d = dagVan(t); return VAKANTIES.filter(function(v){ return d >= v[0] && d < v[1]; })[0] || null; }
+  /* (v717) de vakantie die net voorbij is: vanaf de eerste schooldag erna, REGELS.welkomDagen lang. Voor het welkom-terugvenster
+     en het bijstellen van je seizoensdoel. */
+  function welkomNa(t){
+    var d = dagVan(t);
+    var v = VAKANTIES.filter(function(x){ var tot = new Date(Date.parse(x[1] + 'T12:00:00Z') + (REGELS.welkomDagen || 10) * DAG).toISOString().slice(0, 10); return d >= x[1] && d < tot; })[0];
+    return v ? { id: v[2] + ':' + v[1], naam: v[2], van: v[0], tot: v[1], eind: new Date(Date.parse(v[1] + 'T12:00:00Z') + ((REGELS.welkomDagen || 10) - 1) * DAG).toISOString().slice(0, 10) } : null;
+  }
   function volgendeRuw(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
   /* de eerstvolgende wedstrijd na t (niet in een vakantie), en de wedstrijd daarna */
   function volgendeWedstrijd(t){ var x = t; for (var i = 0; i < 40; i++){ x = volgendeRuw(x); if (!vakantieVan(x)) return x; } return x; }
@@ -158,6 +165,10 @@
        Het weekdoel: weekDoelN goede antwoorden in een vak dat je zelf kiest (niet het vak dat je vorige week het meest
        deed) levert een keer weekDoelMunten op, bovenop het dagmaximum. */
     zwakKans: 0.25, herKans: 0.4, herNa: 3, herFactor: 1.5, misMax: 30, weekDoelN: 15, weekDoelMunten: 120,
+    /* (v717) persoonlijke records: een nieuw weekrecord (meer goede antwoorden dan in je beste week tot nu toe, als die
+       minstens recordMin was) levert een keer recordMunten op, bovenop het dagmaximum. Na een vakantie: een welkomstcadeau
+       van welkomMunten, en in de eerste welkomDagen mag je je seizoensdoel een keer bijstellen. */
+    recordMin: 10, recordMunten: 40, welkomMunten: 100, welkomDagen: 10,
     /* de krant: munten voor een goed beantwoorde leesvraag */
     leesGoed: 30,
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
@@ -901,6 +912,6 @@
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
     zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR,
-    hash: hash, rng: rng, dagVan: dagVan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;
