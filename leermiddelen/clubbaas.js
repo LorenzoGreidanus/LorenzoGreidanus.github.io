@@ -2693,7 +2693,7 @@
     /* is er een training klaar of een wedstrijd gespeeld: opnieuw ophalen (niet midden in een vraag of herhaling) */
     var klaar = club.jobs.some(function(j){ return j.eind <= t; }) || (volgendeOphalen && t > volgendeOphalen) || hierNieuw;
     var typt = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-    if (klaar && scherm !== 'vragen' && scherm !== 'wedstrijd' && !typt && !document.querySelector('.cb-lot') && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; hierNieuw = false; laad().then(function(){ laad.bezig = false; }); }
+    if (klaar && scherm !== 'vragen' && scherm !== 'wedstrijd' && !typt && !document.querySelector('.cb-lot') && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; /* een seintje van de directe lijn: ook de voorstellen opnieuw ophalen (die bewaart de pagina los, in vsData), en zeggen als er een nieuw voorstel voor je is binnengekomen */ var sein = hierNieuw, vsVoor = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; hierNieuw = false; if (sein) vsData = null; laad().then(function(){ laad.bezig = false; if (!sein) return; var vsNa = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; if (vsNa > vsVoor) melding(vsNa - vsVoor === 1 ? 'Er is een nieuw transfervoorstel voor je. Kijk bij Transfers.' : 'Er zijn nieuwe transfervoorstellen voor je. Kijk bij Transfers.'); }); }
   }, 1000);
   /* elke 30 seconden: je bent online, en de server geeft een kenmerk. Verandert dat (een wedstrijd gespeeld, de loting,
      een uitnodiging voor een oefenwedstrijd), dan haalt de pagina alles opnieuw op, zodra je niet midden in iets zit */
