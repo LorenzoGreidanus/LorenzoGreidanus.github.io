@@ -5457,6 +5457,18 @@ export class Clubbaas extends DurableObject {
       delete uit.ids; uit.sim = Object.assign({}, w.sim); delete uit.sim.gespeeld;
       return json(uit);
     }
+    /* (v709) tijdelijk: de stand van de klok, voor het uitzoeken van de gemiste ronde van 15 december. Geen namen of clubs */
+    if (p === "/klokstatus"){
+      /* is de ronde van vandaag nog niet gespeeld (binnen drie uur na 12.00), dan nu alsnog, een keer */
+      let fout = null, gespeeld = false;
+      const vd = C.dagVan(Date.now() - 3600000);
+      if (vd === "2026-12-15" && lg.dagen.indexOf(vd) < 0 && C.netGeweest(Date.now()) && !lg.inhaalVia){
+        lg.inhaalVia = 1; lg.extra = (lg.extra || []).filter(s => !(s >= "2026-12-15" && s < "2027-01-01")); C.zetExtra(lg.extra); await this.bewaarLiga();
+        try { await this.spelen(Date.now(), false); gespeeld = true; this.seinen(); } catch (e){ fout = String(e && e.stack || e).slice(0, 600); }
+      }
+      const per = {}; for (const k of Object.keys(lg.divs)){ const x = await this.ctx.storage.get("uit:2026-12-15:" + k); per[k] = { clubs: lg.divs[k].clubs.length, rest: Array.isArray(lg.divs[k].rest) ? lg.divs[k].rest.length : null, vandaag: x && x.wedstrijden ? x.wedstrijden.length : null, komend: this.komend(lg.divs[k], Date.now() - 3600000).slice(0, 3).map(r => r.length) }; }
+      return json({ fout, gespeeld, nu: Date.now(), ronde: lg.ronde, rondes: lg.rondes, dagen: lg.dagen.slice(-4), extra: lg.extra || [], alarm: await this.ctx.storage.getAlarm(), inhaal: lg.inhaal1215 || 0, playoff: !!lg.playoff, per });
+    }
     if (p === "/speel"){ await this.spelen(/^\d{4}-\d\d-\d\d$/.test(o.op || "") ? Date.parse(o.op + "T11:00:30Z") : Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
     /* alleen voor de lokale test: de finale en de troostfinale weer open zetten */
     if (p === "/beker" && o.terug && lg.beker){ const b = lg.beker, f = (b.rondes[b.rondes.length - 1] || [])[0]; if (f && b.rondes[b.rondes.length - 1].length === 1){ ["door", "s", "p", "walk"].forEach(k => { delete f[k]; if (b.troost) delete b.troost[k]; }); if (b.troost) delete b.troost.res; b.klaar = false; b.winnaar = null; delete b.tweede; delete b.derde; await this.bewaarLiga(); } return json({ ok: true, beker: lg.beker }); }
@@ -6081,6 +6093,7 @@ const KERSTCADEAUS = {
 function cadeauDag(tm, nu){ return tm.testCadeauDag || C.dagVan(nu); }
 export async function behandel(req, env, url, hulp){
   const p = url.pathname.replace(/^\/api\/clubbaas/, "") || "/";
+  if (p === "/klokstatus" && req.method === "GET") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/klokstatus", { method: "POST", body: "{}" });
   if (!hulp.id) return json({ fout: "log in om een club te hebben", uit: true }, 401);
   const club = env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + hulp.id));
   const liga = env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga"));
