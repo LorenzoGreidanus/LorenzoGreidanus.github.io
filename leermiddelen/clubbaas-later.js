@@ -645,7 +645,11 @@
     var d = a.om ? new Date(a.om) : null;
     var l = K.ligaNu(), vw = l && l.voorspel && l.voorspel.ronde === (a.ronde || 0) + 1 ? l.voorspel.wedstrijden.filter(function(w){ return w.t === a.clubs[0].naam && w.u === a.clubs[1].naam; })[0] : null;
     var na = vw && vw.n ? anderen(vw.n, vw.k) : null, nk = na ? na[0] + na[1] + na[2] : 0;
-    var klas = nk ? '<div class="kr-vs-klas"><span>Zo voorspellen de andere clubs &middot; ' + nk + (nk === 1 ? ' club' : ' clubs') + '</span>' + klasBalk(na, a.clubs[0].naam, a.clubs[1].naam, '') + '</div>' : '';
+    var klas = nk ? '<div class="kr-vs-klas"><span>Zo voorspellen de andere clubs &middot; ' + nk + (nk === 1 ? ' club' : ' clubs') + '</span>' + klasBalk(na, a.clubs[0].naam, a.clubs[1].naam, '') + (function(){
+      /* onder de balk in woorden wat 1, X en 2 betekenen, met het percentage */
+      var lab = [a.clubs[0].naam + ' wint', 'gelijk', a.clubs[1].naam + ' wint'];
+      return '<p class="kr-vs-uitleg">' + lab.map(function(t, i){ return '<span class="d' + i + '"><i></i>' + K.esc(t) + ' <b>' + Math.round(100 * (na[i] || 0) / nk) + '%</b></span>'; }).join('') + '</p>';
+    })() + '</div>' : '';
     return '<div class="kr-vs">' + kant(0) + '<div class="kr-vs-mid"><span>tegen</span>' + (d ? '<small>' + K.dagKort(a.om) + '<br>' + K.uurTekst(a.om) + '</small>' : '') + '</div>' + kant(1) + klas + '</div>';
   }
   /* het elftal van de week op een half veld, 4-3-3, met de gezichtjes in clubkleur */
