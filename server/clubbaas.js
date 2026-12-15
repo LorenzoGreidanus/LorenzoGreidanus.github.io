@@ -2791,6 +2791,13 @@ export class Clubbaas extends DurableObject {
       if (!this.lg.bekerKlok){ this.lg.bekerKlok = 1; await this.ctx.storage.setAlarm(Math.min(C.volgendeWedstrijd(Date.now()), C.volgendeBeker(Date.now()))); await this.bewaarLiga(); }
       /* een bekerronde op een andere tijd (C.BEKERANDERS: 4 december 9.55, 18 december 10.00): de klok een keer verzetten, nummer ophogen bij een nieuwe */
       if (this.lg.bekerAnders !== 3){ this.lg.bekerAnders = 3; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
+      /* (v708) eenmalig: de speelronde van dinsdag 15 december 12.00 is niet gespeeld, en daarna kwam woensdag 16 december
+         als extra speeldag in het schema. Die dag weer weg en de ronde nu alsnog spelen (netGeweest kijkt drie uur terug) */
+      if (!this.lg.inhaal1215 && C.dagVan(Date.now()) === "2026-12-15" && this.lg.dagen.indexOf("2026-12-15") < 0){
+        this.lg.inhaal1215 = 1;
+        this.lg.extra = (this.lg.extra || []).filter(s => !(s >= "2026-12-15" && s < "2027-01-01")); C.zetExtra(this.lg.extra);
+        await this.bewaarLiga(); await this.ctx.storage.setAlarm(Date.now() + 2000);
+      }
       for (const g of DIVMARKT){
         const lg = this.lg; lg.divGedaan = lg.divGedaan || [];
         if (lg.divGedaan.indexOf(g.id) >= 0 || C.dagVan(Date.now()) > g.tot) continue;
@@ -3438,6 +3445,8 @@ export class Clubbaas extends DurableObject {
     const lg = this.lg, tot = C.SEIZOENKLAAR[lg.seizoen], nu = Date.now();
     C.zetExtra(lg.extra);
     if (!tot || !over || C.dagVan(nu) >= tot) return;
+    /* staat er nog een speelronde open die net had moeten beginnen, dan eerst die spelen: anders telt hij als tekort */
+    if (C.netGeweest(nu) && lg.dagen.indexOf(C.dagVan(nu - 3600000)) < 0) return;
     const nodig = over + (Object.keys(lg.divs).filter(k => lg.divs[k].clubs.length).length > 1 ? 1 : 0);
     const erbij = C.extraErbij(nu, nodig, tot);
     if (!erbij.length) return;
