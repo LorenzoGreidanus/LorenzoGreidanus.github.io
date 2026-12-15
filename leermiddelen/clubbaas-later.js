@@ -125,20 +125,23 @@
     return '<div class="cb-bk-club' + (wint ? ' wint' : w.door ? ' eruit' : '') + (c.jij ? ' jij' : '') + '">' + (c.logo ? K.C.logoSvg(c.logo, c.k1, c.k2, 20, '', c.vorm, c.letters) : '<i class="cb-pr-stip"></i>') + '<b>' + K.esc(c.naam) + '</b>' +
       '<span class="cb-bk-score">' + (wint && label ? '<i class="cb-pl-door">' + label + '</i>' : '') + score + (pen != null ? '<small>(' + pen + ')</small>' : '') + '</span></div>';
   }
+  /* de troostfinale van de Klassenbeker speelt tien minuten voor de finale (server: TROOST_VOOR, v695); is dat moment
+     voorbij, dan de tijd van de finale zelf (de uitslag komt dan met de finale) */
+  function troostTijd(volgende){ return volgende && volgende - 600000 > K.nu() ? volgende - 600000 : volgende; }
   function troostBlok(w, volgende){
     if (!w) return '';
     var kan = w.s && w.dag, inhoud = bekerClub(w.a, 'a', w, 'derde') + bekerClub(w.b, 'b', w, 'derde');
     return '<div class="cb-bk-troost"><p class="cb-bk-troostkop">Troostfinale (3e plek)</p>' + (kan ? '<button type="button" class="cb-bk-wed" data-kijk="' + K.esc(w.dag) + '|0|' + w.m + '" aria-label="Terugkijken: troostfinale, ' + K.esc((w.a || {}).naam) + ' tegen ' + K.esc((w.b || {}).naam) + ', ' + w.s[0] + '-' + w.s[1] + '">' + inhoud + '</button>' :
       '<div class="cb-bk-wed' + (w.door ? '' : ' komt') + '">' + inhoud + (!w.door ? '<span class="cb-bk-wanneer">' + K.tijdTekst(volgende) + '</span>' : w.walk ? '<span class="cb-bk-wanneer">derde zonder te spelen</span>' : '') + '</div>') + '</div>';
   }
-  function koKolommen(rondes, nog, volgende, troost){
+  function koKolommen(rondes, nog, volgende, troost, troostVoor){
     return rondes.map(function(r){
       return '<div class="cb-bk-ronde"><h3>' + K.esc(r.naam.charAt(0).toUpperCase() + r.naam.slice(1)) + '</h3><div class="cb-bk-lijst">' + r.wedstrijden.map(function(w){
         if (!w.b) return '<div class="cb-bk-wed vrij">' + bekerClub(w.a, 'a', w).replace('<span class="cb-bk-score"></span>', '<span class="cb-bk-score"><small>vrij, door</small></span>') + '</div>';
         var lab = r.wedstrijden.length === 1 ? 'winnaar' : 'door', kan = w.s && w.dag, inhoud = bekerClub(w.a, 'a', w, lab) + bekerClub(w.b, 'b', w, lab);
         return kan ? '<button type="button" class="cb-bk-wed" data-kijk="' + K.esc(w.dag) + '|0|' + w.m + '" aria-label="Terugkijken: ' + K.esc((w.a || {}).naam) + ' tegen ' + K.esc((w.b || {}).naam) + ', ' + w.s[0] + '-' + w.s[1] + (w.p ? ', strafschoppen ' + w.p[0] + '-' + w.p[1] : '') + '">' + inhoud + '</button>' :
           '<div class="cb-bk-wed' + (w.door ? '' : ' komt') + '">' + inhoud + (!w.door ? '<span class="cb-bk-wanneer">' + K.tijdTekst(volgende) + '</span>' : w.walk ? '<span class="cb-bk-wanneer">door zonder te spelen</span>' : '') + '</div>';
-      }).join('') + (r.wedstrijden.length === 1 && troost ? troostBlok(troost, volgende) : '') + '</div></div>';
+      }).join('') + (r.wedstrijden.length === 1 && troost ? troostBlok(troost, troostVoor ? troostTijd(volgende) : volgende) : '') + '</div></div>';
     }).concat((nog || []).map(function(n, i){
       var aantal = Math.max(1, Math.pow(2, (nog.length - 1 - i))), naam = typeof n === 'string' ? n : n.naam;
       return '<div class="cb-bk-ronde later"><h3>' + K.esc(naam.charAt(0).toUpperCase() + naam.slice(1)) + (n.t ? ' <small class="cb-klein">' + K.dagKort(n.t) + '</small>' : '') + '</h3><div class="cb-bk-lijst">' + Array.apply(null, Array(aantal)).map(function(){ return '<div class="cb-bk-wed leeg"><div class="cb-bk-club leeg"><span>nog niet bekend</span></div><div class="cb-bk-club leeg"><span>&nbsp;</span></div></div>'; }).join('') + '</div></div>';
@@ -411,7 +414,7 @@
     var namen = rondeNamen(b), tabsR = b.rondes.length > 1 ? '<div class="cb-binnentabs" role="tablist" aria-label="Ronde">' + b.rondes.map(function(x, k){ return '<button type="button" role="tab" data-bkronde="' + k + '" aria-selected="' + (k === i) + '">' + K.esc(namen[k].charAt(0).toUpperCase() + namen[k].slice(1)) + '</button>'; }).join('') + '</div>' : '<h3 class="cb-bk-rondekop">' + K.esc(namen[i].charAt(0).toUpperCase() + namen[i].slice(1)) + '</h3>';
     var inhoud;
     if (!r) inhoud = '';
-    else if (r.wedstrijden.length <= 8) inhoud = '<div class="cb-bk-schema">' + koKolommen(b.rondes.slice(i), b.nog, b.volgende, b.troost) + '</div>';
+    else if (r.wedstrijden.length <= 8) inhoud = '<div class="cb-bk-schema">' + koKolommen(b.rondes.slice(i), b.nog, b.volgende, b.troost, true) + '</div>';
     else {
       var vrij = r.wedstrijden.filter(function(w){ return !w.b; }), weds = r.wedstrijden.filter(function(w){ return w.b; }).sort(function(a, c){ return !!mijnWed(c) - !!mijnWed(a); });
       var toon = K.bekerAlles ? weds : weds.slice(0, 12);
@@ -1142,8 +1145,7 @@
       rij({ soort: soort, kleur: kleur, ronde: 'troostfinale', troost: true, t: w.s || w.door ? 0 : volgende, tegen: ikA ? w.b : w.a, thuis: ikA,
         s: w.s ? (ikA ? w.s : [w.s[1], w.s[0]]) : null, door: w.door ? (w.door === (ikA ? 'a' : 'b')) : null, kijk: w.s && w.dag ? w.dag + '|0|' + w.m : '' });
     }
-    /* de troostfinale van de Klassenbeker speelt tien minuten voor de finale (server: TROOST_VOOR, v695) */
-    if (l.beker) troostRij(l.beker.troost, 'Klassenbeker', '#EA9836', l.beker.volgende && l.beker.volgende - 600000 > K.nu() ? l.beker.volgende - 600000 : l.beker.volgende);
+    if (l.beker) troostRij(l.beker.troost, 'Klassenbeker', '#EA9836', troostTijd(l.beker.volgende));
     /* Supercup */
     var su = l.supercup;
     if (su && (su.a.jij || su.b.jij)) rij({ soort: 'Supercup', kleur: '#83A5F2', ronde: 'Supercup', t: su.klaar ? 0 : su.t, tegen: su.a.jij ? su.b : su.a, thuis: su.a.jij,
