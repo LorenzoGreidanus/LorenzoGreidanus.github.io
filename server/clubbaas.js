@@ -1237,6 +1237,7 @@ const GIFTEN = [
   { id: "g2026-12-10-b", hash: 1581095474, munten: 500, voor: 1796919844559, tot: "2026-12-24", stil: true },
   { id: "g2026-12-10-c", hash: 1257823738, munten: 1500, voor: 1796920163626, tot: "2026-12-24", stil: true },
   { id: "g2026-12-15-a", hash: 1257823738, munten: 340, voor: 1797330094935, tot: "2026-12-29", stil: true },
+  { id: "g2026-12-15-b", hash: 1257823738, munten: 250, voor: 1797331623958, tot: "2026-12-29", stil: true },
   /* (v701) geen munten maar uiterlijk: de patronen met pompeblêden en het logo-icoon, gratis in club.bezit */
   { id: "g2026-12-14-pomp", hash: 1107502724, munten: 0, bezit: ["p:pompebled", "p:pompstrepen", "s:pompebled"], voor: 1797271786683, tot: "2026-12-28", stil: true }
 ];
