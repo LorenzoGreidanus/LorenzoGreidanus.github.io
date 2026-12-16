@@ -222,7 +222,16 @@ window.CBTEKEN = (function(){
   /* 1. de vijf trainingen als plekken op het complex; stap 1 tot 5 per twee trainingsniveaus */
   function stationSvg(id, n){
     var T = Math.max(1, Math.min(5, Math.ceil((n || 1) / 2))), I = isoSet(68, 26, 1.95), s = '<svg viewBox="0 0 160 96" role="img" aria-label="Trainingsplek ' + esc(id) + ', niveau ' + (n || 1) + '">';
-    s += I.vlak([[-2, -2, 0], [38, -2, 0], [38, 24, 0], [-2, 24, 0]], 'rgba(251,246,241,.06)');
+    /* (v725) niveau 11 en 12 (alleen met trainingscomplex 6): de plek staat in de hal. Een lichte vloer met een gouden rand,
+       daarachter twee glazen wanden, en twee lampen aan een spant erboven */
+    var TOP = (n || 1) >= 11;
+    if (TOP){
+      s += I.vlak([[-2, -2, 0], [38, -2, 0], [38, -2, 15], [-2, -2, 15]], '#1F2B63') + I.vlak([[-2, -2, 0], [-2, 24, 0], [-2, 24, 15], [-2, -2, 15]], '#172050');
+      for (var gw = 2; gw < 38; gw += 6) s += I.vlak([[gw, -2, 3], [gw + 4, -2, 3], [gw + 4, -2, 12], [gw, -2, 12]], '#83A5F2', ' opacity=".28"');
+      for (var gz = 1; gz < 22; gz += 6) s += I.vlak([[-2, gz, 3], [-2, gz + 4, 3], [-2, gz + 4, 12], [-2, gz, 12]], '#83A5F2', ' opacity=".2"');
+      s += I.lijn([-2, -2, 15], [38, -2, 15], '#D4A93A', 1.1) + I.lijn([-2, -2, 15], [-2, 24, 15], '#D4A93A', 1.1);
+    }
+    s += I.vlak([[-2, -2, 0], [38, -2, 0], [38, 24, 0], [-2, 24, 0]], TOP ? 'rgba(251,246,241,.13)' : 'rgba(251,246,241,.06)', TOP ? ' stroke="#D4A93A" stroke-width="1"' : '');
     var wit = 'rgba(238,242,255,.85)';
     if (id === 'snelheid'){
       /* een atletiekbaan: elke stap een baan erbij, dan een ladder, horden en een tijdpoort */
@@ -265,6 +274,10 @@ window.CBTEKEN = (function(){
       if (T >= 3) s += I.blok(26, 16, 31, 20, 3, { voor: '#1B2452' }) + I.lijn([28.5, 17, 3], [26, 13, 5], '#A9B4D6', 1.6) + I.bal(20, 12, 2);
       if (T >= 5) s += I.lijn([2, 18, 0], [2, 18, 3], '#FBF6F1', 0.9) + I.lijn([2, 22, 0], [2, 22, 3], '#FBF6F1', 0.9) + I.lijn([2, 18, 3], [2, 22, 3], '#FBF6F1', 0.9);
     }
+    if (TOP) [[8, 4], [28, 4]].concat(n >= 12 ? [[18, 16]] : []).forEach(function(lp){
+      var c = I.xy(lp[0], lp[1], 15), v = I.xy(lp[0], lp[1], 0);
+      s += '<polygon points="' + (c[0] - 2) + ',' + c[1] + ' ' + (c[0] + 2) + ',' + c[1] + ' ' + (v[0] + 9) + ',' + v[1] + ' ' + (v[0] - 9) + ',' + v[1] + '" fill="#F2D649" opacity=".07"/><rect x="' + (c[0] - 3) + '" y="' + (c[1] - 1.5) + '" width="6" height="2.6" rx="1" fill="#FBF6F1"/><circle cx="' + c[0] + '" cy="' + c[1] + '" r="5" fill="#FBF6F1" opacity=".14"/>';
+    });
     return s + '</svg>';
   }
   /* 2. de prijzenkast als vitrine: bekers, schalen en medailles op planken; vol = een plank erbij */
