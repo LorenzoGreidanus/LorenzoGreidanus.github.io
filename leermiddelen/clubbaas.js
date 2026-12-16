@@ -201,7 +201,8 @@
     if (!club) return;
     /* er is een nieuwe versie en je wisselt zelf van scherm: nu bijwerken, je komt op het gekozen scherm terug */
     if (versieNieuw && extra !== 'stil' && kwamVan !== s && kalm()){ bijwerken(); return; }   /* nog geen club geladen (of nog geen club gemaakt): niets te tekenen */
-    if (s === 'krant') ls('cb-krant-t', String(Date.now()));
+    /* (v721) wat nieuw is in de krant: alles na je vorige bezoek. Het moment van dat bezoek blijft staan zolang je in de krant bent */
+    if (s === 'krant'){ if (kwamVan !== 'krant' || krantVorig === null) krantVorig = lsGetal('cb-krant-t'); ls('cb-krant-t', String(Date.now())); }
     if (s === 'opstelling') startZet('opst');
     if (s === 'transfers') ls('cb-tr-t', String(Date.now()));
     if (s === 'beker') ls('cb-bk-t', String(Date.now()));
@@ -2107,7 +2108,7 @@
     });
   });
   /* in de kolommen staat een artikel eerst ingeklapt: kop, uitslag en intro, met "Lees verder" */
-  var krantOpen = {}, krantAlles = false;
+  var krantOpen = {}, krantAlles = false, krantVorig = null;
   /* ---------- moeilijke woorden: tik erop voor de uitleg ---------- */
   var WOORDEN = {
     'degradeert': 'Gaat naar een lagere divisie, omdat de club onderaan eindigde.', 'degradatie': 'Naar een lagere divisie gaan, omdat je onderaan eindigde.', 'degraderen': 'Naar een lagere divisie gaan, omdat je onderaan eindigde.',
@@ -3260,7 +3261,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'a0f2f174';
+  var LATER_V = '9d4cf340';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3329,6 +3330,7 @@
     kerstStraks: { get: function(){ return kerstStraks; } },
     kleurLet: { get: function(){ return kleurLet; } },
     krantAlles: { get: function(){ return krantAlles; }, set: function(v){ krantAlles = v; } },
+    krantVorig: { get: function(){ return krantVorig; } },
     krantArchief: { get: function(){ return krantArchief; }, set: function(v){ krantArchief = v; } },
     krantEditie: { get: function(){ return krantEditie; }, set: function(v){ krantEditie = v; } },
     krantLijst: { get: function(){ return krantLijst; }, set: function(v){ krantLijst = v; } },

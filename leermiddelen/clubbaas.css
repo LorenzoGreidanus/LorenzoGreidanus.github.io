@@ -1940,3 +1940,6 @@ html.cb-volopen{overflow:hidden}
 .kr-poule b small{font-weight:600;letter-spacing:0;text-transform:none;color:rgba(251,246,241,.7);margin-left:4px}
 .kr-poule-label{display:inline-block;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#14224C;background:#EA9836;border-radius:4px;padding:0 5px;margin:-2px 0 4px}
 .kr-poule-kw{margin-left:auto;font-style:normal;font-weight:700;font-size:.72rem;color:#83A5F2;flex:none}
+/* (v721) nieuw sinds je vorige bezoek */
+.kr-nieuw{justify-self:start;display:inline-block;width:max-content;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#14224C;background:#EA9836;border-radius:4px;padding:2px 7px}
+.kr-labels{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-self:start}

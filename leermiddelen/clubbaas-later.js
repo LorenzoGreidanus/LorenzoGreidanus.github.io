@@ -930,14 +930,16 @@
     if (!groot && !foto && a.film) foto = doelFilm(a);
     var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
     var openKnop = !groot && (a.tekst || []).length ? '<button type="button" class="kr-verder" data-krantopen="' + K.esc(K.artSleutel(a)) + '" aria-expanded="' + !dicht + '">' + (dicht ? 'Lees verder' + (a.lv && a.id && !(K.club.gelezen || []).some(function(x){ return x.id === a.id; }) ? ' <i>' + (a.soort === 'grafiek' ? 'grafiekvraag' : 'leesvraag') + ' +' + K.R.leesGoed + '</i>' : '') : 'Inklappen') + '</button>' : '';
-    if (dicht) return '<article class="kr-art kr-dicht' + (a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-soort">' + soort + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' + openKnop + '<small class="kr-tijd">' + K.dagKort(a.t) + '</small></article>';
-    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (!groot && a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-soort">' + soort + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + media +
+    if (dicht) return '<article class="kr-art kr-dicht' + (a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-labels"><span class="kr-soort">' + soort + '</span>' + (isNieuw(a) ? '<span class="kr-nieuw">nieuw</span>' : '') + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' + openKnop + '<small class="kr-tijd">' + K.dagKort(a.t) + '</small></article>';
+    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (!groot && a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-labels"><span class="kr-soort">' + soort + '</span>' + (isNieuw(a) ? '<span class="kr-nieuw">nieuw</span>' : '') + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + media +
       ((a.intro || (a.tekst || []).length) && !/^(poll|pollLive|voorspel|voorspelLive)$/.test(a.soort) ? voorleesKnop(a) : '') + (function(){ var gb = {}; return '<p class="kr-intro">' + metWoorden(K.esc(a.intro), gb) + '</p>' + (a.tekst || []).map(function(p){ return '<p>' + metWoorden(K.esc(p), gb) + '</p>'; }).join(''); })() + citatenHtml(a) + mvdwHtml(a) + leesHtml(a) +
       (a.naarStand ? '<button type="button" class="kr-kijk" data-naar="stand">Zelf voorspellen</button>' : '') +
       (a.wed && a.film && a.film.m ? '<button type="button" class="kr-kijk" data-kijk="' + K.esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '|' + (+a.film.m) + '">' + (a.film.s === 'goal' ? 'Bekijk deze goal' : 'Bekijk dit moment') + '</button>' : '') +
       (a.wed ? '<button type="button" class="kr-kijk" data-kijk="' + K.esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') +
       openKnop + '<small class="kr-tijd">' + K.dagKort(a.t) + '</small></article>';
   }
+  /* (v721) een artikel is nieuw als het verscheen na je vorige bezoek aan de krant (niet bij je allereerste bezoek, niet in het archief) */
+  function isNieuw(a){ var v = K.krantVorig; return !!(v && a && a.id && a.t > v && !a.live && !/^(pollLive|voorspelLive)$/.test(a.soort) && K.krantEditie == null); }
   function tekenKrant(){
     var l = K.ligaNu(), kijk = !!l.kijk, sp = K.spoiler('competitie') || K.spoiler('beker');
     if (sp){ K.$('cb-krant').innerHTML = '<div style="max-width:640px">' + muur(sp, 'De krant') + '</div>'; return; }
@@ -952,11 +954,14 @@
     var voor = K.krantRub === 'voor', vast = voor ? vasteRubrieken(art) : '', hoofd, rest;
     if (voor){
       /* de dag voor een speelronde opent de krant met de voorbeschouwing, tot de wedstrijden gespeeld zijn */
-      hoofd = (art[0] && art[0].alle && art[0].om > K.nu() ? art[0] : null) || art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0];
-      /* wat een vaste rubriek heeft, staat niet nog eens tussen het nieuws */
+      /* (v721) is er nieuw nieuws, dan opent de voorpagina met het nieuwste artikel dat als hoofdartikel kan */
+      var nieuwHoofd = art.filter(function(a){ return isNieuw(a) && !/^(poll|pollLive|voorspel|voorspelLive|cartoon|svw|elftal|grafiek)$/.test(a.soort); })[0];
+      hoofd = nieuwHoofd || (art[0] && art[0].alle && art[0].om > K.nu() ? art[0] : null) || art.filter(function(a){ return a.soort === 'verslag'; })[0] || art[0];
+      /* wat een vaste rubriek heeft, staat niet nog eens tussen het nieuws; het nieuwe nieuws staat vooraan */
       rest = art.filter(function(a){ return a !== hoofd && !(vast && /^(svw|elftal|grafiek)$/.test(a.soort)); });
       if (lp) rest.unshift(lp);
       if (lv) rest.unshift(lv);
+      rest = rest.filter(isNieuw).concat(rest.filter(function(a){ return !isNieuw(a); }));
     } else {
       var inRub = balkLijst.filter(function(a){ return rubVan(a) === K.krantRub; });
       hoofd = inRub.filter(function(a){ return !a.live; })[0] || inRub[0]; rest = inRub.filter(function(a){ return a !== hoofd; });
