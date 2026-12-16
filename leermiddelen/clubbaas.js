@@ -274,7 +274,7 @@
   }
 
   /* ---------- clubhuis ---------- */
-  function pips(n, max){ var s = ''; for (var i = 1, tot = Math.max(10, max || 0, n || 0); i <= tot; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van 10">' + s + '</span>'; }
+  function pips(n, max){ var s = '', tot = Math.max(R.trainingMax || 10, max || 0, n || 0); for (var i = 1; i <= tot; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van ' + tot + '">' + s + '</span>'; }
   /* (v604) de academie: een speler gaat een week weg en komt beter terug; het niveau bepaalt tot welke kwaliteit */
   function academieKaart(t){
     var n = t.academie || 1, naar = n + 1, tot = R.academieTot[n], plekken = R.academiePlekken(n), bezet = (t.spelers || []).filter(function(s){ return (s.academie || 0) > nu(); });
