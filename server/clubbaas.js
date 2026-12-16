@@ -4421,11 +4421,19 @@ export class Clubbaas extends DurableObject {
      Sterkte = de gemiddelde kwaliteit van het elftal (snap.kw) op het moment van schrijven. */
   async kerstVoorKrant(){
     const lg = this.lg, k = lg.kerst, nu = Date.now();
-    if (!k || k.test || k.vb || k.klaar || Object.keys(k.gespeeld || {}).length || !(k.dagen || []).length || nu >= k.dagen[0]) return;
-    k.vb = nu; this.vies = false; await this.bewaarLiga();
+    if (!k || k.test || (k.vb && k.vbv === 2) || k.klaar || Object.keys(k.gespeeld || {}).length || !(k.dagen || []).length || nu >= k.dagen[0]) return;
+    /* (v720) de eerste versie las snap.kw, dat bestaat niet: iedereen stond op 50. Die artikelen gaan weg en worden opnieuw geschreven. */
+    const oud = !!k.vb;
+    k.vb = nu; k.vbv = 2; this.vies = false; await this.bewaarLiga();
+    if (oud) for (const d of Object.keys(lg.divs)){
+      const sl = "krant:" + d, l = await this.ctx.storage.get(sl);
+      if (l && l.some(a => a.soort === "voorbeschouwing" && a.alle && a.beker === "Kerstbeker" && a.poules)) await this.ctx.storage.put(sl, l.filter(a => !(a.soort === "voorbeschouwing" && a.alle && a.beker === "Kerstbeker" && a.poules)));
+    }
     const kop = {}, divVan = {};
     Object.keys(lg.divs).forEach(d => lg.divs[d].clubs.forEach(id => { divVan[id] = +d; }));
-    for (const g of k.groepen) for (const id of g.ids){ const s = await this.ctx.storage.get("snap:" + id); kop[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, kw: Math.round(s.kw || 50) } : { naam: "gestopte club", kw: 50 }; }
+    /* de elftalscore: het gemiddelde van de basis (zoals in de opstelling), en per linie */
+    const linie = (s, l) => { const x = (s.elf || []).filter(p => p && p.pos === l); return x.length ? Math.round(x.reduce((a, p) => a + (p.kw || 0), 0) / x.length) : 0; };
+    for (const g of k.groepen) for (const id of g.ids){ const s = await this.ctx.storage.get("snap:" + id); kop[id] = s ? { naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, kw: Math.round(elfKw(s)) || 50, ver: linie(s, "VER"), mid: linie(s, "MID"), aan: linie(s, "AAN"), kee: linie(s, "KEE") } : { naam: "gestopte club", kw: 50 }; }
     const pNaam = g => g.naam || String(k.groepen.indexOf(g) + 1);
     const info = k.groepen.map(g => {
       const l = g.ids.map(id => Object.assign({ id }, kop[id])).sort((a, b) => b.kw - a.kw);
@@ -4456,7 +4464,8 @@ export class Clubbaas extends DurableObject {
         const eigen = x.l.filter(c => hier.indexOf(c.id) >= 0);
         for (const c of eigen){
           const i = x.l.indexOf(c), n = x.l.length, rol = n <= 2 ? (i ? "de uitdager" : "de favoriet") : i >= n - 1 ? ROL[3] : ROL[Math.min(i, 2)];
-          tekst.push(c.naam + " (kwaliteit " + c.kw + ") is in poule " + x.naam + " " + rol + "." + (i ? " Sterkste tegenstander is " + x.l[0].naam + " (" + x.l[0].kw + (divVan[x.l[0].id] && divVan[x.l[0].id] !== div ? ", " + C.divNaam(divVan[x.l[0].id]) : "") + ")." : n > 1 ? " De dichtste achtervolger is " + x.l[1].naam + " (" + x.l[1].kw + ")." : ""));
+          const lin = c.ver ? " Verdediging " + c.ver + ", middenveld " + c.mid + ", aanval " + c.aan + ", keeper " + c.kee + "." : "";
+          tekst.push(c.naam + " (elftal " + c.kw + ") is in poule " + x.naam + " " + rol + "." + lin + (i ? " Sterkste tegenstander is " + x.l[0].naam + " (" + x.l[0].kw + (divVan[x.l[0].id] && divVan[x.l[0].id] !== div ? ", " + C.divNaam(divVan[x.l[0].id]) : "") + ")." : n > 1 ? " De dichtste achtervolger is " + x.l[1].naam + " (" + x.l[1].kw + ")." : ""));
         }
       }
       tekst.push("Een gemiddelde zegt niet alles. Fitheid, tactiek en de opstelling op de dag zelf tellen ook mee, en in een bekerwedstrijd kan alles.");
