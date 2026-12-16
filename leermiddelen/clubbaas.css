@@ -1943,3 +1943,14 @@ html.cb-volopen{overflow:hidden}
 /* (v721) nieuw sinds je vorige bezoek */
 .kr-nieuw{justify-self:start;display:inline-block;width:max-content;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#14224C;background:#EA9836;border-radius:4px;padding:2px 7px}
 .kr-labels{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-self:start}
+.cb-topper{border-color:rgba(234,152,54,.6);background:linear-gradient(160deg,rgba(234,152,54,.16),transparent 60%),var(--kaart)}
+.cb-topper .cb-gz{box-shadow:0 0 0 3px #EA9836,0 0 12px rgba(234,152,54,.5)}
+/* (v722) de wedstrijdlijst staat soms in een smalle krantkolom op een breed scherm: dan telt de breedte van de lijst zelf */
+.kr-vsl{container-type:inline-size}
+@container (max-width:520px){.kr-vsl li{grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 6px}
+.kr-vsl-club.t{grid-template-columns:auto minmax(0,1fr);text-align:left}
+.kr-vsl-club.t svg{grid-column:1}
+.kr-vsl-club.t .kr-vsl-naam,.kr-vsl-club.t .kr-vs-vorm{grid-column:2;justify-content:flex-start}
+.kr-vsl-club.t .kr-vsl-naam{flex-direction:row;justify-content:flex-start}
+.kr-vsl-mid{grid-auto-flow:column;justify-content:start;justify-items:start;gap:6px;padding-left:44px}}
+.kr-vsl-naam b{overflow-wrap:break-word;min-width:0}

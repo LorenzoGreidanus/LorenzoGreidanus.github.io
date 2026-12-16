@@ -92,6 +92,34 @@
     return '<div class="cb-kaart cb-pupil' + (groot ? ' groot' : '') + '"><div class="cb-rij"><h3>Pupil van de week</h3>' + (p.klaar ? '<span class="cb-klein">hamer gevallen</span>' : '<span class="cb-klein">nog <b data-eind="' + p.eind + '">' + duur(p.eind - nu()) + '</b></span>') + '</div>' + wie +
       (p.klaar ? '' : '<p class="cb-klein" style="margin:0">' + (p.n ? p.n + (p.n === 1 ? ' club heeft' : ' clubs hebben') + ' geboden.' : 'Nog niemand heeft geboden.') + (groot ? ' Elke club uit divisie 1 tot en met ' + p.divMax + ' biedt één keer, en niemand ziet wat de anderen bieden. Vrijdag om 12.00 wint het hoogste bod.' : '') + '</p>') + onder + '</div>';
   }
+  /* (v722) Topper van de week: per divisie een topspeler met geheim bod, tot vrijdag 15.00 */
+  function topperKaart(groot){
+    var p = liga && liga.topper;
+    if (!p) return '';
+    var vol = club.spelers.length + Object.keys(club.biedt || {}).length + Object.keys(club.vsGeld || {}).length >= R.selectieMax(club.complex);
+    var wie = '<div class="cb-legende-wie">' + gezicht(p.naam, groot ? 54 : 40, p.pos) + '<div><b>' + esc(p.naam) + '</b><span class="cb-klein">' + LINIE[p.pos] + ' · kwaliteit <strong class="cb-talgroei">' + p.kw + '</strong> · waarde ' + munt(p.waarde) + '</span></div></div>';
+    var onder;
+    if (p.klaar) onder = p.winnaar ? '<p class="cb-pupil-uit">' + (p.winnaar.jij ? '<b>Jij hebt hem!</b> ' + esc(p.naam) + ' komt voor ' + munt(p.winnaar.bedrag) + ' munten naar je club.' : esc(p.winnaar.club) + ' won met ' + munt(p.winnaar.bedrag) + ' munten.' + (p.mijn ? ' Jouw ' + munt(p.mijn) + ' munten zijn terug.' : '')) + '</p>' : '<p class="cb-klein" style="margin:0">Niemand bood deze week.</p>';
+    else if (p.mijn) onder = '<p class="cb-pupil-uit">Jouw geheime bod: <b>' + munt(p.mijn) + ' munten</b>. Vrijdag om 15.00 hoor je of je hem hebt. Verlies je, dan krijg je je munten terug.</p>';
+    else if (vol) onder = '<p class="cb-klein" style="margin:0">Je selectie is vol. Verkoop eerst een speler of bouw je trainingscomplex uit, dan kun je bieden.</p>';
+    else onder = '<form class="cb-pupil-bod" data-topperbod="1"><label class="cb-klein" for="cbTopperBod">Jouw geheime bod (minstens ' + munt(p.start) + ')</label><div><input id="cbTopperBod" type="number" inputmode="numeric" min="' + p.start + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, p.start) + '" required><button type="submit" class="cb-knop cb-blauw"' + (club.munten < p.start ? ' disabled' : '') + '>' + (club.munten < p.start ? 'Nog ' + munt(p.start - club.munten) + ' munten nodig' : 'Bod doen') + '</button></div></form>';
+    return '<div class="cb-kaart cb-pupil cb-topper' + (groot ? ' groot' : '') + '"><div class="cb-rij"><h3>Topper van de week</h3>' + (p.klaar ? '<span class="cb-klein">hamer gevallen</span>' : '<span class="cb-klein">nog <b data-eind="' + p.eind + '">' + duur(p.eind - nu()) + '</b></span>') + '</div>' + wie +
+      (p.klaar ? '' : '<p class="cb-klein" style="margin:0">' + (p.n ? p.n + (p.n === 1 ? ' club heeft' : ' clubs hebben') + ' geboden.' : 'Nog niemand heeft geboden.') + (groot ? ' Elke club in je divisie biedt één keer, en niemand ziet wat de anderen bieden. Vrijdag om 15.00 wint het hoogste bod. Sparen loont dus.' : '') + '</p>') + onder + '</div>';
+  }
+  document.addEventListener('submit', function(e){
+    var f = e.target.closest('[data-topperbod]'); if (!f) return;
+    e.preventDefault();
+    var b = Math.floor(+f.querySelector('input').value || 0), p = liga && liga.topper;
+    if (!p) return;
+    if (b < p.start){ melding('Bied minstens ' + munt(p.start) + ' munten.'); return; }
+    if (b > club.munten){ melding('Zoveel munten heb je niet.'); return; }
+    if (!confirm('Je biedt ' + munt(b) + ' munten op ' + p.naam + '. Je kunt dit bod niet meer veranderen. Verlies je, dan krijg je je munten vrijdag terug. Doorgaan?')) return;
+    f.querySelector('button').disabled = true;
+    api('/topper-bied', { bedrag: b }).then(function(j){
+      if (j.club){ club = j.club; if (j.liga){ liga = j.liga; C.zetExtra(liga.extra); } tekenBalk(); naar(scherm, 'stil'); melding('Je geheime bod staat. Vrijdag om 15.00 hoor je of je ' + p.naam + ' hebt.'); }
+      else { melding(j.fout || 'Dat lukte niet.'); laad(); }
+    });
+  });
   function divNaamKort(d){ return C.divNaam ? C.divNaam(d) : 'divisie ' + d; }
   document.addEventListener('submit', function(e){
     var f = e.target.closest('[data-pupilbod]'); if (!f) return;
@@ -341,6 +369,9 @@
     if (n.s === 'inhaal') return '<li>Inhaalgroei: door je goede antwoorden groeit ' + esc(n.naam) + ' naar kwaliteit ' + n.kw + '.</li>';
     if (n.s === 'talent') return '<li>' + (n.vraag ? 'Door je goede antwoorden groeit talent ' : 'Talent ') + esc(n.naam) + (n.klaar ? ' is uitgegroeid tot kwaliteit ' + n.kw + '.' : ' groeit: nu kwaliteit ' + n.kw + '.') + '</li>';
     if (n.s === 'aanvul') return '<li>Aangevuld: je krijgt ' + munt(n.munten) + ' munten, omdat je ' + (n.dagen === 1 ? 'een dag' : n.dagen + ' dagen') + ' minder dan ' + R.dagMinimum + ' munten verdiende met vragen. Zo raak je niet ver achter.</li>';
+    if (n.s === 'salaris') return '<li>Salarissen betaald: ' + munt(n.munten) + ' munten voor je selectie. Dat gebeurt elke week; een sterke selectie kost meer.</li>';
+    if (n.s === 'overboden' && n.topper) return '<li>Topper van de week: ' + esc(n.door || 'een andere club') + ' bood meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
+    if (n.s === 'veiling' && n.topper) return '<li><i class="cb-legendeteken">&#9733;</i> Topper van de week gewonnen: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten.</li>';
     if (n.s === 'overboden' && n.pupil) return '<li>Pupil van de week: ' + esc(n.door || 'een andere club') + ' bood meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'overboden') return '<li>Overboden: ' + esc(n.door || 'een andere club') + ' biedt meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'veiling' && n.pupil) return '<li><i class="cb-legendeteken">&#9733;</i> Pupil van de week gewonnen: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten. Hij is een talent en groeit als hij speelt.</li>';
@@ -979,7 +1010,7 @@
         '<section class="cb-kol cb-midden" aria-label="Training en bouw">' + persKaart() +
           '<div class="cb-kaart"><div class="cb-rij"><h3>Training</h3><span class="cb-klein">geldt voor het hele elftal · ' + velden + (velden === 1 ? ' trainingsveld' : ' trainingsvelden') + '</span></div><div class="cb-train">' + training + '</div><div class="cb-jobs">' + jobs + '</div></div>' +
           '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + academieKaart(t) + '</div></section>' +
-        '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + pupilKaart(false) + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
+        '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + pupilKaart(false) + topperKaart(false) + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
           (nieuws ? '<div class="cb-kaart"><div class="cb-rij"><h3>Nieuws van je club</h3><button type="button" class="cb-link" data-naar="krant">krant</button></div><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') + '</section></div>';
     if (pushStaatAan()) $('cb-huis').insertAdjacentHTML('beforeend', meldKaart());
     pushBijhouden();
@@ -2574,6 +2605,8 @@
         ['Voorspellen', 'Voorspel de uitslagen van de volgende ronde bij Competitie.', '+' + R.voorspelGoed + ' per goede'],
         ['Verkopen', 'Een speler verkopen als de transfermarkt open is.', Math.round(R.verkoop * 100) + '% van zijn waarde']]) +
       '<h3>Uitgeven</h3>' + uitlegRijen([
+        ['Salarissen', 'Vanaf ' + dagKort(Date.parse(R.salarisVanaf + 'T12:00:00')) + ' betaal je elke week salaris: ' + Math.round(R.salaris * 100) + '% van de waarde van je selectie. Talenten en gehuurde spelers kosten niets. Je komt nooit onder nul, en in een vakantie betaal je niet.', 'nu ' + munt(C.salarisVan(club.spelers)) + ' per week'],
+        ['Topspelers', 'Een speler boven de 80 is veel meer waard dan vroeger. Een speler van 85 kost ruim ' + munt(C.waarde(85)) + ' munten, een van 90 bijna ' + munt(C.waarde(90)) + '. Sparen loont.', munt(C.waarde(81)) + ' tot ' + munt(C.waarde(90))],
         ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + R.training(10).munten],
         ['Trainingscomplex', 'Hogere training, meer trainingsvelden en meer plekken in je selectie.', R.complex(2).munten + ' tot ' + munt(R.complex(R.complexMax).munten)],
         ['Stadion', 'Meer plaatsen, meer supporters en meer kaartverkoop.', R.stadion(2).munten + ' tot ' + munt(R.stadion(R.stadionMax).munten)],
@@ -2669,17 +2702,22 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v701', titel: 'De Kerstbeker komt eraan', punten: [
-    ['🎁', 'Elke dag een kerstcadeau', 'Van maandag 14 tot en met vrijdag 18 december ligt er elke dag een cadeau voor je club. Het komt in beeld als je Clubbaas opent. Wat erin zit, is een verrassing tot je het uitpakt. Uitpakken kan alleen op de dag zelf, dus kom elke dag even langs.', KERSTEIND],
+  var UPDATE = { id: 'v722', titel: 'Sparen loont', punten: [
+    ['💰', 'Topspelers zijn meer waard', 'Een speler boven de 80 kost nu veel meer munten: een speler van 85 ruim ' + munt(C.waarde(85)) + ', een van 90 bijna ' + munt(C.waarde(90)) + '. Tot en met 80 is er niets veranderd. Wie al een topspeler heeft, houdt hem gewoon. Verkoop je een speler die je voor de oude prijs kreeg, dan krijg je ook de oude prijs terug.'],
+    ['🔨', 'Topper van de week', 'Vanaf maandag 4 januari staat er elke week in elke divisie een topspeler onder de hamer. Elke club biedt één keer, en niemand ziet wat de anderen bieden. Vrijdag om 15.00 wint het hoogste bod. Verlies je, dan krijg je je munten terug.'],
+    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6, met een vierde trainingsveld. Dat kost veel munten, dus begin op tijd met sparen.'],
+    ['💼', 'Salarissen', 'Vanaf maandag 4 januari betaal je elke week salaris: 3% van de waarde van je selectie. Talenten en gehuurde spelers kosten niets. Je komt nooit onder nul, en in een vakantie betaal je niet. Bij Zo werkt het zie je wat je selectie per week kost.']
+  ] };
+  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
+  var EERDER = [
+    { titel: 'De Kerstbeker komt eraan', datum: '15 december', punten: [
     ['🎬', 'Een nieuwe intro voor de Kerstbeker', 'Voor elke wedstrijd in de Kerstbeker zie je eerst het stadion in de sneeuw. De camera duikt naar binnen en laat vier doelpunten van clubs uit de competitie zien. Daarna komen de opstellingen.'],
     ['⚽', 'De herhaling lijkt meer op voetbal', 'De bal springt niet meer van de ene ploeg naar de andere. Bij een counter pakt je speler de bal af met een sliding. Voor een hoekschop of vrije trap rolt de bal eerst naar de plek. Zet het geluid aan, dan hoor je het publiek, elke pass en het net bij een goal.'],
     ['⚡', 'Alles meteen in beeld', 'Doet iemand een bod op je speler of nodigt iemand je uit voor een oefenwedstrijd, dan zie je dat binnen een seconde, zonder te verversen. In de stand zie je meteen wie er online is.'],
     ['📰', 'Lezen in de krant', 'De dag voor een speelronde staat er een voorbeschouwing in de krant, ook voor de Klassenbeker en de Kerstbeker. Er zijn drie nieuwe rubrieken: De regel uitgelegd, Ingezonden brieven en Het gerucht. Bij elke rubriek hoort een leesvraag, en bij Wat nu? zie je hoeveel munten je in de krant nog kunt verdienen.'],
     ['📺', 'Samen kijken', 'Na een speelronde telt een balk af naar de aftrap. Zo kijkt de hele klas tegelijk naar dezelfde minuut.'],
     ['❤️', 'Pompeblêden', 'Bij Tenue staan twee nieuwe patronen met pompeblêden, ook met verticale strepen. Bij Logo staat het pompeblêd als nieuw icoon.']
-  ].filter(function(p){ return !p[3] || nu() < p[3]; }) };
-  /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
-  var EERDER = [
+    ] },
     { titel: 'Je tenue in elke kleur', datum: '13 december', punten: [
     ['🎨', 'Kies elke kleur', 'Bij Club, Tenue en logo kies je nu zelf elke kleur voor je shirt, broek en sokken. Tik op een van de vier rondjes bovenaan en kies je kleur. De vaste kleuren staan er nog als snelle keuze.'],
     ['👕', 'De kleuren van een bekende club', 'Wil je spelen in de kleuren van een bekende club? Bij Tenue staan zeventien snelle keuzes, van Nederlandse clubs tot grote Europese clubs. Een paar gebruiken een patroon dat munten kost.'],
@@ -3261,7 +3299,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '9d4cf340';
+  var LATER_V = 'a484e715';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3338,6 +3376,7 @@
     krantRub: { get: function(){ return krantRub; }, set: function(v){ krantRub = v; } },
     legendeKaart: { get: function(){ return legendeKaart; } },
     pupilKaart: { get: function(){ return pupilKaart; } },
+    topperKaart: { get: function(){ return topperKaart; } },
     liga: { get: function(){ return liga; }, set: function(v){ liga = v; } },
     ligaNu: { get: function(){ return ligaNu; } },
     linie: { get: function(){ return linie; } },

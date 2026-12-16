@@ -750,6 +750,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <button type="button" role="tab" data-cbdeel="markt">Transfermarkt</button>
         <button type="button" role="tab" data-cbdeel="regelen">Regelen</button>
         <button type="button" role="tab" data-cbdeel="winkans">Winkans</button>
+        <button type="button" role="tab" data-cbdeel="economie">Economie</button>
       </div>
     </div>
     <p class="tip cbstatus" id="cbStatus" role="status" aria-live="polite"></p>
@@ -813,6 +814,15 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <div class="rij"><button class="knop" id="cbKans" type="button">Bereken de winkansen</button><button class="knop stil" id="cbKansBeker" type="button">Bekerronde</button><button class="knop stil" id="cbKansKerst" type="button">Kerstbeker</button></div>
         <p class="tip" id="cbKansStatus" role="status" aria-live="polite"></p>
         <div id="cbKansLijst" style="overflow-x:auto"></div>
+      </div>
+    </div>
+    <div class="cbpaneel" data-cbpaneel="economie" hidden>
+      <div class="kaart">
+        <h2>Economie</h2>
+        <p class="tip">Wat clubs aan munten hebben, verdienen en uitgeven, per divisie. Alleen clubs die sinds deze versie Clubbaas hebben geopend tellen mee. Een bod dat opzij staat en terugkomt telt bij uitgegeven en bij verdiend. Er wordt niets veranderd.</p>
+        <div class="rij"><button class="knop" id="cbEco" type="button">Haal de cijfers op</button></div>
+        <p class="tip" id="cbEcoStatus" role="status" aria-live="polite"></p>
+        <div id="cbEcoLijst" style="overflow-x:auto"></div>
       </div>
     </div>
     <dialog class="cbvenster" id="cbBewerk" aria-labelledby="cbBewerkKop">
@@ -1110,6 +1120,21 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     var r = e.target.closest('[data-cbclub]'); if (r) cbOpen(r.getAttribute('data-cbclub'));
   });
   document.addEventListener('keydown', function(e){ var r = e.target.closest && e.target.closest('[data-cbclub]'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); cbOpen(r.getAttribute('data-cbclub')); } });
+  /* de economie: saldo's en geldstromen per divisie, alleen kijken */
+  $('cbEco').addEventListener('click', function(){
+    $('cbEco').disabled = true; $('cbEcoStatus').textContent = 'De cijfers worden opgehaald…'; $('cbEcoLijst').innerHTML = '';
+    haal('/api/beheer/clubbaas-eco', { method:'POST', body:'{}' }).then(function(r){
+      if (!r.ok){ $('cbEcoStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      var j = r.j, g = function(x){ return Math.round(x || 0).toLocaleString('nl-NL'); };
+      if (!j.tot || !j.tot.n){ $('cbEcoStatus').textContent = 'Nog geen cijfers: er heeft sinds deze versie nog geen club iets bewaard.'; return; }
+      $('cbEcoStatus').textContent = j.tot.n + ' clubs. Doorsnee saldo ' + g(j.tot.med) + ' munten, de rijkste tien procent heeft ' + g(j.tot.p90) + ' of meer, de rijkste club ' + g(j.tot.max) + '. Samen ' + g(j.tot.som) + ' munten. Prijsindex van de veilingen: ' + String(j.idx).replace('.', ',') + ' (1 is de gewone waarde).';
+      var kop = '<table><thead><tr><th>Divisie</th><th class="getal">Clubs</th><th class="getal">Doorsnee</th><th class="getal">Rijkste 10%</th><th class="getal">Rijkste</th><th class="getal">Verdiend deze week</th><th class="getal">Uitgegeven deze week</th><th class="getal">Verdiend vorige week</th><th class="getal">Uitgegeven vorige week</th><th class="getal">Salaris per week</th><th class="getal">Stadion</th><th class="getal">Complex</th></tr></thead><tbody>';
+      var rijen = j.divs.map(function(d){ return '<tr><td>' + schoon(d.naam) + '</td><td class="getal">' + d.n + '</td><td class="getal">' + g(d.med) + '</td><td class="getal">' + g(d.p90) + '</td><td class="getal">' + g(d.max) + '</td><td class="getal">' + g(d.in) + '</td><td class="getal">' + g(d.uit) + '</td><td class="getal">' + g(d.vin) + '</td><td class="getal">' + g(d.vuit) + '</td><td class="getal">' + g(d.sal) + '</td><td class="getal">' + String(d.st).replace('.', ',') + '</td><td class="getal">' + String(d.cx).replace('.', ',') + '</td></tr>'; }).join('');
+      var log = (j.log || []).slice(-14).reverse();
+      var verloop = log.length < 2 ? '' : '<h3>Verloop</h3><table><thead><tr><th>Dag</th><th class="getal">Clubs</th><th class="getal">Doorsnee</th><th class="getal">Rijkste 10%</th><th class="getal">Samen</th></tr></thead><tbody>' + log.map(function(l){ return '<tr><td>' + schoon(l.d) + '</td><td class="getal">' + l.n + '</td><td class="getal">' + g(l.med) + '</td><td class="getal">' + g(l.p90) + '</td><td class="getal">' + g(l.som) + '</td></tr>'; }).join('') + '</tbody></table>';
+      $('cbEcoLijst').innerHTML = kop + rijen + '</tbody></table>' + verloop;
+    }).catch(function(){ $('cbEcoStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbEco').disabled = false; });
+  });
   /* winkansen van de volgende speelronde in de gekozen divisie: alleen kijken */
   var cbKansWed = [], cbKansDiv = 1, cbKansBeker = false;
   $('cbKans').addEventListener('click', function(){

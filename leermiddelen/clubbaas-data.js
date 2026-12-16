@@ -148,7 +148,7 @@
     /* talenten groeien ook door goede antwoorden: na zoveel goede antwoorden een punt erbij voor het talent dat het verst van zijn plafond is */
     jeugdVraagPer: 6,
     /* supporters: zoveel bij de start; na een wedstrijd erbij of eraf (procent), nooit minder dan fansMin */
-    fansStart: 800, fansMin: 300, fansMax: 40000, fansNa: { w: 6, g: 1, v: -4 }, fansDerby: 5,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
+    fansStart: 800, fansMin: 300, fansMax: 60000, fansNa: { w: 6, g: 1, v: -4 }, fansDerby: 5,                    /* wie op een dag minder verdient (of niet speelt), wordt de dag erna aangevuld tot hier */
     inhaalDagen: 14,                    /* hoogstens zoveel dagen terug */
     perGoed: [0, 8, 10, 14, 18],        /* munten per goed antwoord, per niveau (1 bb .. 4 vwo): een hoger niveau loont */
     versnelPer: [0, 8, 10, 13, 16],     /* zoveel minuten haalt een goed antwoord van je training of bouw af, per niveau */
@@ -178,13 +178,18 @@
     wedstrijdMunten: function(u, goals, thuis, stadion){ return ({ w: 120, g: 70, v: 40 })[u] + 10 * goals + (thuis ? REGELS.recette(stadion) : 0); },
     /* extra munten per thuiswedstrijd in de competitie, per stadionniveau. Elke stap verdient zich in een seizoen
        (15 thuiswedstrijden) terug: de stap kost 300 * (n - 1) en levert 20 * (n - 1) per thuiswedstrijd meer op. */
-    recette: function(n){ return [0, 20, 40, 80, 140, 220][Math.max(1, Math.min(5, n || 1))]; },
+    recette: function(n){ return [0, 20, 40, 80, 140, 220, 300, 400][Math.max(1, Math.min(7, n || 1))]; },
     /* het trainingscomplex: tot welk niveau je kunt trainen en hoeveel trainingen tegelijk */
     maxTraining: function(complex){ return Math.min(10, 1 + 2 * complex); },
-    trainingen: function(complex){ return complex >= 4 ? 3 : complex >= 2 ? 2 : 1; },
+    trainingen: function(complex){ return complex >= 6 ? 4 : complex >= 4 ? 3 : complex >= 2 ? 2 : 1; },
     /* hoeveel spelers je selectie mag hebben: groeit met het trainingscomplex (20 tot 28) */
     selectieMax: function(complex){ return 18 + 2 * Math.max(1, Math.min(5, complex || 1)); },
-    complexMax: 5, stadionMax: 5,
+    /* (v722) dure einddoelen om voor te sparen: stadion niveau 6 en 7 (meer plaatsen en kaartverkoop, geen extra thuisvoordeel)
+       en complex niveau 6 (een vierde trainingsveld; de selectie blijft 28) */
+    complexMax: 6, stadionMax: 7,
+    /* (v722) salarissen: elke maandag (niet in een vakantie) een deel van de waarde van je selectie, nooit meer dan je hebt.
+       Talenten en gehuurde spelers tellen niet mee. Vanaf salarisVanaf. */
+    salaris: 0.03, salarisVanaf: '2027-01-04',
     /* medische staf: spelers herstellen sneller hun fitheid. Niveau 1 is geen staf; je huurt hem meteen in, zonder wachten */
     medischMax: 4, medischHerstel: [1, 1, 1.2, 1.4, 1.6],
     /* blessures: kans per competitiewedstrijd dat een van je spelers geblesseerd raakt, hoeveel dagen, en hoeveel korter met de medische staf */
@@ -199,11 +204,11 @@
     medisch: function(n){ return { munten: [0, 0, 350, 700, 1200][Math.max(1, Math.min(4, n))], tijd: 0 }; },
     medischNaam: function(n){ return ['', 'geen medische staf', 'een fysiotherapeut', 'een fysio en een clubarts', 'een medisch centrum'][Math.max(1, Math.min(4, n))]; },
     training: function(n){ return { munten: Math.round((70 * (n - 1) + 4 * (n - 1) * (n - 1)) / 10) * 10, tijd: (n - 1) * 30 * 60000 }; },
-    complex: function(n){ return { munten: 500 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
-    stadion: function(n){ return { munten: 400 * (n - 1), tijd: (n - 1) * 4 * UUR }; },
-    plaatsen: function(n){ return [0, 1200, 3000, 6000, 12000, 25000][Math.max(1, Math.min(5, n))]; },
-    tribune: function(n){ return ['', 'een kleine tribune', 'een tweede tribune', 'tribunes rondom', 'een overdekt stadion', 'een groot stadion met dak'][Math.max(1, Math.min(5, n))]; },
-    thuisVoordeel: function(n){ return 0.03 + 0.01 * n; },
+    complex: function(n){ return { munten: n >= 6 ? 5000 : 500 * (n - 1), tijd: (n - 1) * 6 * UUR }; },
+    stadion: function(n){ return { munten: n >= 7 ? 7000 : n === 6 ? 4000 : 400 * (n - 1), tijd: (n - 1) * 4 * UUR }; },
+    plaatsen: function(n){ return [0, 1200, 3000, 6000, 12000, 25000, 40000, 60000][Math.max(1, Math.min(7, n))]; },
+    tribune: function(n){ return ['', 'een kleine tribune', 'een tweede tribune', 'tribunes rondom', 'een overdekt stadion', 'een groot stadion met dak', 'een arena met een tweede ring', 'een arena voor 60.000 supporters'][Math.max(1, Math.min(7, n))]; },
+    thuisVoordeel: function(n){ return 0.03 + 0.01 * Math.min(5, n); },
     /* fitheid: herstel per uur, en wat een wedstrijd kost (naar het druk zetten) */
     herstel: 0.45,                      /* tussen twee speeldagen (48 of 72 uur) komt er 22 of 32 bij */
     moe: { laag: 18, midden: 28, hoog: 40 },   /* wie altijd hoog druk zet, moet spelers laten rusten */
@@ -475,7 +480,13 @@
     var r = rng(hash(zaad)); bezet = bezet || {};
     return START.map(function(x, i){ return speler(zaad + ':' + x[0] + i, x[0], (basis || 56) + (x[1] ? 4 : -2) + Math.round((r() - 0.5) * 8), bezet); });
   }
-  function waarde(kw){ return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40) / 10) * 10); }
+  /* (v722) boven de 80 loopt de waarde steil op (85 is ruim 1.000, 90 bijna 2.500): een topspeler is iets om voor te sparen.
+     Tot en met 80 is er niets veranderd. */
+  function waarde(kw){ var top = Math.max(0, kw - 80); return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40 + 18 * top * top) / 10) * 10); }
+  /* de waarde van voor v722: wat een speler oplevert die je nog voor de oude prijs kreeg */
+  function waardeOud(kw){ return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40) / 10) * 10); }
+  /* het weeksalaris van een selectie: talenten en gehuurde spelers tellen niet mee */
+  function salarisVan(spelers){ return Math.round((spelers || []).reduce(function(a, s){ return a + (s.jeugd || s.huur ? 0 : waarde(s.kw)); }, 0) * (REGELS.salaris || 0) / 10) * 10; }
   /* fitheid nu: na een wedstrijd herstelt een speler elk uur een beetje */
   function fitNu(s, t){ return Math.max(0, Math.min(100, Math.round((s.fit == null ? 100 : s.fit) + Math.max(0, t - (s.fitT || 0)) / UUR * REGELS.herstel * (s.herst || 1)))); }
   /* de beste elf voor een formatie: elke plek de beste fitte speler voor die positie. Niet per plek om de beurt
@@ -905,7 +916,7 @@
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
   g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
