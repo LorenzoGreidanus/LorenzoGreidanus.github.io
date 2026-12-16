@@ -123,7 +123,7 @@ window.CBSPELER = function(ctx){
     if (tweede){
       /* de omloop, de wand van de tweede ring en de tweede ring zelf (steiler) */
       profiel.push([top1[0] + 9 * schaal, top1[1]]); profiel.push([top1[0] + 9 * schaal, top1[1] + 10 * schaal]);
-      var b2 = profiel[profiel.length - 1], rijen2 = niveau >= 5 ? 7 : 5;
+      var b2 = profiel[profiel.length - 1], rijen2 = niveau >= 7 ? 10 : niveau >= 6 ? 9 : niveau >= 5 ? 7 : 5;   /* (v724) niveau 6 en 7: een hogere tweede ring */
       for (var k2 = 1; k2 <= rijen2; k2++) profiel.push([b2[0] + k2 * 6.5 * schaal, b2[1] + k2 * 6.2 * schaal]);
     }
     var top = profiel[profiel.length - 1];
@@ -147,7 +147,8 @@ window.CBSPELER = function(ctx){
         var q = [P3(a[0], s, s.t0, a[1]), P3(a[0], s, s.t1, a[1]), P3(b[0], s, s.t1, b[1]), P3(b[0], s, s.t0, b[1])];
         var stoelen = b[1] > a[1] && b[0] > a[0], verticaal = b[0] === a[0];
         var licht2 = 0.62 + 0.5 * Math.max(0, norm(q[0], q[1], q[3]));
-        vlak(q, tint(verticaal ? wand : stoel, verticaal ? 0.9 : licht2), stoelen ? 'stoel' : 'wand', stoelen ? { rij: i } : null);
+        /* niveau 7: de wand van de tweede ring in de clubkleur */
+        vlak(q, verticaal && niveau >= 7 && i > 2 ? tint(c1, 0.6) : tint(verticaal ? wand : stoel, verticaal ? 0.9 : licht2), stoelen ? 'stoel' : 'wand', stoelen ? { rij: i } : null);
       }
       /* de achterwand en het dak */
       var achter = [P3(top[0], s, s.t0, 0), P3(top[0], s, s.t1, 0), P3(top[0], s, s.t1, top[1]), P3(top[0], s, s.t0, top[1])];
@@ -165,7 +166,8 @@ window.CBSPELER = function(ctx){
       }
     });
     /* de reclameborden langs het veld (alleen langs de rechte stukken met een tribune) */
-    var borden = [], bordKleuren = ['#F26749', '#14224C', '#EA9836', '#204ECF'];
+    /* niveau 7: de borden zijn een lichtkrant in de clubkleuren */
+    var borden = [], bordKleuren = niveau >= 7 ? [k1, '#0B1029', k2, '#0B1029'] : ['#F26749', '#14224C', '#EA9836', '#204ECF'];
     stappen.forEach(function(s, i){
       if (s.kant === 'h') return;
       var q = [P3(m * 0.45, s, s.t0, 0), P3(m * 0.45, s, s.t1, 0), P3(m * 0.45, s, s.t1, 7 * schaal), P3(m * 0.45, s, s.t0, 7 * schaal)];
@@ -182,7 +184,7 @@ window.CBSPELER = function(ctx){
         /* een rand voor de rij en het publiek: stipjes langs het midden van de rij */
         g.strokeStyle = 'rgba(11,16,41,.45)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(vk.pr[0].x, vk.pr[0].y); g.lineTo(vk.pr[1].x, vk.pr[1].y); g.stroke();
         var p0 = vk.pts[0], p1 = vk.pts[1], p3 = vk.pts[3], lang = Math.hypot(p1.u - p0.u, p1.v - p0.v), n = Math.max(1, Math.round(lang / (6.5 * schaal)));
-        var vol = [0, 0.5, 0.62, 0.74, 0.86, 0.95][niveau];
+        var vol = [0, 0.5, 0.62, 0.74, 0.86, 0.95, 0.99, 0.99][niveau];
         for (var j = 0; j < n; j++){
           var f = (j + 0.5) / n, u = p0.u + (p1.u - p0.u) * f + (p3.u - p0.u) * 0.5, v = p0.v + (p1.v - p0.v) * f + (p3.v - p0.v) * 0.5, z = p0.z + (p3.z - p0.z) * 0.5 + 1.2;
           var x = kans(); if (x > vol) continue;
@@ -191,12 +193,19 @@ window.CBSPELER = function(ctx){
         }
       } else if (vk.soort === 'dak'){
         g.strokeStyle = 'rgba(11,16,41,.5)'; g.lineWidth = 0.8; g.stroke();
+        /* niveau 6: lampen onder de dakrand; niveau 7: de dakrand is een lichtkrant in de clubkleur */
+        if (niveau >= 6){
+          var da = vk.pr[2], db = vk.pr[3], mx2 = (da.x + db.x) / 2, my2 = (da.y + db.y) / 2, fz = (da.f + db.f) / 2;
+          if (niveau >= 7){ g.strokeStyle = k1; g.lineWidth = 3 * fz * schaal; g.beginPath(); g.moveTo(da.x, da.y); g.lineTo(db.x, db.y); g.stroke(); }
+          g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(mx2, my2 + 3 * fz, 7 * fz * schaal, 0, 6.283); g.fill();
+          g.fillStyle = '#FBF6F1'; g.beginPath(); g.arc(mx2, my2 + 3 * fz, 1.8 * fz * schaal, 0, 6.283); g.fill();
+        }
       } else if (vk.soort === 'bord'){
         g.strokeStyle = 'rgba(251,246,241,.55)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(vk.pr[3].x, vk.pr[3].y); g.lineTo(vk.pr[2].x, vk.pr[2].y); g.stroke();
       }
     });
-    /* niveau 5: vier lichtmasten met een gloed */
-    if (niveau >= 5){
+    /* niveau 5: vier lichtmasten met een gloed (vanaf 6 hangen de lampen onder het dak) */
+    if (niveau === 5){
       var uit = top[0] + 22 * schaal;
       [[-uit * 0.75, -uit * 0.75], [fw + uit * 0.75, -uit * 0.75], [fw + uit * 0.75, fh + uit * 0.75], [-uit * 0.75, fh + uit * 0.75]].forEach(function(mp){
         var voet = proj(mp[0], mp[1], 0), kop = proj(mp[0], mp[1], top[1] + 70 * schaal);

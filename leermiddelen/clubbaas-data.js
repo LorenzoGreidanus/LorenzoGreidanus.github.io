@@ -180,7 +180,8 @@
        (15 thuiswedstrijden) terug: de stap kost 300 * (n - 1) en levert 20 * (n - 1) per thuiswedstrijd meer op. */
     recette: function(n){ return [0, 20, 40, 80, 140, 220, 300, 400][Math.max(1, Math.min(7, n || 1))]; },
     /* het trainingscomplex: tot welk niveau je kunt trainen en hoeveel trainingen tegelijk */
-    maxTraining: function(complex){ return Math.min(10, 1 + 2 * complex); },
+    trainingMax: 12,                    /* (v724) het hoogste trainingsniveau: 11 en 12 alleen met complex niveau 6 */
+    maxTraining: function(complex){ return complex >= 6 ? 12 : Math.min(10, 1 + 2 * complex); },
     trainingen: function(complex){ return complex >= 6 ? 4 : complex >= 4 ? 3 : complex >= 2 ? 2 : 1; },
     /* hoeveel spelers je selectie mag hebben: groeit met het trainingscomplex (20 tot 28) */
     selectieMax: function(complex){ return 18 + 2 * Math.max(1, Math.min(5, complex || 1)); },

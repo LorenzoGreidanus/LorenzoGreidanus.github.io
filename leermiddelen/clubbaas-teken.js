@@ -11,13 +11,15 @@ window.CBTEKEN = (function(){
      1 een hoofdtribune, 2 een tweede tribune, 3 tribunes rondom, 4 daken erop, 5 hoger, lichtmasten en een scorebord. */
   function stadionSvg(n, c){
     var t1 = (c && c.k1) || '#F26749', t2 = (c && c.k2) || '#EA9836';
-    n = Math.max(1, Math.min(5, n || 1));
-    function p(x, y, z){ return (160 + (x - y) * 0.92).toFixed(1) + ',' + (74 + (x + y) * 0.46 - (z || 0) * 0.95).toFixed(1); }
+    n = Math.max(1, Math.min(7, n || 1));
+    /* (v724) vanaf niveau 5 is het stadion een ronde kom, zoals in de herhaling: iets kleiner getekend, zodat hij past */
+    var KOM = n >= 5, SC = KOM ? 0.86 : 0.92, OY = KOM ? 88 : 74, ZS = KOM ? 0.92 : 0.95;
+    function p(x, y, z){ return (160 + (x - y) * SC).toFixed(1) + ',' + (OY + (x + y) * SC * 0.5 - (z || 0) * ZS).toFixed(1); }
     function vlak(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
     function lijn(a, b, kleur, dik){ return '<line x1="' + p(a[0], a[1], a[2]).split(',')[0] + '" y1="' + p(a[0], a[1], a[2]).split(',')[1] + '" x2="' + p(b[0], b[1], b[2]).split(',')[0] + '" y2="' + p(b[0], b[1], b[2]).split(',')[1] + '" stroke="' + kleur + '" stroke-width="' + (dik || 1) + '" stroke-linecap="round"/>'; }
     function mix(a, b, f){ return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
     /* een tribune langs een rand: van de binnenlijn (laag, bij het veld) schuin omhoog naar de buitenlijn */
-    var S = isoSet(160, 74, 0.92, 0.95), reeks = (c && c.reeks) || { ong: 0 };
+    var S = isoSet(160, OY, SC, ZS), reeks = (c && c.reeks) || { ong: 0 };
     function tribune(i1, i2, uit, hoog, dak, vol, eigen){
       var o1 = [i1[0] + uit[0], i1[1] + uit[1], hoog], o2 = [i2[0] + uit[0], i2[1] + uit[1], hoog], b1 = [i1[0], i1[1], 3], b2 = [i2[0], i2[1], 3];
       var s = vlak([[o1[0], o1[1], 0], [o2[0], o2[1], 0], o2, o1], '#0E1430');
@@ -31,9 +33,15 @@ window.CBTEKEN = (function(){
         var q = mix(mix(b1, o1, (r2 + 0.5) / 6.5), mix(b2, o2, (r2 + 0.5) / 6.5), (k + 0.5) / 22), xy = p(q[0], q[1], q[2]).split(',');
         s += '<circle cx="' + xy[0] + '" cy="' + (xy[1] - 0.8).toFixed(1) + '" r="1.05" fill="' + ((r2 + k) % 3 ? t1 : t2) + '"/>';
       }
+      /* niveau 6: een tweede ring, te zien aan de balkonrand halverwege; niveau 7: een lichtkrant op die rand */
+      if (n >= 6){
+        var r1 = mix(b1, o1, eigen ? 0.04 : 0.47), r2b = mix(b2, o2, eigen ? 0.04 : 0.47), r3 = mix(b2, o2, eigen ? 0.12 : 0.56), r4 = mix(b1, o1, eigen ? 0.12 : 0.56);
+        s += vlak([r1, r2b, [r2b[0], r2b[1], r2b[2] + 2.2], [r1[0], r1[1], r1[2] + 2.2]], n >= 7 ? t1 : '#0B1029') + vlak([[r1[0], r1[1], r1[2] + 2.2], [r2b[0], r2b[1], r2b[2] + 2.2], r3, r4], '#0B1029');
+        if (n >= 7) s += lijn([r1[0], r1[1], r1[2] + 2.2], [r2b[0], r2b[1], r2b[2] + 2.2], '#FBF6F1', 0.7);
+      }
       if (eigen && c && c.naam){
         var L = Math.hypot(o1[1] - b1[1], o1[2] - b1[2]), ey = [(b1[0] - o1[0]) / L, (b1[1] - o1[1]) / L, (b1[2] - o1[2]) / L];
-        s += S.tekst(o1, [1, 0, 0], ey, String(c.naam).toUpperCase(), (L * 0.36).toFixed(1), t2, ' x="' + (57.5 - o1[0]) + '" y="' + (L * 0.66).toFixed(1) + '" text-anchor="middle" letter-spacing="1" opacity=".9" stroke="#0B1029" stroke-width=".35" paint-order="stroke"');
+        s += S.tekst(o1, [1, 0, 0], ey, String(c.naam).toUpperCase(), Math.min(L * 0.36, n >= 6 ? 10.2 : 11.7).toFixed(1), t2, ' x="' + (57.5 - o1[0]) + '" y="' + (L * 0.66).toFixed(1) + '" text-anchor="middle" letter-spacing="1" opacity=".9" stroke="#0B1029" stroke-width=".35" paint-order="stroke"');
         /* 4. een spandoek als je vijf wedstrijden ongeslagen bent */
         if (reeks.ong >= 5){
           var sw = reeks.ong + ' ONGESLAGEN', a0 = [2, o1[1] + ey[1] * L * 0.74, o1[2] + ey[2] * L * 0.74], a1 = [46, a0[1], a0[2]], a2 = [46, o1[1] + ey[1] * L * 0.97, o1[2] + ey[2] * L * 0.97], a3 = [2, a2[1], a2[2]];
@@ -45,7 +53,9 @@ window.CBTEKEN = (function(){
         var d1 = mix(o1, b1, 0.75), d2 = mix(o2, b2, 0.75);
         s += lijn([d1[0], d1[1], 0], [d1[0], d1[1], hoog + 6], '#0B1029', 1.2) + lijn([d2[0], d2[1], 0], [d2[0], d2[1], hoog + 6], '#0B1029', 1.2);
         s += vlak([[o1[0], o1[1], hoog + 6], [o2[0], o2[1], hoog + 6], [d2[0], d2[1], hoog + 6], [d1[0], d1[1], hoog + 6]], '#E3E8F7', ' opacity=".88"');
-        s += lijn([d1[0], d1[1], hoog + 6], [d2[0], d2[1], hoog + 6], '#FBF6F1', 1.2);
+        s += lijn([d1[0], d1[1], hoog + 6], [d2[0], d2[1], hoog + 6], n >= 7 ? t2 : '#FBF6F1', n >= 7 ? 2 : 1.2);
+        /* niveau 7: lampen onder de dakrand */
+        if (n >= 7) for (var lp = 0; lp < 9; lp++){ var lq = mix(d1, d2, (lp + 0.5) / 9), lx = p(lq[0], lq[1], hoog + 5).split(','); s += '<circle cx="' + lx[0] + '" cy="' + lx[1] + '" r="1.3" fill="#FBF6F1"/><circle cx="' + lx[0] + '" cy="' + lx[1] + '" r="3.4" fill="#FBF6F1" opacity=".18"/>'; }
       }
       /* 4. vlaggen op de bovenrand als je drie wedstrijden ongeslagen bent */
       if (reeks.ong >= 3) for (var v = 0; v <= 4; v++){
@@ -54,7 +64,7 @@ window.CBTEKEN = (function(){
       }
       return s;
     }
-    var hoog = n >= 5 ? 24 : n >= 4 ? 17 : 13, dak = n >= 4, vol = [0, .45, .6, .72, .85, .97][n];
+    var hoog = n >= 7 ? 33 : n >= 6 ? 29 : n >= 5 ? 24 : n >= 4 ? 17 : 13, dak = n >= 4, vol = [0, .45, .6, .72, .85, .97, 1, 1][n];
     var s = '<svg viewBox="0 0 320 214" role="img" aria-label="Je stadion, niveau ' + n + ': ' + esc(R.tribune(n)) + '">';
     /* de grond en het veld met maaibanen en lijnen */
     s += vlak([[-26, -26, 0], [131, -26, 0], [131, 94, 0], [-26, 94, 0]], 'rgba(251,246,241,.05)');
@@ -67,6 +77,90 @@ window.CBTEKEN = (function(){
     s += '<polyline points="' + cirkel.join(' ') + '" fill="none" stroke="' + wit + '" stroke-width="1"/>';
     s += lijn([0, 30.5, 0], [0, 30.5, 4], '#FBF6F1', 1.2) + lijn([0, 37.5, 0], [0, 37.5, 4], '#FBF6F1', 1.2) + lijn([0, 30.5, 4], [0, 37.5, 4], '#FBF6F1', 1.2);
     s += lijn([105, 30.5, 0], [105, 30.5, 4], '#FBF6F1', 1.2) + lijn([105, 37.5, 0], [105, 37.5, 4], '#FBF6F1', 1.2) + lijn([105, 30.5, 4], [105, 37.5, 4], '#FBF6F1', 1.2);
+    if (KOM) return s + kom() + '</svg>';
+    /* de kom (niveau 5, 6 en 7): een ring met ronde hoeken om het veld, twee ringen stoelen boven elkaar, een dak.
+       Achter (noord en west) op volle hoogte, voor (oost en zuid) lager, zodat je het veld blijft zien.
+       5: dak boven de achterkant en vier lichtmasten. 6: groter en het dak rondom. 7: nog groter, lichtkrant en twee schermen. */
+    function kom(){
+      var fw = 105, fh = 68, m = 5, prof = [[m, 0], [m, 2.6]], r1 = n >= 7 ? 7 : 6, r2 = n >= 7 ? 8 : n >= 6 ? 7 : 5, k;
+      for (k = 1; k <= r1; k++) prof.push([m + k * 2.2, 2.6 + k * 1.45]);
+      var t1p = prof[prof.length - 1]; prof.push([t1p[0] + 2.6, t1p[1]]); prof.push([t1p[0] + 2.6, t1p[1] + 3.6]);
+      var b2 = prof[prof.length - 1]; for (k = 1; k <= r2; k++) prof.push([b2[0] + k * 1.8, b2[1] + k * 1.95]);
+      var top = prof[prof.length - 1], rondDak = n >= 6;
+      function ring(d, deel, t){
+        if (deel === 0) return [t * fw, -d]; if (deel === 2) return [fw + d, t * fh]; if (deel === 4) return [fw - t * fw, fh + d]; if (deel === 6) return [-d, fh - t * fh];
+        var c = deel === 1 ? [fw, 0] : deel === 3 ? [fw, fh] : deel === 5 ? [0, fh] : [0, 0], h = (deel === 1 ? -0.5 : deel === 3 ? 0 : deel === 5 ? 0.5 : 1) * Math.PI + t * Math.PI / 2;
+        return [c[0] + Math.cos(h) * d, c[1] + Math.sin(h) * d];
+      }
+      /* hoe hoog de kom op deze plek is: achter 1, voor lager, in de hoeken ertussen een vloeiende overgang */
+      var LAAG = 0.56;
+      function fac(deel, t){ var g = function(x){ return x * x * (3 - 2 * x); }; return deel === 0 || deel === 6 || deel === 7 ? 1 : deel === 1 ? 1 - (1 - LAAG) * g(t) : deel === 5 ? LAAG + (1 - LAAG) * g(t) : LAAG; }
+      function P(d, deel, t, z){ var q = ring(d, deel, t); return [q[0], q[1], z * fac(deel, t)]; }
+      var V = [], zaad = 11;
+      function kans(){ zaad = (zaad * 9301 + 49297) % 233280; return zaad / 233280; }
+      function leg(pts, svg, extraZ){ var u = 0, z = 0; pts.forEach(function(q){ u += q[0] + q[1]; z += q[2]; }); V.push({ k: u / pts.length + z / pts.length * 0.55 + (extraZ || 0), s: svg }); }
+      function veelhoek(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
+      function tintHex(hex, f){ var x = parseInt(hex.slice(1), 16), c = [(x >> 16) & 255, (x >> 8) & 255, x & 255].map(function(v){ return Math.max(0, Math.min(255, Math.round(v * f))); }); return 'rgb(' + c.join(',') + ')'; }
+      var LICHT = { 0: 1.08, 1: 1.0, 2: 0.9, 3: 0.95, 4: 1.02, 5: 0.9, 6: 0.84, 7: 0.94 };
+      var stappen = [];
+      [0, 1, 2, 3, 4, 5, 6, 7].forEach(function(deel){ var aantal = deel % 2 ? 5 : deel === 0 || deel === 4 ? 10 : 7; for (var i = 0; i < aantal; i++) stappen.push([deel, i / aantal, (i + 1) / aantal]); });
+      stappen.forEach(function(st){
+        var deel = st[0], a0 = st[1], a1 = st[2], li = LICHT[deel];
+        for (var i = 0; i < prof.length - 1; i++){
+          var a = prof[i], b = prof[i + 1], q = [P(a[0], deel, a0, a[1]), P(a[0], deel, a1, a[1]), P(b[0], deel, a1, b[1]), P(b[0], deel, a0, b[1])];
+          var stoel = b[1] > a[1] && b[0] > a[0], muur = b[0] === a[0];
+          var svg = veelhoek(q, muur ? tintHex(n >= 7 && i > 2 ? t1 : '#141B3E', n >= 7 && i > 2 ? 0.55 : 0.95) : tintHex(stoel ? '#34418C' : '#1B2452', li * (stoel && i % 2 ? 0.93 : 1)), ' stroke="#0B1029" stroke-width=".35" stroke-linejoin="round"');
+          if (stoel){
+            /* het publiek: stipjes in de clubkleuren langs het midden van de rij */
+            var lang = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), aantal = Math.max(1, Math.round(lang / 2.6)), vol = n >= 6 ? 0.99 : 0.94;
+            for (var j = 0; j < aantal; j++){
+              var x = kans(); if (x > vol) continue;
+              var f = (j + 0.5) / aantal, c = p(q[0][0] + (q[1][0] - q[0][0]) * f + (q[3][0] - q[0][0]) * 0.5, q[0][1] + (q[1][1] - q[0][1]) * f + (q[3][1] - q[0][1]) * 0.5, (q[0][2] + q[3][2]) / 2 + 0.9).split(',');
+              svg += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r=".85" fill="' + (x < vol * 0.6 ? t1 : x < vol * 0.9 ? t2 : '#C8D0E8') + '"/>';
+            }
+          }
+          leg(q, svg);
+        }
+        /* de buitenwand, met op niveau 7 een band in de clubkleur */
+        var w = [P(top[0], deel, a0, 0), P(top[0], deel, a1, 0), P(top[0], deel, a1, top[1]), P(top[0], deel, a0, top[1])];
+        var wand = veelhoek(w, tintHex('#141B3E', 0.75 + 0.25 * li), ' stroke="#0B1029" stroke-width=".35"');
+        if (n >= 7){ var w2 = [P(top[0], deel, a0, top[1] * 0.55), P(top[0], deel, a1, top[1] * 0.55), P(top[0], deel, a1, top[1] * 0.72), P(top[0], deel, a0, top[1] * 0.72)]; wand += veelhoek(w2, t1, ' opacity=".85"'); }
+        leg(w, wand, 0.2);
+        /* het dak: achter dicht en wit, voor van glas zodat je de tribune eronder nog ziet */
+        var achter = fac(deel, (a0 + a1) / 2) > 0.98;
+        if (rondDak || deel === 0 || deel === 6 || deel === 7){
+          var dh = top[1] + 6.5, over = (top[0] - m) * 0.5;
+          var dk = [P(top[0] + 1.5, deel, a0, dh), P(top[0] + 1.5, deel, a1, dh), P(top[0] - over, deel, a1, dh - 2.2), P(top[0] - over, deel, a0, dh - 2.2)];
+          var dak = veelhoek(dk, achter ? '#E3E8F7' : '#B9CCF7', ' opacity="' + (achter ? '.94' : '.3') + '" stroke="' + (achter ? '#A9B4D6' : '#E3E8F7') + '" stroke-width=".4"');
+          /* de dakrand: op niveau 7 een lichtkrant in de clubkleur, daaronder lampen */
+          var r0 = p(dk[3][0], dk[3][1], dk[3][2]).split(','), r1b = p(dk[2][0], dk[2][1], dk[2][2]).split(',');
+          dak += '<line x1="' + r0[0] + '" y1="' + r0[1] + '" x2="' + r1b[0] + '" y2="' + r1b[1] + '" stroke="' + (n >= 7 ? t1 : '#FBF6F1') + '" stroke-width="' + (n >= 7 ? 2 : 1) + '" stroke-linecap="round"/>';
+          if (n >= 6 && achter){ var lm = p((dk[2][0] + dk[3][0]) / 2, (dk[2][1] + dk[3][1]) / 2, (dk[2][2] + dk[3][2]) / 2 - 1.2).split(','); dak += '<circle cx="' + lm[0] + '" cy="' + lm[1] + '" r="3.2" fill="#FBF6F1" opacity=".16"/><circle cx="' + lm[0] + '" cy="' + lm[1] + '" r="1.1" fill="#FBF6F1"/>'; }
+          leg(dk, dak, 6);
+        }
+        /* reclameborden langs het veld */
+        if (deel % 2 === 0){ var rb = [P(m * 0.5, deel, a0, 0), P(m * 0.5, deel, a1, 0), P(m * 0.5, deel, a1, 2.2 / fac(deel, 0.5)), P(m * 0.5, deel, a0, 2.2 / fac(deel, 0.5))]; leg(rb, veelhoek(rb, [t1, '#0B1029', t2, '#204ECF'][Math.floor(a0 * 10 + deel) % 4], ' stroke="#0B1029" stroke-width=".3"'), -0.5); }
+      });
+      V.sort(function(a, b){ return a.k - b.k; });
+      var uit = V.map(function(v){ return v.s; }).join('');
+      /* de naam van het stadion (of van de club) op het dak van de hoofdtribune */
+      var naam = String((c && (c.stadionNaam || c.naam)) || '').toUpperCase();
+      if (naam){ var dz = (top[1] + 6.5), ov = (top[0] - m) * 0.5, br = ov + 1.5; uit += S.tekst([52.5, -(top[0] + 1.5), dz], [1, 0, 0], [0, 1, -2.2 / br], naam, Math.min(br * 0.5, 96 / Math.max(6, naam.length) * 1.5).toFixed(1), '#14224C', ' y="' + (br * 0.68).toFixed(1) + '" text-anchor="middle" letter-spacing="1.2" opacity=".85"'); }
+      /* niveau 7: twee schermen boven op het dak; niveau 5: vier lichtmasten zoals in de herhaling */
+      if (n >= 7){
+        var sh = top[1] + 7;
+        uit += veelhoek([[34, -(top[0] + 1), sh], [71, -(top[0] + 1), sh], [71, -(top[0] + 1), sh + 12], [34, -(top[0] + 1), sh + 12]], '#0B1029') + veelhoek([[36, -(top[0] + 1), sh + 1.5], [69, -(top[0] + 1), sh + 1.5], [69, -(top[0] + 1), sh + 10.5], [36, -(top[0] + 1), sh + 10.5]], t1, ' opacity=".92"');
+        uit += veelhoek([[-(top[0] + 1), 48, sh], [-(top[0] + 1), 20, sh], [-(top[0] + 1), 20, sh + 12], [-(top[0] + 1), 48, sh + 12]], '#0B1029') + veelhoek([[-(top[0] + 1), 46, sh + 1.5], [-(top[0] + 1), 22, sh + 1.5], [-(top[0] + 1), 22, sh + 10.5], [-(top[0] + 1), 46, sh + 10.5]], t2, ' opacity=".92"');
+      }
+      if (n === 5){
+        var ud = top[0] + 5;
+        [[-ud, -ud, 1], [fw + ud, -ud, 0.8], [fw + ud, fh + ud, LAAG], [-ud, fh + ud, 0.8]].forEach(function(mp){
+          var hz = (top[1] + 18) * (0.55 + 0.45 * mp[2]), voet = p(mp[0], mp[1], 0).split(','), kop = p(mp[0], mp[1], hz).split(',');
+          uit += '<line x1="' + voet[0] + '" y1="' + voet[1] + '" x2="' + kop[0] + '" y2="' + kop[1] + '" stroke="#A9B4D6" stroke-width="1.3" stroke-linecap="round"/><circle cx="' + kop[0] + '" cy="' + kop[1] + '" r="9" fill="#FBF6F1" opacity=".16"/><rect x="' + (kop[0] - 5) + '" y="' + (kop[1] - 3) + '" width="10" height="5" rx="1" fill="#FBF6F1"/>';
+        });
+      }
+      return uit;
+    }
     /* de achterste tribunes eerst: de hoofdtribune (noord) en vanaf niveau 2 de linker (west) */
     var H0 = hoog + (n >= 5 ? 6 : 2);
     s += tribune([-5, -6], [110, -6], [0, -18], H0, dak, vol, true);
@@ -79,7 +173,14 @@ window.CBTEKEN = (function(){
     var reclame = (c && c.sponsor) || (c && c.naam) || 'Clubbaas';
     s += vlak([[0, -2.6, 0], [105, -2.6, 0], [105, -2.6, 2.3], [0, -2.6, 2.3]], '#0B1029');
     for (var rb = 0; rb < 3; rb++) s += S.tekst([rb * 35, -2.6, 2.3], [1, 0, 0], [0, 0, -1], String(reclame).toUpperCase(), 1.7, rb % 2 ? '#FBF6F1' : t1, ' x="17.5" y="1.75" text-anchor="middle"');
-    if (n >= 2) s += tribune([-6, 73], [-6, -5], [-18, 0], hoog, dak, vol);
+    var zijH = Math.min(hoog, 25);
+    /* niveau 6: de hoek tussen de twee achterste tribunes is dichtgebouwd, zodat het een kom wordt */
+    if (n >= 6){
+      s += vlak([[-24, -6, 0], [-6, -6, 0], [-6, -6, zijH], [-24, -6, zijH]], '#141B3E') + vlak([[-6, -24, 0], [-6, -6, 0], [-6, -6, zijH], [-6, -24, zijH]], '#0E1430');
+      s += vlak([[-24, -24, zijH], [-6, -24, zijH], [-6, -6, zijH], [-24, -6, zijH]], '#2A3572') + vlak([[-24, -24, zijH + 6], [-6, -24, zijH + 6], [-6, -6, zijH + 6], [-24, -6, zijH + 6]], '#E3E8F7', ' opacity=".88"');
+      s += lijn([-6, -6, 0], [-6, -6, zijH + 6], '#0B1029', 1.2);
+    }
+    if (n >= 2) s += tribune([-6, 73], [-6, -5], [-18, 0], zijH, dak, vol);
     if (n >= 2){ s += vlak([[-2.6, 0, 0], [-2.6, 68, 0], [-2.6, 68, 2.3], [-2.6, 0, 2.3]], '#0B1029'); for (var rw = 0; rw < 2; rw++) s += S.tekst([-2.6, rw * 34 + 34, 2.3], [0, -1, 0], [0, 0, -1], String(reclame).toUpperCase(), 1.7, rw % 2 ? t1 : '#FBF6F1', ' x="17" y="1.75" text-anchor="middle"'); }
     else s += vlak([[-6, 8, 0], [-14, 8, 0], [-14, 60, 0], [-6, 60, 0]], 'rgba(251,246,241,.08)');
     /* vanaf niveau 3 rondom: de voorste twee lager, zodat je het veld blijft zien */
@@ -87,7 +188,9 @@ window.CBTEKEN = (function(){
     /* niveau 5: een scorebord en lichtmasten in de vier hoeken */
     if (n >= 5){
       s += vlak([[30, -27, hoog + 16], [75, -27, hoog + 16], [75, -27, hoog + 30], [30, -27, hoog + 30]], '#0B1029') + vlak([[33, -27, hoog + 18], [72, -27, hoog + 18], [72, -27, hoog + 28], [33, -27, hoog + 28]], t1, ' opacity=".9"');
-      [[-22, -22], [127, -22], [127, 90], [-22, 90]].forEach(function(m){
+      /* niveau 7: een tweede scherm op de zijtribune */
+      if (n >= 7) s += vlak([[-27, 20, zijH + 8], [-27, 48, zijH + 8], [-27, 48, zijH + 20], [-27, 20, zijH + 20]], '#0B1029') + vlak([[-27, 22.5, zijH + 10], [-27, 45.5, zijH + 10], [-27, 45.5, zijH + 18], [-27, 22.5, zijH + 18]], t2, ' opacity=".9"');
+      (n >= 6 ? [[127, -22], [127, 90], [-22, 90]] : [[-22, -22], [127, -22], [127, 90], [-22, 90]]).forEach(function(m){
         s += lijn([m[0], m[1], 0], [m[0], m[1], 50], '#A9B4D6', 1.4);
         var xy = p(m[0], m[1], 52).split(',');
         s += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="9" fill="#FBF6F1" opacity=".16"/><rect x="' + (xy[0] - 5) + '" y="' + (xy[1] - 3) + '" width="10" height="5" rx="1" fill="#FBF6F1"/>';
@@ -213,7 +316,7 @@ window.CBTEKEN = (function(){
      Op velden waar getraind wordt, staan spelers; tijdens de bouw staan er een kraan en de omtrek van wat erbij komt. */
   function complexSvg(n, c, bezig, bouwt){
     var t1 = (c && c.k1) || '#F26749', t2 = (c && c.k2) || '#FBF6F1';
-    n = Math.max(1, Math.min(5, n || 1)); bezig = bezig || 0;
+    n = Math.max(1, Math.min(6, n || 1)); bezig = bezig || 0;
     function p(x, y, z){ return (136 + (x - y) * 1.36).toFixed(1) + ',' + (66 + (x + y) * 0.68 - (z || 0) * 1.3).toFixed(1); }
     function xy(x, y, z){ return p(x, y, z).split(',').map(Number); }
     function vlak(pts, kleur, extra){ return '<polygon points="' + pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' ') + '" fill="' + kleur + '"' + (extra || '') + '/>'; }
@@ -261,7 +364,7 @@ window.CBTEKEN = (function(){
       return s;
     }
     /* wat het volgende niveau erbij bouwt: de plek van de omtrek tijdens de bouw */
-    var VOLGENDE = { 2: [0, 44, 30, 62, 12], 3: [36, 42, 52, 70, 15], 4: [60, 40, 108, 72, 2], 5: [0, 44, 30, 62, 22] };
+    var VOLGENDE = { 2: [0, 44, 30, 62, 12], 3: [36, 42, 52, 70, 15], 4: [60, 40, 108, 72, 2], 5: [0, 44, 30, 62, 22], 6: [34, 42, 56, 74, 22] };
     var s = '<svg viewBox="0 0 320 214" role="img" aria-label="Je trainingscomplex, niveau ' + n + '">';
     /* de grond met paden */
     s += vlak([[-12, -12, 0], [116, -12, 0], [116, 80, 0], [-12, 80, 0]], 'rgba(251,246,241,.05)');
@@ -285,8 +388,27 @@ window.CBTEKEN = (function(){
         var vl = xy(4, 48, 22); s += lijn([4, 48, 22], [4, 48, 38], '#A9B4D6', 1) + '<polygon points="' + vl[0] + ',' + (vl[1] - 20) + ' ' + (vl[0] + 12) + ',' + (vl[1] - 17) + ' ' + vl[0] + ',' + (vl[1] - 14) + '" fill="' + t1 + '"/>';
       }
     }
+    /* niveau 6: de krachthal maakt plaats voor een overdekte trainingshal met een gebogen dak en een glazen kopgevel.
+       Wordt er op vier plekken getraind, dan brandt het licht in de hal. */
+    if (n >= 6){
+      var aan = bezig >= 4, glas = aan ? '#F2D649' : '#B9CCF7';
+      s += blok(34, 42, 56, 74, 13, { voor: '#2B3B7E', zij: '#1E2A63', dak: '#3A4A8E' });
+      /* het gebogen dak in een stuk: de linkerhelft licht, de rechterhelft in de schaduw, met een paar spanten en een glazen kopgevel */
+      var bg = function(hf, y){ return [34 + 22 * hf, y, 13 + Math.sin(hf * Math.PI) * 8]; }, pad = function(pts){ return pts.map(function(q){ return p(q[0], q[1], q[2]); }).join(' '); };
+      var links = [], rechts = [], kop = [], hk;
+      for (hk = 0; hk <= 6; hk++) links.push(bg(hk / 12, 42)); for (hk = 6; hk >= 0; hk--) links.push(bg(hk / 12, 74));
+      for (hk = 6; hk <= 12; hk++) rechts.push(bg(hk / 12, 42)); for (hk = 12; hk >= 6; hk--) rechts.push(bg(hk / 12, 74));
+      for (hk = 0; hk <= 12; hk++) kop.push(bg(hk / 12, 74));
+      s += '<polygon points="' + pad(links) + '" fill="#E9EDF9"/><polygon points="' + pad(rechts) + '" fill="#C3CDE9"/>';
+      [50, 58, 66].forEach(function(sy){ var sp = []; for (var hs = 0; hs <= 12; hs++) sp.push(bg(hs / 12, sy)); s += '<polyline points="' + pad(sp) + '" fill="none" stroke="#9FACD0" stroke-width=".6"/>'; });
+      s += lijn(bg(0.5, 42), bg(0.5, 74), '#FBF6F1', 0.9);
+      s += '<polygon points="' + pad(kop) + '" fill="' + glas + '" opacity=".9"/>';
+      [0.25, 0.5, 0.75].forEach(function(hm){ var q = bg(hm, 74); s += lijn([q[0], 74, 13], q, '#2B3B7E', 0.7); });
+      s += '<polyline points="' + pad(kop) + '" fill="none" stroke="' + t1 + '" stroke-width="1.4" stroke-linejoin="round"/>';
+      s += ramenVoor(36, 54, 74, 3, 10, 4, glas) + ramenZij(44, 72, 56, 3, 10, 5, glas) + vlak([[34, 74, 11.5], [56, 74, 11.5], [56, 74, 13], [34, 74, 13]], t1);
+    }
     /* niveau 3: de krachthal, met een lichte dakrand */
-    if (n >= 3){ s += blok(36, 42, 52, 70, 15, { dak: '#3A4A8E' }) + ramenZij(44, 68, 52, 6, 12, 4) + ramenVoor(38, 50, 70, 6, 12, 2); s += vlak([[36, 70, 13.5], [52, 70, 13.5], [52, 70, 15], [36, 70, 15]], t2, ' opacity=".9"'); }
+    else if (n >= 3){ s += blok(36, 42, 52, 70, 15, { dak: '#3A4A8E' }) + ramenZij(44, 68, 52, 6, 12, 4) + ramenVoor(38, 50, 70, 6, 12, 2); s += vlak([[36, 70, 13.5], [52, 70, 13.5], [52, 70, 15], [36, 70, 15]], t2, ' opacity=".9"'); }
     /* niveau 4: een analysekamer met een schotel */
     if (n >= 4){ s += blok(-10, 66, 8, 78, 8, { dak: '#2A3572' }) + ramenVoor(-8, 6, 78, 3, 6, 3); var sc = xy(-2, 72, 8); s += '<ellipse cx="' + sc[0] + '" cy="' + (sc[1] - 4) + '" rx="3.5" ry="2" fill="#E3E8F7"/>' + lijn([-2, 72, 8], [-2, 72, 10], '#A9B4D6', 1); }
     /* bomen langs de rand */

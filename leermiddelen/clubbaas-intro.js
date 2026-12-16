@@ -15,8 +15,8 @@
        o.gezicht                         functie (naam, ploeg, nr) die het gezichtje als svg geeft (in het tenue van de club), mag leeg
        o.sets                            [{ ploeg: [thuis, uit], ring, namen }] andere ploegen in de doelpunten (voor een promofilm), mag leeg
        o.opst                            [[{ naam, pos }, ...11], [...]]: de opstellingen; ze komen aan het eind in 3D op het veld te staan, mag leeg
-       o.niv                             1 tot 5: het stadion van de thuisclub (1 een tribune, 2 twee, 3 een ring, 4 twee ringen met een dak,
-                                         5 het grootste, met lichtmasten); zonder: 5
+       o.niv                             1 tot 7: het stadion van de thuisclub (1 een tribune, 2 twee, 3 een ring, 4 twee ringen met een dak,
+                                         5 het grootste, met lichtmasten, 6 lampen onder het dak en schijnwerpers op het dak, 7 ook lichtkranten in de clubkleur); zonder: 5
        o.kerst                           false: geen sneeuw, kerstboom, markt en ijsbaan; zonder: wel
        o.titel, o.tag                    de naam op de titelkaart en de regel bij de doelpunten; zonder: die van de Kerstbeker
        o.kort                            true: zonder de vier doelpunten. De camera vliegt naar binnen en landt bij de affiche en de opstellingen.
@@ -113,8 +113,15 @@ window.CBINTRO = (function(){
     if (A[0] + A[1] + A[2] < 0.5) A = meng(A, [0.5, 0.6, 1], 0.35);
     /* hoe groot het stadion is. r0 en r1: de bovenste rij van de onderste en de bovenste ring (r1 -1: geen bovenring);
        zij: alleen een tribune aan de noordkant (n), net als in de herhaling, of ook aan de zuidkant (z); mast: de hoogte van de lichtmasten */
-    var niv = klem(Math.round((opt && opt.niv) || 5), 1, 5), kerst = !opt || opt.kerst !== false;
-    var NV = [0, { zij: 'n', r0: 5, r1: -1, mast: 24 }, { zij: 'nz', r0: 7, r1: -1, mast: 28 }, { zij: '', r0: 11, r1: -1, mast: 38 }, { zij: '', r0: 11, r1: 6, mast: 0 }, { zij: '', r0: 11, r1: 12, mast: 52 }][niv];
+    var niv = klem(Math.round((opt && opt.niv) || 5), 1, 7), kerst = !opt || opt.kerst !== false;
+    var NV = [0, { zij: 'n', r0: 5, r1: -1, mast: 24 }, { zij: 'nz', r0: 7, r1: -1, mast: 28 }, { zij: '', r0: 11, r1: -1, mast: 38 }, { zij: '', r0: 11, r1: 6, mast: 0 }, { zij: '', r0: 11, r1: 12, mast: 52 }, { zij: '', r0: 11, r1: 12, mast: 0 }, { zij: '', r0: 11, r1: 12, mast: 0 }][niv];
+    /* (v724) niveau 6 en 7: geen lichtmasten meer, de lampen hangen dicht op elkaar onder het dak. Niveau 7: de dakrand en de
+       borden langs het veld zijn een lichtkrant in de clubkleuren, en de wand van de tweede ring is in de clubkleur.
+       Het stadion zelf is even groot als niveau 5: de cameravlucht is op die maat afgesteld. */
+    var NIEUW = niv >= 6, KRANT = niv >= 7;
+    /* een lichtkrant geeft licht: de clubkleur op volle sterkte, ook bij een donkere kleur; een bijna witte kleur blijft wit */
+    function helder(c){ var mx = Math.max(c[0], c[1], c[2], 0.001), mn = Math.min(c[0], c[1], c[2]); return mx - mn < 0.12 ? [1, 0.98, 0.94] : [c[0] / mx, c[1] / mx, c[2] / mx]; }
+    var LA = helder(hex(k1)), LB = helder(hex(k2)), GOUD = [1, 0.84, 0.4];
     var TWEE = NV.r1 >= 0, dTop = TWEE ? 20.5 + NV.r1 * 1.5 : 1 + NV.r0 * 1.55, yTop = TWEE ? 14 + NV.r1 * 1.32 : 1.6 + NV.r0 * 0.86;
     /* dW: hoe ver de buitenmuur van het veld staat, H: hoe hoog hij is, sh: hoeveel dichter bij dan in het grootste stadion */
     var dW = TWEE ? dTop + 2.5 : dTop + 1.2, H = TWEE ? yTop + 8.16 : yTop + 1.5, sh = 41 - dW;
@@ -194,7 +201,7 @@ window.CBINTRO = (function(){
     var W0 = ring(1), W1 = ring(18.05), W2 = ring(20.5), W3 = ring(dTop), W4 = ring(dW), W5 = ring(dW + 0.12), DK = ring(15), HB = H - 2;
     for (i = 0; i < N; i++){
       var k = (i + 1) % N, paneel = i % 2 ? meng(A, NACHT, 0.55) : [0.09, 0.13, 0.3];
-      vlak(pk(W0[i], 0), pk(W0[k], 0), pk(W0[k], 1.6), pk(W0[i], 1.6), i % 6 < 3 ? [0.93, 0.4, 0.29] : [0.96, 0.84, 0.29], 0.85, MID);
+      vlak(pk(W0[i], 0), pk(W0[k], 0), pk(W0[k], 1.6), pk(W0[i], 1.6), KRANT ? (i % 6 < 3 ? LA : i % 6 < 5 ? LB : GOUD) : i % 6 < 3 ? [0.93, 0.4, 0.29] : [0.96, 0.84, 0.29], KRANT ? 1 : 0.85, MID);
       if (!TWEE){
         /* een lage tribune zonder dak: de bovenrand, een rugwand in de clubkleur, de achterkant en de zijkant van een losse tribune */
         if (!heeft(i)) continue;
@@ -213,7 +220,7 @@ window.CBINTRO = (function(){
         continue;
       }
       vlak(pk(W1[i], 11.06), pk(W1[k], 11.06), pk(W2[k], 11.4), pk(W2[i], 11.4), [0.12, 0.15, 0.3], 0.3, [0, 400, 0]);
-      vlak(pk(W2[i], 11.4), pk(W2[k], 11.4), pk(W2[k], 14), pk(W2[i], 14), i % 8 < 4 ? [0.08, 0.14, 0.4] : [0.98, 0.96, 0.93], 0.8, MID);
+      vlak(pk(W2[i], 11.4), pk(W2[k], 11.4), pk(W2[k], 14), pk(W2[i], 14), KRANT ? (i % 8 < 5 ? LA : i % 8 < 7 ? LB : GOUD) : i % 8 < 4 ? [0.08, 0.14, 0.4] : [0.98, 0.96, 0.93], KRANT ? 1 : 0.8, MID);
       vlak(pk(W3[i], yTop), pk(W3[k], yTop), pk(W4[k], yTop), pk(W4[i], yTop), [0.1, 0.12, 0.24], 0.2, [0, 400, 0]);
       /* de buitenkant: donkere panelen, onderin glas met warm licht, ramen, lichtlijsten in de clubkleur en bovenaan een lichtkroon */
       var buiten = [W4[i][0] * 3, 15, W4[i][1] * 3], uitw = eenh([W4[i][0] - Math.sign(W4[i][0]) * Math.min(Math.abs(W4[i][0]), 50), 0, W4[i][1] - Math.sign(W4[i][1]) * Math.min(Math.abs(W4[i][1]), 31)]);
@@ -225,7 +232,7 @@ window.CBINTRO = (function(){
         var a = v3(op(W4[i], 0, 0.1), op(W4[k], 0, 0.1), 0.16), b = v3(op(W4[i], 0, 0.1), op(W4[k], 0, 0.1), 0.84), warm = (i * 5 + n) % 3 === 0;
         vlak([a[0], r[0], a[2]], [b[0], r[0], b[2]], [b[0], r[1], b[2]], [a[0], r[1], a[2]], warm ? [1, 0.86, 0.6] : [0.62, 0.72, 1], warm ? 0.85 : 0.6, buiten);
       });
-      vlak(op(W4[i], H - 4, 0.4), op(W4[k], H - 4, 0.4), op(W4[k], H + 0.4, 0.4), op(W4[i], H + 0.4, 0.4), i % 6 < 4 ? A : B, 0.9, buiten);
+      vlak(op(W4[i], H - 4, 0.4), op(W4[k], H - 4, 0.4), op(W4[k], H + 0.4, 0.4), op(W4[i], H + 0.4, 0.4), KRANT ? (i % 6 < 4 ? LA : LB) : i % 6 < 4 ? A : B, KRANT ? 1 : 0.9, buiten);
       /* diepte in de gevel: op elke naad een steunbeer die onderaan breder is, met de lichtlijst op de voorkant;
          boven de ingang een luifel, halverwege een omloop met een borstwering, en een dakrand die uitsteekt */
       var uitK = eenh([W4[k][0] - Math.sign(W4[k][0]) * Math.min(Math.abs(W4[k][0]), 50), 0, W4[k][1] - Math.sign(W4[k][1]) * Math.min(Math.abs(W4[k][1]), 31)]);
@@ -252,10 +259,11 @@ window.CBINTRO = (function(){
       vlak(pk(W4[i], H + 0.4), pk(W4[k], H + 0.4), pk(DK[k], H - 4.5), pk(DK[i], H - 4.5), kerst ? (i % 2 ? [0.74, 0.8, 0.95] : [0.66, 0.73, 0.9]) : (i % 2 ? [0.5, 0.56, 0.76] : [0.44, 0.5, 0.7]), 0.36, [0, 400, 0]);
       vlak(pk(W4[i], H - 0.3), pk(W4[k], H - 0.3), pk(DK[k], H - 4.8), pk(DK[i], H - 4.8), [0.42, 0.48, 0.66], 0.55, [0, -400, 0]);
       vlak(pk(DK[i], H - 5.6), pk(DK[k], H - 5.6), pk(DK[k], H - 4.5), pk(DK[i], H - 4.5), [1, 0.93, 0.78], 1, MID);
+      if (KRANT) vlak(pk(DK[i], H - 7.6), pk(DK[k], H - 7.6), pk(DK[k], H - 5.6), pk(DK[i], H - 5.6), i % 6 < 4 ? LA : LB, 1, MID);
       var SP = [0.5, 0.56, 0.76], mh = function(q, r2, f){ return v3(pk(q, H + 0.55), pk(r2, H - 4.35), f); };
       lijn(pk(W4[i], H + 0.55), pk(DK[i], H - 4.35), SP); lijn(mh(W4[i], DK[i], 0.5), mh(W4[k], DK[k], 0.5), SP); lijn(pk(DK[i], H - 4.35), pk(DK[k], H - 4.35), SP);
       lijn(pk(W4[i], H + 0.55), mh(W4[k], DK[k], 0.5), SP);
-      if (i % 2 === 0) punt(pk(DK[i], H - 5.4), [1, 0.96, 0.86], 7.5, 2, 0);
+      if (NIEUW || i % 2 === 0) punt(pk(DK[i], H - (KRANT ? 8 : 5.4)), [1, 0.96, 0.86], NIEUW ? 10 : 7.5, 2, 0);
     }
     /* vier poorten, aan elke kant een: een blok dat uit de gevel komt, met warm glas en een gouden latei */
     if (TWEE) [-1, 1].forEach(function(sz){
@@ -278,6 +286,12 @@ window.CBINTRO = (function(){
       var x = h[0] * MX, z = h[1] * MZ;
       blok(x, 0, z, 0.9, MH, 0.9, [0.2, 0.24, 0.4], 0.1); blok(x, MH, z, 3.4 * (0.5 + MS / 2), 4 * (0.5 + MS / 2), 1, [1, 0.97, 0.9], 1);
       punt([x, MH + 3, z], [1, 0.97, 0.88], 14 + 20 * MS, 2, 0);
+    });
+    /* niveau 6 en 7: in plaats van masten vier schijnwerpers op de hoeken van het dak, met hun bundels naar het veld */
+    if (NIEUW) [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(function(h){
+      var top = [h[0] * (50 + dW * 0.72), H + 2.2, h[1] * (31 + dW * 0.72)], KL = [0.075, 0.08, 0.1];
+      blok(top[0], H + 0.5, top[2], 2.6, 1.8, 2.6, [1, 0.97, 0.9], 1); punt([top[0], H + 3, top[2]], [1, 0.97, 0.88], 30, 2, 0);
+      straal(top, [h[0] * 10 - 26, 0, h[1] * 6], [h[0] * 10 + 26, 0, h[1] * 6], KL); straal(top, [h[0] * 14, 0, h[1] * 8 - 22], [h[0] * 14, 0, h[1] * 8 + 22], KL);
     });
     /* twee grote schermen onder het dak, aan de korte kanten */
     if (TWEE) [-1, 1].forEach(function(s){

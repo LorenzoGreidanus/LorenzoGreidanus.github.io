@@ -274,7 +274,7 @@
   }
 
   /* ---------- clubhuis ---------- */
-  function pips(n, max){ var s = ''; for (var i = 1; i <= 10; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van 10">' + s + '</span>'; }
+  function pips(n, max){ var s = ''; for (var i = 1, tot = Math.max(10, max || 0, n || 0); i <= tot; i++) s += '<i class="' + (i <= n ? 'aan' : i <= max ? '' : 'dicht') + '"></i>'; return '<span class="cb-pips" aria-label="niveau ' + n + ' van 10">' + s + '</span>'; }
   /* (v604) de academie: een speler gaat een week weg en komt beter terug; het niveau bepaalt tot welke kwaliteit */
   function academieKaart(t){
     var n = t.academie || 1, naar = n + 1, tot = R.academieTot[n], plekken = R.academiePlekken(n), bezet = (t.spelers || []).filter(function(s){ return (s.academie || 0) > nu(); });
@@ -1001,7 +1001,7 @@
     var stadion = '<div class="cb-kaart cb-bouwkaart"><div class="cb-rij"><h3>' + (t.stadionNaam ? esc(t.stadionNaam) : 'Stadion') + '</h3><span class="cb-klein">niveau ' + t.stadion + ' · ' + munt(R.plaatsen(t.stadion)) + ' plaatsen</span></div><div class="cb-stadionplaat">' + stadionSvg(t.stadion, t) + '</div>' +
       supportersKort(t) + '<span class="cb-klein">Elke thuiswedstrijd: +' + R.recette(t.stadion) + ' munten. Bij een zege: +' + C.fansWinst(t.stadion) + '% supporters. ' + volgendStadion + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>';
     var complex = '<div class="cb-kaart cb-bouwkaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + ' · ' + velden + (velden === 1 ? ' veld' : ' velden') + '</span></div><div class="cb-stadionplaat">' + complexSvg(t.complex, t, tjobs.length, !!(bjob && bjob.wat === 'complex')) + '</div>' +
-      '<span class="cb-klein">' + (t.complex < R.complexMax ? 'Niveau ' + (t.complex + 1) + ': training tot ' + R.maxTraining(t.complex + 1) + (R.trainingen(t.complex + 1) > velden ? ', een veld erbij' : '') + ' en ' + R.selectieMax(t.complex + 1) + ' plekken in je selectie.' : 'Je complex is af.') + '</span>' + upgradeKnop('complex', t.complex) + '</div>';
+      '<span class="cb-klein">' + (t.complex < R.complexMax ? 'Niveau ' + (t.complex + 1) + ': training tot ' + R.maxTraining(t.complex + 1) + (R.trainingen(t.complex + 1) > velden ? (t.complex + 1 >= 6 ? ', een overdekte hal als vierde trainingsplek' : ', een veld erbij') : '') + ' en ' + R.selectieMax(t.complex + 1) + ' plekken in je selectie.' : 'Je complex is af.') + '</span>' + upgradeKnop('complex', t.complex) + '</div>';
     /* een nieuwe club ziet eerst de drie eerste stappen; de kaarten over de app en de meldingen komen daarna */
     var start = startKaart();
     $('cb-huis').innerHTML = '<h2 class="sronly">Clubhuis</h2>' + (start || appKaart() + (pushStaatAan() ? '' : meldKaart())) +
@@ -1776,6 +1776,8 @@
   var wedKeuze = null, wed = null, speler2 = null;
   var intro3d = null;
   /* in welk stadion de herhaling speelt: dat van de thuisclub, maar een bekerwedstrijd altijd in een stadion van niveau R.bekerStadion */
+  /* (v724) het getekende stadion in de herhaling kent ook niveau 6 en 7; de opmaak eromheen en de intro blijven bij 5 */
+  function stadionEcht(w){ return window.CBTESTNIV || (w.beker ? R.bekerStadion : Math.max(1, Math.min(R.stadionMax, (w.thuis && w.thuis.stadion) || 1))); }
   function stadionNiv(w){ return w.beker ? R.bekerStadion : Math.max(1, Math.min(5, (w.thuis && w.thuis.stadion) || 1)); }
   /* De doelpunten in de intro van de Kerstbeker (v699): vier vaste duels met clubs uit de competitie, op volgorde van
      de vier fragmenten. In het eerste en derde scoort de eerste ploeg, in het tweede en vierde de tweede; FC Strafregels
@@ -1859,7 +1861,7 @@
       window.addEventListener('resize', opMaat); document.addEventListener('fullscreenchange', opVol);
       if (window.CBVOLAAN) zet(true);
     })();
-    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 5 : stadionNiv(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
+    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 7 : stadionEcht(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
       kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opLanden: landen, opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });
     /* de intro hoort helemaal in beeld: staat het speelveld half onder de rand (telefoon, laptop), dan schuift de pagina ernaartoe */
@@ -2029,7 +2031,7 @@
       '<div id="cbNaWed"' + (verstop ? ' hidden' : '') + '>' + waarom(w) + '<div id="cbRapport"></div><div id="cbHeat"></div>' + schotenKaart(w, ring) + (andere.length ? '<div class="cb-kaart"><h3>Uitslagen van deze ronde</h3><ul class="cb-uitslagen">' + andere.map(function(a){ return '<li><button type="button" data-kijk="' + esc(w.dag) + '|' + w.div + '|' + a.m + '"' + (!wedKeuze.oefen && a.m === wedKeuze.m ? ' aria-current="true"' : '') + '><span>' + esc(a.t) + '</span><b>' + a.s[0] + ' - ' + a.s[1] + '</b><span>' + esc(a.u) + '</span></button></li>'; }).join('') + '</ul></div>' : '') +
       (eerder.length > 1 ? '<div class="cb-kaart"><h3>Je vorige wedstrijden</h3><ul class="cb-nieuws">' + eerder.slice(0, 5).map(nieuwsRegel).join('') + '</ul></div>' : '') +
       '</div></aside></div>';
-    requestAnimationFrame(function(){ tekenStadion(stadionNiv(w), w.thuis.k1, w.thuis.k2 || '#FBF6F1'); });
+    requestAnimationFrame(function(){ tekenStadion(stadionEcht(w), w.thuis.k1, w.thuis.k2 || '#FBF6F1'); });
     var begin = function(naIntro, wacht){
     /* liet de intro de opstellingen al in 3D zien, dan slaat de herhaling zijn eigen opstellingenscherm over */
     startSpeler(w, ring, ploeg, verstop ? function(){
@@ -2606,7 +2608,7 @@
         ['Verkopen', 'Een speler verkopen als de transfermarkt open is.', Math.round(R.verkoop * 100) + '% van zijn waarde']]) +
       '<h3>Uitgeven</h3>' + uitlegRijen([
         ['Topspelers', 'Een speler boven de 80 is veel meer waard dan vroeger. Een speler van 85 kost ruim ' + munt(C.waarde(85)) + ' munten, een van 90 bijna ' + munt(C.waarde(90)) + '. Sparen loont.', munt(C.waarde(81)) + ' tot ' + munt(C.waarde(90))],
-        ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + R.training(10).munten],
+        ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + munt(R.training(R.trainingMax).munten)],
         ['Trainingscomplex', 'Hogere training, meer trainingsvelden en meer plekken in je selectie.', R.complex(2).munten + ' tot ' + munt(R.complex(R.complexMax).munten)],
         ['Stadion', 'Meer plaatsen, meer supporters en meer kaartverkoop.', R.stadion(2).munten + ' tot ' + munt(R.stadion(R.stadionMax).munten)],
         ['Academie', 'Stuur een speler ' + R.academieDagen + ' dagen weg en hij komt ' + R.academiePlus + ' beter terug. Een hoger niveau traint betere spelers, tot kwaliteit ' + R.academieTot[R.academieMax] + ', en vanaf niveau 3 twee spelers tegelijk.', R.academiePrijs + ' per speler, uitbouwen ' + R.academie(2).munten + ' tot ' + munt(R.academie(R.academieMax).munten)],
@@ -2703,7 +2705,7 @@
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
   var UPDATE = { id: 'v723', titel: 'Sparen loont', punten: [
     ['💰', 'Topspelers zijn meer waard', 'Een speler boven de 80 kost nu veel meer munten: een speler van 85 ruim ' + munt(C.waarde(85)) + ', een van 90 bijna ' + munt(C.waarde(90)) + '. Tot en met 80 is er niets veranderd. Wie al een topspeler heeft, houdt hem gewoon. Verkoop je een speler die je voor de oude prijs kreeg, dan krijg je ook de oude prijs terug.'],
-    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6, met een vierde trainingsveld. Dat kost veel munten, dus begin op tijd met sparen. Hoe groter je stadion, hoe meer supporters erbij komen als je wint.']
+    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6: een overdekte trainingshal als vierde trainingsplek, en training tot niveau 12. Dat kost veel munten, dus begin op tijd met sparen. Hoe groter je stadion, hoe meer supporters erbij komen als je wint.']
   ] };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
