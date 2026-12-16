@@ -74,6 +74,39 @@
       (groot ? '<p class="cb-klein" style="margin:0">Elke dag is een andere legende een dag lang te koop, voor de hele liga, ook buiten de transferperiode. Wie hem het eerst koopt, heeft hem.</p>' : '') + knop +
       (vol && !l.verkocht ? '<p class="cb-klein" style="margin:0">Je selectie is vol. ' + (liga.open ? 'Verkoop een speler, dan kun je hem kopen.' : 'Verkopen kan weer als de transfermarkt open is. Een groter trainingscomplex geeft meer plekken.') + '</p>' : '') + '</div>';
   }
+  /* (v719) Pupil van de week: een groot talent waar divisie 1 t/m 3 een week lang geheim op biedt. Je ziet alleen je eigen bod
+     en hoeveel clubs boden; vrijdag om 12.00 valt de hamer. */
+  function pupilKaart(groot){
+    var p = liga && liga.pupil;
+    if (!p) return '';
+    var w = Math.round(100 * p.kw / Math.max(1, p.pot)), kanDiv = club.div >= 1 && club.div <= p.divMax;
+    var vol = club.spelers.length + Object.keys(club.biedt || {}).length + Object.keys(club.vsGeld || {}).length >= R.selectieMax(club.complex);
+    var wie = '<div class="cb-legende-wie">' + gezicht(p.naam, groot ? 54 : 40, p.pos) + '<div><b>' + esc(p.naam) + ' <i class="cb-talent">talent</i></b><span class="cb-klein">' + LINIE[p.pos] + ' · nu ' + p.kw + ', kan <strong class="cb-talgroei">' + p.pot + '</strong> worden</span>' +
+      '<span class="cb-talbalk" role="img" aria-label="' + p.kw + ' van de ' + p.pot + '"><i style="width:' + w + '%"></i></span></div></div>';
+    var onder;
+    if (p.klaar) onder = p.winnaar ? '<p class="cb-pupil-uit">' + (p.winnaar.jij ? '<b>Jij hebt hem!</b> ' + esc(p.naam) + ' komt voor ' + munt(p.winnaar.bedrag) + ' munten naar je club.' : esc(p.winnaar.club) + ' (' + esc(divNaamKort(p.winnaar.div)) + ') won met ' + munt(p.winnaar.bedrag) + ' munten.' + (p.mijn ? ' Jouw ' + munt(p.mijn) + ' munten zijn terug.' : '')) + '</p>' : '<p class="cb-klein" style="margin:0">Niemand bood deze week.</p>';
+    else if (p.mijn) onder = '<p class="cb-pupil-uit">Jouw geheime bod: <b>' + munt(p.mijn) + ' munten</b>. Vrijdag om 12.00 hoor je of je hem hebt. Verlies je, dan krijg je je munten terug.</p>';
+    else if (!kanDiv) onder = '<p class="cb-klein" style="margin:0">Alleen clubs uit divisie 1 tot en met ' + p.divMax + ' kunnen bieden.</p>';
+    else if (vol) onder = '<p class="cb-klein" style="margin:0">Je selectie is vol. Verkoop eerst een speler of bouw je trainingscomplex uit, dan kun je bieden.</p>';
+    else onder = '<form class="cb-pupil-bod" data-pupilbod="1"><label class="cb-klein" for="cbPupilBod">Jouw geheime bod (minstens ' + munt(p.start) + ')</label><div><input id="cbPupilBod" type="number" inputmode="numeric" min="' + p.start + '" max="' + club.munten + '" step="10" value="' + Math.min(club.munten, p.start) + '" required><button type="submit" class="cb-knop cb-blauw"' + (club.munten < p.start ? ' disabled' : '') + '>' + (club.munten < p.start ? 'Nog ' + munt(p.start - club.munten) + ' munten nodig' : 'Bod doen') + '</button></div></form>';
+    return '<div class="cb-kaart cb-pupil' + (groot ? ' groot' : '') + '"><div class="cb-rij"><h3>Pupil van de week</h3>' + (p.klaar ? '<span class="cb-klein">hamer gevallen</span>' : '<span class="cb-klein">nog <b data-eind="' + p.eind + '">' + duur(p.eind - nu()) + '</b></span>') + '</div>' + wie +
+      (p.klaar ? '' : '<p class="cb-klein" style="margin:0">' + (p.n ? p.n + (p.n === 1 ? ' club heeft' : ' clubs hebben') + ' geboden.' : 'Nog niemand heeft geboden.') + (groot ? ' Elke club uit divisie 1 tot en met ' + p.divMax + ' biedt één keer, en niemand ziet wat de anderen bieden. Vrijdag om 12.00 wint het hoogste bod.' : '') + '</p>') + onder + '</div>';
+  }
+  function divNaamKort(d){ return C.divNaam ? C.divNaam(d) : 'divisie ' + d; }
+  document.addEventListener('submit', function(e){
+    var f = e.target.closest('[data-pupilbod]'); if (!f) return;
+    e.preventDefault();
+    var b = Math.floor(+f.querySelector('input').value || 0), p = liga && liga.pupil;
+    if (!p) return;
+    if (b < p.start){ melding('Bied minstens ' + munt(p.start) + ' munten.'); return; }
+    if (b > club.munten){ melding('Zoveel munten heb je niet.'); return; }
+    if (!confirm('Je biedt ' + munt(b) + ' munten op ' + p.naam + '. Je kunt dit bod niet meer veranderen. Verlies je, dan krijg je je munten vrijdag terug. Doorgaan?')) return;
+    f.querySelector('button').disabled = true;
+    api('/pupil-bied', { bedrag: b }).then(function(j){
+      if (j.club){ club = j.club; if (j.liga){ liga = j.liga; C.zetExtra(liga.extra); } tekenBalk(); naar(scherm, 'stil'); melding('Je geheime bod staat. Vrijdag om 12.00 hoor je of je ' + p.naam + ' hebt.'); }
+      else { melding(j.fout || 'Dat lukte niet.'); laad(); }
+    });
+  });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-legende]'); if (!b || b.disabled) return;
     if (!confirm('Wil je deze legende kopen voor ' + munt(liga.legende.prijs) + ' munten?')) return;
@@ -307,7 +340,9 @@
     if (n.s === 'inhaal') return '<li>Inhaalgroei: door je goede antwoorden groeit ' + esc(n.naam) + ' naar kwaliteit ' + n.kw + '.</li>';
     if (n.s === 'talent') return '<li>' + (n.vraag ? 'Door je goede antwoorden groeit talent ' : 'Talent ') + esc(n.naam) + (n.klaar ? ' is uitgegroeid tot kwaliteit ' + n.kw + '.' : ' groeit: nu kwaliteit ' + n.kw + '.') + '</li>';
     if (n.s === 'aanvul') return '<li>Aangevuld: je krijgt ' + munt(n.munten) + ' munten, omdat je ' + (n.dagen === 1 ? 'een dag' : n.dagen + ' dagen') + ' minder dan ' + R.dagMinimum + ' munten verdiende met vragen. Zo raak je niet ver achter.</li>';
+    if (n.s === 'overboden' && n.pupil) return '<li>Pupil van de week: ' + esc(n.door || 'een andere club') + ' bood meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'overboden') return '<li>Overboden: ' + esc(n.door || 'een andere club') + ' biedt meer voor ' + esc(n.naam) + '. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
+    if (n.s === 'veiling' && n.pupil) return '<li><i class="cb-legendeteken">&#9733;</i> Pupil van de week gewonnen: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten. Hij is een talent en groeit als hij speelt.</li>';
     if (n.s === 'veiling') return '<li>Veiling gewonnen: ' + esc(n.naam) + ' voor ' + munt(n.prijs) + ' munten. Hij staat in je selectie.</li>';
     if (n.s === 'veilvol') return '<li>Je won de veiling om ' + esc(n.naam) + ', maar je selectie was vol. Je ' + munt(n.bedrag) + ' munten zijn terug.</li>';
     if (n.s === 'beker') return '<li>Klassenbeker, ' + esc(n.rondeNaam) + ': ' + (n.walk ? 'door zonder te spelen' : (n.door ? 'door' : 'uitgeschakeld') + ' ' + (n.thuis ? 'thuis tegen ' : 'uit bij ') + esc(n.tegen) + ', ' + n.voor + '-' + n.tegenGoals + (n.pens ? ' (' + n.pens[0] + '-' + n.pens[1] + ' na strafschoppen)' : '')) + '.' + (n.winnaar ? ' Je wint de Klassenbeker!' : n.plek === 2 ? ' Je wordt tweede: zilver in je prijzenkast!' : '') + ' +' + n.munten + ' munten.' + (n.walk ? '' : ' <button type="button" class="cb-link" data-kijk="' + esc(n.dag) + '|0|' + n.m + '">Terugkijken</button>') + '</li>';
@@ -943,7 +978,7 @@
         '<section class="cb-kol cb-midden" aria-label="Training en bouw">' + persKaart() +
           '<div class="cb-kaart"><div class="cb-rij"><h3>Training</h3><span class="cb-klein">geldt voor het hele elftal · ' + velden + (velden === 1 ? ' trainingsveld' : ' trainingsvelden') + '</span></div><div class="cb-train">' + training + '</div><div class="cb-jobs">' + jobs + '</div></div>' +
           '<div class="cb-bouw">' + stadion + complex + medischKaart(t) + academieKaart(t) + '</div></section>' +
-        '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
+        '<section class="cb-kol" aria-label="Je club en je divisie">' + kerstKaart + superKaart + bekerKaart() + pupilKaart(false) + legendeKaart(false) + ministand + doelKaart() + rivaalKaart + oefenKaart() +
           (nieuws ? '<div class="cb-kaart"><div class="cb-rij"><h3>Nieuws van je club</h3><button type="button" class="cb-link" data-naar="krant">krant</button></div><ul class="cb-nieuws">' + nieuws + '</ul></div>' : '') + '</section></div>';
     if (pushStaatAan()) $('cb-huis').insertAdjacentHTML('beforeend', meldKaart());
     pushBijhouden();
@@ -3225,7 +3260,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '0277c727';
+  var LATER_V = 'a0f2f174';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3300,6 +3335,7 @@
     krantOpen: { get: function(){ return krantOpen; }, set: function(v){ krantOpen = v; } },
     krantRub: { get: function(){ return krantRub; }, set: function(v){ krantRub = v; } },
     legendeKaart: { get: function(){ return legendeKaart; } },
+    pupilKaart: { get: function(){ return pupilKaart; } },
     liga: { get: function(){ return liga; }, set: function(v){ liga = v; } },
     ligaNu: { get: function(){ return ligaNu; } },
     linie: { get: function(){ return linie; } },

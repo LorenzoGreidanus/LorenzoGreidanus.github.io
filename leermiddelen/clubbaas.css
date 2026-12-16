@@ -1928,3 +1928,15 @@ html.cb-volopen{overflow:hidden}
 .kr-vsl-club .kr-vs-vorm{display:flex;gap:3px}
 .kr-vsl-club .kr-vorm{width:15px;height:15px;font-size:.56rem}
 @media (max-width:720px){.kr-vsl{padding:12px 8px 4px}.kr-vsl li{grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 6px}.kr-vsl-club.t{grid-template-columns:auto minmax(0,1fr);text-align:left}.kr-vsl-club.t svg{grid-column:1}.kr-vsl-club.t .kr-vsl-naam,.kr-vsl-club.t .kr-vs-vorm{grid-column:2;justify-content:flex-start}.kr-vsl-club.t .kr-vsl-naam{flex-direction:row;justify-content:flex-start}.kr-vsl-mid{grid-auto-flow:column;justify-content:start;justify-items:start;gap:6px;padding-left:44px}}
+/* (v719) Pupil van de week */
+.cb-pupil{border-color:rgba(32,78,207,.55);background:linear-gradient(160deg,rgba(131,165,242,.18),transparent 60%),var(--kaart)}
+.cb-pupil .cb-gz{box-shadow:0 0 0 3px #83A5F2,0 0 12px rgba(131,165,242,.55)}
+.cb-pupil .cb-legende-wie>div{flex:1;min-width:0}
+.cb-pupil .cb-talbalk{margin-top:6px}
+.cb-pupil-bod div{display:flex;gap:8px;margin-top:4px}
+.cb-pupil-bod input{flex:1;min-width:0;min-height:40px;padding:0 10px;border:1px solid rgb(var(--op) / .25);border-radius:10px;background:var(--kaart);color:var(--ink);font:inherit;font-weight:600}
+.cb-pupil-bod .cb-knop{flex:none}
+.cb-pupil-uit{margin:0;font-size:.88rem}
+.kr-poule b small{font-weight:600;letter-spacing:0;text-transform:none;color:rgba(251,246,241,.7);margin-left:4px}
+.kr-poule-label{display:inline-block;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#14224C;background:#EA9836;border-radius:4px;padding:0 5px;margin:-2px 0 4px}
+.kr-poule-kw{margin-left:auto;font-style:normal;font-weight:700;font-size:.72rem;color:#83A5F2;flex:none}
