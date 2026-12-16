@@ -1454,7 +1454,8 @@ function zetNamen(tm, namen){
 const PUPIL = { min: 150, divMax: 3, kwVan: 60, kwTot: 65, potVan: 78, potTot: 84, vanaf: "2027-01-04" };
 /* (v722) Topper van de week: per divisie een topspeler met geheim bod. kw: vaste kwaliteit voor divisie 1 en 2; lager: zoveel
    boven het gemiddelde van de divisie, hoogstens max. Startbod: start keer de waarde. Hamer op vrijdag om eindUur. */
-const TOPPER = { vanaf: "2027-01-04", kw: { 1: [86, 89], 2: [81, 84] }, boven: [7, 9], max: 79, start: 0.6, eindUur: 15 };
+/* (v723) uitgezet: de gebruiker wil geen Topper van de week naast de Pupil van de week. Zet vanaf op een echte maandag om hem aan te zetten. */
+const TOPPER = { vanaf: "9999-01-01", kw: { 1: [86, 89], 2: [81, 84] }, boven: [7, 9], max: 79, start: 0.6, eindUur: 15 };
 const MARKT = ["K", "LA", "CV", "CV", "RA", "VM", "CM", "CM", "AM", "LB", "RB", "SP", "SP", "K", "CV", "AM"];
 
 /* de verliezers van de halve finale (wie echt speelde) voor de troostfinale; met een verliezer gaat die zo naar de derde plek */
@@ -1816,7 +1817,7 @@ export class Clubbaas extends DurableObject {
               if (marge > 0 && (!sz.groot || marge > sz.groot.voor - sz.groot.tegen)) sz.groot = { voor: x.voor, tegen: x.tegenGoals, naam: x.tegen };
               /* supporters: winst trekt publiek, verlies kost wat */
               tm.fansVorig = tm.fans || R.fansStart;
-              tm.fans = C.fansNa(tm.fansVorig, x.u, !!(x.derby && tm.rivaal && x.derbyId === tm.rivaal.id));
+              tm.fans = C.fansNa(tm.fansVorig, x.u, !!(x.derby && tm.rivaal && x.derbyId === tm.rivaal.id), tm.stadion);
               if (x.underdog && x.u === "w") tm.fans = Math.min(R.fansMax, Math.round(tm.fans * (1 + R.underdogFans / 100)));
               /* clubrecords over alle seizoenen; de eerste keer opgebouwd uit de geschiedenis */
               if (!tm.rec){

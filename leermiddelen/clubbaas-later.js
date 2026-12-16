@@ -1495,7 +1495,6 @@
       return '<div class="cb-selgroep"><h4>' + g[1] + ' <span>' + l.length + '</span></h4>' + (l.length ? l.map(function(s){ return selectieRij(s, per, open); }).join('') : '<p class="cb-klein">Niemand. Kijk op de markt.</p>') + '</div>';
     }).join('');
     var selectie = '<div class="cb-kaart' + (open ? '' : ' cb-selbreed') + '" id="cbSelectie"><div class="cb-rij"><h3>Je selectie</h3><span class="cb-klein">' + plaatsenNu() + ' van ' + K.R.selectieMax(K.club.complex) + ' plekken</span></div><div class="cb-selgroepen">' + groepen + '</div>' +
-      '<p class="cb-klein" style="margin:8px 0 0">Salarissen: ' + K.munt(K.C.salarisVan(K.club.spelers)) + ' munten per week, vanaf maandag 4 januari. Talenten en gehuurde spelers kosten niets.</p>' +
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(K.R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div>';
     K.$('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + veilKaart(vn) +
       '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + K.esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' +

@@ -189,7 +189,9 @@
     complexMax: 6, stadionMax: 7,
     /* (v722) salarissen: elke maandag (niet in een vakantie) een deel van de waarde van je selectie, nooit meer dan je hebt.
        Talenten en gehuurde spelers tellen niet mee. Vanaf salarisVanaf. */
-    salaris: 0.03, salarisVanaf: '2027-01-04',
+    salaris: 0, salarisVanaf: '2027-01-04',   /* (v723) salarissen staan uit: de gebruiker wil ze nog niet. Zet salaris op 0.03 om ze aan te zetten */
+    /* (v723) een groter stadion trekt meer nieuwe supporters bij een zege: per stadionniveau boven 1 een procentpunt erbij */
+    fansStadion: 1,
     /* medische staf: spelers herstellen sneller hun fitheid. Niveau 1 is geen staf; je huurt hem meteen in, zonder wachten */
     medischMax: 4, medischHerstel: [1, 1, 1.2, 1.4, 1.6],
     /* blessures: kans per competitiewedstrijd dat een van je spelers geblesseerd raakt, hoeveel dagen, en hoeveel korter met de medische staf */
@@ -902,8 +904,10 @@
     return uit.join(' ').replace(/\{t\}/g, String(tegen || 'de tegenstander'));
   }
   /* supporters na een wedstrijd */
-  function fansNa(fans, u, derby){
-    var R = REGELS, f = fans > 0 ? fans : R.fansStart, pct = (R.fansNa[u] || 0) + (derby && u === 'w' ? R.fansDerby : 0);
+  /* procent supporters erbij na een zege, naar het stadionniveau (niveau 1: 6, niveau 7: 12) */
+  function fansWinst(stadion){ return REGELS.fansNa.w + (REGELS.fansStadion || 0) * (Math.max(1, Math.min(REGELS.stadionMax, stadion || 1)) - 1); }
+  function fansNa(fans, u, derby, stadion){
+    var R = REGELS, f = fans > 0 ? fans : R.fansStart, pct = (R.fansNa[u] || 0) + (derby && u === 'w' ? R.fansDerby : 0) + (u === 'w' ? fansWinst(stadion) - R.fansNa.w : 0);
     return Math.max(R.fansMin, Math.min(R.fansMax, Math.round(f * (1 + pct / 100) / 10) * 10));
   }
   /* hoeveel er thuis op de tribune zitten: zoveel als er fans zijn, tot het stadion vol is */
@@ -916,7 +920,7 @@
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
   g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,

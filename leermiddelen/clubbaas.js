@@ -999,7 +999,7 @@
     if (sp) ministand = '<div class="cb-kaart"><div class="cb-rij"><h3>' + C.divNaam(t.div || 1) + '</h3></div><p class="cb-klein" style="margin:0">De stand zie je als je je laatste wedstrijd hebt gekeken. <button type="button" class="cb-link" data-kijk="' + esc(wedSleutel(sp)) + '">Nu kijken</button></p></div>';
     var volgendStadion = t.stadion < R.stadionMax ? 'Niveau ' + (t.stadion + 1) + ': ' + R.tribune(t.stadion + 1) + ', ' + R.recette(t.stadion + 1) + ' munten per thuiswedstrijd.' : 'Je stadion is af.';
     var stadion = '<div class="cb-kaart cb-bouwkaart"><div class="cb-rij"><h3>' + (t.stadionNaam ? esc(t.stadionNaam) : 'Stadion') + '</h3><span class="cb-klein">niveau ' + t.stadion + ' · ' + munt(R.plaatsen(t.stadion)) + ' plaatsen</span></div><div class="cb-stadionplaat">' + stadionSvg(t.stadion, t) + '</div>' +
-      supportersKort(t) + '<span class="cb-klein">Elke thuiswedstrijd: +' + R.recette(t.stadion) + ' munten. ' + volgendStadion + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>';
+      supportersKort(t) + '<span class="cb-klein">Elke thuiswedstrijd: +' + R.recette(t.stadion) + ' munten. Bij een zege: +' + C.fansWinst(t.stadion) + '% supporters. ' + volgendStadion + '</span>' + upgradeKnop('stadion', t.stadion) + '</div>';
     var complex = '<div class="cb-kaart cb-bouwkaart"><div class="cb-rij"><h3>Trainingscomplex</h3><span class="cb-klein">niveau ' + t.complex + ' · ' + velden + (velden === 1 ? ' veld' : ' velden') + '</span></div><div class="cb-stadionplaat">' + complexSvg(t.complex, t, tjobs.length, !!(bjob && bjob.wat === 'complex')) + '</div>' +
       '<span class="cb-klein">' + (t.complex < R.complexMax ? 'Niveau ' + (t.complex + 1) + ': training tot ' + R.maxTraining(t.complex + 1) + (R.trainingen(t.complex + 1) > velden ? ', een veld erbij' : '') + ' en ' + R.selectieMax(t.complex + 1) + ' plekken in je selectie.' : 'Je complex is af.') + '</span>' + upgradeKnop('complex', t.complex) + '</div>';
     /* een nieuwe club ziet eerst de drie eerste stappen; de kaarten over de app en de meldingen komen daarna */
@@ -2605,7 +2605,6 @@
         ['Voorspellen', 'Voorspel de uitslagen van de volgende ronde bij Competitie.', '+' + R.voorspelGoed + ' per goede'],
         ['Verkopen', 'Een speler verkopen als de transfermarkt open is.', Math.round(R.verkoop * 100) + '% van zijn waarde']]) +
       '<h3>Uitgeven</h3>' + uitlegRijen([
-        ['Salarissen', 'Vanaf ' + dagKort(Date.parse(R.salarisVanaf + 'T12:00:00')) + ' betaal je elke week salaris: ' + Math.round(R.salaris * 100) + '% van de waarde van je selectie. Talenten en gehuurde spelers kosten niets. Je komt nooit onder nul, en in een vakantie betaal je niet.', 'nu ' + munt(C.salarisVan(club.spelers)) + ' per week'],
         ['Topspelers', 'Een speler boven de 80 is veel meer waard dan vroeger. Een speler van 85 kost ruim ' + munt(C.waarde(85)) + ' munten, een van 90 bijna ' + munt(C.waarde(90)) + '. Sparen loont.', munt(C.waarde(81)) + ' tot ' + munt(C.waarde(90))],
         ['Training', 'Een trainingsniveau hoger, voor je hele elftal.', R.training(2).munten + ' tot ' + R.training(10).munten],
         ['Trainingscomplex', 'Hogere training, meer trainingsvelden en meer plekken in je selectie.', R.complex(2).munten + ' tot ' + munt(R.complex(R.complexMax).munten)],
@@ -2702,11 +2701,9 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-rondleiding]')) rondleiding(); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v722', titel: 'Sparen loont', punten: [
+  var UPDATE = { id: 'v723', titel: 'Sparen loont', punten: [
     ['💰', 'Topspelers zijn meer waard', 'Een speler boven de 80 kost nu veel meer munten: een speler van 85 ruim ' + munt(C.waarde(85)) + ', een van 90 bijna ' + munt(C.waarde(90)) + '. Tot en met 80 is er niets veranderd. Wie al een topspeler heeft, houdt hem gewoon. Verkoop je een speler die je voor de oude prijs kreeg, dan krijg je ook de oude prijs terug.'],
-    ['🔨', 'Topper van de week', 'Vanaf maandag 4 januari staat er elke week in elke divisie een topspeler onder de hamer. Elke club biedt één keer, en niemand ziet wat de anderen bieden. Vrijdag om 15.00 wint het hoogste bod. Verlies je, dan krijg je je munten terug.'],
-    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6, met een vierde trainingsveld. Dat kost veel munten, dus begin op tijd met sparen.'],
-    ['💼', 'Salarissen', 'Vanaf maandag 4 januari betaal je elke week salaris: 3% van de waarde van je selectie. Talenten en gehuurde spelers kosten niets. Je komt nooit onder nul, en in een vakantie betaal je niet. Bij Zo werkt het zie je wat je selectie per week kost.']
+    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6, met een vierde trainingsveld. Dat kost veel munten, dus begin op tijd met sparen. Hoe groter je stadion, hoe meer supporters erbij komen als je wint.']
   ] };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
@@ -3299,7 +3296,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'a484e715';
+  var LATER_V = '0a471ff3';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
