@@ -2069,15 +2069,22 @@
     if (spelerWacht){ spelerWacht.push(f); return; }
     spelerWacht = [f];
     var n = 0, mis = false;
-    ['clubbaas-speler.js', 'clubbaas-intro.js'].forEach(function(u){
+    /* (v740) de voetbalmotor laadt altijd mee: een wedstrijd die de server met de motor speelde (sim.motor) rekent de herhaling ermee na.
+       De proefstanden blijven achter ?motor=1 of ?motor=vrij in het adres, of cb-motor in localStorage */
+    var bronnen = ['clubbaas-speler.js', 'clubbaas-intro.js', 'clubbaas-motor.js'], motorAan = false;
+    var motorVrij = false;
+    try { motorVrij = /[?&]motor=vrij/.test(location.search) || localStorage.getItem('cb-motor') === 'vrij'; motorAan = motorVrij || /[?&]motor=1/.test(location.search) || localStorage.getItem('cb-motor') === '1'; } catch (e){}
+    /* motor=vrij: de motor speelt de wedstrijd zelf. Alleen om te bekijken: de uitslag in beeld is niet de echte. */
+    if (motorAan){ window.CBMOTOR_AAN = true; window.CBMOTOR_VRIJ = motorVrij; }
+    bronnen.forEach(function(u){
       var el = document.createElement('script'); el.src = u;
       el.onload = function(){
-        if (++n < 2 || mis) return;
+        if (++n < bronnen.length || mis) return;
         SP = window.CBSPELER({ club: function(){ return club; }, zet: function(st){ speler2 = st; }, huidig: function(){ return speler2; } });
         tekenStadion = SP.tekenStadion; startSpeler = SP.startSpeler; kantelNu = SP.kantelNu;
         var w = spelerWacht; spelerWacht = null; w.forEach(function(g){ g(); });
       };
-      el.onerror = function(){ if (mis) return; mis = true; spelerWacht = null; if (el.parentNode) el.parentNode.removeChild(el); if (window.VANGNET) VANGNET.meld('laden mislukt: ' + u); };
+      el.onerror = function(){ if (u === 'clubbaas-motor.js') return el.onload(); /* zonder motor speelt de gewone herhaling */ if (mis) return; mis = true; spelerWacht = null; if (el.parentNode) el.parentNode.removeChild(el); if (window.VANGNET) VANGNET.meld('laden mislukt: ' + u); };
       document.head.appendChild(el);
     });
   }

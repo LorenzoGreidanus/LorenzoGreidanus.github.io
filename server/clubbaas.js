@@ -37,6 +37,7 @@ import { veiligSvg } from "./kamer.js";
 import { magMunten, noteerVak, vakInfo, weekVan } from "./vakregels.js";
 import { laadOpen, kanOpen, openVraag, keurOpen, kenmerk, rekenHulp, antwoordVorm } from "./typen-server.js";
 import CLUBBAAS from "../leermiddelen/clubbaas-data.js";
+import CBMOTOR from "../leermiddelen/clubbaas-motor.js";
 import { geldig as pushGeldig, openbaar as pushOpenbaar, stuur as pushStuur } from "./push.js";
 
 const C = CLUBBAAS, R = C.REGELS;
@@ -279,7 +280,9 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
   return {
     score, schoten, opDoel, bezit: [Math.round(bezit[0] / tot * 100), 100 - Math.round(bezit[0] / tot * 100)], momenten,
     formatie: [A.formatie, B.formatie], tactiek: beginTk,
-    elf: [A, B].map(c => c.elf.map((s, i) => ({ naam: s.naam, pos: (C.plekken(c.formatie)[i] || {}).pos || s.pos }))),
+    /* kw, fit en pf: waarmee de speler begon (voor de proef met de vrije voetbalmotor) */
+    elf: [A, B].map(c => c.elf.map((s, i) => { const q = C.plekken(c.formatie)[i] || {}; return { naam: s.naam, pos: q.pos || s.pos, kw: s.kw, fit: Math.round(s.fitW == null ? 100 : s.fitW), pf: q.rol ? C.pasBij(C.rolVan(s), q.rol, q.pos) : 1 }; })),
+    bank: [A, B].map(c => (c.bank || []).map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fitW == null ? 100 : s.fitW) }))),
     invallers: kant.map(z => Object.keys(gespeeld[kant.indexOf(z)]).length - 11),
     gespeeld, kaarten, moeKost, verlengd,
     /* v: de versie van de berekening (2: grote kansen, blokken en moe worden), voor de herhaling en de uitleg */
@@ -288,6 +291,63 @@ export function speelWedstrijd(A, B, zaad, thuisVoordeel, opties){
     vorm: kant.map(z => z.vorm || 1)
   };
 }
+
+/* PROEF: een competitiewedstrijd die de voetbalmotor (clubbaas-motor.js) zelf speelt. De uitslag komt uit de motor; de herhaling
+   rekent hem met dezelfde invoer na en toont dezelfde wedstrijd. Alleen de invoer die in sim staat telt: kwaliteit, fitheid,
+   plek (pf, met thuisvoordeel en vorm erin), bank, formatie en tactiek. Nog niet erin: training, specialisten, focus,
+   geheim wapen, tactiek tijdens de wedstrijd en een aparte uittactiek. Geeft dezelfde vorm terug als speelWedstrijd. */
+export function speelMotor(A, B, zaad, thuisVoordeel, opties){
+  const vormIn = (opties && opties.vorm) || [];
+  const kant = [opzet(A, thuisVoordeel || 0, false, vormIn[0]), opzet(B, 0, true, vormIn[1])];
+  /* de training telt per linie: keepen voor de keeper, verdedigen achterin, passen op het middenveld, schieten en snelheid voorin */
+  const trF = (z, pos) => pos === "KEE" ? z.b("keepen") : pos === "VER" ? z.b("verdedigen") : pos === "MID" ? z.b("passen") : (z.b("schieten") + z.b("snelheid")) / 2;
+  const af = x => Math.round(x * 10000) / 10000, alg = z => (1 + (z.tv || 0)) * (z.vorm || 1);
+  const elf = kant.map(z => z.elf.map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fit), pf: af(s.pf * alg(z) * trF(z, s.pos)) })));
+  const bankIn = kant.map(z => z.bank.filter(s => !weg(s)));
+  const bank = bankIn.map((l, k) => l.map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fitW == null ? 100 : s.fitW), pf: af(alg(kant[k]) * trF(kant[k], s.pos)) })));
+  const tactiek = kant.map(z => Object.assign({}, z.tk)), formatie = [A.formatie, B.formatie];
+  /* focus van de week, de aanvoerder, de specialisten en wie niet gewisseld mag worden (als plek in de elf of op de bank) */
+  const plek = (z, id) => id ? z.elf.findIndex(s => s.id === id) : -1;
+  const ploeg = kant.map((z, k) => ({ aan: z.focus === "aanval" ? 1.04 : 1, ver: z.focus === "verdediging" ? 1.04 : 1, sh: z.focus === "spelhervattingen" ? 1.25 : 1,
+    cap: plek(z, z.sp.aanvoerder), penSp: plek(z, z.sp.strafschop), shSp: plek(z, z.sp.spelhervatting),
+    nw: z.elf.map((s, i) => z.nw.indexOf(s.id) >= 0 ? i : -1).filter(i => i >= 0), nwBank: bankIn[k].map((s, i) => z.nw.indexOf(s.id) >= 0 ? i : -1).filter(i => i >= 0) }));
+  const verl = !!(opties && opties.verlenging);
+  /* dezelfde invoer geeft dezelfde wedstrijd: is die vooraf al uitgerekend (motorVooraf), dan komt hij uit het geheugen */
+  const sleutelTekst = JSON.stringify([CBMOTOR.VERSIE, zaad, formatie, tactiek, elf, bank, ploeg, verl, kant.map(z => [z.geheim, z.elf.map(s => s.id), z.bank.map(s => s.id)])]);
+  const sleutel = C.hash(sleutelTekst) + "." + C.hash("m" + sleutelTekst) + "." + sleutelTekst.length;
+  if (MOTOR_GEHEUGEN.has(sleutel)){ MOTOR_STAT.raak++; return JSON.parse(MOTOR_GEHEUGEN.get(sleutel)); }
+  MOTOR_STAT.gerekend++;
+  const V = CBMOTOR.wedstrijd({ C, formatie, tk: tactiek, zaad, elf, bank, clubs: [A.naam, B.naam], ploeg, verlenging: verl }), MO = V.MO;
+  /* wie er op elke plek staat, voor de speeltijd en de kaarten per speler */
+  const op = kant.map(z => z.elf.map(s => s.id)), gespeeld = [{}, {}], kaarten = [{}, {}], geblokt = [0, 0];
+  op.forEach((l, k) => l.forEach(id => { gespeeld[k][id] = 1; }));
+  V.momenten.forEach(x => {
+    if (x.s === "wissel"){ const nw = bankIn[x.k][x.bi]; if (nw){ op[x.k][x.sp] = nw.id; gespeeld[x.k][nw.id] = 0.5; } }
+    else if (x.s === "geel" || x.s === "rood"){ const id = op[x.k][x.sp], kt = kaarten[x.k][id] = kaarten[x.k][id] || { geel: 0, rood: false }; if (x.s === "geel") kt.geel++; if (x.s === "rood") kt.rood = true; }
+    else if (x.blok) geblokt[x.k]++;
+  });
+  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * C.TKF.moeTempo[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
+  const uitkomst = {
+    score: MO.score.slice(), schoten: MO.schoten.slice(), opDoel: MO.opDoel.slice(), bezit: V.bezit, momenten: V.momenten,
+    formatie, tactiek, elf, bank,
+    invallers: gespeeld.map(g => Object.keys(g).length - 11), gespeeld, kaarten, moeKost, verlengd: V.verlengd,
+    v: 3, motor: { zaad, v: CBMOTOR.VERSIE, ploeg, verl }, xg: MO.xg.map(x => Math.round(x * 100) / 100), groot: [0, 1].map(k => V.momenten.filter(x => x.k === k && x.groot).length), geblokt,
+    eindFit: MO.eindFit.map((l, k) => { const pl = C.plekken(formatie[k]), v = l.filter((f, i) => (pl[i] || {}).pos !== "KEE"); return v.length ? Math.round(v.reduce((a, f) => a + f, 0) / v.length) : 0; }),
+    vorm: kant.map(z => z.vorm || 1)
+  };
+  if (MOTOR_BEWAAR) MOTOR_BEWAAR.push([sleutel, JSON.stringify(uitkomst)]);
+  return uitkomst;
+}
+/* het geheugen van vooraf uitgerekende wedstrijden (sleutel: de hele invoer), en een telling voor de test */
+const MOTOR_GEHEUGEN = new Map(), MOTOR_STAT = { raak: 0, gerekend: 0 };
+let MOTOR_BEWAAR = null;
+/* hoeveel wedstrijden een wekker vooraf uitrekent, en hoe lang voor de aftrap dat begint */
+const MOTOR_PER_KEER = 4, MOTOR_VOORAF = 6 * 60000;
+/* PROEF: alleen de lokale testroute zet dit aan. Dan speelt de voetbalmotor competitie, bekers en oefenwedstrijden. */
+/* (v740) de finale van de Klassenbeker met de voetbalmotor */
+const MOTOR_FINALE = true;
+let MOTOR_PROEF = false;
+const speel = (A, B, zaad, tv, opties) => (MOTOR_PROEF ? speelMotor : speelWedstrijd)(A, B, zaad, tv, opties);
 
 /* Beheer: speel met steeds een ander zaad tot de uitkomst precies doel is (tot 4000 keer). Lukt dat niet,
    dan de eerste met hetzelfde resultaat (winst, gelijk of verlies), anders de eerste poging. Zonder doel gewoon de eerste. stand(x) geeft [thuis, uit]. */
@@ -3702,7 +3762,7 @@ export class Clubbaas extends DurableObject {
     const lg = this.lg, vandaag = C.dagVan(nu), sleutel = willekeur(10);
     [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = c.bot ? 95 : C.fitNu(s, nu); }));
     /* bij gelijkspel (bij): "verlenging" (en daarna strafschoppen), "strafschoppen", of gewoon gelijk */
-    const sim = speelWedstrijd(A, B, C.hash("oefen:" + A.id + ":" + nu), R.thuisVoordeel(A.stadion || 1), { verlenging: bij === "verlenging" });
+    const sim = speel(A, B, C.hash("oefen:" + A.id + ":" + nu), R.thuisVoordeel(A.stadion || 1), { verlenging: bij === "verlenging" });
     if (bij && sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash("oefenpens:" + A.id + ":" + nu));
     delete sim.gespeeld;
     await this.ctx.storage.put("owed:" + sleutel, { oefen: true, dag: "oefen-" + vandaag, div: 0, ronde: 0, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), sim });
@@ -4741,7 +4801,7 @@ export class Clubbaas extends DurableObject {
       const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b);
       if (!A || !B){ if (!poule){ w.door = A ? w.a : w.b; w.walk = true; } continue; }
       [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
-      const sim = speelWedstrijd(A, B, C.hash(dag + ":kerst:" + m), R.thuisVoordeel(A.stadion || 1));
+      const sim = speel(A, B, C.hash(dag + ":kerst:" + m), R.thuisVoordeel(A.stadion || 1));
       let winst = sim.score[0] > sim.score[1] ? 0 : sim.score[0] < sim.score[1] ? 1 : -1;
       if (!poule && winst < 0){ sim.pens = strafschoppen(A, B, C.hash(dag + ":kpens:" + m)); winst = sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1; }
       kerstUit.push({ t: A.naam, u: B.naam, s: sim.score, p: sim.pens ? sim.pens.stand : null });
@@ -4870,7 +4930,7 @@ export class Clubbaas extends DurableObject {
     if (!A || !B){ sc.winnaar = A ? sc.a : B ? sc.b : null; await this.bewaarLiga(); return; }
     const dag = C.dagVan(nu - 3600000) + "-s" + (test ? lg.seizoen : ""), res = {};
     [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
-    const sim = speelWedstrijd(A, B, C.hash(dag + ":super"), R.thuisVoordeel(A.stadion || 1));
+    const sim = speel(A, B, C.hash(dag + ":super"), R.thuisVoordeel(A.stadion || 1));
     if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":spens"));
     const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
     sc.s = sim.score; if (sim.pens) sc.p = sim.pens.stand; sc.winnaar = winst ? sc.b : sc.a; sc.dag = dag;
@@ -4906,7 +4966,7 @@ export class Clubbaas extends DurableObject {
       return res;
     }
     [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
-    const sim = speelWedstrijd(A, B, C.hash(dag + ":" + zaad), R.thuisVoordeel(A.stadion || 1));
+    const sim = speel(A, B, C.hash(dag + ":" + zaad), R.thuisVoordeel(A.stadion || 1));
     if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":" + zaad + ":pens"));
     const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
     t.s = sim.score; if (sim.pens) t.p = sim.pens.stand; t.door = winst ? t.b : t.a; t.dag = dag; t.m = m;
@@ -4967,7 +5027,7 @@ export class Clubbaas extends DurableObject {
         if (!A || !B){ door.push(A || B || null); continue; }
         m++;
         [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = 100; }));
-        const sim = speelWedstrijd(A, B, C.hash(dag + ":" + m), 0);
+        const sim = speel(A, B, C.hash(dag + ":" + m), 0);
         if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":" + m + ":pens"));
         const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
         await this.ctx.storage.put("wed:" + dag + ":0:" + m, { dag, div: 0, beker: true, vriend: true, rondeNaam: naam, ronde: 1, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
@@ -5014,7 +5074,11 @@ export class Clubbaas extends DurableObject {
       if (!A || !B){ w.door = A ? w.a : B ? w.b : w.a; w.walk = !!(w.a && w.b); continue; }
       [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
       const bk = "beker:" + b.nr + ":" + nr + ":" + w.a + ":" + w.b, bv = null;
-      const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":beker:" + m + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1)), x => x.score, bv ? bv.score : null);
+      /* (v740) de finale van de Klassenbeker speelt de voetbalmotor: de herhaling laat dan de hele wedstrijd zien zoals hij gespeeld is.
+         Gaat daar iets mis, dan speelt de gewone berekening de finale. */
+      let sim = null;
+      if (ronde.length === 1 && MOTOR_FINALE) try { sim = speelMotor(A, B, C.hash(dag + ":beker:" + m), R.thuisVoordeel(A.stadion || 1)); } catch (e){ sim = null; console.error("clubbaas: finale met de motor mislukt", e && e.stack || e); }
+      if (!sim) sim = zoekUitslag(p => speel(A, B, C.hash(dag + ":beker:" + m + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1)), x => x.score, bv ? bv.score : null);
       if (sim.score[0] === sim.score[1]) sim.pens = zoekUitslag(p => strafschoppen(A, B, C.hash(dag + ":pens:" + m + (p ? ":" + p : ""))), x => x.stand, bv && bv.pens ? bv.pens : null);
       if (lg.vast) delete lg.vast;
       bekerUit.push({ t: A.naam, u: B.naam, s: sim.score, p: sim.pens ? sim.pens.stand : null });
@@ -6031,7 +6095,30 @@ export class Clubbaas extends DurableObject {
       const per = {}; for (const k of Object.keys(lg.divs)){ const x = await this.ctx.storage.get("uit:2026-12-15:" + k); per[k] = { clubs: lg.divs[k].clubs.length, rest: Array.isArray(lg.divs[k].rest) ? lg.divs[k].rest.length : null, vandaag: x && x.wedstrijden ? x.wedstrijden.length : null, komend: this.komend(lg.divs[k], Date.now() - 3600000).slice(0, 3).map(r => r.length) }; }
       return json({ fout, gespeeld, nu: Date.now(), ronde: lg.ronde, rondes: lg.rondes, dagen: lg.dagen.slice(-4), extra: lg.extra || [], alarm: await this.ctx.storage.getAlarm(), inhaal: lg.inhaal1215 || 0, playoff: !!lg.playoff, per });
     }
-    if (p === "/speel"){ await this.spelen(/^\d{4}-\d\d-\d\d$/.test(o.op || "") ? Date.parse(o.op + "T11:00:30Z") : Date.now(), true); return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde }); }
+    /* PROEF, alleen lokaal: dezelfde paren met de oude berekening en met de motor, om winkans en slotfase te vergelijken */
+    if (p === "/motorverg"){
+      const nuV = Date.now(), uit = { paren: [], oud: { w: 0, g: 0, v: 0, goals: 0, laat: 0, na60: 0, kaarten: 0, n: 0 }, motor: { w: 0, g: 0, v: 0, goals: 0, laat: 0, na60: 0, kaarten: 0, n: 0 } };
+      let over = +o.paren || 8; const zaden = +o.zaden || 10, vanaf = +o.vanaf || 0; let gezien = 0;
+      for (const k of Object.keys(lg.divs)){
+        const div = +k, d = lg.divs[div]; if (!d.clubs.length || over <= 0) continue;
+        const deel = await this.deelnemers(div), perId = {}; deel.forEach(x => { perId[x.id] = x; });
+        deel.forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = c.bot ? 95 : C.fitNu(s, nuV); }));
+        const paren = (this.komend(d, nuV)[0] || []).map(w => [perId[w[0]], perId[w[1]]]).filter(x => x[0] && x[1]);
+        for (const [A, B] of paren){
+          if (gezien++ < vanaf) continue; if (over-- <= 0) break;
+          const rij = { oud: [0, 0, 0], motor: [0, 0, 0] };
+          for (let i = 0; i < zaden; i++) for (const soort of ["oud", "motor"]){
+            const x = (soort === "oud" ? speelWedstrijd : speelMotor)(A, B, C.hash("verg:" + A.id + ":" + B.id + ":" + i), R.thuisVoordeel(A.stadion || 1)), t = uit[soort], sc = x.score;
+            t.n++; t.goals += sc[0] + sc[1]; if (sc[0] > sc[1]){ t.w++; rij[soort][0]++; } else if (sc[0] === sc[1]){ t.g++; rij[soort][1]++; } else { t.v++; rij[soort][2]++; }
+            x.momenten.forEach(y => { if (y.s === "goal"){ if (y.m >= 80) t.laat++; if (y.m > 60) t.na60++; } if (y.s === "geel" || y.s === "rood") t.kaarten++; });
+          }
+          uit.paren.push(rij);
+        }
+      }
+      return json(uit);
+    }
+    if (p === "/vooraf"){ if (o.motor !== undefined) MOTOR_PROEF = !!o.motor; const uit = await this.motorVooraf(Date.now(), true, +o.max || MOTOR_PER_KEER); return json(Object.assign({ ok: true, stat: MOTOR_STAT }, uit)); }
+    if (p === "/speel"){ if (o.motor !== undefined) MOTOR_PROEF = !!o.motor; MOTOR_STAT.raak = 0; MOTOR_STAT.gerekend = 0; try { await this.spelen(/^\d{4}-\d\d-\d\d$/.test(o.op || "") ? Date.parse(o.op + "T11:00:30Z") : Date.now(), true); } finally { } return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde, motor: MOTOR_PROEF, stat: MOTOR_STAT }); }
     /* alleen voor de lokale test: de finale en de troostfinale weer open zetten */
     if (p === "/beker" && o.terug && lg.beker){ const b = lg.beker, f = (b.rondes[b.rondes.length - 1] || [])[0]; if (f && b.rondes[b.rondes.length - 1].length === 1){ ["door", "s", "p", "walk"].forEach(k => { delete f[k]; if (b.troost) delete b.troost[k]; }); if (b.troost) delete b.troost.res; b.klaar = false; b.winnaar = null; delete b.tweede; delete b.derde; await this.bewaarLiga(); } return json({ ok: true, beker: lg.beker }); }
     if (p === "/beker" && o.troost){ const tr = this.troostOm(Date.now()); if (tr) await this.troostSpelen(Date.now(), tr + TROOST_VOOR, true); return json({ ok: true, troost: !!tr, beker: lg.beker }); }
@@ -6076,9 +6163,14 @@ export class Clubbaas extends DurableObject {
   async alarm(){
     if (await this.ctx.storage.get("club")){ await this.weg(); return; }
     /* (v712) wat er ook misgaat: aan het eind staat de klok altijd weer goed. Zonder dit bleef er na een fout geen klok over */
-    try { await this.alarmWerk(); }
+    let motorTijd = Infinity;
+    try {
+      /* PROEF (voetbalmotor): vanaf zes minuten voor de aftrap de wedstrijden alvast uitrekenen, een paar per wekker */
+      if (MOTOR_PROEF){ try { await this.laadLiga(); const nuM = Date.now(), aftrap = C.volgendeWedstrijd(nuM + 1000); if (aftrap - nuM <= MOTOR_VOORAF){ const v = await this.motorVooraf(aftrap, false, MOTOR_PER_KEER); if (v.nog > 0) motorTijd = Date.now() + 1000; } else motorTijd = aftrap - MOTOR_VOORAF; } catch (e){ console.error("clubbaas: vooraf rekenen mislukt", e && e.stack || e); } }
+      await this.alarmWerk();
+    }
     finally {
-      try { await this.ctx.storage.setAlarm(this.lg ? this.volgendAlarm(Date.now()) : Date.now() + 60000); } catch (e){ console.error("clubbaas: klok zetten mislukt", e && e.stack || e); }
+      try { await this.ctx.storage.setAlarm(this.lg ? Math.min(this.volgendAlarm(Date.now()), motorTijd) : Date.now() + 60000); } catch (e){ console.error("clubbaas: klok zetten mislukt", e && e.stack || e); }
     }
   }
   async alarmWerk(){
@@ -6236,7 +6328,42 @@ export class Clubbaas extends DurableObject {
     return uit;
   }
   /* een speelronde in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
+  /* PROEF (voetbalmotor): reken de competitiewedstrijden van de ronde die om nuK begint alvast uit, hooguit MOTOR_PER_KEER per keer.
+     Elke uitkomst gaat met de hele invoer als sleutel in de opslag. Verandert een club daarna nog iets aan zijn opstelling,
+     dan past de sleutel niet meer en rekent spelen() die ene wedstrijd gewoon opnieuw. Geeft terug hoeveel er nog moeten. */
+  async motorVooraf(nuK, test, max){
+    await this.laadLiga();
+    const lg = this.lg, dag = C.dagVan(nuK - 3600000) + (test ? "-t" + lg.seizoen + "." + (lg.ronde + 1) : "");
+    if (lg.dagen.indexOf(dag) >= 0 || (lg.playoff && !lg.playoff.klaar)) return { nog: 0, gedaan: 0, totaal: 0 };
+    const al = await this.ctx.storage.list({ prefix: "mc:" });
+    al.forEach((v, k) => { if (!MOTOR_GEHEUGEN.has(k.slice(3))) MOTOR_GEHEUGEN.set(k.slice(3), v); });
+    let gedaan = 0, nog = 0, totaal = 0;
+    for (const k of Object.keys(lg.divs)){
+      const div = +k, d = lg.divs[div];
+      if (!d.clubs.length) continue;
+      const deel = await this.deelnemers(div), perId = {};
+      deel.forEach(x => { perId[x.id] = x; });
+      const ronde = this.komend(d, nuK - 3600000)[0] || [];
+      const paren = ronde.map(w => [perId[w[0]], perId[w[1]]]).filter(x => x[0] && x[1]);
+      deel.forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = c.bot ? 95 : C.fitNu(s, nuK); }));
+      for (let mi = 0; mi < paren.length; mi++){
+        const [A, B] = paren[mi]; totaal++;
+        if (gedaan >= max){ nog++; continue; }
+        const voor = MOTOR_STAT.gerekend; MOTOR_BEWAAR = [];
+        try { speelMotor(A, B, C.hash(dag + ":" + div + ":" + mi), R.thuisVoordeel(A.stadion || 1), { vorm: [(d.vorm || {})[A.id] || "", (d.vorm || {})[B.id] || ""] }); }
+        finally { const nieuw = MOTOR_BEWAAR; MOTOR_BEWAAR = null; for (const [sl, tekst] of nieuw){ MOTOR_GEHEUGEN.set(sl, tekst); await this.ctx.storage.put("mc:" + sl, tekst); } }
+        if (MOTOR_STAT.gerekend > voor) gedaan++;
+      }
+    }
+    return { nog, gedaan, totaal };
+  }
+  async motorGeheugenLaden(){ const al = await this.ctx.storage.list({ prefix: "mc:" }); al.forEach((v, k) => { MOTOR_GEHEUGEN.set(k.slice(3), v); }); }
+  async motorGeheugenLeeg(){ const al = await this.ctx.storage.list({ prefix: "mc:" }); if (al.size) await this.ctx.storage.delete([...al.keys()]); MOTOR_GEHEUGEN.clear(); }
   async spelen(nu, test){
+    if (MOTOR_PROEF){ try { await this.motorGeheugenLaden(); return await this.spelenEcht(nu, test); } finally { try { await this.motorGeheugenLeeg(); } catch (e){} } }
+    return this.spelenEcht(nu, test);
+  }
+  async spelenEcht(nu, test){
     if (this.lg.playoff && !this.lg.playoff.klaar){ await this.playoffSpelen(nu, test); return; }
     /* een nieuw seizoen begint niet voor het moment in SEIZOEN_VANAF (seizoen 2: na de voorjaarsvakantie) */
     if (!test && SEIZOEN_VANAF[this.lg.seizoen] && nu < SEIZOEN_VANAF[this.lg.seizoen]) return;
@@ -6262,7 +6389,7 @@ export class Clubbaas extends DurableObject {
         {
           const A = vrij[vi], V = deel.vrij;
           if (!V) continue;
-          const sim = speelWedstrijd(A, V, C.hash(dag + ":" + div + ":vrij:" + vi), R.thuisVoordeel(A.stadion || 1)), m = 100 + vi;
+          const sim = speel(A, V, C.hash(dag + ":" + div + ":vrij:" + vi), R.thuisVoordeel(A.stadion || 1)), m = 100 + vi;
           await this.ctx.storage.put("wed:" + dag + ":" + div + ":" + m, { dag, div, ronde: lg.ronde + 1, vrij: true, gespeeld: nu, thuis: kopVan(A), uit: kopVan(V), ids: [A.id, V.id], sim });
           const voor = sim.score[0], tegen = sim.score[1], u = voor > tegen ? "w" : voor === tegen ? "g" : "v";
           res[A.id] = { div, m, ronde: lg.ronde + 1, thuis: true, vrij: true, tegen: V.naam, voor, tegenGoals: tegen, u,
@@ -6315,7 +6442,8 @@ export class Clubbaas extends DurableObject {
         const vk = div + ":" + A.id + ":" + B.id, vast = null;
         /* de vorm (de laatste uitslagen in de competitie) telt een klein beetje mee */
         const vormNu = [(d.vorm || {})[A.id] || "", (d.vorm || {})[B.id] || ""];
-        const sim = zoekUitslag(p => speelWedstrijd(A, B, C.hash(dag + ":" + div + ":" + mi + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1), { vorm: vormNu }), x => x.score, vast ? leesVast(vast).score : null);
+        /* motorProef: alleen via de lokale testroute; dan speelt de voetbalmotor de competitiewedstrijd */
+        const sim = zoekUitslag(p => speel(A, B, C.hash(dag + ":" + div + ":" + mi + (p ? ":" + p : "")), R.thuisVoordeel(A.stadion || 1), { vorm: vormNu }), x => x.score, vast ? leesVast(vast).score : null);
         if (lg.vast) delete lg.vast;
         verslagen.push({ A, B, sim, mi });
         svwTel(sim, A, B);
@@ -6613,7 +6741,7 @@ export class Clubbaas extends DurableObject {
       const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b);
       if (!A || !B){ w.winnaar = A ? w.a : B ? w.b : null; w.walk = true; continue; }
       [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nu); }));
-      const sim = speelWedstrijd(A, B, C.hash(dag + ":po:" + w.m), R.thuisVoordeel(A.stadion || 1));
+      const sim = speel(A, B, C.hash(dag + ":po:" + w.m), R.thuisVoordeel(A.stadion || 1));
       if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":popens:" + w.m));
       const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
       w.s = sim.score; if (sim.pens) w.p = sim.pens.stand; w.winnaar = winst ? w.b : w.a;
@@ -6902,9 +7030,17 @@ export async function behandel(req, env, url, hulp){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/testklok", { method: "POST", body: JSON.stringify(o || {}) });
   }
+  if (p === "/test/motorverg" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/motorverg", { method: "POST", body: JSON.stringify(o || {}) });
+  }
+  if (p === "/test/vooraf" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/vooraf", { method: "POST", body: JSON.stringify({ motor: true, max: (o && o.max) || 0 }) });
+  }
   if (p === "/test/speel" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
-    return liga.fetch("https://liga/liga/speel", { method: "POST", body: JSON.stringify({ op: (o && o.op) || "" }) });
+    return liga.fetch("https://liga/liga/speel", { method: "POST", body: JSON.stringify(Object.assign({ op: (o && o.op) || "" }, o && o.motor !== undefined ? { motor: !!o.motor } : {})) });
   }
   if ((p === "/test/kerst" || p === "/test/super" || p === "/test/veilklaar" || p === "/test/veilbijna" || p === "/test/svwklaar" || p === "/test/krantweg" || p === "/test/krantplaatjesweg" || p === "/test/pushnu") && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
