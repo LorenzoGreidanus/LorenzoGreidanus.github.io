@@ -1323,7 +1323,9 @@ const LEGENDEDAG = { "2026-12-15": ["Wim van Hanegem", "Phillip Cocu"] };
 const TROOST_VOOR = 10 * 60000;
 /* (v732) Vriendentoernooi: acht clubs spelen voor de lol een knock-out op het digibord. Het telt nergens voor mee:
    geen munten, geen vermoeidheid, geen blessures, geen krant, geen topscorers. De clubs staan hier als hash van hun naam. */
-const VRIEND = { dag: "vriend-2026-12-17b", naam: "Vriendentoernooi", clubs: [1257823738, 3985375924, 1813383984, 1107502724, 3107736053, 4107732236, 204512594, 622184190] };
+/* de clubs als hash van de naam in kleine letters, zonder spaties en leestekens (vriendNorm) */
+const vriendNorm = n => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const VRIEND = { dag: "vriend-2026-12-17c", naam: "Vriendentoernooi", clubs: [3617993462, 2194832790, 763852882, 359629702, 4006133673, 496421464, 1736061388, 3208942082] };
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -4848,7 +4850,7 @@ export class Clubbaas extends DurableObject {
     for (const d of Object.keys(this.lg.divs)) for (const id of this.lg.divs[d].clubs){
       const s = await this.ctx.storage.get("snap:" + id);
       if (!s || !s.naam) continue;
-      const i = hashes.indexOf(C.hash(String(s.naam).trim().toLowerCase()));
+      const i = hashes.indexOf(C.hash(vriendNorm(s.naam)));
       if (i >= 0 && !plek[i]) plek[i] = s;
     }
     const mist = hashes.length - plek.filter(Boolean).length;
@@ -4889,8 +4891,9 @@ export class Clubbaas extends DurableObject {
       }
       ronde = door;
     }
-    const vt = { dag, naam: VRIEND.naam, mist, winnaar: ronde[0] ? ronde[0].naam : "", wedstrijden };
-    await this.ctx.storage.put("vriend:" + dag, vt);
+    const vt = { dag, naam: VRIEND.naam, mist, gevonden: plek.filter(Boolean).map(c => c.naam), winnaar: ronde[0] ? ronde[0].naam : "", wedstrijden };
+    /* zonder wedstrijden niets bewaren: dan zoekt een volgende poging opnieuw */
+    if (wedstrijden.length) await this.ctx.storage.put("vriend:" + dag, vt);
     return vt;
   }
   /* De troostfinale van de Klassenbeker speelt tien minuten voor de finale (v695), zodat het digibord beide wedstrijden
@@ -5893,8 +5896,9 @@ export class Clubbaas extends DurableObject {
       const dag = o.dag || VRIEND.dag;
       let vt = o.opnieuw ? null : await this.ctx.storage.get("vriend:" + dag);
       /* alleen de lokale testroute stuurt test8: de eerste acht clubs die er zijn */
-      if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < 8) o.clubs.push(C.hash(String(s.naam).trim().toLowerCase())); } }
-      if (!vt) vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now());
+      if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < 8) o.clubs.push(C.hash(vriendNorm(s.naam))); } }
+      /* (v734) een fout of te weinig clubs komt als tekst terug, zodat het bord zegt wat er mis is */
+      if (!vt){ try { vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now()); } catch (e){ console.warn("clubbaas: vriendentoernooi mislukt", e && e.stack || e); return json({ fout: "Het toernooi kon niet gespeeld worden: " + String(e && e.message || e).slice(0, 160) }); } }
       return json(vt);
     }
     if (p === "/wedstrijd"){

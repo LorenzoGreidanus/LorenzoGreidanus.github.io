@@ -3321,7 +3321,7 @@
      De uitslagen staan al in vriend, maar komen pas na de laatste wedstrijd in beeld. */
   function vriendLaad(){
     api('/vriend').then(function(j){
-      if (!j || !j.wedstrijden || !j.wedstrijden.length){ var w = $('cbBordWacht'); if (w){ w.style.display = ''; w.innerHTML = '<h2>Het vriendentoernooi is er nog niet</h2><p>De clubs zijn niet gevonden. Probeer het zo nog eens.</p>'; } return; }
+      if (!j || !j.wedstrijden || !j.wedstrijden.length){ var w = $('cbBordWacht'); if (w){ w.style.display = ''; w.innerHTML = '<h2>Het vriendentoernooi is er nog niet</h2><p>' + esc(j && j.fout ? j.fout : j && j._status === 401 ? 'Log eerst in met je club en open het bord daarna opnieuw.' : j && j.gevonden ? (j.gevonden.length ? 'Gevonden: ' + j.gevonden.join(', ') + '. De andere clubs staan onder een andere naam in het spel.' : 'Geen van de clubs is gevonden onder deze naam.') : 'De server gaf geen antwoord (' + ((j && j._status) || 0) + '). Ververs de pagina.') + '</p>'; } return; }
       vriend = j; bordAlle = { dag: j.dag, div: 0, wedstrijden: j.wedstrijden };
       $('cbBordWacht').style.display = 'none'; bordKop(); vriendScherm(false);
     });
