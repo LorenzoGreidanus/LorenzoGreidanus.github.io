@@ -3342,7 +3342,7 @@
       toon.map(function(g){ return '<h3>' + esc(g.charAt(0).toUpperCase() + g.slice(1)) + (per[g].length > 1 ? 's' : '') + '</h3><ul>' + per[g].map(regel).join('') + '</ul>'; }).join('') +
       (!klaar && vriend.mist ? '<p class="cb-vriend-mist">' + vriend.mist + (vriend.mist === 1 ? ' club is' : ' clubs zijn') + ' niet gevonden en ' + (vriend.mist === 1 ? 'doet' : 'doen') + ' niet mee.</p>' : '') +
       (klaar ? '' : '<p class="cb-vriend-uitleg">' + vriend.wedstrijden.length + ' wedstrijden achter elkaar als samenvatting: kwartfinales, halve finales en de finale. Bij gelijkspel volgen strafschoppen.</p>') +
-      '<span class="cb-vriend-knoppen"><button type="button" class="cb-knop cb-room" id="cbVriendStart">' + (klaar ? 'Speel het toernooi opnieuw af' : 'Start het toernooi') + '</button><button type="button" class="cb-knop cb-bord-lot" id="cbBordUitDicht">Sluiten</button></span></div>';
+      '<span class="cb-vriend-knoppen"><button type="button" class="cb-knop cb-room" id="cbVriendStart">' + (klaar ? 'Speel het toernooi opnieuw af' : 'Start het toernooi') + '</button><button type="button" class="cb-knop cb-bord-lot" id="cbVriendNieuw" title="Andere tegenstanders en nieuwe uitslagen">Nieuwe loting</button><button type="button" class="cb-knop cb-bord-lot" id="cbBordUitDicht">Sluiten</button></span></div>';
     el.hidden = false;
   }
   function vriendStart(){
@@ -3508,6 +3508,8 @@
       if (e.target.closest('#cbBordConf')){ if (bordConf) confStop(); else confStart(); }
       if (e.target.closest('#cbBordUitDicht')) bordUitDicht();
       if (e.target.closest('#cbVriendStart')) vriendStart();
+      var vn = e.target.closest('#cbVriendNieuw');
+      if (vn && !vn.disabled){ vn.disabled = true; vn.textContent = 'Bezig met loten...'; api('/vriend', { nieuw: 1 }).then(function(j){ if (j && j.wedstrijden && j.wedstrijden.length){ vriend = j; bordAlle = { dag: j.dag, div: 0, wedstrijden: j.wedstrijden }; bordKop(); vriendScherm(false); } else { vn.disabled = false; vn.textContent = 'Nieuwe loting'; melding((j && j.fout) || 'De nieuwe loting lukte niet.'); } }); }
     });
     bordLaad(true);
     setInterval(function(){ bordLaad(false); }, 20000);

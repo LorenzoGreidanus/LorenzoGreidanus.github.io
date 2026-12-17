@@ -4845,7 +4845,9 @@ export class Clubbaas extends DurableObject {
   }
   /* (v732) Het vriendentoernooi: alle wedstrijden in een keer uitrekenen en bewaren als gewone herhalingen (wed:<dag>:0:<m>).
      Er gaat niets naar de clubs terug en niets naar lg: het bestaat alleen voor het digibord. Iedereen speelt topfit. */
-  async vriendSpelen(dag, hashes, nu){
+  async vriendSpelen(basis, hashes, nu, nr){
+    /* (v735) een nieuwe loting krijgt een eigen sleutel: andere tegenstanders, andere uitslagen en eigen herhalingen */
+    const dag = nr ? basis + "-" + nr : basis;
     const plek = [];
     for (const d of Object.keys(this.lg.divs)) for (const id of this.lg.divs[d].clubs){
       const s = await this.ctx.storage.get("snap:" + id);
@@ -4891,9 +4893,9 @@ export class Clubbaas extends DurableObject {
       }
       ronde = door;
     }
-    const vt = { dag, naam: VRIEND.naam, mist, gevonden: plek.filter(Boolean).map(c => c.naam), winnaar: ronde[0] ? ronde[0].naam : "", wedstrijden };
+    const vt = { dag, nr: nr || 0, naam: VRIEND.naam, mist, gevonden: plek.filter(Boolean).map(c => c.naam), winnaar: ronde[0] ? ronde[0].naam : "", wedstrijden };
     /* zonder wedstrijden niets bewaren: dan zoekt een volgende poging opnieuw */
-    if (wedstrijden.length) await this.ctx.storage.put("vriend:" + dag, vt);
+    if (wedstrijden.length) await this.ctx.storage.put("vriend:" + basis, vt);
     return vt;
   }
   /* De troostfinale van de Klassenbeker speelt tien minuten voor de finale (v695), zodat het digibord beide wedstrijden
@@ -5894,11 +5896,12 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/vriend"){
       const dag = o.dag || VRIEND.dag;
-      let vt = o.opnieuw ? null : await this.ctx.storage.get("vriend:" + dag);
+      const oud = await this.ctx.storage.get("vriend:" + dag), nr = o.opnieuw ? ((oud && oud.nr) || 0) + 1 : 0;
+      let vt = o.opnieuw ? null : oud;
       /* alleen de lokale testroute stuurt test8: de eerste acht clubs die er zijn */
       if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < 8) o.clubs.push(C.hash(vriendNorm(s.naam))); } }
       /* (v734) een fout of te weinig clubs komt als tekst terug, zodat het bord zegt wat er mis is */
-      if (!vt){ try { vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now()); } catch (e){ console.warn("clubbaas: vriendentoernooi mislukt", e && e.stack || e); return json({ fout: "Het toernooi kon niet gespeeld worden: " + String(e && e.message || e).slice(0, 160) }); } }
+      if (!vt){ try { vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now(), nr); } catch (e){ console.warn("clubbaas: vriendentoernooi mislukt", e && e.stack || e); return json({ fout: "Het toernooi kon niet gespeeld worden: " + String(e && e.message || e).slice(0, 160) }); } }
       return json(vt);
     }
     if (p === "/wedstrijd"){
@@ -6746,6 +6749,11 @@ export async function behandel(req, env, url, hulp){
     return liga.fetch("https://liga/liga/krantarchief", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
   }
   if (p === "/vriend" && req.method === "GET") return liga.fetch("https://liga/liga/vriend", { method: "POST", body: "{}" });
+  /* (v735) een nieuwe loting van het vriendentoernooi, vanaf het bord */
+  if (p === "/vriend" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-vriend", 12, 60)) return json({ fout: "even wachten" }, 429);
+    return liga.fetch("https://liga/liga/vriend", { method: "POST", body: JSON.stringify({ opnieuw: true, test8: !!hulp.lokaal }) });
+  }
   if (p === "/test/vriend" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return liga.fetch("https://liga/liga/vriend", { method: "POST", body: JSON.stringify({ clubs: o.clubs, test8: !o.clubs, opnieuw: true }) });
