@@ -3335,13 +3335,13 @@
       var c = w.clubs || [], mid = klaar ? w.s[0] + ' - ' + w.s[1] + (w.p ? ' <small>(' + w.p[0] + '-' + w.p[1] + ' n.s.)</small>' : '') : 'tegen';
       return '<li><span>' + esc(w.t) + ' ' + (c[0] ? logo(c[0], 34) : '') + '</span><b>' + mid + '</b><span>' + (c[1] ? logo(c[1], 34) : '') + ' ' + esc(w.u) + '</span></li>';
     };
-    /* voor de start staan alleen de kwartfinales vast: wie daarna speelt, blijft een verrassing */
+    /* voor de start staat alleen de eerste ronde vast: wie daarna speelt, blijft een verrassing */
     var toon = klaar ? groepen : groepen.slice(0, 1);
     el.innerHTML = '<div class="cb-borduit-in cb-vriend' + (klaar ? ' klaar' : '') + '"><span class="cb-hand">' + (klaar ? 'de uitslagen' : 'voor de lol, het telt nergens voor mee') + '</span><h2>' + esc(vriend.naam) + '</h2>' +
       (klaar && vriend.winnaar ? '<p class="cb-vriend-win">' + bekerIcoon(34, '#F2D649') + ' Winnaar: <b>' + esc(vriend.winnaar) + '</b></p>' : '') +
       toon.map(function(g){ return '<h3>' + esc(g.charAt(0).toUpperCase() + g.slice(1)) + (per[g].length > 1 ? 's' : '') + '</h3><ul>' + per[g].map(regel).join('') + '</ul>'; }).join('') +
       (!klaar && vriend.mist ? '<p class="cb-vriend-mist">' + vriend.mist + (vriend.mist === 1 ? ' club is' : ' clubs zijn') + ' niet gevonden en ' + (vriend.mist === 1 ? 'doet' : 'doen') + ' niet mee.</p>' : '') +
-      (klaar ? '' : '<p class="cb-vriend-uitleg">' + vriend.wedstrijden.length + ' wedstrijden achter elkaar als samenvatting: kwartfinales, halve finales en de finale. Bij gelijkspel volgen strafschoppen.</p>') +
+      (klaar ? '' : '<p class="cb-vriend-uitleg">' + vriend.wedstrijden.length + ' wedstrijden achter elkaar als samenvatting: ' + (groepen[0] === 'voorronde' ? 'eerst de voorronde, daarna de kwartfinales met de andere clubs, de halve finales en de finale.' : 'kwartfinales, halve finales en de finale.') + ' Bij gelijkspel volgen strafschoppen.</p>') +
       '<span class="cb-vriend-knoppen"><button type="button" class="cb-knop cb-room" id="cbVriendStart">' + (klaar ? 'Speel het toernooi opnieuw af' : 'Start het toernooi') + '</button><button type="button" class="cb-knop cb-bord-lot" id="cbVriendNieuw" title="Andere tegenstanders en nieuwe uitslagen">Nieuwe loting</button><button type="button" class="cb-knop cb-bord-lot" id="cbBordUitDicht">Sluiten</button></span></div>';
     el.hidden = false;
   }

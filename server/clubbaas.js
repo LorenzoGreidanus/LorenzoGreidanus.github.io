@@ -1325,7 +1325,7 @@ const TROOST_VOOR = 10 * 60000;
    geen munten, geen vermoeidheid, geen blessures, geen krant, geen topscorers. De clubs staan hier als hash van hun naam. */
 /* de clubs als hash van de naam in kleine letters, zonder spaties en leestekens (vriendNorm) */
 const vriendNorm = n => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const VRIEND = { dag: "vriend-2026-12-17c", naam: "Vriendentoernooi", clubs: [3617993462, 2194832790, 763852882, 359629702, 4006133673, 496421464, 1736061388, 3208942082] };
+const VRIEND = { dag: "vriend-2026-12-17d", naam: "Vriendentoernooi", clubs: [3617993462, 2194832790, 763852882, 359629702, 4006133673, 496421464, 1736061388, 3208942082, 2202255603, 569285161] };
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -4874,11 +4874,16 @@ export class Clubbaas extends DurableObject {
       else { c.elf = (c.elf || []).map(fit); c.bank = (c.bank || []).map(fit); }
     }
     /* de loting: een vaste schud op de dag, zodat opnieuw openen hetzelfde schema geeft */
-    const r = C.rng(C.hash(dag + ":loting")), sl = hashes.map((h, i) => plek[i] || null);
+    const r = C.rng(C.hash(dag + ":loting")), sl = plek.filter(Boolean);
     for (let i = sl.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), x = sl[i]; sl[i] = sl[j]; sl[j] = x; }
-    let ronde = sl, m = 0; const wedstrijden = [];
+    /* (v736) geen macht van twee (tien clubs): eerst een voorronde met net genoeg wedstrijden, de rest stroomt in.
+       Bij tien clubs: twee wedstrijden in de voorronde, daarna acht clubs in de kwartfinales. De winnaars van de
+       voorronde komen in verschillende kwartfinales (eerst de even plekken). */
+    let maat = 1; while (maat < sl.length) maat *= 2;
+    let ronde = sl, m = 0, voorronde = maat !== sl.length; const wedstrijden = [];
+    if (voorronde){ const over = sl.length - maat / 2, half = maat / 2, volg = []; for (let i = 0; i < half; i += 2) volg.push(i); for (let i = 1; i < half; i += 2) volg.push(i); const met = volg.slice(0, over); ronde = []; let k = half; for (let i = 0; i < half; i++){ ronde.push(sl[i]); ronde.push(met.indexOf(i) >= 0 ? sl[k++] : null); } }
     while (ronde.length > 1){
-      const door = [], naam = C.bekerRonde(ronde.length);
+      const door = [], naam = voorronde ? "voorronde" : C.bekerRonde(ronde.length); voorronde = false;
       for (let i = 0; i < ronde.length; i += 2){
         const A = ronde[i], B = ronde[i + 1];
         if (!A || !B){ door.push(A || B || null); continue; }
@@ -5899,7 +5904,7 @@ export class Clubbaas extends DurableObject {
       const oud = await this.ctx.storage.get("vriend:" + dag), nr = o.opnieuw ? ((oud && oud.nr) || 0) + 1 : 0;
       let vt = o.opnieuw ? null : oud;
       /* alleen de lokale testroute stuurt test8: de eerste acht clubs die er zijn */
-      if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < 8) o.clubs.push(C.hash(vriendNorm(s.naam))); } }
+      if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < VRIEND.clubs.length) o.clubs.push(C.hash(vriendNorm(s.naam))); } }
       /* (v734) een fout of te weinig clubs komt als tekst terug, zodat het bord zegt wat er mis is */
       if (!vt){ try { vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now(), nr); } catch (e){ console.warn("clubbaas: vriendentoernooi mislukt", e && e.stack || e); return json({ fout: "Het toernooi kon niet gespeeld worden: " + String(e && e.message || e).slice(0, 160) }); } }
       return json(vt);

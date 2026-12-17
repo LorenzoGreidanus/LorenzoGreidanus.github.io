@@ -1367,6 +1367,8 @@ html.cb-volopen{overflow:hidden}
 .cb-vriend.klaar ul{gap:4px}
 .cb-vriend.klaar li{padding:3px 14px;font-size:clamp(.9rem,1.3vw,1.1rem)}
 .cb-vriend-mist{margin:0;font-size:1rem;color:#F7B36A}
+/* (v736) tien clubs: negen uitslagen moeten op een laptop van 768 hoog passen */
+@media (max-height:820px){.cb-vriend.klaar{gap:3px}.cb-vriend.klaar li{padding:1px 14px}.cb-vriend.klaar li svg{width:26px;height:26px}}
 .cb-borduit ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}
 .cb-borduit li{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:10px 16px;border-radius:12px;background:#14224C;font-size:clamp(1rem,2vw,1.7rem);font-weight:600}
 .cb-borduit li span:first-child{text-align:right}.cb-borduit li span:last-child{text-align:left}
