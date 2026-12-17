@@ -316,7 +316,7 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
   const sleutelTekst = JSON.stringify([CBMOTOR.VERSIE, zaad, formatie, tactiek, elf, bank, ploeg, verl, kant.map(z => [z.geheim, z.elf.map(s => s.id), z.bank.map(s => s.id)])]);
   const sleutel = C.hash(sleutelTekst) + "." + C.hash("m" + sleutelTekst) + "." + sleutelTekst.length;
   if (MOTOR_GEHEUGEN.has(sleutel)){ MOTOR_STAT.raak++; return JSON.parse(MOTOR_GEHEUGEN.get(sleutel)); }
-  MOTOR_STAT.gerekend++;
+  MOTOR_STAT.gerekend++; MOTOR_TEL++;
   const V = CBMOTOR.wedstrijd({ C, formatie, tk: tactiek, zaad, elf, bank, clubs: [A.naam, B.naam], ploeg, verlenging: verl }), MO = V.MO;
   /* wie er op elke plek staat, voor de speeltijd en de kaarten per speler */
   const op = kant.map(z => z.elf.map(s => s.id)), gespeeld = [{}, {}], kaarten = [{}, {}], geblokt = [0, 0];
@@ -342,12 +342,19 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
 const MOTOR_GEHEUGEN = new Map(), MOTOR_STAT = { raak: 0, gerekend: 0 };
 let MOTOR_BEWAAR = null;
 /* hoeveel wedstrijden een wekker vooraf uitrekent, en hoe lang voor de aftrap dat begint */
-const MOTOR_PER_KEER = 4, MOTOR_VOORAF = 6 * 60000;
+const MOTOR_PER_KEER = 4, MOTOR_VOORAF = 10 * 60000;
 /* PROEF: alleen de lokale testroute zet dit aan. Dan speelt de voetbalmotor competitie, bekers en oefenwedstrijden. */
 /* (v740) de finale van de Klassenbeker met de voetbalmotor */
 const MOTOR_FINALE = true;
-let MOTOR_PROEF = false;
-const speel = (A, B, zaad, tv, opties) => (MOTOR_PROEF ? speelMotor : speelWedstrijd)(A, B, zaad, tv, opties);
+/* (v742) alle wedstrijden spelen met de voetbalmotor. Per aanroep van de server rekent de motor hooguit MOTOR_MAX wedstrijden
+   (rekentijd bij Cloudflare); wat daarboven komt of een fout geeft, speelt de gewone berekening. Een competitieronde wordt
+   daarom vooraf uitgerekend (motorVooraf) en komt op het speelmoment uit het geheugen. */
+let MOTOR_PROEF = true, MOTOR_TEL = 0;
+const MOTOR_MAX = 30;
+const speel = (A, B, zaad, tv, opties) => {
+  if (MOTOR_PROEF && MOTOR_TEL < MOTOR_MAX) try { return speelMotor(A, B, zaad, tv, opties); } catch (e){ console.error("clubbaas: wedstrijd met de motor mislukt", e && e.stack || e); }
+  return speelWedstrijd(A, B, zaad, tv, opties);
+};
 
 /* Beheer: speel met steeds een ander zaad tot de uitkomst precies doel is (tot 4000 keer). Lukt dat niet,
    dan de eerste met hetzelfde resultaat (winst, gelijk of verlies), anders de eerste poging. Zonder doel gewoon de eerste. stand(x) geeft [thuis, uit]. */
@@ -1580,6 +1587,7 @@ export class Clubbaas extends DurableObject {
     return j;
   }
   async fetch(req){
+    MOTOR_TEL = 0;
     const url = new URL(req.url), p = url.pathname;
     if (p === "/liga/live") return this.ligaLijn(url, req);
     let o = {};
@@ -4768,6 +4776,7 @@ export class Clubbaas extends DurableObject {
     return g.ids.slice().sort((a, b) => { const x = k.st[a], y = k.st[b]; return y.p - x.p || (y.dv - y.dt) - (x.dv - x.dt) || y.dv - x.dv || (a < b ? -1 : 1); });
   }
   async kerstSpelen(nu, test){
+    if (MOTOR_PROEF) try { await this.motorGeheugenLaden(); } catch (e){}
     const lg = this.lg, k = await this.zorgKerst(nu, test);
     if (!k || k.klaar) return;
     this.kerstQ(k);
@@ -5058,6 +5067,7 @@ export class Clubbaas extends DurableObject {
     this.vies = false; await this.bewaarLiga();
   }
   async bekerSpelen(nu, test){
+    if (MOTOR_PROEF) try { await this.motorGeheugenLaden(); } catch (e){}
     const lg = this.lg; lg.bekerDagen = lg.bekerDagen || [];
     /* de lokale test telt zelf door: bekerDagen houdt er maar veertig vast */
     if (test) lg.bekerTestNr = (lg.bekerTestNr || lg.bekerDagen.length) + 1;
@@ -6117,12 +6127,12 @@ export class Clubbaas extends DurableObject {
       }
       return json(uit);
     }
-    if (p === "/vooraf"){ if (o.motor !== undefined) MOTOR_PROEF = !!o.motor; const uit = await this.motorVooraf(Date.now(), true, +o.max || MOTOR_PER_KEER); return json(Object.assign({ ok: true, stat: MOTOR_STAT }, uit)); }
+    if (p === "/vooraf"){ if (o.motor !== undefined) MOTOR_PROEF = !!o.motor; const uit = o.soort ? await this.motorVoorafBeker(String(o.soort), +o.nuK || Date.now(), !o.nuK, +o.max || MOTOR_PER_KEER) : await this.motorVooraf(Date.now(), true, +o.max || MOTOR_PER_KEER); return json(Object.assign({ ok: true, stat: MOTOR_STAT }, uit)); }
     if (p === "/speel"){ if (o.motor !== undefined) MOTOR_PROEF = !!o.motor; MOTOR_STAT.raak = 0; MOTOR_STAT.gerekend = 0; try { await this.spelen(/^\d{4}-\d\d-\d\d$/.test(o.op || "") ? Date.parse(o.op + "T11:00:30Z") : Date.now(), true); } finally { } return json({ ok: true, dagen: lg.dagen, ronde: lg.ronde, motor: MOTOR_PROEF, stat: MOTOR_STAT }); }
     /* alleen voor de lokale test: de finale en de troostfinale weer open zetten */
     if (p === "/beker" && o.terug && lg.beker){ const b = lg.beker, f = (b.rondes[b.rondes.length - 1] || [])[0]; if (f && b.rondes[b.rondes.length - 1].length === 1){ ["door", "s", "p", "walk"].forEach(k => { delete f[k]; if (b.troost) delete b.troost[k]; }); if (b.troost) delete b.troost.res; b.klaar = false; b.winnaar = null; delete b.tweede; delete b.derde; await this.bewaarLiga(); } return json({ ok: true, beker: lg.beker }); }
     if (p === "/beker" && o.troost){ const tr = this.troostOm(Date.now()); if (tr) await this.troostSpelen(Date.now(), tr + TROOST_VOOR, true); return json({ ok: true, troost: !!tr, beker: lg.beker }); }
-    if (p === "/beker"){ await this.bekerSpelen(Date.now(), true); return json({ ok: true, beker: lg.beker }); }
+    if (p === "/beker"){ MOTOR_STAT.raak = 0; MOTOR_STAT.gerekend = 0; await this.bekerSpelen(Date.now(), true); if (o.stat) return json({ ok: true, stat: MOTOR_STAT, rondes: lg.beker ? lg.beker.rondes.map(x => x.length) : [] }); return json({ ok: true, beker: lg.beker }); }
     /* alleen lokaal: de bekerverslagen van een gespeelde ronde van de Klassenbeker opnieuw schrijven, zonder ze te bewaren */
     /* alleen voor de lokale test: de voorbeschouwing van de volgende ronde nu schrijven */
     if (p === "/voorronde" && o.beker){ await this.krantVoorBeker(+o.div || 1, true); await this.bewaarLiga(); return json({ ok: true }); }
@@ -6161,13 +6171,29 @@ export class Clubbaas extends DurableObject {
     return json({ fout: "onbekend" }, 404);
   }
   async alarm(){
+    MOTOR_TEL = 0;
     if (await this.ctx.storage.get("club")){ await this.weg(); return; }
     /* (v712) wat er ook misgaat: aan het eind staat de klok altijd weer goed. Zonder dit bleef er na een fout geen klok over */
     let motorTijd = Infinity;
     try {
       /* PROEF (voetbalmotor): vanaf zes minuten voor de aftrap de wedstrijden alvast uitrekenen, een paar per wekker */
-      if (MOTOR_PROEF){ try { await this.laadLiga(); const nuM = Date.now(), aftrap = C.volgendeWedstrijd(nuM + 1000); if (aftrap - nuM <= MOTOR_VOORAF){ const v = await this.motorVooraf(aftrap, false, MOTOR_PER_KEER); if (v.nog > 0) motorTijd = Date.now() + 1000; } else motorTijd = aftrap - MOTOR_VOORAF; } catch (e){ console.error("clubbaas: vooraf rekenen mislukt", e && e.stack || e); } }
+      /* (v742) vanaf tien minuten voor de aftrap de wedstrijden alvast uitrekenen, een paar per wekker: competitie, Klassenbeker en Kerstbeker */
+      if (MOTOR_PROEF){ try {
+        await this.laadLiga(); const nuM = Date.now(); let bezig = false, binnen = false;
+        for (const [soort, aftrap] of [["liga", C.volgendeWedstrijd(nuM + 1000)], ["beker", C.volgendeBeker(nuM + 1000)], ["kerst", C.volgendeKerst(nuM + 1000)]]){
+          if (!aftrap) continue;
+          if (aftrap - nuM > MOTOR_VOORAF){ motorTijd = Math.min(motorTijd, aftrap - MOTOR_VOORAF); continue; }
+          binnen = true;
+          if (bezig) continue;
+          const v = soort === "liga" ? await this.motorVooraf(aftrap, false, MOTOR_PER_KEER) : await this.motorVoorafBeker(soort, aftrap, false, MOTOR_PER_KEER);
+          if (v.nog > 0 || v.gedaan >= MOTOR_PER_KEER) bezig = true;
+        }
+        if (bezig) motorTijd = Date.now() + 1000;
+        this.motorBinnen = binnen;
+      } catch (e){ console.error("clubbaas: vooraf rekenen mislukt", e && e.stack || e); } }
       await this.alarmWerk();
+      /* niets meer op komst: het geheugen van vooraf uitgerekende wedstrijden mag leeg */
+      if (MOTOR_PROEF && !this.motorBinnen) try { await this.motorGeheugenLeeg(); } catch (e){}
     }
     finally {
       try { await this.ctx.storage.setAlarm(this.lg ? Math.min(this.volgendAlarm(Date.now()), motorTijd) : Date.now() + 60000); } catch (e){ console.error("clubbaas: klok zetten mislukt", e && e.stack || e); }
@@ -6354,6 +6380,42 @@ export class Clubbaas extends DurableObject {
         finally { const nieuw = MOTOR_BEWAAR; MOTOR_BEWAAR = null; for (const [sl, tekst] of nieuw){ MOTOR_GEHEUGEN.set(sl, tekst); await this.ctx.storage.put("mc:" + sl, tekst); } }
         if (MOTOR_STAT.gerekend > voor) gedaan++;
       }
+    }
+    return { nog, gedaan, totaal };
+  }
+  /* (v742) hetzelfde voor een ronde van de Klassenbeker of de Kerstbeker die om nuK begint. De paren staan al vast; de opstellingen
+     komen uit de momentopname van elke club. Verandert die daarna nog, dan past de sleutel niet en rekent de ronde die wedstrijd zelf. */
+  async motorVoorafBeker(soort, nuK, test, max){
+    await this.laadLiga();
+    const lg = this.lg; let dag = "", paren = [], zaad = null;
+    if (soort === "beker"){
+      const b = lg.beker; if (!b || b.klaar || !b.rondes.length) return { nog: 0, gedaan: 0, totaal: 0 };
+      dag = C.dagVan(nuK - 3600000) + (test ? "-b" + ((lg.bekerTestNr || (lg.bekerDagen || []).length) + 1) : "");
+      paren = b.rondes[b.rondes.length - 1].map((w, m) => ({ a: w.a, b: w.b, m, klaar: !!w.door })); zaad = m => C.hash(dag + ":beker:" + m);
+    } else {
+      const k = lg.kerst; if (!k || k.klaar || test) return { nog: 0, gedaan: 0, totaal: 0 };
+      this.kerstQ(k);
+      const stap = this.kerstStap(k, nuK); if (stap < 0 || k.gespeeld[stap] || (stap >= 3 && !k.gespeeld[2])) return { nog: 0, gedaan: 0, totaal: 0 };
+      dag = C.dagVan(nuK - 3600000) + "-k";
+      if (stap < 3) k.groepen.forEach(g => (g.rondes[stap] || []).forEach(w => paren.push({ a: w[0], b: w[1] })));
+      else if (k.ko.length) paren = k.ko[k.ko.length - 1].map(w => ({ a: w.a, b: w.b, klaar: !!w.door }));
+      paren.forEach((w, m) => { w.m = m; }); zaad = m => C.hash(dag + ":kerst:" + m);
+    }
+    if ((lg.bekerDagen || []).indexOf(dag) >= 0) return { nog: 0, gedaan: 0, totaal: 0 };
+    await this.motorGeheugenLaden();
+    let gedaan = 0, nog = 0, totaal = 0;
+    for (const w of paren){
+      if (w.klaar || !w.a || !w.b) continue;
+      totaal++;
+      if (gedaan >= max){ nog++; continue; }
+      const A = await this.ctx.storage.get("snap:" + w.a), B = await this.ctx.storage.get("snap:" + w.b);
+      if (!A || !B) continue;
+      [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = C.fitNu(s, nuK); }));
+      const voor = MOTOR_STAT.gerekend; MOTOR_BEWAAR = [];
+      try { speelMotor(A, B, zaad(w.m), R.thuisVoordeel(A.stadion || 1)); }
+      catch (e){ console.error("clubbaas: vooraf rekenen van een bekerwedstrijd mislukt", e && e.stack || e); }
+      finally { const nieuw = MOTOR_BEWAAR; MOTOR_BEWAAR = null; for (const [sl, tekst] of nieuw){ MOTOR_GEHEUGEN.set(sl, tekst); await this.ctx.storage.put("mc:" + sl, tekst); } }
+      if (MOTOR_STAT.gerekend > voor) gedaan++;
     }
     return { nog, gedaan, totaal };
   }
@@ -7036,7 +7098,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/test/vooraf" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
-    return liga.fetch("https://liga/liga/vooraf", { method: "POST", body: JSON.stringify({ motor: true, max: (o && o.max) || 0 }) });
+    return liga.fetch("https://liga/liga/vooraf", { method: "POST", body: JSON.stringify({ motor: true, max: (o && o.max) || 0, soort: (o && o.soort) || "", nuK: (o && o.nuK) || 0 }) });
   }
   if (p === "/test/speel" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
@@ -7079,7 +7141,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/test/beker" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
-    return liga.fetch("https://liga/liga/beker", { method: "POST", body: JSON.stringify({ troost: !!o.troost, terug: !!o.terug }) });
+    return liga.fetch("https://liga/liga/beker", { method: "POST", body: JSON.stringify({ troost: !!o.troost, terug: !!o.terug, stat: !!o.stat }) });
   }
   if (p === "/test/zwak" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

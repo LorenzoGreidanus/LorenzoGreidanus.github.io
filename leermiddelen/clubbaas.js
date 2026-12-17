@@ -2717,10 +2717,10 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-gesprek]')) later(function(L){ L.gesprek(function(j){ club = j.club; tekenBalk(); naar(scherm, 'stil'); }); }); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v741', titel: 'De finale zoals hij echt gespeeld is', punten: [
-    ['⚽', 'Een echte wedstrijd', 'De finale van de Klassenbeker wordt als eerste wedstrijd met de nieuwe voetbalmotor gespeeld. Je ziet de hele wedstrijd van aftrap tot laatste fluitsignaal: passes, duels, hoekschoppen, vrije trappen, kaarten en wissels. Niets is nagespeeld: wat je ziet, is wat er gebeurd is.'],
+  var UPDATE = { id: 'v742', titel: 'Elke wedstrijd zoals hij echt gespeeld is', punten: [
+    ['⚽', 'Een echte wedstrijd', 'Vanaf nu speelt de nieuwe voetbalmotor alle wedstrijden: competitie, bekers en oefenwedstrijden. De finale van de Klassenbeker is de eerste. Je ziet de hele wedstrijd van aftrap tot laatste fluitsignaal: passes, duels, hoekschoppen, vrije trappen, kaarten en wissels. Niets is nagespeeld: wat je ziet, is wat er gebeurd is.'],
     ['🎯', 'Je keuzes tellen zichtbaar mee', 'Kwaliteit, fitheid, opstelling en tactiek bepalen wat er op het veld gebeurt. Een hoge linie geeft ruimte achter je verdediging. Wie in de slotfase achter staat, gaat vol in de aanval. Je aanvoerder en je vaste nemers van strafschoppen en vrije trappen doen wat je hebt ingesteld.'],
-    ['⏱️', 'Iets langer kijken', 'De herhaling van de finale duurt ongeveer acht minuten. De samenvatting blijft een minuut. Alle andere wedstrijden spelen nog zoals je gewend bent.']
+    ['⏱️', 'Iets langer kijken', 'Een herhaling duurt nu ongeveer acht minuten. De samenvatting blijft een minuut. Wedstrijden van voor vandaag kijk je terug zoals je gewend bent.']
   ] };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
