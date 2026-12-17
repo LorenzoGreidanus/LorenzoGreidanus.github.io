@@ -2717,12 +2717,17 @@
   document.addEventListener('click', function(e){ if (e.target.closest('[data-gesprek]')) later(function(L){ L.gesprek(function(j){ club = j.club; tekenBalk(); naar(scherm, 'stil'); }); }); });
   /* wat is er nieuw: een keer per update (per apparaat). Bij een volgende update: id en tekst vervangen. */
   var KERSTEIND = Date.UTC(2026, 11, 18, 23, 0, 0);
-  var UPDATE = { id: 'v723', titel: 'Sparen loont', punten: [
-    ['💰', 'Topspelers zijn meer waard', 'Een speler boven de 80 kost nu veel meer munten: een speler van 85 ruim ' + munt(C.waarde(85)) + ', een van 90 bijna ' + munt(C.waarde(90)) + '. Tot en met 80 is er niets veranderd. Wie al een topspeler heeft, houdt hem gewoon. Verkoop je een speler die je voor de oude prijs kreeg, dan krijg je ook de oude prijs terug.'],
-    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6: een overdekte trainingshal als vierde trainingsplek, en training tot niveau 12. Dat kost veel munten, dus begin op tijd met sparen. Hoe groter je stadion, hoe meer supporters erbij komen als je wint.']
+  var UPDATE = { id: 'v741', titel: 'De finale zoals hij echt gespeeld is', punten: [
+    ['⚽', 'Een echte wedstrijd', 'De finale van de Klassenbeker wordt als eerste wedstrijd met de nieuwe voetbalmotor gespeeld. Je ziet de hele wedstrijd van aftrap tot laatste fluitsignaal: passes, duels, hoekschoppen, vrije trappen, kaarten en wissels. Niets is nagespeeld: wat je ziet, is wat er gebeurd is.'],
+    ['🎯', 'Je keuzes tellen zichtbaar mee', 'Kwaliteit, fitheid, opstelling en tactiek bepalen wat er op het veld gebeurt. Een hoge linie geeft ruimte achter je verdediging. Wie in de slotfase achter staat, gaat vol in de aanval. Je aanvoerder en je vaste nemers van strafschoppen en vrije trappen doen wat je hebt ingesteld.'],
+    ['⏱️', 'Iets langer kijken', 'De herhaling van de finale duurt ongeveer acht minuten. De samenvatting blijft een minuut. Alle andere wedstrijden spelen nog zoals je gewend bent.']
   ] };
   /* eerdere updates: terug te lezen onderaan het updatevenster en via Zo werkt het */
   var EERDER = [
+    { titel: 'Sparen loont', datum: '16 december', punten: [
+    ['💰', 'Topspelers zijn meer waard', 'Een speler boven de 80 kost nu veel meer munten: een speler van 85 ruim ' + munt(C.waarde(85)) + ', een van 90 bijna ' + munt(C.waarde(90)) + '. Tot en met 80 is er niets veranderd. Wie al een topspeler heeft, houdt hem gewoon. Verkoop je een speler die je voor de oude prijs kreeg, dan krijg je ook de oude prijs terug.'],
+    ['🏟️', 'Bouw verder', 'Je stadion kan nu naar niveau 6 en 7: een arena met tot 60.000 plaatsen en meer kaartverkoop. Je trainingscomplex kan naar niveau 6: een overdekte trainingshal als vierde trainingsplek, en training tot niveau 12. Dat kost veel munten, dus begin op tijd met sparen. Hoe groter je stadion, hoe meer supporters erbij komen als je wint.']
+    ] },
     { titel: 'De Kerstbeker komt eraan', datum: '15 december', punten: [
     ['🎬', 'Een nieuwe intro voor de Kerstbeker', 'Voor elke wedstrijd in de Kerstbeker zie je eerst het stadion in de sneeuw. De camera duikt naar binnen en laat vier doelpunten van clubs uit de competitie zien. Daarna komen de opstellingen.'],
     ['⚽', 'De herhaling lijkt meer op voetbal', 'De bal springt niet meer van de ene ploeg naar de andere. Bij een counter pakt je speler de bal af met een sliding. Voor een hoekschop of vrije trap rolt de bal eerst naar de plek. Zet het geluid aan, dan hoor je het publiek, elke pass en het net bij een goal.'],
