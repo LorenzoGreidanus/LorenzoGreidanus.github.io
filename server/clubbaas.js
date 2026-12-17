@@ -1928,12 +1928,15 @@ export class Clubbaas extends DurableObject {
               if (m) tm.munten += m;
               tm.nieuws.unshift({ t: Date.now(), s: "doel", k: tm.doel.k, ok, munten: m, seizoen: e.seizoen, plek: mijn.plek });
             }
+            /* het gala: munten per gewonnen prijs */
+            const galaWon = mijn.gala || [];
+            if (galaWon.length){ const m = galaWon.length * R.galaMunten; tm.munten += m; tm.nieuws.unshift({ t: Date.now(), s: "gala", k: galaWon, munten: m, seizoen: e.seizoen }); }
             /* de duurste aankoop van dit seizoen, uit het nieuws */
             const sinds = tm.szStart || Date.now() - 120 * 864e5;
             const aank = (tm.nieuws || []).filter(n => n.t >= sinds && (n.s === "koop" || n.s === "veiling" || n.s === "overgenomen" || n.s === "legende"))
               .map(n => ({ naam: n.naam, prijs: n.prijs || n.bedrag || 0 })).sort((a, b) => b.prijs - a.prijs)[0] || null;
             tm.geschiedenis.push(Object.assign({ seizoen: e.seizoen, naam: tm.naam, topscorer: top ? { naam: top, g: sz.goals[top] } : null, groot: sz.groot,
-              prijzen: (tm.bekers || []).filter(b => b.seizoen === e.seizoen).map(b => b.plek ? b.soort + ":" + b.plek : b.soort), doel: doelUit, aankoop: aank }, mijn));
+              prijzen: (tm.bekers || []).filter(b => b.seizoen === e.seizoen).map(b => b.plek ? b.soort + ":" + b.plek : b.soort), doel: doelUit, aankoop: aank, galaLijst: e.gala || [] }, mijn));
             tm.geschiedenis = tm.geschiedenis.slice(-20);
             if (mijn.plek === 1) this.prestatie("kampioen");
             veranderd = true;
@@ -5801,7 +5804,7 @@ export class Clubbaas extends DurableObject {
       if (mijnDiv) await this.sluitVeilingen(mijnDiv);
       const mk = "vmeld:" + id, meld = (await this.ctx.storage.get(mk)) || [];
       if (meld.length) await this.ctx.storage.delete(mk);
-      return json({ lijst, beker, meld, div: mijnDiv, seizoen: lg.seizoen, open: this.marktOpen(mijnDiv), einden: (lg.einden || []).map(e => ({ seizoen: e.seizoen, per: e.per[id] ? { [id]: e.per[id] } : {} })) });
+      return json({ lijst, beker, meld, div: mijnDiv, seizoen: lg.seizoen, open: this.marktOpen(mijnDiv), einden: (lg.einden || []).map(e => ({ seizoen: e.seizoen, per: e.per[id] ? { [id]: e.per[id] } : {}, gala: e.per[id] && e.gala ? (e.gala[e.per[id].div] || []).map(a => Object.assign({}, a, { mijn: a.id === id, id: undefined })) : [] })) });
     }
     if (p === "/wedstrijd"){
       const dv = url.searchParams.get("div") === "0" ? 0 : (+url.searchParams.get("div") || 1);
@@ -6188,6 +6191,11 @@ export class Clubbaas extends DurableObject {
           };
           const st = verslagen.map(v => ({ v, x: stuntVan(v) })).filter(y => y.x).sort((y1, y2) => y2.x.sterk - y1.x.sterk)[0];
           if (st){
+            /* de grootste stunt van het seizoen, voor het gala */
+            if (!d.stunt || d.stunt.seizoen !== lg.seizoen || st.x.sterk > d.stunt.sterk){
+              const s0 = st.v.sim.score[0], s1 = st.v.sim.score[1];
+              d.stunt = { seizoen: lg.seizoen, sterk: st.x.sterk, w: st.x.W.naam, wid: st.x.W.bot ? "" : st.x.W.id, l: st.x.L.naam, s: [Math.max(s0, s1), Math.min(s0, s1)], ronde: lg.ronde + 1 };
+            }
             let a = art.find(y => y.wed && y.wed.m === st.v.mi);
             if (a) art.splice(art.indexOf(a), 1);
             else a = Object.assign(schrijfVerslag(st.v.A, st.v.B, st.v.sim, info, C.hash(dag + ":krantstunt:" + div)), { wed: { dag, div, m: st.v.mi }, ids: [st.v.A.id, st.v.B.id] });
@@ -6285,6 +6293,46 @@ export class Clubbaas extends DurableObject {
     await this.werkRondes(); this.vies = false;
     await this.bewaarLiga();
   }
+  /* het gala na het seizoen: per divisie vijf prijzen (topscorer, assists, keeper, talent, stunt).
+     De club van de winnaar krijgt per prijs R.galaMunten; in per[id].gala staat welke prijzen een club won. */
+  async maakGala(nrs, per, nu){
+    const lg = this.lg, gala = {}, dag = C.dagVan(nu || Date.now());
+    for (const n of nrs){
+      const d = lg.divs[n]; if (!d.clubs.length) continue;
+      const snaps = [];
+      for (const id of d.clubs){ const sn = await this.ctx.storage.get("snap:" + id); if (sn) snaps.push(sn); }
+      const idVan = {}; snaps.forEach(sn => { idVan[sn.naam] = sn.id; });
+      const sc = await this.ctx.storage.get("sc:" + n), rij = sc && sc.seizoen === lg.seizoen ? Object.values(sc.lijst) : [];
+      const uit = [];
+      const zet = (k, naam, club, extra) => uit.push(Object.assign({ k, naam, club, id: idVan[club] || "" }, extra));
+      const top = rij.filter(x => x.g > 0).sort((a, b) => b.g - a.g || b.a - a.a)[0];
+      if (top) zet("schoen", top.naam, top.club, { n: top.g });
+      const as = rij.filter(x => x.a > 0).sort((a, b) => b.a - a.a || b.g - a.g)[0];
+      if (as) zet("assist", as.naam, as.club, { n: as.a });
+      const kp = snaps.map(sn => ({ sn, st: d.st[sn.id] })).filter(x => x.st && x.st.w + x.st.g + x.st.v > 0).sort((a, b) => a.st.dt - b.st.dt || b.st.p - a.st.p)[0];
+      if (kp){ const k = (kp.sn.elf || []).find(x => x && x.rol === "K"); if (k) zet("handschoen", k.naam, kp.sn.naam, { n: kp.st.dt, w: kp.st.w + kp.st.g + kp.st.v }); }
+      const jg = {}; snaps.forEach(sn => (sn.selectie || sn.elf || []).forEach(x => { if (x && x.jg) jg[x.naam + "|" + sn.naam] = 1; }));
+      const tal = rij.filter(x => jg[x.naam + "|" + x.club] && x.g + x.a > 0).sort((a, b) => (b.g * 3 + b.a * 2) - (a.g * 3 + a.a * 2))[0];
+      if (tal) zet("talent", tal.naam, tal.club, { n: tal.g, a: tal.a });
+      if (d.stunt && d.stunt.seizoen === lg.seizoen) uit.push({ k: "stunt", naam: "", club: d.stunt.w, id: d.stunt.wid && d.clubs.indexOf(d.stunt.wid) >= 0 ? d.stunt.wid : "", tegen: d.stunt.l, s: d.stunt.s, ronde: d.stunt.ronde });
+      if (!uit.length) continue;
+      gala[n] = uit;
+      uit.forEach(a => { if (a.id && per[a.id]) (per[a.id].gala = per[a.id].gala || []).push(a.k); });
+      const zin = {
+        schoen: a => "De Gouden Schoen is voor " + a.naam + " van " + a.club + ", met " + a.n + (a.n === 1 ? " goal." : " goals."),
+        assist: a => "Assistkoning is " + a.naam + " van " + a.club + ": " + a.n + (a.n === 1 ? " assist." : " assists."),
+        handschoen: a => "De Gouden Handschoen gaat naar keeper " + a.naam + " van " + a.club + ". Die club kreeg in " + a.w + " wedstrijden " + a.n + (a.n === 1 ? " goal" : " goals") + " tegen, het minste van de divisie.",
+        talent: a => "Talent van het seizoen is " + a.naam + " uit de jeugd van " + a.club + ", met " + a.n + (a.n === 1 ? " goal" : " goals") + " en " + a.a + (a.a === 1 ? " assist." : " assists."),
+        stunt: a => "De stunt van het seizoen: " + a.club + " won in speelronde " + a.ronde + " met " + a.s[0] + "-" + a.s[1] + " van " + a.tegen + "."
+      };
+      try {
+        await this.krant(n, [{ soort: "gala", ronde: lg.ronde, dag, kop: "Gala van de " + C.divNaam(n) + ": dit zijn de winnaars", foto: top ? { naam: top.naam, svw: true, bij: top.naam + ", topscorer van het seizoen." } : undefined,
+          intro: "Het seizoen is voorbij. Op het gala krijgen de beste spelers van de " + C.divNaam(n) + " een prijs.",
+          tekst: uit.map(a => zin[a.k](a)).concat(["De club van elke winnaar krijgt " + R.galaMunten + " munten per prijs."]) }]);
+      } catch (e){}
+    }
+    return gala;
+  }
   async seizoenKlaar(nu){
     const lg = this.lg, nrs = Object.keys(lg.divs).map(Number).sort((a, b) => a - b);
     const punten = (d, id) => { const s = d.st[id] || this.stand0(); return s.p * 1000 + (s.dv - s.dt) * 10 + s.dv; };
@@ -6296,7 +6344,9 @@ export class Clubbaas extends DurableObject {
         alle.sort((a, b) => b[1].p - a[1].p || (b[1].dv - b[1].dt) - (a[1].dv - a[1].dt) || b[1].dv - a[1].dv);
         alle.forEach((x, i) => { if (d.clubs.indexOf(x[0]) >= 0) per[x[0]] = { div: n, plek: i + 1, van: alle.length, p: x[1].p, w: x[1].w, g: x[1].g, v: x[1].v, dv: x[1].dv, dt: x[1].dt }; });
       });
-      lg.einden = (lg.einden || []).concat([{ seizoen: lg.seizoen, per }]).slice(-4);
+      let gala = {};
+      try { gala = await this.maakGala(nrs, per, nu); } catch (e){ console.warn("clubbaas: gala mislukt", e && e.message); }
+      lg.einden = (lg.einden || []).concat([{ seizoen: lg.seizoen, per, gala }]).slice(-4);
     }
     const top = nrs.length ? lg.divs[nrs[0]].clubs.slice().sort((a, b) => punten(lg.divs[nrs[0]], b) - punten(lg.divs[nrs[0]], a)) : [];
     lg.kampioen = { seizoen: lg.seizoen, id: top[0] || null, tweede: top[1] || null };

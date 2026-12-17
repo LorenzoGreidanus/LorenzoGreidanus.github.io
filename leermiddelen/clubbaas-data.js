@@ -228,6 +228,7 @@
     superWinst: 300, superVerlies: 100,
     /* de play-offs na het seizoen: de nummers 3 en 4 van onderen tegen de nummers 3 en 4 van de divisie eronder */
     playoff: 2, playoffWinst: 150, playoffVerlies: 50,
+    galaMunten: 150,                    /* het gala na het seizoen: zoveel munten per prijs voor de club van de winnaar */
     /* kaarten: kans per minuut per ploeg op een overtreding met een kaart (naar het druk zetten), de kans dat
        die meteen rood is, en na hoeveel gele kaarten in de competitie je een wedstrijd geschorst bent */
     kaartKans: { laag: 0.014, midden: 0.02, hoog: 0.03 }, directRood: 0.02, geelSchorsing: 5,
@@ -288,6 +289,8 @@
   var ROLLEN = { K: ['keeper', 'KEE'], LA: ['linksachter', 'VER'], CV: ['centrale verdediger', 'VER'], RA: ['rechtsachter', 'VER'],
     VM: ['verdedigende middenvelder', 'MID'], CM: ['centrale middenvelder', 'MID'], AM: ['aanvallende middenvelder', 'MID'],
     LB: ['linksbuiten', 'AAN'], RB: ['rechtsbuiten', 'AAN'], SP: ['spits', 'AAN'] };
+  /* de prijzen van het gala na het seizoen */
+  var GALA = { schoen: 'Gouden Schoen', assist: 'Assistkoning', handschoen: 'Gouden Handschoen', talent: 'Talent van het seizoen', stunt: 'Stunt van het seizoen' };
   var ROLVOLG = ['K', 'LA', 'CV', 'RA', 'VM', 'CM', 'AM', 'LB', 'RB', 'SP'];
   /* de positie van een speler; spelers van voor de echte posities hebben alleen een linie */
   function rolVan(s){ return s && ROLLEN[s.rol] ? s.rol : ({ KEE: 'K', VER: 'CV', MID: 'CM', AAN: 'SP' })[s && s.pos] || 'CM'; }
@@ -921,7 +924,7 @@
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
   g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,

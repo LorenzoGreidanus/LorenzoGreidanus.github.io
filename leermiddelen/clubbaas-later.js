@@ -1640,6 +1640,16 @@
     if (g.groot) punten.push(['💥', 'Grootste zege', g.groot.voor + '-' + g.groot.tegen + ' tegen ' + K.esc(g.groot.naam) + '.']);
     if (g.aankoop) punten.push(['💰', 'Duurste aankoop', K.esc(g.aankoop.naam) + ' voor ' + K.munt(g.aankoop.prijs) + ' munten.']);
     if (g.prijzen && g.prijzen.length) punten.push(['🏆', 'Prijzen', g.prijzen.map(function(s){ var d = String(s).split(':'); return K.esc((PLAATSNAAM[d[0]] || d[0]) + (d[1] ? ' (' + d[1] + 'e)' : '')); }).join(', ') + '.']);
+    /* het gala: de vijf prijzen van de divisie, met de eigen prijzen gemarkeerd */
+    var galaIcoon = { schoen: '👟', assist: '🤝', handschoen: '🧤', talent: '🌱', stunt: '⚡' };
+    var gala = (g.galaLijst || []).map(function(a){
+      var wat = a.k === 'schoen' ? a.naam + ' (' + a.club + '), ' + a.n + (a.n === 1 ? ' goal' : ' goals')
+        : a.k === 'assist' ? a.naam + ' (' + a.club + '), ' + a.n + (a.n === 1 ? ' assist' : ' assists')
+        : a.k === 'handschoen' ? a.naam + ' (' + a.club + '), ' + a.n + (a.n === 1 ? ' goal' : ' goals') + ' tegen'
+        : a.k === 'talent' ? a.naam + ' (' + a.club + '), ' + a.n + (a.n === 1 ? ' goal' : ' goals') + ' en ' + a.a + (a.a === 1 ? ' assist' : ' assists')
+        : a.club + ' won met ' + a.s[0] + '-' + a.s[1] + ' van ' + a.tegen;
+      return [galaIcoon[a.k] || '🏅', K.C.GALA[a.k] || a.k, wat + '.' + (a.mijn ? ' Jouw club: +' + K.munt(K.R.galaMunten) + ' munten.' : ''), a.mijn];
+    });
     var d = document.createElement('dialog');
     d.className = 'cb-update cb-szov'; d.setAttribute('aria-labelledby', 'cbSzovKop');
     /* de afsluiting: de schaal voor de kampioen, een pijl omhoog bij promotie (allebei met confetti), een pijl omlaag bij degradatie */
@@ -1673,6 +1683,7 @@
       '<div class="cb-szcijfers">' + cijfers.map(function(c){ return '<div><span>' + c[0] + '</span><b>' + c[1] + '</b><em>' + c[2] + '</em>' + c[3] + '</div>'; }).join('') + '</div>' +
       (verder ? '<p class="cb-szverder">' + verder + '</p>' : '') +
       (punten.length ? K.updateLijst(punten) : '') +
+      (gala.length ? '<h3 class="cb-szgala">Gala van de ' + K.esc(K.C.divNaam(g.div)) + '</h3>' + K.updateLijst(gala) : '') +
       '<div class="cb-rij"><span></span><button type="button" class="cb-knop cb-koraal" data-szdicht="1">' + (laatste ? 'Op naar seizoen ' + (g.seizoen + 1) : 'Sluiten') + '</button></div>';
     document.body.appendChild(d);
     var dicht = function(){ if (auto) K.ls('cb-szov', String(g.seizoen)); if (d.open) d.close(); d.remove(); };

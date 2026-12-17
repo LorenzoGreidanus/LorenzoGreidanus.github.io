@@ -1162,6 +1162,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-szcijfers div{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:rgba(251,246,241,.07);box-shadow:inset 0 0 0 1px rgba(131,165,242,.3)}
 .cb-szcijfers span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:#83A5F2;font-weight:600}.cb-szcijfers b{font-size:1.7rem;font-weight:600;color:#FBF6F1;line-height:1.1}
 .cb-szcijfers em{font-style:normal;font-size:.78rem;color:#C9D3F2}.cb-szcijfers small{font-size:.75rem;font-weight:600;color:#C9D3F2}.cb-szcijfers small.op{color:#83A5F2}.cb-szcijfers small.af{color:#F26749}
+.cb-szgala{margin:16px 0 8px;font:600 1rem Poppins,sans-serif;color:#FBF6F1}
 .cb-szverder{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(234,152,54,.16);box-shadow:inset 0 0 0 1px rgba(234,152,54,.5);font-size:.9rem;color:#FBF6F1}
 .cb-gs .cb-link{font-size:.78rem;font-weight:500;margin-left:6px}
 .cb-tunenaam{flex:1;display:grid;gap:3px;min-width:0}.cb-tunenaam b{flex:none}
