@@ -415,7 +415,7 @@ function snap(tm){
   const kort = s => Object.assign({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst }, (s.blessure || 0) > Date.now() ? { bl: s.blessure } : {}, s.jeugd ? { jg: 1 } : {}, s.jeugd && s.pot > s.kw ? { pt: s.pot } : {});
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
-    ...uiterlijk(tm), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
+    ...uiterlijk(tm), eigen: (tm.basis || []).slice(), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
@@ -1323,7 +1323,7 @@ const LEGENDEDAG = { "2026-12-15": ["Wim van Hanegem", "Phillip Cocu"] };
 const TROOST_VOOR = 10 * 60000;
 /* (v732) Vriendentoernooi: acht clubs spelen voor de lol een knock-out op het digibord. Het telt nergens voor mee:
    geen munten, geen vermoeidheid, geen blessures, geen krant, geen topscorers. De clubs staan hier als hash van hun naam. */
-const VRIEND = { dag: "vriend-2026-12-17", naam: "Vriendentoernooi", clubs: [1257823738, 3985375924, 1813383984, 1107502724, 3107736053, 4107732236, 204512594, 622184190] };
+const VRIEND = { dag: "vriend-2026-12-17b", naam: "Vriendentoernooi", clubs: [1257823738, 3985375924, 1813383984, 1107502724, 3107736053, 4107732236, 204512594, 622184190] };
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -4852,17 +4852,23 @@ export class Clubbaas extends DurableObject {
       if (i >= 0 && !plek[i]) plek[i] = s;
     }
     const mist = hashes.length - plek.filter(Boolean).length;
-    /* iedereen doet mee alsof hij fit en vrij is: de sterkste elf uit de hele selectie, ook wie geblesseerd of geschorst is.
-       De momentopname kent geen blessure- of schorsingsveld dat besteElf leest (alleen bl), dus niemand valt af. */
-    plek.forEach(c => {
-      if (!c) return;
-      const sel = (c.selectie || []).map(s => { const x = Object.assign({}, s, { fit: 100, fitT: nu, fitW: 100 }); delete x.bl; return x; });
-      if (sel.length < 11) return;
-      const ids = C.besteElf(sel, c.formatie, nu), per = {}; sel.forEach(s => { per[s.id] = s; });
-      const elf = ids.map(id => per[id]).filter(Boolean);
-      if (elf.length !== 11) return;
-      c.elf = elf; c.bank = sel.filter(s => ids.indexOf(s.id) < 0).sort((x, y) => y.kw - x.kw).slice(0, 6); c.nietWissel = [];
-    });
+    /* de eigen basis van de club speelt, alsof iedereen fit en vrij is: ook wie geblesseerd of geschorst is. De gewone
+       elf in de momentopname heeft afwezigen al vervangen, dus vraagt de liga de club om een verse opname met de gekozen
+       basis erin (eigen). Lukt dat niet, dan speelt de elf uit de bewaarde opname. */
+    for (let i = 0; i < plek.length; i++){
+      let c = plek[i];
+      if (!c) continue;
+      try {
+        const r = await Promise.race([this.env.CLUBBAAS.get(this.env.CLUBBAAS.idFromName("c:" + c.id)).fetch("https://club/snapnu", { method: "POST", body: "{}" }), new Promise(ok => setTimeout(() => ok(null), 5000))]);
+        const v = r ? await r.json() : null;
+        if (v && v.id === c.id && (v.elf || []).length) c = plek[i] = v;
+      } catch (e){}
+      const fit = s => { const x = Object.assign({}, s, { fit: 100, fitT: nu, fitW: 100 }); delete x.bl; return x; };
+      const sel = (c.selectie || []).map(fit), per = {}; sel.forEach(s => { per[s.id] = s; });
+      const elf = (c.eigen || []).map(id => per[id]).filter(Boolean);
+      if (elf.length === 11 && new Set(c.eigen).size === 11){ c.elf = elf; c.bank = sel.filter(s => c.eigen.indexOf(s.id) < 0).sort((x, y) => y.kw - x.kw).slice(0, 6); }
+      else { c.elf = (c.elf || []).map(fit); c.bank = (c.bank || []).map(fit); }
+    }
     /* de loting: een vaste schud op de dag, zodat opnieuw openen hetzelfde schema geeft */
     const r = C.rng(C.hash(dag + ":loting")), sl = hashes.map((h, i) => plek[i] || null);
     for (let i = sl.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), x = sl[i]; sl[i] = sl[j]; sl[j] = x; }
