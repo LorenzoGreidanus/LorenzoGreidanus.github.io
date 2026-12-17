@@ -473,7 +473,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-markt|clubbaas-inst)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-gesprek|clubbaas-markt|clubbaas-inst)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -508,6 +508,8 @@ async function verdeel(req, env, ctx){
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
       }
       if (bm[1] === "clubbaas-eco") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-eco", { method: "POST", body: "{}" });
+      /* (v739) de beoordelingsgesprekken (burgerschap) van alle clubs */
+      if (bm[1] === "clubbaas-gesprek") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-gesprek", { method: "POST", body: "{}" });
       if (bm[1] === "clubbaas-kans"){
         let opdr = {}; try { opdr = await leesJson(req); } catch (e){}
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-kans", { method: "POST", body: JSON.stringify({ div: +(opdr && opdr.div) || 1, beker: !!(opdr && opdr.beker), kerst: !!(opdr && opdr.kerst) }) });

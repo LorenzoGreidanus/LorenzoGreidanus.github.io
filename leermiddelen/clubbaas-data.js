@@ -50,6 +50,37 @@
   /* Komen er clubs bij, dan krijgt een divisie meer speelrondes en past het seizoen niet meer. De liga plant dan zelf
      speeldagen bij (om 12.00 uur) en geeft ze door met zetExtra. SEIZOENKLAAR: de laatste dag waarop een seizoen nog speelt */
   var EXTRAMEER = [], SEIZOENKLAAR = { 1: '2027-02-20' };
+  /* (v739) het beoordelingsgesprek van de manager (burgerschap). Na elk toernooi scoort de leerling zichzelf op zes
+     onderdelen (1 tot 4), ziet wat het spel zelf zag en kiest een leerdoel. Een gesprek staat drie weken open. */
+  var GESPREK_DELEN = [
+    ['deal', 'Onderhandelen en afspraken', 'Ik onderhandel netjes en kom mijn afspraken met andere clubs na.'],
+    ['eerlijk', 'Eerlijk spel', 'Ik houd me aan de regels en speel eerlijk, ook als niemand kijkt.'],
+    ['geld', 'Omgaan met geld', 'Ik denk na voordat ik munten uitgeef en spaar voor wat ik echt wil.'],
+    ['verlies', 'Winst en verlies', 'Ik blijf sportief, of ik nu win of verlies.'],
+    ['online', 'Gedrag online', 'Ik ben online net zo vriendelijk als in het lokaal.'],
+    ['samen', 'Samen spelen', 'Ik help anderen en speel met de klas, niet alleen voor mezelf.']
+  ];
+  var GESPREK_SCHAAL = ['', 'nog niet', 'soms', 'meestal', 'altijd'];
+  var GESPREKKEN = [
+    { id: 'g-2026-12-klassenbeker', titel: 'Na de Klassenbeker', vanaf: '2026-12-18T10:30:00+01:00' },
+    { id: 'g-2027-01-kerstbeker', titel: 'Na de Kerstbeker', vanaf: '2027-01-04T08:00:00+01:00' },
+    { id: 'g-2027-02-seizoen', titel: 'Na het seizoen', vanaf: '2027-02-22T08:00:00+01:00' }
+  ];
+  /* rem tegen doorklikken: is dit een echte zin van minstens min woorden? Leeg is goed. */
+  function gesprekZin(tekst, min){
+    var t = String(tekst || '').replace(/\s+/g, ' ').trim();
+    var w = t.toLowerCase().split(' ').filter(function(x){ return /[a-zà-ÿ]{2,}/.test(x) && /[aeiouyà-ÿ]/.test(x); });
+    var uniek = w.filter(function(x, i){ return w.indexOf(x) === i; });
+    if (w.length < min) return 'Schrijf een hele zin van minstens ' + min + ' woorden.';
+    if (/(.)\1{3,}/.test(t) || uniek.length < Math.min(min, 4)) return 'Schrijf een echte zin in je eigen woorden.';
+    if (t.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf('ikspaareerst500muntenvoordatikeenspelerkoop') >= 0) return 'Dat is het voorbeeld. Schrijf je eigen doel.';
+    return '';
+  }
+  function gesprekNu(nu){
+    var uit = null;
+    GESPREKKEN.forEach(function(g){ var t = Date.parse(g.vanaf); if (nu >= t && nu < t + 21 * 864e5) uit = g; });
+    return uit;
+  }
   function zetExtra(l){ EXTRAMEER = (Array.isArray(l) ? l : []).filter(function(s){ return /^\d{4}-\d\d-\d\d$/.test(s) && EXTRADAGEN.indexOf(s) < 0; }); }
   /* de speeldagen van de competitie na t, tot en met de dag tot */
   function speeldagenTot(t, tot){ var uit = [], x = t; for (var i = 0; i < 200; i++){ x = volgendeWedstrijd(x + 60000); if (dagVan(x) > tot) break; uit.push(dagVan(x)); } return uit; }
@@ -142,7 +173,7 @@
     /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
     derbyBonus: 100, derbyGelijk: 40, derbyBeker: 50, rivaalWachten: 7, oefenPerDag: 2,
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
-    voorspelGoed: 10, voorspelAlles: 40, kerstPoule: 25,
+    voorspelGoed: 10, voorspelAlles: 40, kerstPoule: 25, gesprekMunten: 100,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
     jeugdPerSeizoen: 2, jeugdGroeiPer: 2,
     /* talenten groeien ook door goede antwoorden: na zoveel goede antwoorden een punt erbij voor het talent dat het verst van zijn plafond is */
@@ -929,7 +960,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR,
+    zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

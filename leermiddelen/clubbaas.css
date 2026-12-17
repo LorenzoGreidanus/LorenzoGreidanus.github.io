@@ -1990,3 +1990,40 @@ html.cb-volopen{overflow:hidden}
 .cb-pl-vsp.vast span{flex:1 1 100%}
 .cb-pl-vsp.goed small{color:#7BD88F;font-weight:700}
 .cb-pl-vsp.fout small{color:#F26749}
+
+/* (v739) het beoordelingsgesprek van de manager (burgerschap) */
+.cb-gesprek{width:min(880px,calc(100% - 24px));overflow:auto}
+.cb-gesprek h2:focus{outline:none}
+.cb-gs-stap{display:flex;gap:6px;margin:-4px 0 12px}
+.cb-gs-stap span{flex:1;height:5px;border-radius:3px;background:rgba(251,246,241,.18)}
+.cb-gs-stap span.aan{background:#EA9836}
+.cb-gs-intro{margin:0 0 10px;font-size:.86rem;line-height:1.45;color:#C9D3F2}
+.cb-gs-rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:8px 0;border-top:1px solid rgba(251,246,241,.14)}
+.cb-gs-rij h3{margin:0;font-size:.9rem;font-weight:600;color:#FBF6F1}
+.cb-gs-rij p{margin:1px 0 0;font-size:.82rem;line-height:1.35;color:#FBF6F1}
+.cb-gs-rij small{display:block;margin-top:2px;font-size:.74rem;line-height:1.35;color:#83A5F2}
+.cb-gs-keus{display:flex;gap:6px}
+.cb-gs-keus button{min-width:72px;min-height:46px;padding:3px 6px;border-radius:10px;border:1.5px solid rgba(251,246,241,.4);background:transparent;color:#FBF6F1;font:600 .72rem Poppins,sans-serif;line-height:1.15;cursor:pointer}
+.cb-gs-keus button b{display:block;font-size:1rem;color:inherit}
+.cb-gs-keus button[aria-pressed="true"]{background:#EA9836;border-color:#EA9836;color:#14224C}
+.cb-gs-tel{margin-right:auto;font-size:.8rem;color:#C9D3F2}
+.cb-gs-tel.fout{color:#FCDED6;font-weight:600}
+.cb-gs-twee{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:8px 24px;align-items:start;margin-bottom:12px}
+.cb-gs-web{display:block;width:100%;height:auto}
+.cb-gs-leg{display:flex;gap:4px 14px;flex-wrap:wrap;margin:2px 0 0;font-size:.74rem;color:#C9D3F2}
+.cb-gs-leg i{display:inline-block;width:16px;height:3px;margin-right:5px;vertical-align:middle;background:#F26749}
+.cb-gs-leg i.oud{height:0;background:none;border-top:2px dashed #83A5F2}
+.cb-gs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cb-gs-chips button{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(251,246,241,.4);background:transparent;color:#FBF6F1;font:600 .8rem Poppins,sans-serif;cursor:pointer}
+.cb-gs-chips button[aria-pressed="true"]{background:#F26749;border-color:#F26749;color:#14224C}
+.cb-gs-label{display:block;margin:0 0 5px;font-size:.84rem;font-weight:600;color:#FBF6F1}
+.cb-gs-tekst{display:block;width:100%;box-sizing:border-box;min-height:70px;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(251,246,241,.4);background:rgba(251,246,241,.08);color:#FBF6F1;font:400 .9rem Poppins,sans-serif;line-height:1.4;resize:vertical}
+.cb-gs-tekst::placeholder{color:#C9D3F2;opacity:.75}
+.cb-gs-keus button:focus-visible,.cb-gs-chips button:focus-visible,.cb-gs-tekst:focus-visible{outline:2px solid #FBF6F1;outline-offset:2px}
+.cb-gs-fout{min-height:1.3em;margin:6px 0 0;font-size:.8rem;font-weight:600;color:#FCDED6}
+.cb-gs-oud{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(131,165,242,.14)}
+.cb-gs-oud p{margin:3px 0 0;font-size:.86rem;line-height:1.4;color:#FBF6F1}
+.cb-gs-oud em{display:block;margin-top:2px;font-style:normal;font-size:.78rem;color:#83A5F2}
+.cb-watnu-links{display:flex;gap:14px;align-items:center}
+@media (max-width:640px){.cb-gs-rij{grid-template-columns:1fr}.cb-gs-keus button{flex:1;min-width:0}.cb-gs-twee{grid-template-columns:1fr}.cb-gesprek .cb-rij .cb-knop{flex:1 1 auto}}
+@media (max-height:800px) and (min-width:641px){.cb-gesprek{padding:14px 20px}.cb-gesprek h2{margin-bottom:8px}.cb-gs-rij{padding:5px 0}.cb-gs-keus button{min-height:44px}.cb-gs-intro{font-size:.82rem;margin-bottom:6px}}

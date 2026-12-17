@@ -335,6 +335,24 @@ function nieuweClub(id, naam, k1, k2, logo){
     gekocht: [], seizoen: 1, bod: null, zeges: 0, namen: C.NAMEN_VERSIE,
     tenues: C.tenues({ k1, k2, patroon: "strepen" }), vorm: "schild", letters: "", stadionNaam: "", bezit: [] };
 }
+/* (v739) het beoordelingsgesprek (burgerschap): wat het spel zelf zag sinds het vorige gesprek, per onderdeel in een
+   gewone zin. De tellers staan in tm.gt en beginnen na elk gesprek opnieuw. Eerlijk spel kan het spel niet meten. */
+const GT_START = Date.parse("2026-12-17T00:00:00+01:00");
+function gesprekOpen(tm, nu){
+  const g = C.gesprekNu(nu) || (tm.gtTest ? { id: tm.gtTest, titel: "Proefgesprek" } : null);
+  return g && !(tm.gesprekken || []).some(x => x.id === g.id) ? { id: g.id, titel: g.titel } : null;
+}
+function gesprekFeiten(tm){
+  const g = tm.gt || {}, n = k => g[k] || 0, e = tm.eco || {}, mv = (a, een, meer) => a + " " + (a === 1 ? een : meer);
+  return {
+    deal: n("vs") || n("deal") ? "Je deed " + mv(n("vs"), "voorstel", "voorstellen") + " aan andere clubs en sloot " + mv(n("deal"), "deal", "deals") + "." : "Je deed geen voorstel aan een andere club en sloot geen deal.",
+    eerlijk: "Dit kan het spel niet meten. Bedenk zelf: bood je eerlijke prijzen en hield je je aan de regels?",
+    geld: "Je hebt " + tm.munten + " munten. Deze week kwam er " + (e.in || 0) + " bij en ging er " + (e.uit || 0) + " uit. Stadion niveau " + (tm.stadion || 1) + ", trainingscomplex niveau " + (tm.complex || 1) + ".",
+    verlies: n("verl") ? "Je verloor " + mv(n("verl"), "wedstrijd", "wedstrijden") + ". Na " + n("terug") + " daarvan was je binnen twee dagen weer bij je club." : "Je verloor geen wedstrijd in de competitie.",
+    online: n("woord") ? "Het spel hield " + mv(n("woord"), "bericht", "berichten") + " van je tegen om de woorden." : "Het spel hield geen bericht van je tegen.",
+    samen: "Je nodigde " + n("nodig") + " keer een klasgenoot uit voor een oefenwedstrijd, nam " + mv(n("oefen"), "uitnodiging", "uitnodigingen") + " aan en sloot " + mv(n("huur"), "huurdeal", "huurdeals") + "."
+  };
+}
 /* klopt de opstelling nog (na een verkoop bijvoorbeeld)? Anders de beste elf. */
 function zorgElf(tm){
   const ids = tm.spelers.map(s => s.id), b = tm.basis || [];
@@ -1816,6 +1834,7 @@ export class Clubbaas extends DurableObject {
             }
             if (!x.vrij){
               const r = tm.reeks = tm.reeks || { nul: 0, ong: 0 };
+              if (x.u === "v"){ this.gtel("verl"); tm.gtV = Date.now(); }
               r.nul = x.tegenGoals === 0 ? r.nul + 1 : 0; r.ong = x.u !== "v" ? r.ong + 1 : 0;
               if (x.u === "w") this.prestatie("zege");
               if (r.nul >= 3) this.prestatie("muur");
@@ -2439,6 +2458,7 @@ export class Clubbaas extends DurableObject {
         : await this.naarLiga(p.slice(1), { id: tm.id, code: String(o.code || ""), snap: snap(tm), div: tm.div });
       if (r.fout) return json({ fout: r.fout }, 409);
       if (r.gespeeld) this.oefenGespeeld(r.gespeeld);
+      if (p === "/oefen-ja" && r.gespeeld) this.gtel("oefen"); else if (p === "/oefen" && r.verstuurd) this.gtel("nodig");
       await this.bewaarClub(false);
       let liga = null;
       try { liga = this.metVerleng(await this.naarLiga("stand", { div: tm.div, id: tm.id })); } catch (e){ liga = null; }
@@ -2566,6 +2586,8 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/hier"){
       let s = "";
+      /* (v739) terug bij je club binnen twee dagen na een verloren wedstrijd: dat telt voor het beoordelingsgesprek */
+      if (tm.gtV){ if (Date.now() - tm.gtV < 2 * 864e5 && Date.now() - tm.gtV > 20 * 60000) this.gtel("terug"); if (Date.now() - tm.gtV > 20 * 60000){ delete tm.gtV; await this.bewaarClub(false); } }
       if (tm.div) try { s = (await this.naarLiga("hier", { id: tm.id })).s || ""; } catch (e){}
       return json({ ok: true, s });
     }
@@ -2601,6 +2623,35 @@ export class Clubbaas extends DurableObject {
       return json({ ok: true, poll: r.poll });
     }
     /* (v736) de poules van de Kerstbeker voorspellen: per poule de nummers 1 en 2 */
+    /* (v739) het beoordelingsgesprek van de manager: zes scores van jezelf, een leerdoel in eigen woorden en,
+       als er een vorig gesprek was, of dat doel gelukt is. Een keer per gesprek; het levert R.gesprekMunten op.
+       De docent leest het in beheer: de liga bewaart een kopie onder gesprek:<id>, los van de momentopname. */
+    if (p === "/testgesprek"){ tm.gtTest = String((o && o.id) || ""); if (!tm.gtTest) delete tm.gtTest; if (o && o.wis){ delete tm.gesprekken; } await this.bewaarClub(false); return json({ club: this.publiek() }); }
+    if (p === "/gesprek"){
+      const nu = Date.now(), open = gesprekOpen(tm, nu);
+      if (!open) return json({ fout: "Er is nu geen beoordelingsgesprek, of je hebt het al gevoerd." }, 409);
+      const zelf = {}, oz = (o.zelf && typeof o.zelf === "object") ? o.zelf : {}, od = (o.doel && typeof o.doel === "object") ? o.doel : {};
+      for (const d of C.GESPREK_DELEN){ const v = Math.floor(+oz[d[0]]); if (!(v >= 1 && v <= 4)) return json({ fout: "Geef elk onderdeel een score." }, 400); zelf[d[0]] = v; }
+      /* remmen tegen doorklikken: niet overal hetzelfde cijfer en een echte zin (dezelfde regel als op de pagina: C.gesprekZin) */
+      if (new Set(Object.keys(zelf).map(k => zelf[k])).size === 1) return json({ fout: "Je gaf overal hetzelfde cijfer. Kies per zin wat echt bij je past." }, 400);
+      const schoonZin = t => String(t || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+      const dk = String(od.k || ""), tekst = schoonZin(od.tekst);
+      if (!C.GESPREK_DELEN.some(d => d[0] === dk)) return json({ fout: "Kies waar je aan gaat werken." }, 400);
+      { const zf = C.gesprekZin(tekst, 6); if (zf) return json({ fout: zf }, 400); }
+      tm.gesprekken = tm.gesprekken || [];
+      const vorig = tm.gesprekken[tm.gesprekken.length - 1], gelukt = ["ja", "deels", "nee"].indexOf(o.vorig) >= 0 ? o.vorig : "";
+      if (vorig && !gelukt) return json({ fout: "Zeg eerst of je vorige doel gelukt is." }, 400);
+      const g = { id: open.id, titel: open.titel, t: nu, zelf, feiten: gesprekFeiten(tm), doel: { k: dk, tekst } };
+      if (vorig) g.vorig = gelukt;
+      g.duur = Math.max(0, Math.min(3600, Math.floor(+o.duur || 0)));
+      tm.gesprekken.push(g); tm.gesprekken = tm.gesprekken.slice(-12);
+      tm.gt = { t0: nu };
+      tm.munten += R.gesprekMunten;
+      tm.nieuws.unshift({ t: nu, s: "gesprek", munten: R.gesprekMunten }); tm.nieuws = tm.nieuws.slice(0, 12);
+      await this.bewaarClub(false);
+      try { await this.naarLiga("gesprek", { id: tm.id, naam: tm.naam, div: tm.div || 0, lijst: tm.gesprekken }); } catch (e){}
+      return json({ club: this.publiek() });
+    }
     if (p === "/kerstvoorspel"){
       let r = null;
       try { r = await this.naarLiga("kerstvoorspel", { id: tm.id, g: String(o.g || ""), a: o.a | 0, b: o.b | 0 }); } catch (e){ r = null; }
@@ -2665,12 +2716,12 @@ export class Clubbaas extends DurableObject {
       if (!(bedrag >= R.vsMin)) return json({ fout: "bied minstens " + R.vsMin + " munten" }, 400);
       if (bedrag > tm.munten) return json({ fout: "zoveel munten heb je niet" }, 409);
       const zinB = vsBericht(o.zin);
-      if (zinB === null) return json({ fout: "kies andere woorden voor je bericht" }, 400);
+      if (zinB === null){ this.gtel("woord"); await this.bewaarClub(false); return json({ fout: "kies andere woorden voor je bericht" }, 400); }
       tm.vsGeld = tm.vsGeld || {};
       if (tm.spelers.length + Object.keys(tm.vsGeld).length + Object.keys(tm.biedt || {}).length >= R.selectieMax(tm.complex)) return json({ fout: "je selectie is (bijna) vol: verkoop eerst iemand of bouw je trainingscomplex uit" }, 409);
       const r = await this.naarLiga("vs-nieuw", { id: tm.id, naam: tm.naam, div: tm.div, naar: String(o.naar || ""), speler: String(o.speler || ""), soort, dagen, bedrag, zin: zinB });
       if (!r.ok) return json({ fout: r.fout || "dat lukte niet" }, 409);
-      tm.munten -= bedrag; tm.vsGeld[r.vs] = bedrag;
+      tm.munten -= bedrag; tm.vsGeld[r.vs] = bedrag; this.gtel("vs");
       await this.bewaarClub(false);
       return json({ club: this.publiek(), lijst: r.lijst });
     }
@@ -2682,7 +2733,7 @@ export class Clubbaas extends DurableObject {
       tm.vsGeld = tm.vsGeld || {};
       /* een bericht bij een nee of een tegenbod */
       const zinA = vsBericht(o.zin);
-      if (zinA === null) return json({ fout: "kies andere woorden voor je bericht" }, 400);
+      if (zinA === null){ this.gtel("woord"); await this.bewaarClub(false); return json({ fout: "kies andere woorden voor je bericht" }, 400); }
       let r;
       if (bij){
         /* een voorstel aan jou: ja, nee of een tegenbod */
@@ -2698,6 +2749,7 @@ export class Clubbaas extends DurableObject {
           if (!r.ok) return json({ fout: r.fout || "dat lukte niet" }, 409);
           tm.spelers = tm.spelers.filter(y => y !== sp); tm.munten += bij.bedrag; zorgElf(tm);
           tm.nieuws.unshift({ t: Date.now(), s: bij.soort === "huur" ? "verhuurd" : "vsverkocht", naam: sp.naam, club: bij.vanNaam, bedrag: bij.bedrag, tot: r.tot });
+          this.gtel(bij.soort === "huur" ? "huur" : "deal");
         } else if (keuze === "tegen"){
           const b = Math.floor(+o.bedrag || 0);
           if (!(b >= R.vsMin) || b === bij.bedrag) return json({ fout: "kies een ander bedrag" }, 400);
@@ -2780,6 +2832,8 @@ export class Clubbaas extends DurableObject {
     }
     return json({ fout: "onbekend" }, 404);
   }
+  /* (v739) een teller voor het beoordelingsgesprek: wat de manager deed sinds het vorige gesprek */
+  gtel(k){ const tm = this.tm; tm.gt = tm.gt || { t0: Date.now() }; tm.gt[k] = (tm.gt[k] || 0) + 1; }
   /* een prestatie toekennen (een keer) met een bericht in het nieuws */
   prestatie(id){
     const tm = this.tm; tm.prestaties = tm.prestaties || {};
@@ -2814,7 +2868,7 @@ export class Clubbaas extends DurableObject {
       else if (x.s === "vsTerug"){ tm.vsGeld = tm.vsGeld || {}; const b = tm.vsGeld[x.vs] != null ? tm.vsGeld[x.vs] : (x.bedrag || 0); delete tm.vsGeld[x.vs]; tm.munten += b; tm.nieuws.unshift({ t: Date.now(), s: "vsterug", naam: x.naam, club: x.club, reden: x.reden, bedrag: b, zin: x.zin || undefined }); }
       else if (x.s === "vsJa"){
         /* je bod is aangenomen: de speler komt erbij (gehuurd: tot x.tot) */
-        tm.vsGeld = tm.vsGeld || {}; delete tm.vsGeld[x.vs];
+        tm.vsGeld = tm.vsGeld || {}; delete tm.vsGeld[x.vs]; this.gtel(x.soort === "huur" ? "huur" : "deal");
         const sp = x.speler || {}, nieuw = { id: (x.soort === "huur" ? "h" : "k") + willekeur(7), naam: sp.naam, rol: sp.rol, pos: sp.pos, kw: sp.kw, fit: sp.fit == null ? 100 : sp.fit, fitT: sp.fitT || Date.now() };
         /* een talent blijft een talent bij zijn nieuwe club (gekocht of gehuurd): hij groeit daar verder */
         if (sp.pot) nieuw.pot = sp.pot;
@@ -2884,7 +2938,7 @@ export class Clubbaas extends DurableObject {
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: basisWaarde(s), geel: s.geel || 0, geschorst: s.geschorst || 0, blessure: (s.blessure || 0) > nu ? s.blessure : undefined, academie: (s.academie || 0) > nu ? s.academie : undefined, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined, huur: s.huur ? Object.assign({}, s.huur, { sinds: huurSinds(tm, s) }) : undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], scout: tm.scout || 1,
-      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, lijst: tm.rivaal.lijst || [], beker: tm.rivaal.beker || "", kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, achter: tm.divGem ? { gem: tm.divGem, verschil: achterstand(tm), korting: achter(tm) ? R.marktKorting : 0 } : null, svw: tm.svw || [], prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel > nu ? tm.scoutRapport : null, vormlijst: tm.vormlijst || [], opstSets: tm.opstSets || [], doel: tm.doel && tm.doel.seizoen === tm.seizoen ? tm.doel : null, szRonde: tm.szRonde && tm.szRonde.seizoen === tm.seizoen ? tm.szRonde.r : 0, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
+      rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, lijst: tm.rivaal.lijst || [], beker: tm.rivaal.beker || "", kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, achter: tm.divGem ? { gem: tm.divGem, verschil: achterstand(tm), korting: achter(tm) ? R.marktKorting : 0 } : null, svw: tm.svw || [], gesprek: { open: gesprekOpen(tm, nu), lijst: tm.gesprekken || [], feiten: gesprekFeiten(tm), sinds: (tm.gt && tm.gt.t0) || GT_START }, prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel > nu ? tm.scoutRapport : null, vormlijst: tm.vormlijst || [], opstSets: tm.opstSets || [], doel: tm.doel && tm.doel.seizoen === tm.seizoen ? tm.doel : null, szRonde: tm.szRonde && tm.szRonde.seizoen === tm.seizoen ? tm.szRonde.r : 0, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
       fans: tm.fans || R.fansStart, fansVorig: tm.fansVorig || tm.fans || R.fansStart, talentV: tm.talentV || 0,
       rec: tm.rec ? { groot: tm.rec.groot, meeste: tm.rec.meeste, reeks: tm.rec.reeks || 0, top: Object.keys(tm.rec.goals || {}).sort((a, b) => tm.rec.goals[b] - tm.rec.goals[a]).slice(0, 3).map(n => ({ naam: n, g: tm.rec.goals[n] })) } : null,
       pers: tm.pers || null, persWed: (() => { const w = (tm.nieuws || []).filter(n => n.s === "wedstrijd")[0]; return w ? { ronde: w.ronde, u: w.u, tegen: w.tegen, thuis: w.thuis, voor: w.voor, tegenGoals: w.tegenGoals } : null; })(),
@@ -5535,6 +5589,18 @@ export class Clubbaas extends DurableObject {
       if (pu && o.sluit){ pu.eind = Date.now() - 1000; await this.sluitTopper(div); }
       return json({ ok: true, topper: pu || null, idx: lg.prijsIdx || 1 });
     }
+    /* (v739) de beoordelingsgesprekken: een kopie per club, alleen voor de docent in beheer */
+    if (p === "/gesprek"){
+      const id = String(o.id || ""); if (!id) return json({ fout: "geen club" });
+      await this.ctx.storage.put("gesprek:" + id, { naam: String(o.naam || "").slice(0, 40), div: o.div | 0, lijst: Array.isArray(o.lijst) ? o.lijst.slice(-12) : [] });
+      return json({ ok: true });
+    }
+    if (p === "/beheer-gesprek"){
+      const m = await this.ctx.storage.list({ prefix: "gesprek:" }), clubs = [];
+      for (const [k, v] of m) clubs.push({ id: k.slice(8), naam: v.naam, div: v.div, lijst: v.lijst || [] });
+      clubs.sort((a, b) => (a.div || 99) - (b.div || 99) || String(a.naam).localeCompare(String(b.naam)));
+      return json({ delen: C.GESPREK_DELEN, schaal: C.GESPREK_SCHAAL, gesprekken: C.GESPREKKEN, clubs });
+    }
     if (p === "/beheer-eco") return json(await this.ecoOverzicht());
     if (p === "/pupiltest"){
       if (o.wis){ if (this.lg.pupil){ await this.laadEig(); if (this.eig[this.lg.pupil.naam] === "pupil") delete this.eig[this.lg.pupil.naam]; await this.bewaarEig(); } delete this.lg.pupil; await this.bewaarLiga(); return json({ ok: true }); }
@@ -6759,6 +6825,10 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/leesvraag" && req.method === "POST") return post("/leesvraag", { art: String(o.art || "").slice(0, 20), keuze: +o.keuze });
   if (p === "/stem" && req.method === "POST") return post("/stem", { keuze: +o.keuze });
+  if (p === "/gesprek" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-gesprek", 20, 60)) return json({ fout: "even wachten" }, 429);
+    return post("/gesprek", { zelf: o.zelf, doel: o.doel, vorig: o.vorig, duur: o.duur });
+  }
   if (p === "/kerstvoorspel" && req.method === "POST"){
     if (!await hulp.magDoor("cb-voorspel", 400, 60)) return json({ fout: "even wachten" }, 429);
     return post("/kerstvoorspel", { g: o.g, a: o.a, b: o.b });
@@ -6900,6 +6970,14 @@ export async function behandel(req, env, url, hulp){
   if (p === "/test/cadeau" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
     return post("/testcadeau", { dag: o.dag, wis: !!o.wis });
+  }
+  if (p === "/test/gesprek" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return post("/testgesprek", { id: typeof o.id === "string" ? o.id.slice(0, 40) : "", wis: !!o.wis });
+  }
+  if (p === "/test/beheer-gesprek" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/beheer-gesprek", { method: "POST", body: "{}" });
   }
   if (p === "/test/munten" && req.method === "POST"){
     if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);

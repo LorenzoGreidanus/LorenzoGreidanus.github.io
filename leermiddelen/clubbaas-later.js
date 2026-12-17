@@ -1721,6 +1721,125 @@
     d.showModal();
     d.querySelector('[data-szdicht]').focus({ preventScroll: true }); d.scrollTop = 0;
   }
-  window.CBLATER = { tekenKrant: tekenKrant, tekenClub: tekenClub, tekenTransfers: tekenTransfers, tekenStand: tekenStand, tekenBeker: tekenBeker, tekenErelijst: tekenErelijst, startLoting: startLoting, szOverzicht: szOverzicht };
+  /* ---------- (v739) het beoordelingsgesprek van de manager (burgerschap) ----------
+     Na elk toernooi: zes zinnen met een score van 1 tot 4, ernaast wat het spel zelf zag, dan het web (met het vorige
+     gesprek als stippellijn) en een leerdoel in eigen woorden. Zonder open gesprek: het overzicht van eerdere gesprekken. */
+  var GS_KORT = { deal: 'Afspraken', eerlijk: 'Eerlijk spel', geld: 'Geld', verlies: 'Winst en verlies', online: 'Online', samen: 'Samen' };
+  function gsWeb(nu, oud){
+    var D = K.C.GESPREK_DELEN, n = D.length, cx = 180, cy = 138, r = 90, uit = '';
+    var punt = function(i, v){ var a = -Math.PI / 2 + i * 2 * Math.PI / n, d = r * v / 4; return [+(cx + d * Math.cos(a)).toFixed(1), +(cy + d * Math.sin(a)).toFixed(1)]; };
+    var veel = function(f){ return D.map(function(d, i){ return punt(i, f(d[0])).join(','); }).join(' '); };
+    [1, 2, 3, 4].forEach(function(k){ uit += '<polygon points="' + veel(function(){ return k; }) + '" fill="none" stroke="#FBF6F1" stroke-opacity="' + (k === 4 ? .5 : .2) + '"/>'; });
+    D.forEach(function(d, i){
+      var e = punt(i, 4), l = punt(i, 4.7);
+      uit += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#FBF6F1" stroke-opacity=".2"/>' +
+        '<text x="' + l[0] + '" y="' + l[1] + '" text-anchor="' + (Math.abs(l[0] - cx) < 8 ? 'middle' : l[0] > cx ? 'start' : 'end') + '" dominant-baseline="middle" font-size="11.5" font-weight="600" fill="#FBF6F1">' + K.esc(GS_KORT[d[0]] || d[1]) + '</text>';
+    });
+    if (oud) uit += '<polygon points="' + veel(function(k){ return oud[k] || 0; }) + '" fill="none" stroke="#83A5F2" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>';
+    if (nu){
+      uit += '<polygon points="' + veel(function(k){ return nu[k] || 0; }) + '" fill="#F26749" fill-opacity=".3" stroke="#F26749" stroke-width="2.5" stroke-linejoin="round"/>';
+      D.forEach(function(d, i){ var q = punt(i, nu[d[0]] || 0); uit += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4" fill="#F26749" stroke="#14224C" stroke-width="1.5"/>'; });
+    }
+    var zeg = nu ? D.map(function(d){ return d[1] + ' ' + (nu[d[0]] || 0) + ' van 4'; }).join(', ') : 'nog geen scores';
+    return '<svg class="cb-gs-web" viewBox="0 0 360 276" role="img" aria-label="Jouw web: ' + K.esc(zeg) + '">' + uit + '</svg>' +
+      '<p class="cb-gs-leg"><span><i></i>dit gesprek</span>' + (oud ? '<span><i class="oud"></i>vorig gesprek</span>' : '') + '<span>midden = nog niet, rand = altijd</span></p>';
+  }
+  function gesprek(klaar){
+    var gs = K.club.gesprek; if (!gs || document.getElementById('cbGesprek')) return;
+    var D = K.C.GESPREK_DELEN, SCH = K.C.GESPREK_SCHAAL, lijst = gs.lijst || [], vorig = lijst[lijst.length - 1] || null, open = gs.open, munten = K.R.gesprekMunten;
+    var st = { stap: open ? (vorig ? 0 : 1) : 9, zelf: {}, vorig: '', dk: '', tekst: '', start: Date.now() };
+    var titel = function(k){ var x = D.filter(function(y){ return y[0] === k; })[0]; return x ? x[1] : k; };
+    var datum = function(t){ return new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); };
+    var GELUKT = { ja: 'gelukt', deels: 'een beetje gelukt', nee: 'nog niet gelukt' };
+    var d = document.createElement('dialog');
+    d.id = 'cbGesprek'; d.className = 'cb-update cb-gesprek'; d.setAttribute('aria-labelledby', 'cbGesprekKop');
+    var kop = function(t, stap){
+      var n = vorig ? 3 : 2, nu = vorig ? stap : stap - 1, balk = '';
+      if (stap <= 2) for (var i = 0; i < n; i++) balk += '<span' + (i <= nu ? ' class="aan"' : '') + '></span>';
+      return '<p class="cb-update-sub">beoordelingsgesprek' + (open ? ' · ' + K.esc(open.titel.toLowerCase()) : '') + '</p><h2 id="cbGesprekKop" tabindex="-1">' + t + '</h2>' + (balk ? '<div class="cb-gs-stap" aria-hidden="true">' + balk + '</div>' : '');
+    };
+    var doelBlok = function(g, kopje){ return '<div class="cb-gs-oud"><b>' + kopje + ': ' + K.esc(titel(g.doel.k).toLowerCase()) + '</b><p>“' + K.esc(g.doel.tekst) + '”</p></div>'; };
+    function teken(){
+      var h = '';
+      if (st.stap === 0){
+        h = kop('Eerst terugkijken', 0) + doelBlok(vorig, 'Je doel van ' + datum(vorig.t)) +
+          '<p class="cb-gs-intro">Is dat gelukt? Wees eerlijk: van een doel dat niet lukte leer je ook.</p>' +
+          '<div class="cb-gs-chips" role="group" aria-label="Is je vorige doel gelukt?">' + [['ja', 'Ja, gelukt'], ['deels', 'Een beetje'], ['nee', 'Nee, nog niet']].map(function(x){ return '<button type="button" data-gsvorig="' + x[0] + '" aria-pressed="' + (st.vorig === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-gs="dicht">Later</button><button type="button" class="cb-knop cb-koraal" data-gs="verder"' + (st.vorig ? '' : ' disabled') + '>Verder</button></div>';
+      } else if (st.stap === 1){
+        h = kop('Hoe leidde jij je club?', 1) +
+          '<p class="cb-gs-intro">Een manager wordt beoordeeld op meer dan de uitslag. Geef jezelf bij elke zin een eerlijke score. Er is geen goed of fout. Je docent leest mee. Onder elke zin staat wat het spel zag sinds ' + datum(gs.sinds) + '.</p>' +
+          D.map(function(x){
+            return '<div class="cb-gs-rij"><div><h3>' + K.esc(x[1]) + '</h3><p>' + K.esc(x[2]) + '</p><small>' + K.esc((gs.feiten || {})[x[0]] || '') + '</small></div>' +
+              '<div class="cb-gs-keus" role="group" aria-label="' + K.esc(x[1]) + '">' + [1, 2, 3, 4].map(function(v){ return '<button type="button" data-gsdeel="' + x[0] + '" data-gsv="' + v + '" aria-pressed="' + (st.zelf[x[0]] === v) + '"><b>' + v + '</b>' + SCH[v] + '</button>'; }).join('') + '</div></div>';
+          }).join('') +
+          '<div class="cb-rij"><span class="cb-gs-tel" id="cbGsTel"></span>' + (vorig ? '<button type="button" class="cb-knop cb-rand" data-gs="terug">Terug</button>' : '<button type="button" class="cb-knop cb-rand" data-gs="dicht">Later</button>') + '<button type="button" class="cb-knop cb-koraal" data-gs="verder">Verder</button></div>';
+      } else if (st.stap === 2){
+        var laag = D.slice().sort(function(a, b){ return st.zelf[a[0]] - st.zelf[b[0]]; })[0];
+        h = kop('Dit is jouw web', 2) + '<div class="cb-gs-twee"><div>' + gsWeb(st.zelf, vorig && vorig.zelf) + '</div><div>' +
+          '<p class="cb-gs-intro">Waar het web naar binnen deukt, valt het meest te winnen. Bij jou is dat <b>' + K.esc(laag[1].toLowerCase()) + '</b>. Kies zelf een onderdeel waar je de komende weken aan werkt.</p>' +
+          '<div class="cb-gs-chips" role="group" aria-label="Kies een onderdeel">' + D.map(function(x){ return '<button type="button" data-gsdoel="' + x[0] + '" aria-pressed="' + (st.dk === x[0]) + '">' + K.esc(x[1]) + '</button>'; }).join('') + '</div>' +
+          '<label class="cb-gs-label" for="cbGsTekst">Schrijf in een zin wat je gaat doen.</label>' +
+          '<textarea id="cbGsTekst" class="cb-gs-tekst" maxlength="160" rows="2" placeholder="Bijvoorbeeld: ik spaar eerst 500 munten voordat ik een speler koop.">' + K.esc(st.tekst) + '</textarea>' +
+          '<p class="cb-gs-fout" id="cbGsFout" role="status"></p></div></div>' +
+          '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-gs="terug">Terug</button><button type="button" class="cb-knop cb-koraal" data-gs="klaar">Afronden: +' + K.munt(munten) + ' munten</button></div>';
+      } else if (st.stap === 3){
+        var g = lijst[lijst.length - 1], eerder = lijst[lijst.length - 2];
+        h = kop('Afspraak gemaakt', 3) + '<div class="cb-gs-twee"><div>' + gsWeb(g.zelf, eerder && eerder.zelf) + '</div><div>' + doelBlok(g, 'Jouw doel') +
+          '<p class="cb-gs-intro">Bij het volgende gesprek kijk je of het gelukt is. Je kreeg ' + K.munt(munten) + ' munten. Je gesprekken vind je terug bij Wat nu.</p></div></div>' +
+          '<div class="cb-rij"><button type="button" class="cb-knop cb-koraal" data-gs="dicht">Sluiten</button></div>';
+      } else {
+        var l = lijst[lijst.length - 1], e2 = lijst[lijst.length - 2];
+        h = kop('Mijn beoordelingsgesprekken', 9) + (l ? '<div class="cb-gs-twee"><div>' + gsWeb(l.zelf, e2 && e2.zelf) + '</div><div class="cb-gs-lijst">' +
+          lijst.slice().reverse().map(function(g, i){ var na = lijst[lijst.length - i]; return '<div class="cb-gs-oud"><b>' + K.esc(g.titel) + ' · ' + datum(g.t) + '</b><p>Doel bij ' + K.esc(titel(g.doel.k).toLowerCase()) + ': “' + K.esc(g.doel.tekst) + '”' + (na && na.vorig ? ' <em>Later zei je: ' + GELUKT[na.vorig] + '.</em>' : '') + '</p></div>'; }).join('') + '</div></div>'
+          : '<p class="cb-gs-intro">Je hebt nog geen gesprek gevoerd. Na het volgende toernooi staat het bij Wat nu.</p>') +
+          '<div class="cb-rij"><button type="button" class="cb-knop cb-koraal" data-gs="dicht">Sluiten</button></div>';
+      }
+      d.innerHTML = h; d.scrollTop = 0;
+      var k = d.querySelector('#cbGesprekKop'); if (k && d.open) k.focus();
+      telBij();
+    }
+    function telBij(){
+      var t = d.querySelector('#cbGsTel'); if (!t) return;
+      var n = D.filter(function(x){ return st.zelf[x[0]]; }).length;
+      t.textContent = n < D.length ? n + ' van ' + D.length + ' ingevuld' : 'Alles ingevuld';
+    }
+    var fout = function(t){ var f = d.querySelector('#cbGsFout'); if (f) f.textContent = t; };
+    var dicht = function(){ if (d.open) d.close(); d.remove(); };
+    d.addEventListener('cancel', function(){ setTimeout(function(){ d.remove(); }, 0); });
+    d.addEventListener('input', function(e){ if (e.target.id === 'cbGsTekst'){ st.tekst = e.target.value; fout(''); } });
+    d.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if (!b){ if (e.target === d && (st.stap === 3 || st.stap === 9)) dicht(); return; }
+      var groep = function(attr, waarde){ [].forEach.call(d.querySelectorAll('[' + attr + ']'), function(x){ if (!waarde || x.getAttribute(waarde[0]) === waarde[1]) x.setAttribute('aria-pressed', String(x === b)); }); };
+      if (b.hasAttribute('data-gsvorig')){ st.vorig = b.getAttribute('data-gsvorig'); groep('data-gsvorig'); d.querySelector('[data-gs="verder"]').disabled = false; return; }
+      if (b.hasAttribute('data-gsdeel')){ var dl = b.getAttribute('data-gsdeel'); st.zelf[dl] = +b.getAttribute('data-gsv'); groep('data-gsdeel', ['data-gsdeel', dl]); telBij(); return; }
+      if (b.hasAttribute('data-gsdoel')){ st.dk = b.getAttribute('data-gsdoel'); groep('data-gsdoel'); fout(''); return; }
+      var wat = b.getAttribute('data-gs');
+      if (wat === 'dicht') return dicht();
+      if (wat === 'terug'){ st.stap--; return teken(); }
+      if (wat === 'verder'){
+        var zegTel = function(z){ var t = d.querySelector('#cbGsTel'); if (t){ t.textContent = z; t.classList.add('fout'); } };
+        if (st.stap === 1 && D.some(function(x){ return !st.zelf[x[0]]; })) return zegTel('Geef eerst elke zin een score.');
+        if (st.stap === 1 && D.every(function(x){ return st.zelf[x[0]] === st.zelf[D[0][0]]; })) return zegTel('Je gaf overal hetzelfde cijfer. Niemand is overal even goed: kies per zin wat echt bij je past.');
+        st.stap++; return teken();
+      }
+      if (wat === 'klaar'){
+        var tekst = st.tekst.replace(/\s+/g, ' ').trim();
+        if (!st.dk) return fout('Kies eerst een onderdeel.');
+        var zf = K.C.gesprekZin(tekst, 6); if (zf) return fout(zf);
+        b.disabled = true;
+        K.api('/gesprek', { zelf: st.zelf, doel: { k: st.dk, tekst: tekst }, vorig: st.vorig, duur: Math.round((Date.now() - st.start) / 1000) }).then(function(j){
+          if (!j || !j.club){ b.disabled = false; return fout((j && j.fout) || 'Dat lukte niet. Probeer het nog eens.'); }
+          if (klaar) klaar(j);
+          gs = j.club.gesprek; lijst = gs.lijst || []; st.stap = 3; teken();
+        });
+      }
+    });
+    document.body.appendChild(d);
+    teken();
+    d.showModal();
+    var k0 = d.querySelector('#cbGesprekKop'); if (k0) k0.focus();
+  }
+  window.CBLATER = { gesprek: gesprek, tekenKrant: tekenKrant, tekenClub: tekenClub, tekenTransfers: tekenTransfers, tekenStand: tekenStand, tekenBeker: tekenBeker, tekenErelijst: tekenErelijst, startLoting: startLoting, szOverzicht: szOverzicht };
   if (K.laterKlaar) K.laterKlaar();
 })();
