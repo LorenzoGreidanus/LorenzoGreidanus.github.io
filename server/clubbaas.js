@@ -2600,6 +2600,13 @@ export class Clubbaas extends DurableObject {
       if (!r || !r.ok) return json({ fout: (r && r.fout) || "dat lukte niet" }, 409);
       return json({ ok: true, poll: r.poll });
     }
+    /* (v736) de poules van de Kerstbeker voorspellen: per poule de nummers 1 en 2 */
+    if (p === "/kerstvoorspel"){
+      let r = null;
+      try { r = await this.naarLiga("kerstvoorspel", { id: tm.id, g: String(o.g || ""), a: o.a | 0, b: o.b | 0 }); } catch (e){ r = null; }
+      if (!r || !r.ok) return json({ fout: (r && r.fout) || "dat lukte niet" }, 409);
+      return json({ ok: true });
+    }
     if (p === "/voorspel"){
       let r = null;
       try { r = await this.naarLiga("voorspel", { id: tm.id, div: tm.div || 1, i: +o.i, k: String(o.k || "") }); } catch (e){ r = null; }
@@ -2836,6 +2843,7 @@ export class Clubbaas extends DurableObject {
       if (x.s === "gewonnen") this.prestatie("veiling");
       if (x.s === "voorspeld" && x.van >= 3 && x.goed === x.van) this.prestatie("voorspeller");
       if (x.s === "svw"){ tm.svw = (tm.svw || []).concat([{ naam: x.naam, week: x.week, t: Date.now(), g: x.g, a: x.a }]).slice(-30); tm.nieuws.unshift({ t: Date.now(), s: "svw", naam: x.naam, g: x.g, a: x.a }); }
+      else if (x.s === "kerstvoorspeld"){ tm.munten += x.munten || 0; tm.nieuws.unshift({ t: Date.now(), s: "kerstvoorspeld", goed: x.goed, van: x.van, munten: x.munten }); }
       else if (x.s === "voorspeld"){ tm.munten += x.munten || 0; tm.nieuws.unshift({ t: Date.now(), s: "voorspeld", goed: x.goed, van: x.van, munten: x.munten, ronde: x.ronde }); }
     }
     tm.nieuws = tm.nieuws.slice(0, 12);
@@ -4628,6 +4636,20 @@ export class Clubbaas extends DurableObject {
     const j = i - (k.dagen.length - ko);
     return j >= 0 ? 3 + j : -1;
   }
+  /* (v736) poules voorspellen kan tot de eerste poulewedstrijd */
+  kerstVspOpen(k, nu){ return !!k && !k.klaar && !(k.gespeeld || {})[0] && (k.test || nu < k.dagen[0]); }
+  /* na de laatste pouleronde: per goede poule (nummer 1 en 2 in de goede volgorde) munten voor de voorspeller */
+  async kerstVspAfrekenen(k){
+    if (k.vspKlaar || !k.vsp) return;
+    k.vspKlaar = true;
+    const top = {}; k.groepen.forEach(g => { top[g.naam] = this.kerstStand(k, g).slice(0, 2); });
+    for (const id of Object.keys(k.vsp)){
+      const mijn = k.vsp[id], van = Object.keys(mijn).filter(n => top[n]).length;
+      if (!van) continue;
+      const goed = Object.keys(mijn).filter(n => top[n] && mijn[n][0] === top[n][0] && mijn[n][1] === top[n][1]).length;
+      await this.meld(id, { s: "kerstvoorspeld", goed, van, munten: goed * R.kerstPoule });
+    }
+  }
   kerstStand(k, g){
     return g.ids.slice().sort((a, b) => { const x = k.st[a], y = k.st[b]; return y.p - x.p || (y.dv - y.dt) - (x.dv - x.dt) || y.dv - x.dv || (a < b ? -1 : 1); });
   }
@@ -4690,6 +4712,7 @@ export class Clubbaas extends DurableObject {
     }
     if (!poule && paren.length === 1 && k.troost) Object.assign(res, await this.speelTroost(k.troost, dag, nu, 1, { beker: true, kerst: true, nr: k.nr, rondeNaam: "troostfinale", ronde: stap + 1, poule: false }, stap - 2, "ktroost"));
     k.gespeeld[stap] = true;
+    if (stap === 2) try { await this.kerstVspAfrekenen(k); } catch (e){ console.warn("clubbaas: poulevoorspellingen afrekenen mislukt", e && e.message); }
     if (kerstUit.length) try {
       const wn = !poule && paren.map(w => w.door).filter(Boolean).length <= 1 && paren.length === 1 ? await this.ctx.storage.get("snap:" + paren[0].door) : null;
       await this.bekerKrant(dag, "Kerstbeker", poule ? "poulefase (ronde " + (stap + 1) + ")" : naamKo, kerstWeds, kerstUit, wn ? wn.naam : null, null, "", C.hash(dag + ":kb"));
@@ -4750,10 +4773,11 @@ export class Clubbaas extends DurableObject {
     const groepen = [];
     for (const g of k.groepen){
       const tabel = [];
-      for (const id of this.kerstStand(k, g)) tabel.push(Object.assign({ club: await kop(id), door: doorNu.has(id) }, k.st[id]));
+      for (const id of this.kerstStand(k, g)) tabel.push(Object.assign({ club: await kop(id), door: doorNu.has(id), nr: g.ids.indexOf(id) }, k.st[id]));
       const wedstrijden = [];
       for (let r = 0; r < g.rondes.length; r++) for (const w of g.rondes[r]) wedstrijden.push({ ronde: r + 1, a: await kop(w[0]), b: await kop(w[1]), s: w[2] ? w[2].s : null, dag: w[2] ? w[2].dag : "", m: w[2] ? w[2].m : 0, t: k.dagen[r] });
-      groepen.push({ naam: g.naam, tabel, wedstrijden, mijn: g.ids.indexOf(mijnId) >= 0 });
+      const mv = mijnId && k.vsp && k.vsp[mijnId] && k.vsp[mijnId][g.naam];
+      groepen.push({ naam: g.naam, tabel, wedstrijden, mijn: g.ids.indexOf(mijnId) >= 0, vsp: mv ? [g.ids.indexOf(mv[0]), g.ids.indexOf(mv[1])] : null });
     }
     const ko = [];
     for (const ronde of k.ko){
@@ -4773,7 +4797,7 @@ export class Clubbaas extends DurableObject {
     for (let i = ko.length; i < koStappen; i++) nog.push({ naam: C.bekerRonde(k.q / Math.pow(2, i)), t: k.dagen[k.dagen.length - koStappen + i] });
     const volgende = k.klaar ? null : C.volgendeKerst(Date.now());
     const tr = k.troost ? { a: await kop(k.troost.a), b: await kop(k.troost.b), s: k.troost.s || null, p: k.troost.p || null, door: k.troost.door ? (k.troost.door === k.troost.a ? "a" : "b") : null, walk: !!k.troost.walk, dag: k.troost.dag || "", m: k.troost.m } : null;
-    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, pouleKlaar: pouleBegonnen && pouleKlaar, groepen, ko, nog, loting, klaar: k.klaar, troost: tr, tweede: await kop(k.tweede), derde: await kop(k.derde), winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
+    return { nr: k.nr, v: k.v, eind: k.eind, dagen: k.dagen, q: k.q, vspOpen: this.kerstVspOpen(k, Date.now()), vspTot: k.dagen[0], pouleKlaar: pouleBegonnen && pouleKlaar, groepen, ko, nog, loting, klaar: k.klaar, troost: tr, tweede: await kop(k.tweede), derde: await kop(k.derde), winnaar: k.winnaar ? await kop(k.winnaar) : null, volgende, koStart: k.dagen[k.dagen.length - koStappen] };
   }
   /* ---------- de Supercup: aan het begin van een seizoen de kampioen tegen de bekerwinnaar ---------- */
   /* het digibord: de bekerwedstrijden van de laatste bekerdag, zodat de klas er een kan kijken */
@@ -5423,6 +5447,18 @@ export class Clubbaas extends DurableObject {
       pl.stem = pl.stem || {}; pl.stem[String(o.id || "")] = i;
       await this.ctx.storage.put(sl, pl);
       return json({ ok: true, poll: await this.pollUit(div, String(o.id || "")) });
+    }
+    /* (v736) een club voorspelt de nummers 1 en 2 van een poule van de Kerstbeker; a en b zijn de plek van de club in
+       de poule (g.ids). Wijzigen kan tot de eerste poulewedstrijd. lg.kerst.vsp = { clubId: { poule: [id1, id2] } } */
+    if (p === "/kerstvoorspel"){
+      const k = lg.kerst, id = String(o.id || "");
+      if (!k || !id) return json({ fout: "er is geen Kerstbeker" });
+      if (!this.kerstVspOpen(k, Date.now())) return json({ fout: "de poules zijn begonnen, voorspellen kan niet meer" });
+      const g = k.groepen.filter(x => x.naam === o.g)[0];
+      if (!g || !g.ids[o.a] || !g.ids[o.b] || o.a === o.b) return json({ fout: "kies twee verschillende clubs" });
+      k.vsp = k.vsp || {}; k.vsp[id] = k.vsp[id] || {}; k.vsp[id][g.naam] = [g.ids[o.a], g.ids[o.b]];
+      await this.bewaarLiga();
+      return json({ ok: true });
     }
     if (p === "/voorspel"){
       const div = +o.div || 1, d = lg.divs[div], id = String(o.id || "");
@@ -6723,6 +6759,10 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/leesvraag" && req.method === "POST") return post("/leesvraag", { art: String(o.art || "").slice(0, 20), keuze: +o.keuze });
   if (p === "/stem" && req.method === "POST") return post("/stem", { keuze: +o.keuze });
+  if (p === "/kerstvoorspel" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-voorspel", 400, 60)) return json({ fout: "even wachten" }, 429);
+    return post("/kerstvoorspel", { g: o.g, a: o.a, b: o.b });
+  }
   if (p === "/voorspel" && req.method === "POST"){
     if (!await hulp.magDoor("cb-voorspel", 400, 60)) return json({ fout: "even wachten" }, 429);
     return post("/voorspel", { i: o.i, k: o.k });

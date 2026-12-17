@@ -142,7 +142,7 @@
     /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
     derbyBonus: 100, derbyGelijk: 40, derbyBeker: 50, rivaalWachten: 7, oefenPerDag: 2,
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
-    voorspelGoed: 10, voorspelAlles: 40,
+    voorspelGoed: 10, voorspelAlles: 40, kerstPoule: 25,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
     jeugdPerSeizoen: 2, jeugdGroeiPer: 2,
     /* talenten groeien ook door goede antwoorden: na zoveel goede antwoorden een punt erbij voor het talent dat het verst van zijn plafond is */

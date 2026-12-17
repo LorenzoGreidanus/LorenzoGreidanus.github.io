@@ -1978,3 +1978,15 @@ html.cb-volopen{overflow:hidden}
 .kr-vsl-club.t .kr-vsl-naam{flex-direction:row;justify-content:flex-start}
 .kr-vsl-mid{grid-auto-flow:column;justify-content:start;justify-items:start;gap:6px;padding-left:44px}}
 .kr-vsl-naam b{overflow-wrap:break-word;min-width:0}
+/* (v736) de poules van de Kerstbeker voorspellen */
+.cb-pl-vspkop{margin:-4px 0 16px;padding:10px 14px;border-radius:12px;background:rgba(242,103,73,.14);border:1px solid rgba(242,103,73,.45);font-size:.9rem}
+.cb-pl-vspkop span{color:var(--zacht);white-space:nowrap}
+.cb-pl-vsp{margin-top:auto;padding:10px 10px 12px;border-top:1px dashed rgba(131,165,242,.4);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.84rem}
+.cb-pl-vsp b{flex:1 1 100%}
+.cb-pl-vsp label{display:flex;align-items:center;gap:6px;flex:1 1 150px;min-width:0}
+.cb-pl-vsp label span{font-weight:700;color:var(--zacht)}
+.cb-pl-vsp select{flex:1;min-width:0;min-height:38px;border-radius:8px;background:var(--kaart);color:var(--ink);border:1px solid rgba(131,165,242,.5);font:inherit;padding:0 8px}
+.cb-pl-vsp small{flex:1 1 100%;min-height:1.2em;color:var(--zacht)}
+.cb-pl-vsp.vast span{flex:1 1 100%}
+.cb-pl-vsp.goed small{color:#7BD88F;font-weight:700}
+.cb-pl-vsp.fout small{color:#F26749}

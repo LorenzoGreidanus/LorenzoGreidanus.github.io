@@ -330,6 +330,34 @@
       }
     })();
   }
+  /* (v736) de poules voorspellen: per poule twee keuzelijsten (eerste en tweede) tot de eerste poulewedstrijd; daarna
+     staat je voorspelling eronder, en na de poulefase of hij klopte. g.vsp = [plek van nummer 1, plek van nummer 2] in g.ids */
+  function vspTel(k){ var n = k.groepen.filter(function(g){ return g.vsp; }).length; return n + ' van ' + k.groepen.length + ' ingevuld'; }
+  function pouleVsp(k, g){
+    var naam = {}; g.tabel.forEach(function(r){ naam[r.nr] = (r.club || {}).naam || ''; });
+    if (k.vspOpen){
+      var clubs = g.tabel.slice().sort(function(x, y){ return (naam[x.nr] || '').localeCompare(naam[y.nr] || ''); });
+      var lijst = function(plek){ var gek = g.vsp ? g.vsp[plek] : -1; return '<label><span>' + (plek ? '2e' : '1e') + '</span><select data-kvsp="' + K.esc(g.naam) + '" data-plek="' + plek + '" aria-label="Nummer ' + (plek + 1) + ' van poule ' + K.esc(g.naam) + '"><option value="">kies een club</option>' + clubs.map(function(r){ return '<option value="' + r.nr + '"' + (r.nr === gek ? ' selected' : '') + '>' + K.esc(naam[r.nr]) + '</option>'; }).join('') + '</select></label>'; };
+      return '<div class="cb-pl-vsp" data-kvspblok="' + K.esc(g.naam) + '"><b>Wie gaan er door?</b>' + lijst(0) + lijst(1) + '<small role="status">' + (g.vsp ? 'bewaard' : '') + '</small></div>';
+    }
+    if (!g.vsp) return '';
+    var goed = k.pouleKlaar ? g.tabel[0] && g.tabel[1] && g.tabel[0].nr === g.vsp[0] && g.tabel[1].nr === g.vsp[1] : null;
+    return '<div class="cb-pl-vsp vast' + (goed === true ? ' goed' : goed === false ? ' fout' : '') + '"><b>Jouw voorspelling</b><span>1. ' + K.esc(naam[g.vsp[0]] || '') + ' · 2. ' + K.esc(naam[g.vsp[1]] || '') + '</span>' + (goed === true ? '<small>goed, +' + K.R.kerstPoule + ' munten</small>' : goed === false ? '<small>niet goed</small>' : '') + '</div>';
+  }
+  document.addEventListener('change', function(e){
+    var sel = e.target.closest && e.target.closest('select[data-kvsp]'); if (!sel) return;
+    var blok = sel.closest('.cb-pl-vsp'), ss = blok.querySelectorAll('select'), st = blok.querySelector('small'), k = K.liga && K.liga.kerst;
+    if (ss[0].value === '' || ss[1].value === ''){ st.textContent = 'kies ook de andere'; return; }
+    if (ss[0].value === ss[1].value){ st.textContent = 'kies twee verschillende clubs'; return; }
+    var gn = sel.getAttribute('data-kvsp'), a = +ss[0].value, b = +ss[1].value;
+    st.textContent = 'bezig...';
+    K.api('/kerstvoorspel', { g: gn, a: a, b: b }).then(function(j){
+      if (!j || !j.ok){ st.textContent = (j && j.fout) || 'dat lukte niet'; return; }
+      st.textContent = 'bewaard';
+      if (k) k.groepen.forEach(function(g){ if (g.naam === gn) g.vsp = [a, b]; });
+      var tel = K.$('cbVspTel'); if (tel && k) tel.textContent = vspTel(k);
+    });
+  });
   function kerstHtml(k){
     /* (v607) een poule als kaart: een donkere kop met de letter, de stand met logo's en daaronder de wedstrijden met een scorevak */
     var lg = function(c, m){ return c && c.logo ? K.C.logoSvg(c.logo, c.k1, c.k2, m, '', c.vorm, c.letters) : '<i class="cb-pl-leeg"></i>'; };
@@ -351,7 +379,7 @@
         return '<li>' + (w.s ? '<button type="button" data-kijk="' + K.esc(w.dag) + '|0|' + w.m + '" title="Kijk deze wedstrijd terug">' + inhoud + '</button>' : '<div class="cb-kp-komt">' + inhoud + '</div>') + '</li>';
       }).join('');
       return '<section class="cb-poule' + (g.mijn ? ' mijn' : '') + '"><header class="cb-pl-kop"><span class="cb-pl-letter">' + K.esc(g.naam) + '</span><h3>Poule ' + K.esc(g.naam) + '</h3>' + (g.mijn ? '<span class="cb-pl-jouw">jouw poule</span>' : '') + '<small>' + gespeeld + ' van ' + g.wedstrijden.length + ' gespeeld</small></header>' +
-        '<table class="cb-tabel"><thead><tr><th>#</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r" title="doelsaldo">+/-</th><th class="r" title="punten">P</th></tr></thead><tbody>' + rijen + '</tbody></table><ul class="cb-kp-weds">' + weds + '</ul></section>';
+        '<table class="cb-tabel"><thead><tr><th>#</th><th>Club</th><th class="r" title="gespeeld">Gs</th><th class="r" title="doelsaldo">+/-</th><th class="r" title="punten">P</th></tr></thead><tbody>' + rijen + '</tbody></table><ul class="cb-kp-weds">' + weds + '</ul>' + pouleVsp(k, g) + '</section>';
     }).join('');
     var wieDoor = vastP < 1 ? 'de beste ' + k.q + ' clubs' : (vastP === 1 ? 'de nummer 1' : vastP === 2 ? 'de nummers 1 en 2' : 'de nummers 1 tot en met ' + vastP) + ' van elke poule' + (restP ? ' en de beste ' + (restP === 1 ? 'nummer ' + (vastP + 1) : restP + ' nummers ' + (vastP + 1)) : '');
     var plekTekens = ''; for (var pi = 1; pi <= vastP; pi++) plekTekens += '<span class="cb-pl-nr cb-pl-nrdoor">' + pi + '</span>'; if (restP) plekTekens += '<span class="cb-pl-nr cb-pl-nrkans">' + (vastP + 1) + '</span>';
@@ -360,6 +388,7 @@
     return '<div class="cb-kaart cb-kerst"><div class="cb-rij"><h2>' + K.bekerIcoon(22, '#F26749') + ' Kerstbeker ' + (k.nr > 1 ? k.nr : '') + '</h2>' + (k.loting && k.loting.length ? '<button type="button" class="cb-knop cb-rand cb-smal" id="cbLoting">Bekijk de loting</button><a class="cb-knop cb-rand cb-smal cb-lot-bordlink" href="clubbaas.html?bord=1&amp;loting=1" target="_blank" rel="noopener">Met de klas op het digibord</a>' : '<span class="cb-klein">di, do en za om 12.00 in de kerstvakantie</span>') + '</div>' +
       '<p class="cb-bk-status">' + status + '</p>' +
       (k.groepen.some(function(g){ return g.tabel.some(function(r){ return r.door; }); }) ? '<p class="cb-pl-uitleg"><i class="cb-pl-door">' + (k.pouleKlaar ? 'door' : 'gaat door') + '</i> ' + (k.pouleKlaar ? 'Deze ' + k.q + ' clubs zijn door naar de knock-out: ' + wieDoor + '.' : 'Door gaan ' + wieDoor + '. Deze ' + k.q + ' clubs staan er nu voor.') + '</p>' : nogNiet ? '<p class="cb-pl-uitleg">' + plekTekens + ' Door naar de knock-out gaan ' + wieDoor + '. Er is nog niet gespeeld.</p>' : '') +
+      (k.vspOpen ? '<p class="cb-pl-vspkop"><b>Voorspel de poules.</b> Kies bij elke poule wie eerste en wie tweede wordt. Per poule die helemaal klopt krijg je ' + K.R.kerstPoule + ' munten. Wijzigen kan tot ' + K.tijdTekst(k.vspTot) + '. <span id="cbVspTel">' + vspTel(k) + '</span></p>' : '') +
       '<div class="cb-poules">' + poules + '</div>' +
       '<h3 class="cb-kp-kop">Knock-out vanaf ' + K.dagKort(k.koStart) + '</h3><div class="cb-bk-schema">' + koKolommen(k.ko, k.nog, k.volgende, k.troost) + '</div>' +
       '<p class="cb-klein">In de kerstvakantie ligt de competitie stil. Alle clubs zijn ingeloot in poules van vier, naar sterkte verdeeld. Elke club speelt drie poulewedstrijden; daarna gaan ' + wieDoor + ' door naar de knock-out. Winst in de poule is 3 punten, gelijk 1. De winnaar krijgt ' + K.R.kerstWinst + ' munten en de Kerstbeker in de prijzenkast. De verliezers van de halve finale spelen op de dag van de finale de troostfinale om de derde plek. Nummer twee krijgt ' + K.R.kerstZilver + ' munten, nummer drie ' + K.R.kerstBrons + '; allebei krijgen ze een prijs in de prijzenkast.</p></div>';
