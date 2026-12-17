@@ -3128,11 +3128,11 @@
       bordTik();
     });
   }
-  /* elke seconde: de klok bijwerken. Vijf minuten voor de aftrap komt de grote klok in beeld; na de aftrap vraagt het
+  /* elke seconde: de klok bijwerken. Een half uur voor de aftrap komt de grote klok in beeld; na de aftrap vraagt het
      bord om de paar seconden of de wedstrijd er al is, en speelt hem dan vanzelf af. */
   function bordTik(){
     var r = bordVolgende - nu(), el = $('cbBordAftel'); if (el) el.textContent = r > 0 ? duur(r) : 'nu bezig';
-    if (!bordFase && r > 0 && r <= 5 * 60000 && !bordLoopt()){
+    if (!bordFase && r > 0 && r <= 30 * 60000 && !bordLoopt()){
       bordFase = 'af'; bordAftrap = bordVolgende; bordConf = null; bordUitDicht();
       stopWedstrijd(); $('cb-wedstrijd').innerHTML = ''; $('cb-wedstrijd').hidden = true; bordKop();
     }
@@ -3172,7 +3172,7 @@
         '<div class="cb-intro-tel" id="cbIntroTel" aria-hidden="true"></div></div>';
     }
     $('cbIntroKlok').textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
-    var i = weds.length ? Math.floor(Math.max(0, 300 - s) / 6) % weds.length : -1;
+    var i = weds.length ? Math.floor(Math.max(0, 1800 - s) / 6) % weds.length : -1;
     if (i !== bordDuel){
       bordDuel = i;
       var kant = function(c, k){ return '<div class="cb-intro-club ' + k + '">' + logo(c, 300) + '<b>' + esc(c.naam) + '</b></div>'; };
