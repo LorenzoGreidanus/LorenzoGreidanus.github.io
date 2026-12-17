@@ -3082,7 +3082,7 @@
   var bordKerst = null, bordLotVanzelf = /[?&]loting=1/.test(location.search);
   var bordModus = /[?&]bord=1/.test(location.search), bordDiv = +((location.search.match(/[?&]div=(\d+)/) || [])[1] || 0), bordGezien = '', bordKlok = 0;
   /* (v732) het vriendentoernooi op het bord: ?bord=1&toernooi=1. Alleen op de dag zelf staat er een knop in de kop. */
-  var bordToernooi = /[?&]toernooi=1/.test(location.search), VRIENDDAG = '2026-12-17', vriend = null;
+  var bordToernooi = /[?&]toernooi=1/.test(location.search), VRIENDDAG = '' /* (v738) verborgen: geen knop op het bord; ?bord=1&toernooi=1 werkt nog */, vriend = null;
   var bordVers = false, bordConf = null, bordAlle = null, bordJ = null, bordVol = false, bordAftrap = 0, bordFase = '', bordPeil = 0, bordVolgende = 0, bordAfSl = '';
   function bordKop(){
     var j = bordJ, kop = $('cbBordKop'); if (!j || !kop) return;
