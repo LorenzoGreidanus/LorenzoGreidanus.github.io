@@ -1241,10 +1241,16 @@ export function herbouwRecords(oud, lijst, geschiedenis){
 }
 /* eenmalige munten van de beheerder voor een club: een keer per club, alleen voor een club die zo heette
    voordat de gift erin kwam (wie zijn club later zo noemt, krijgt niets) en alleen tot de einddatum */
+/* (v728) op deze dag mag deze club een speler verkopen die net van club wisselde (de wachttijd R.vsVastDagen geldt dan niet) */
+const VASTUIT = [
+  { hash: 1461135039, dag: "2026-12-17" }
+];
 /* eenmalig een transfer met klasgenoten extra in een week (de week begint op maandag); de club als hash van de naam in kleine letters */
 const VSEXTRA = [
   { hash: 1257823738, week: "2026-12-07", n: 1 },
-  { hash: 1461135039, week: "2026-12-14", n: 2 }
+  { hash: 1461135039, week: "2026-12-14", n: 2 },
+  /* met dag erbij: alleen op die ene dag */
+  { hash: 1461135039, week: "2026-12-14", dag: "2026-12-17", n: 4 }
 ];
 const GIFTEN = [
   { id: "g2026-12-strafregels", naam: "fc strafregels", munten: 350, voor: Date.UTC(2026, 11, 1, 16, 15, 0), tot: "2026-12-15" },
@@ -3259,12 +3265,20 @@ export class Clubbaas extends DurableObject {
   vsKopen(){ const lg = this.lg, nu = Date.now(); lg.vsKoop = (lg.vsKoop || []).filter(k => nu - k.t < 14 * 864e5); return lg.vsKoop; }
   /* hoeveel transfers met klasgenoten een club deze week mag doen: de gewone grens, plus wat de beheerder er eenmalig bij gaf (VSEXTRA) */
   async vsMaxVan(id){
-    const w = weekVan(C.dagVan(Date.now())), ex = VSEXTRA.filter(e => e.week === w);
+    const vandaag = C.dagVan(Date.now()), w = weekVan(vandaag), ex = VSEXTRA.filter(e => e.week === w && (!e.dag || e.dag === vandaag));
     if (!ex.length) return R.vsWeekMax;
     const sn = await this.ctx.storage.get("snap:" + id), h = sn ? C.hash(String(sn.naam || "").toLowerCase()) : 0;
     return R.vsWeekMax + ex.filter(e => e.hash === h).reduce((a, e) => a + e.n, 0);
   }
+  /* (v728) wat de beheerder een club voor alleen vandaag extra gaf (VSEXTRA met dag): dat geldt ook voor transfers tussen divisies */
+  async vsDagExtra(id){
+    const vandaag = C.dagVan(Date.now()), ex = VSEXTRA.filter(e => e.dag === vandaag);
+    if (!ex.length) return 0;
+    const sn = await this.ctx.storage.get("snap:" + id), h = sn ? C.hash(String(sn.naam || "").toLowerCase()) : 0;
+    return ex.filter(e => e.hash === h).reduce((a, e) => a + e.n, 0);
+  }
   vsWeek(id){ const w = weekVan(C.dagVan(Date.now())); return this.vsKopen().filter(k => (k.van === id || k.naar === id) && weekVan(C.dagVan(k.t)) === w).length; }
+  vsVastVrij(sn){ const v = C.dagVan(Date.now()); return !!sn && VASTUIT.some(e => e.dag === v && e.hash === C.hash(String(sn.naam || "").toLowerCase())); }
   vsVast(naam){ const nu = Date.now(); let tot = 0; this.vsKopen().forEach(k => { const e = k.t + R.vsVastDagen * 864e5; if (k.sp === naam && e > nu && e > tot) tot = e; }); return tot; }
   /* Transfers tussen twee divisies (x.divNaar: de divisie van de verkoper, als die anders is). Zodat niemand er misbruik van maakt:
      - de prijs moet bij de waarde liggen (R.vsKruisKoop, R.vsKruisHuur): geen cadeaus en geen munten doorschuiven
@@ -3294,9 +3308,10 @@ export class Clubbaas extends DurableObject {
     const pr = this.vsKruisPrijs(x);
     if (!(bedrag >= pr[0] && bedrag <= pr[1])) return "tussen divisies moet de prijs eerlijk zijn: tussen " + pr[0] + " en " + pr[1] + " munten voor " + x.speler.naam;
     const nu = Date.now();
-    if (this.vsKruisen().some(k => k.sp === x.speler.naam && nu - k.t < R.vsVastDagen * 864e5)) return x.speler.naam + " is net van divisie gewisseld en kan nog niet opnieuw naar een andere divisie";
-    if (this.vsKruisWeek(x.van, "van") >= R.vsKruisMax) return x.van === ik ? "je hebt deze week al een speler uit een andere divisie gehaald" : x.vanNaam + " heeft deze week al een speler uit een andere divisie gehaald";
-    if (this.vsKruisWeek(x.naar, "naar") >= R.vsKruisMax) return x.naar === ik ? "je hebt deze week al een speler naar een andere divisie laten gaan" : x.naarNaam + " heeft deze week al een speler naar een andere divisie laten gaan";
+    const vrij = this.vsVastVrij(await this.ctx.storage.get("snap:" + x.naar)) || this.vsVastVrij(await this.ctx.storage.get("snap:" + x.van));
+    if (!vrij && this.vsKruisen().some(k => k.sp === x.speler.naam && nu - k.t < R.vsVastDagen * 864e5)) return x.speler.naam + " is net van divisie gewisseld en kan nog niet opnieuw naar een andere divisie";
+    if (this.vsKruisWeek(x.van, "van") >= R.vsKruisMax + await this.vsDagExtra(x.van)) return x.van === ik ? "je hebt deze week al een speler uit een andere divisie gehaald" : x.vanNaam + " heeft deze week al een speler uit een andere divisie gehaald";
+    if (this.vsKruisWeek(x.naar, "naar") >= R.vsKruisMax + await this.vsDagExtra(x.naar)) return x.naar === ik ? "je hebt deze week al een speler naar een andere divisie laten gaan" : x.naarNaam + " heeft deze week al een speler naar een andere divisie laten gaan";
     return "";
   }
   /* Tijdens de Kerstbeker (de kerstvakantie, tot de beker klaar is) haalt niemand een speler bij een andere club:
@@ -3310,7 +3325,11 @@ export class Clubbaas extends DurableObject {
     const kerst = this.vsKerstDicht();
     if (kerst) return kerst;
     if (x.soort === "huur") return "";
-    const vast = this.vsVast(x.speler.naam);
+    let vast = this.vsVast(x.speler.naam);
+    if (vast) for (const wie of [x.van, x.naar]){
+      const sn = await this.ctx.storage.get("snap:" + wie);
+      if (this.vsVastVrij(sn) && (sn.selectie || (sn.elf || []).concat(sn.bank || [])).some(y => y && y.naam === x.speler.naam)) vast = 0;
+    }
     if (vast){ const d = new Date(vast + C.verschil(vast)); return x.speler.naam + " is net van club gewisseld en kan tot " + ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"][d.getUTCDay()] + " " + d.getUTCDate() + " " + ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"][d.getUTCMonth()] + " niet opnieuw verkocht worden. Huren kan wel"; }
     for (const wie of [x.van, x.naar]){ const mx = await this.vsMaxVan(wie); if (this.vsWeek(wie) >= mx) return wie === ik ? "je hebt deze week al " + mx + " transfers met klasgenoten gedaan. Huren kan wel" : (wie === x.van ? x.vanNaam : x.naarNaam) + " heeft deze week al " + mx + " transfers met klasgenoten gedaan"; }
     return "";
@@ -5071,11 +5090,11 @@ export class Clubbaas extends DurableObject {
           if (cid === id) continue;
           const sn = await this.ctx.storage.get("snap:" + cid);
           if (!sn) continue;
-          clubs.push({ id: cid, naam: sn.naam, k1: sn.k1, k2: sn.k2, logo: sn.logo, vorm: sn.vorm, letters: sn.letters, spelers: (sn.selectie || sn.elf.concat(sn.bank)).map(x => ({ id: x.id, naam: x.naam, pos: x.pos, rol: x.rol, kw: x.kw, huur: !!x.huur, vast: this.vsVast(x.naam), ...(x.jg ? { jeugd: true } : {}), ...(x.pt ? { pot: x.pt } : {}) })) });
+          clubs.push({ id: cid, naam: sn.naam, k1: sn.k1, k2: sn.k2, logo: sn.logo, vorm: sn.vorm, letters: sn.letters, spelers: (sn.selectie || sn.elf.concat(sn.bank)).map(x => ({ id: x.id, naam: x.naam, pos: x.pos, rol: x.rol, kw: x.kw, huur: !!x.huur, vast: this.vsVastVrij(sn) ? 0 : this.vsVast(x.naam), ...(x.jg ? { jeugd: true } : {}), ...(x.pt ? { pot: x.pt } : {}) })) });
         }
         const kort = x => ({ id: x.id, van: x.van, vanNaam: x.vanNaam, naarNaam: x.naarNaam, speler: x.speler, soort: x.soort, dagen: x.dagen, bedrag: x.bedrag, tegen: x.tegen, status: x.status, tot: x.tot, zin: x.zin || undefined, zin2: x.zin2 || undefined });
         /* een andere divisie bekijken: de regels die daar gelden, zodat het scherm ze kan laten zien */
-        const kruis = toon === div ? null : { grens: await this.vsKruisGrens(div, toon), koop: R.vsKruisKoop.map(v => v * this.prijsIdx()), huur: R.vsKruisHuur.map(v => v * this.prijsIdx()), idx: this.prijsIdx(), n: this.vsKruisWeek(id, "van"), uit: this.vsKruisWeek(id, "naar"), max: R.vsKruisMax, dagen: R.vsVastDagen, slot: R.vsKruisSlot, dicht: this.vsKruisDicht() };
+        const kruis = toon === div ? null : { grens: await this.vsKruisGrens(div, toon), koop: R.vsKruisKoop.map(v => v * this.prijsIdx()), huur: R.vsKruisHuur.map(v => v * this.prijsIdx()), idx: this.prijsIdx(), n: this.vsKruisWeek(id, "van"), uit: this.vsKruisWeek(id, "naar"), max: R.vsKruisMax + await this.vsDagExtra(id), dagen: R.vsVastDagen, slot: R.vsKruisSlot, dicht: this.vsKruisDicht() };
         return { open: true, dicht: this.vsKerstDicht(), clubs, div, toon, divs: Object.keys(lg.divs).filter(k => lg.divs[k].clubs.some(c => c !== id)).map(Number).sort((a, b) => a - b), kruis, koop: { n: this.vsWeek(id), max: await this.vsMaxVan(id), dagen: R.vsVastDagen }, in: lg.vs.filter(x => x.naar === id).map(kort), uit: lg.vs.filter(x => x.van === id).map(kort),
           huur: lg.huur.filter(h => h.van === id || h.naar === id).map(h => ({ naam: h.speler.naam, tot: h.tot, uit: h.van === id, club: h.van === id ? h.naarNaam : h.vanNaam })) };
       };
