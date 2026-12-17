@@ -2955,6 +2955,7 @@
     w.onmessage = function(e){
       var t = String(e.data || '');
       if (t.charAt(0) === 'o'){ try { statusZet(JSON.parse(t.slice(1))); } catch (f){} return; }
+      if (t.charAt(0) === 'v'){ try { voorspelZet(JSON.parse(t.slice(1))); } catch (f){} return; }
       if (t.charAt(0) !== 'n') return;
       var s = t.slice(1);
       if (Date.now() - eigenT < 4000){ if (s) hierStempel = s; return; }
@@ -2972,6 +2973,22 @@
   document.addEventListener('visibilitychange', function(){ if (lijn && lijn.readyState === 1) try { lijn.send(document.visibilityState === 'visible' ? 'z' : 'w'); } catch (e){} });
   /* een club van je divisie gaat online of weg: het bolletje in de stand springt meteen om */
   var STATUSTITEL = { online: 'nu online', recent: 'het afgelopen uur online', weg: 'langer dan een uur weg' };
+  /* (v729) een andere club voorspelde: de telling van die wedstrijd komt over de lijn en het scherm tekent kort daarna opnieuw */
+  var voorspelWacht = 0;
+  function voorspelZet(x){
+    var v = liga && liga.voorspel; if (!x || !v || v.ronde !== x.r || !x.n || x.n.length !== 3) return;
+    var w = v.wedstrijden.filter(function(y){ return y.i === x.i; })[0]; if (!w) return;
+    w.n = x.n;
+    clearTimeout(voorspelWacht);
+    voorspelWacht = setTimeout(function(){
+      if (document.querySelector('dialog[open]')) return;
+      if (scherm === 'stand'){
+        var f = document.activeElement, sel = f && f.getAttribute && f.getAttribute('data-vsp') != null ? '[data-vsp="' + f.getAttribute('data-vsp') + '"][data-k="' + f.getAttribute('data-k') + '"]' : '';
+        tekenStand();
+        if (sel) setTimeout(function(){ var n = document.querySelector(sel); if (n) n.focus({ preventScroll: true }); }, 0);
+      } else if (scherm === 'krant' && !voorleesSleutel && krantEditie == null) tekenKrant();
+    }, 700);
+  }
   function statusZet(x){
     if (!x || !x.n || !STATUSTITEL[x.s]) return;
     [liga].concat(Object.keys(kijkData || {}).map(function(k){ return kijkData[k]; })).forEach(function(l){ ((l && l.clubs) || []).forEach(function(c){ if (c.naam === x.n && !c.jij) c.status = x.s; }); });

@@ -5369,6 +5369,15 @@ export class Clubbaas extends DurableObject {
       if (v.ronde !== lg.ronde + 1){ v.ronde = lg.ronde + 1; v.k = {}; }
       v.k[id] = v.k[id] || {}; v.k[id][w[0] + "|" + w[1]] = o.k;
       await this.ctx.storage.put(sl, v);
+      /* (v729) de andere clubs van de divisie zien de nieuwe telling meteen: "v" + { r: ronde, i: wedstrijd, n: [1, X, 2] } over de directe lijn */
+      try {
+        const sleutel = w[0] + "|" + w[1], n = [0, 0, 0];
+        Object.keys(v.k).forEach(c => { const j = ["1", "X", "2"].indexOf((v.k[c] || {})[sleutel]); if (j >= 0) n[j]++; });
+        const tekst = "v" + JSON.stringify({ r: v.ronde, i: +o.i, n });
+        for (const ws of this.ctx.getWebSockets()){
+          try { const a = ws.deserializeAttachment() || {}; if (a.id !== id && d.clubs.indexOf(a.id) >= 0) ws.send(tekst); } catch (e){}
+        }
+      } catch (e){}
       return json({ ok: true, mijn: v.k[id] ? Object.keys(v.k[id]).length : 0 });
     }
     if (p === "/pers"){
