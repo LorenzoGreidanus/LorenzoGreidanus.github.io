@@ -3080,12 +3080,15 @@
      vanzelf af, en pas aan het eind zie je de uitslag. */
   var bordKerst = null, bordLotVanzelf = /[?&]loting=1/.test(location.search);
   var bordModus = /[?&]bord=1/.test(location.search), bordDiv = +((location.search.match(/[?&]div=(\d+)/) || [])[1] || 0), bordGezien = '', bordKlok = 0;
+  /* (v732) het vriendentoernooi op het bord: ?bord=1&toernooi=1. Alleen op de dag zelf staat er een knop in de kop. */
+  var bordToernooi = /[?&]toernooi=1/.test(location.search), VRIENDDAG = '2026-12-17', vriend = null;
   var bordVers = false, bordConf = null, bordAlle = null, bordJ = null, bordVol = false, bordAftrap = 0, bordFase = '', bordPeil = 0, bordVolgende = 0, bordAfSl = '';
   function bordKop(){
     var j = bordJ, kop = $('cbBordKop'); if (!j || !kop) return;
     var n = bordAlle && bordAlle.wedstrijden ? bordAlle.wedstrijden.length : 0;
-    kop.innerHTML = '<div><span class="cb-hand">' + (bordConf ? 'alle wedstrijden, ' + (bordConf.i + 1) + ' van ' + bordConf.lijst.length : j.topper && j.topper.beker ? esc(j.topper.beker) : 'wedstrijd van de ronde') + '</span><h1>Clubbaas live</h1></div><span class="cb-bord-knoppen">' +
-      (n > 1 ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordConf">' + (bordConf ? 'Stop alle wedstrijden' : 'Alle wedstrijden (' + n + ')') + '</button>' : '') +
+    kop.innerHTML = '<div><span class="cb-hand">' + (bordConf && bordConf.vriend ? esc(vriend.naam) + ' · ' + esc(vriend.wedstrijden[bordConf.i].ronde) + ', wedstrijd ' + (bordConf.i + 1) + ' van ' + bordConf.lijst.length : bordConf ? 'alle wedstrijden, ' + (bordConf.i + 1) + ' van ' + bordConf.lijst.length : j.topper && j.topper.beker ? esc(j.topper.beker) : 'wedstrijd van de ronde') + '</span><h1>Clubbaas live</h1></div><span class="cb-bord-knoppen">' +
+      (bordToernooi ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordConf">' + (bordConf ? 'Stop het toernooi' : 'Schema van het toernooi') + '</button>' : (n > 1 ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordConf">' + (bordConf ? 'Stop alle wedstrijden' : 'Alle wedstrijden (' + n + ')') + '</button>' : '') +
+        (C.dagVan(nu()) === VRIENDDAG ? '<a class="cb-knop cb-bord-lot" href="?bord=1&toernooi=1">Vriendentoernooi</a>' : '')) +
       '<button type="button" class="cb-knop cb-bord-lot" id="cbBordVol">Volledig scherm</button>' +
       (bordKerst ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLot">' + bekerIcoon(18, '#F26749') + ' Loting Kerstbeker</button>' : '') +
       (lotAfMoment() ? '<button type="button" class="cb-knop cb-bord-lot" id="cbBordLotAf">' + bekerIcoon(18, '#F26749') + ' Aftellen naar de loting</button>' : '') + '</span>' +
@@ -3104,13 +3107,14 @@
     api('/bord' + (bordDiv ? '?div=' + bordDiv : '')).then(function(j){
       if (j._status === 401){ tekenInloggen(); return; }
       bordDiv = j.div; bordJ = j;
-      bordKerst = j.kerst || null; bordAlle = j.alle || null;
+      bordKerst = bordToernooi ? null : j.kerst || null; if (!bordToernooi) bordAlle = j.alle || null;
       if (bordKerst && lotAf.aan && bordBezig()){ /* de loting wacht tot de wedstrijd is afgelopen: lotAfTeken vraagt het dan opnieuw */ }
       else if (bordKerst && lotAf.aan){ bordLotVanzelf = false; lotAfOver(bordKerst); }
       else if (bordKerst && bordLotVanzelf){ bordLotVanzelf = false; setTimeout(function(){ startLoting(bordKerst); }, 600); }
       /* nog geen loting: aftellen met ?loting=1, en anders vanzelf in de laatste tien minuten */
       else if (!lotAf.aan && !lotAf.dicht){ var lm = lotAfMoment(); if (lm && (bordLotVanzelf || lm - nu() <= 10 * 60000)) lotAfStart(); }
       bordKop();
+      if (bordToernooi){ j.topper = null; if (!vriend) vriendLaad(); }
       var t = j.topper, sleutel = t ? t.wed.dag + '|' + t.wed.div + '|' + t.wed.m : '';
       var vers = t && Date.now() - t.t < 3 * 3600000;
       if (bordFase){
@@ -3118,7 +3122,7 @@
         if (t && sleutel !== bordGezien && t.t >= bordAftrap - 120000){ bordFase = ''; bordAfTeken(); bordGezien = sleutel; bordVers = true; bordConf = null; bordVol = true; bordKop(); bordSpeel(t); }
       } else if (t && (sleutel !== bordGezien) && (vers || eerst) && !(bordGezien && bordLoopt())){
         bordGezien = sleutel; bordVers = !!vers; bordConf = null; bordSpeel(t);
-      } else if (!t){
+      } else if (!t && !bordToernooi){
         $('cb-wedstrijd').hidden = true; $('cbBordWacht').style.display = '';
       }
       bordVolgende = j.volgende;
@@ -3132,7 +3136,7 @@
      bord om de paar seconden of de wedstrijd er al is, en speelt hem dan vanzelf af. */
   function bordTik(){
     var r = bordVolgende - nu(), el = $('cbBordAftel'); if (el) el.textContent = r > 0 ? duur(r) : 'nu bezig';
-    if (!bordFase && r > 0 && r <= 30 * 60000 && !bordLoopt()){
+    if (!bordFase && !bordToernooi && r > 0 && r <= 30 * 60000 && !bordLoopt()){
       bordFase = 'af'; bordAftrap = bordVolgende; bordConf = null; bordUitDicht();
       stopWedstrijd(); $('cb-wedstrijd').innerHTML = ''; $('cb-wedstrijd').hidden = true; bordKop();
     }
@@ -3289,6 +3293,7 @@
   }
   /* Alle wedstrijden: de hele speelronde achter elkaar als samenvatting, de wedstrijd van de ronde als laatste */
   function confStart(){
+    if (bordToernooi){ vriendScherm(false); return; }
     if (!bordAlle || !bordJ || !bordJ.topper) return;
     var top = bordJ.topper.wed, ms = bordAlle.wedstrijden.map(function(x){ return x.m; }).filter(function(m){ return m !== top.m; });
     if (top.div === bordAlle.div && top.dag === bordAlle.dag) ms.push(top.m);
@@ -3297,10 +3302,10 @@
     bordVol = true;
     bordConf = { dag: bordAlle.dag, div: bordAlle.div, lijst: ms, i: 0 }; confSpeel();
   }
-  function confSpeel(){ var k = bordConf; if (!k) return; bordUitDicht(); bordKop(); bordSpeel({ wed: { dag: k.dag, div: k.div, m: k.lijst[k.i] } }); }
+  function confSpeel(){ var k = bordConf; if (!k) return; bordUitDicht(); bordKop(); if (k.vriend) $('cbBordWacht').style.display = 'none'; bordSpeel({ wed: { dag: k.dag, div: k.div, m: k.lijst[k.i] } }); }
   function confKlaar(){
     var k = bordConf; if (!k) return;
-    setTimeout(function(){ if (bordConf !== k) return; k.i++; if (k.i < k.lijst.length) confSpeel(); else { bordConf = null; bordKop(); bordUit(); } }, 3500);
+    setTimeout(function(){ if (bordConf !== k) return; k.i++; if (k.i < k.lijst.length) confSpeel(); else { bordConf = null; bordKop(); if (k.vriend) vriendScherm(true); else bordUit(); } }, 3500);
   }
   function confStop(){ bordConf = null; if (speler2) speler2.opKlaar = null; bordKop(); }
   function bordUit(){
@@ -3312,6 +3317,39 @@
     el.hidden = false;
   }
   function bordUitDicht(){ var el = $('cbBordUit'); if (el){ el.hidden = true; el.innerHTML = ''; } }
+  /* (v732) het vriendentoernooi: eerst het schema met een startknop, na de finale alle uitslagen met de winnaar.
+     De uitslagen staan al in vriend, maar komen pas na de laatste wedstrijd in beeld. */
+  function vriendLaad(){
+    api('/vriend').then(function(j){
+      if (!j || !j.wedstrijden || !j.wedstrijden.length){ var w = $('cbBordWacht'); if (w){ w.style.display = ''; w.innerHTML = '<h2>Het vriendentoernooi is er nog niet</h2><p>De clubs zijn niet gevonden. Probeer het zo nog eens.</p>'; } return; }
+      vriend = j; bordAlle = { dag: j.dag, div: 0, wedstrijden: j.wedstrijden };
+      $('cbBordWacht').style.display = 'none'; bordKop(); vriendScherm(false);
+    });
+  }
+  function vriendScherm(klaar){
+    var el = $('cbBordUit'); if (!el || !vriend) return;
+    if (klaar && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    var groepen = [], per = {};
+    vriend.wedstrijden.forEach(function(w){ if (!per[w.ronde]){ per[w.ronde] = []; groepen.push(w.ronde); } per[w.ronde].push(w); });
+    var regel = function(w){
+      var c = w.clubs || [], mid = klaar ? w.s[0] + ' - ' + w.s[1] + (w.p ? ' <small>(' + w.p[0] + '-' + w.p[1] + ' n.s.)</small>' : '') : 'tegen';
+      return '<li><span>' + esc(w.t) + ' ' + (c[0] ? logo(c[0], 34) : '') + '</span><b>' + mid + '</b><span>' + (c[1] ? logo(c[1], 34) : '') + ' ' + esc(w.u) + '</span></li>';
+    };
+    /* voor de start staan alleen de kwartfinales vast: wie daarna speelt, blijft een verrassing */
+    var toon = klaar ? groepen : groepen.slice(0, 1);
+    el.innerHTML = '<div class="cb-borduit-in cb-vriend' + (klaar ? ' klaar' : '') + '"><span class="cb-hand">' + (klaar ? 'de uitslagen' : 'voor de lol, het telt nergens voor mee') + '</span><h2>' + esc(vriend.naam) + '</h2>' +
+      (klaar && vriend.winnaar ? '<p class="cb-vriend-win">' + bekerIcoon(34, '#F2D649') + ' Winnaar: <b>' + esc(vriend.winnaar) + '</b></p>' : '') +
+      toon.map(function(g){ return '<h3>' + esc(g.charAt(0).toUpperCase() + g.slice(1)) + (per[g].length > 1 ? 's' : '') + '</h3><ul>' + per[g].map(regel).join('') + '</ul>'; }).join('') +
+      (!klaar && vriend.mist ? '<p class="cb-vriend-mist">' + vriend.mist + (vriend.mist === 1 ? ' club is' : ' clubs zijn') + ' niet gevonden en ' + (vriend.mist === 1 ? 'doet' : 'doen') + ' niet mee.</p>' : '') +
+      (klaar ? '' : '<p class="cb-vriend-uitleg">' + vriend.wedstrijden.length + ' wedstrijden achter elkaar als samenvatting: kwartfinales, halve finales en de finale. Bij gelijkspel volgen strafschoppen.</p>') +
+      '<span class="cb-vriend-knoppen"><button type="button" class="cb-knop cb-room" id="cbVriendStart">' + (klaar ? 'Speel het toernooi opnieuw af' : 'Start het toernooi') + '</button><button type="button" class="cb-knop cb-bord-lot" id="cbBordUitDicht">Sluiten</button></span></div>';
+    el.hidden = false;
+  }
+  function vriendStart(){
+    if (!vriend) return;
+    bordVol = true; bordVers = false;
+    bordConf = { dag: vriend.dag, div: 0, lijst: vriend.wedstrijden.map(function(w){ return w.m; }), i: 0, vriend: true }; confSpeel();
+  }
   /* --- het deel dat later laadt (clubbaas-later.js): de schermen die je niet meteen ziet.
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
@@ -3469,6 +3507,7 @@
     document.addEventListener('click', function(e){
       if (e.target.closest('#cbBordConf')){ if (bordConf) confStop(); else confStart(); }
       if (e.target.closest('#cbBordUitDicht')) bordUitDicht();
+      if (e.target.closest('#cbVriendStart')) vriendStart();
     });
     bordLaad(true);
     setInterval(function(){ bordLaad(false); }, 20000);

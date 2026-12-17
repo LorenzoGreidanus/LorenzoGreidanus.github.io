@@ -1321,6 +1321,9 @@ const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 const LEGENDEDAG = { "2026-12-15": ["Wim van Hanegem", "Phillip Cocu"] };
 /* zoveel eerder dan de finale speelt de troostfinale van de Klassenbeker */
 const TROOST_VOOR = 10 * 60000;
+/* (v732) Vriendentoernooi: acht clubs spelen voor de lol een knock-out op het digibord. Het telt nergens voor mee:
+   geen munten, geen vermoeidheid, geen blessures, geen krant, geen topscorers. De clubs staan hier als hash van hun naam. */
+const VRIEND = { dag: "vriend-2026-12-17", naam: "Vriendentoernooi", clubs: [1257823738, 3985375924, 1813383984, 1107502724, 3107736053, 4107732236, 204512594, 622184190] };
 const DIVMARKT = [
   { id: "d2026-12-07-2", div: 2, rondes: 5, tot: "2026-12-21", dicht: Date.UTC(2026, 11, 15, 11) }
 ];
@@ -4838,6 +4841,52 @@ export class Clubbaas extends DurableObject {
     });
     return res;
   }
+  /* (v732) Het vriendentoernooi: alle wedstrijden in een keer uitrekenen en bewaren als gewone herhalingen (wed:<dag>:0:<m>).
+     Er gaat niets naar de clubs terug en niets naar lg: het bestaat alleen voor het digibord. Iedereen speelt topfit. */
+  async vriendSpelen(dag, hashes, nu){
+    const plek = [];
+    for (const d of Object.keys(this.lg.divs)) for (const id of this.lg.divs[d].clubs){
+      const s = await this.ctx.storage.get("snap:" + id);
+      if (!s || !s.naam) continue;
+      const i = hashes.indexOf(C.hash(String(s.naam).trim().toLowerCase()));
+      if (i >= 0 && !plek[i]) plek[i] = s;
+    }
+    const mist = hashes.length - plek.filter(Boolean).length;
+    /* iedereen doet mee alsof hij fit en vrij is: de sterkste elf uit de hele selectie, ook wie geblesseerd of geschorst is.
+       De momentopname kent geen blessure- of schorsingsveld dat besteElf leest (alleen bl), dus niemand valt af. */
+    plek.forEach(c => {
+      if (!c) return;
+      const sel = (c.selectie || []).map(s => { const x = Object.assign({}, s, { fit: 100, fitT: nu, fitW: 100 }); delete x.bl; return x; });
+      if (sel.length < 11) return;
+      const ids = C.besteElf(sel, c.formatie, nu), per = {}; sel.forEach(s => { per[s.id] = s; });
+      const elf = ids.map(id => per[id]).filter(Boolean);
+      if (elf.length !== 11) return;
+      c.elf = elf; c.bank = sel.filter(s => ids.indexOf(s.id) < 0).sort((x, y) => y.kw - x.kw).slice(0, 6); c.nietWissel = [];
+    });
+    /* de loting: een vaste schud op de dag, zodat opnieuw openen hetzelfde schema geeft */
+    const r = C.rng(C.hash(dag + ":loting")), sl = hashes.map((h, i) => plek[i] || null);
+    for (let i = sl.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), x = sl[i]; sl[i] = sl[j]; sl[j] = x; }
+    let ronde = sl, m = 0; const wedstrijden = [];
+    while (ronde.length > 1){
+      const door = [], naam = C.bekerRonde(ronde.length);
+      for (let i = 0; i < ronde.length; i += 2){
+        const A = ronde[i], B = ronde[i + 1];
+        if (!A || !B){ door.push(A || B || null); continue; }
+        m++;
+        [A, B].forEach(c => (c.elf || []).concat(c.bank || []).forEach(s => { s.fitW = 100; }));
+        const sim = speelWedstrijd(A, B, C.hash(dag + ":" + m), 0);
+        if (sim.score[0] === sim.score[1]) sim.pens = strafschoppen(A, B, C.hash(dag + ":" + m + ":pens"));
+        const winst = sim.pens ? (sim.pens.stand[0] > sim.pens.stand[1] ? 0 : 1) : (sim.score[0] > sim.score[1] ? 0 : 1);
+        await this.ctx.storage.put("wed:" + dag + ":0:" + m, { dag, div: 0, beker: true, vriend: true, rondeNaam: naam, ronde: 1, gespeeld: nu, thuis: kopVan(A), uit: kopVan(B), ids: [A.id, B.id], sim });
+        wedstrijden.push({ m, ronde: naam, t: A.naam, u: B.naam, s: sim.score, p: sim.pens ? sim.pens.stand : null, clubs: [A, B].map(c => ({ naam: c.naam, k1: c.k1, k2: c.k2, logo: c.logo, vorm: c.vorm, letters: c.letters })) });
+        door.push(winst ? B : A);
+      }
+      ronde = door;
+    }
+    const vt = { dag, naam: VRIEND.naam, mist, winnaar: ronde[0] ? ronde[0].naam : "", wedstrijden };
+    await this.ctx.storage.put("vriend:" + dag, vt);
+    return vt;
+  }
   /* De troostfinale van de Klassenbeker speelt tien minuten voor de finale (v695), zodat het digibord beide wedstrijden
      kan laten zien. troostOm geeft dat moment, of 0 als er geen troostfinale meer te spelen is. */
   troostOm(nu){
@@ -5834,6 +5883,14 @@ export class Clubbaas extends DurableObject {
       if (meld.length) await this.ctx.storage.delete(mk);
       return json({ lijst, beker, meld, div: mijnDiv, seizoen: lg.seizoen, open: this.marktOpen(mijnDiv), einden: (lg.einden || []).map(e => ({ seizoen: e.seizoen, per: e.per[id] ? { [id]: e.per[id] } : {}, gala: e.per[id] && e.gala ? (e.gala[e.per[id].div] || []).map(a => Object.assign({}, a, { mijn: a.id === id, id: undefined })) : [] })) });
     }
+    if (p === "/vriend"){
+      const dag = o.dag || VRIEND.dag;
+      let vt = o.opnieuw ? null : await this.ctx.storage.get("vriend:" + dag);
+      /* alleen de lokale testroute stuurt test8: de eerste acht clubs die er zijn */
+      if (!vt && o.test8){ o.clubs = []; for (const d of Object.keys(lg.divs)) for (const id of lg.divs[d].clubs){ const s = await this.ctx.storage.get("snap:" + id); if (s && s.naam && o.clubs.length < 8) o.clubs.push(C.hash(String(s.naam).trim().toLowerCase())); } }
+      if (!vt) vt = await this.vriendSpelen(dag, o.clubs || VRIEND.clubs, Date.now());
+      return json(vt);
+    }
     if (p === "/wedstrijd"){
       const dv = url.searchParams.get("div") === "0" ? 0 : (+url.searchParams.get("div") || 1);
       const w = await this.ctx.storage.get("wed:" + url.searchParams.get("dag") + ":" + dv + ":" + (+url.searchParams.get("m") || 0));
@@ -6677,6 +6734,11 @@ export async function behandel(req, env, url, hulp){
   if (p === "/krantarchief" && req.method === "GET"){
     if (!await hulp.magDoor("cb-archief", 120, 60)) return json({ fout: "even wachten" }, 429);
     return liga.fetch("https://liga/liga/krantarchief", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 1 }) });
+  }
+  if (p === "/vriend" && req.method === "GET") return liga.fetch("https://liga/liga/vriend", { method: "POST", body: "{}" });
+  if (p === "/test/vriend" && req.method === "POST"){
+    if (!hulp.lokaal) return json({ fout: "onbekend" }, 404);
+    return liga.fetch("https://liga/liga/vriend", { method: "POST", body: JSON.stringify({ clubs: o.clubs, test8: !o.clubs, opnieuw: true }) });
   }
   if (p === "/bord" && req.method === "GET") return liga.fetch("https://liga/liga/bord", { method: "POST", body: JSON.stringify({ div: +url.searchParams.get("div") || 0, nu: hulp.lokaal ? +url.searchParams.get("nu") || 0 : 0 }) });
   if (p === "/wedstrijd" && req.method === "GET"){
