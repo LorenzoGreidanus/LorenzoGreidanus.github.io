@@ -320,7 +320,7 @@
   function tekenBalk(){
     var l = liga || {}, ronde = Math.min(l.ronde || 0, rondes()), pct = Math.round(100 * ronde / Math.max(1, rondes()));
     $('cbBalk').innerHTML =
-      '<div class="cb-club">' + metSterren(logo(club, 40), titelsVan(club), 11) + '<div><span class="cb-hand">jouw club</span><b>' + esc(club.naam) + '</b></div></div>' +
+      '<div class="cb-club">' + metSterren(logo(club, 40), C.sterVoor(club), 40, club.k2) + '<div><span class="cb-hand">jouw club</span><b>' + esc(club.naam) + '</b></div></div>' +
       '<button type="button" class="cb-tel cb-munt" data-uitleg="munten" title="Zo verdien en besteed je munten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#EA9836"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#0B1029" stroke-width="2"/></svg><div><b>' + munt(club.munten) + '</b><span>munten</span></div></button>' +
       '<button type="button" class="cb-tel cb-seizoenchip" data-uitleg="seizoen" title="De kalender van dit seizoen"><div><span>Seizoen ' + (l.seizoen || 1) + (l.vakantie ? ' · vakantie' : '') + '</span><b>Ronde ' + ronde + ' van ' + rondes() + '</b></div><div class="cb-meter" aria-hidden="true"><i style="width:' + pct + '%;background:#F26749"></i></div></button>' +
       (versieNieuw ? '<button type="button" class="cb-tel cb-bijwerk" data-bijwerk title="Er is een nieuwe versie van Clubbaas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9L19 9M19 4v5h-5M19 12a7 7 0 0 1-12 4.9L5 15M5 20v-5h5" fill="none" stroke="#204ECF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Nieuw</b><small>werk bij</small></span></button>' : '') +
@@ -379,11 +379,8 @@
   var TK = window.CBTEKEN, stadionSvg = TK.stadionSvg, stationSvg = TK.stationSvg, vitrineSvg = TK.vitrineSvg, scoutSvg = TK.scoutSvg, complexSvg = TK.complexSvg;
   /* 3. de scoutkamer: een bureau met een map, dan een laptop, een tactiekbord, schermen en een wereldkaart */
   function titelsVan(c){ return c && c.titels != null ? c.titels : ((c && c.bekers) || []).filter(function(x){ return !x.plek; }).length + ((c && c.geschiedenis) || []).filter(function(g){ return g.plek === 1; }).length; }
-  function metSterren(html, n, maat){
-    n = Math.min(5, n || 0); if (!n) return html;
-    var st = ''; for (var i = 0; i < n; i++) st += '<svg viewBox="0 0 10 10" width="' + maat + '" height="' + maat + '" aria-hidden="true"><path d="M5 .5l1.4 2.9 3.1.4-2.3 2.2.6 3.1L5 7.6 2.2 9.1l.6-3.1L.5 3.8l3.1-.4z" fill="#D4A93A"/></svg>';
-    return '<span class="cb-metster" title="' + n + (n === 1 ? ' titel' : ' titels') + '"><span class="cb-sterren">' + st + '</span>' + html + '</span>';
-  }
+  /* (v754) de sterren zelf tekent C.metSterren: ze schalen mee met het logo (maat is de maat van het logo) */
+  function metSterren(html, st, maat, k2){ return C.metSterren(html, typeof st === 'number' ? C.sterVan({ titels: st }) : st, maat, k2); }
   /* geen spoilers: een eigen wedstrijd die je nog niet hebt gekeken, verraadt nergens de uitslag */
   var GEZIEN = null;
   try { GEZIEN = JSON.parse(localStorage.getItem('cb-gezien') || 'null'); } catch (e){ GEZIEN = null; }
@@ -1936,7 +1933,7 @@
       if (window.CBVOLAAN) zet(true);
     })();
     intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 7 : stadionEcht(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
-      kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
+      kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + metSterren(logo(w.thuis, 120), C.sterVan(w.thuis), 120, w.thuis.k2) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + metSterren(logo(w.uit, 120), C.sterVan(w.uit), 120, w.uit.k2) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opLanden: landen ? function(x){ introUit(); return landen(x); } : null, opKlaar: function(x){ intro3d = null; introUit(); lotMuziekStop(); daarna(x); } });
     /* (v749) schermvullend vult de intro het hele scherm (klasse cb-introbezig); vlak voor de landing krijgt het veld zijn eigen maat terug.
        De knop Pauze zet de intro stil; zodra de herhaling start, neemt die de knop over */
@@ -2092,7 +2089,7 @@
         '<i class="cb-spoor" id="cbSpoor0"></i><i class="cb-spoor" id="cbSpoor1"></i><i class="cb-spoor" id="cbSpoor2"></i><i class="cb-spoor" id="cbSpoor3"></i>' +
         '<i class="cb-balschaduw" id="cbBalSchaduw"></i><i class="cb-bal" id="cbBal"></i><span class="cb-naamkaart" id="cbNaamkaart" hidden></span><i class="cb-net" id="cbNet"></i><i class="cb-vlag" id="cbVlag" hidden><b></b></i><i class="cb-pof" id="cbPof"></i><div id="cbVonken"></div></div></div><span class="cb-herhaal" id="cbHerhaal" hidden>Herhaling</span><div class="cb-wisselbord" id="cbWbord" hidden></div><div class="cb-pensbord" id="cbPensBord" hidden></div>' +
         '<i class="cb-letter" aria-hidden="true"></i><div class="cb-conf" id="cbConf" aria-hidden="true"></div><i class="cb-wipe" id="cbWipe" aria-hidden="true"></i>' +
-        '<div class="cb-bug" aria-hidden="true"><span class="cb-bug-t"><i style="background:' + ring[0] + '"></i>' + logo(w.thuis, 20) + esc(afk2[0]) + '</span><b id="cbBugS">0 - 0</b><span class="cb-bug-t">' + esc(afk2[1]) + logo(w.uit, 20) + '<i style="background:' + ring[1] + '"></i></span><em id="cbBugK">0:00</em></div><div class="cb-bugm" id="cbBugM" aria-hidden="true" hidden></div>' +
+        '<div class="cb-bug" aria-hidden="true"><span class="cb-bug-t"><i style="background:' + ring[0] + '"></i>' + metSterren(logo(w.thuis, 20), C.sterVan(w.thuis), 20, w.thuis.k2) + esc(afk2[0]) + '</span><b id="cbBugS">0 - 0</b><span class="cb-bug-t">' + esc(afk2[1]) + metSterren(logo(w.uit, 20), C.sterVan(w.uit), 20, w.uit.k2) + '<i style="background:' + ring[1] + '"></i></span><em id="cbBugK">0:00</em></div><div class="cb-bugm" id="cbBugM" aria-hidden="true" hidden></div>' +
         '<span class="cb-sting" id="cbSting" hidden></span><div class="cb-tvstats" id="cbTvStats" hidden></div><p class="cb-comm" id="cbComm" hidden></p>' +
         '<p class="cb-roep" id="cbRoep" hidden></p></div>' +
       '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button>' +
@@ -3464,7 +3461,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'a2e22c0d';
+  var LATER_V = 'd35d9a6b';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);

@@ -487,6 +487,32 @@
   /* (v753) een legende kost de marktwaarde van zijn kwaliteit plus vijftien procent, afgerond op 50 en nooit onder de 1.500.
      De oude vaste trap (250 per punt) liep achter sinds de topspelers in v722 duurder werden: een legende van 95 was 800 goedkoper dan een gewone speler van 95 */
   function legendePrijs(kw){ return Math.max(1500, Math.round(waarde(kw) * 1.15 / 50) * 50); }
+  /* (v754) titelsterren. Een club kiest de stijl (boog of rij), de kleur en welke prijzen meetellen. De sterren schalen mee met het logo:
+     de boog volgt een cirkel om het midden van het logo. Boven de vijf komt er een grote ster met het aantal. Elke ster weet welke prijs hij is */
+  var STERKLEUR = { goud: '#E3B341', zilver: '#C9D1DC', wit: '#FBF6F1' };
+  var STERPRIJS = { kamp: 'Kampioenschap', klassen: 'Klassenbeker', kerst: 'Kerstbeker', 'super': 'Supercup' };
+  function sterOk(s){ s = s || {}; return { st: s.st === 'rij' ? 'rij' : 'boog', kl: (STERKLEUR[s.kl] || s.kl === 'club') ? s.kl : 'goud', nee: (Array.isArray(s.nee) ? s.nee : []).filter(function(c, i, a){ return STERPRIJS[c] && a.indexOf(c) === i; }) }; }
+  function sterAlle(c){
+    var uit = [];
+    ((c && c.geschiedenis) || []).forEach(function(g){ if (g.plek === 1) uit.push({ c: 'kamp', t: 'Kampioen seizoen ' + g.seizoen + (g.div ? ', ' + divNaam(g.div) : '') }); });
+    ((c && c.bekers) || []).forEach(function(x){ if (x.plek) return; var srt = STERPRIJS[x.soort] && x.soort !== 'kamp' ? x.soort : 'klassen'; uit.push({ c: srt, t: (STERPRIJS[srt] + (srt === 'super' ? '' : ' ' + (x.nr || ''))).trim() + ' gewonnen' }); });
+    return uit;
+  }
+  function sterVoor(c){ var k = sterOk(c && c.ster); return { st: k.st, kl: k.kl, l: sterAlle(c).filter(function(x){ return k.nee.indexOf(x.c) < 0; }).map(function(x){ return x.t; }) }; }
+  /* een club uit de stand of een wedstrijd: de sterren die de server meestuurt, of (oude gegevens) alleen het aantal */
+  function sterVan(x){ if (!x) return null; if (x.ster && x.ster.l) return x.ster; var n = x.titels || 0, l = []; for (var i = 0; i < n; i++) l.push('Titel'); return n ? { st: 'boog', kl: 'goud', l: l } : null; }
+  function metSterren(html, ster, maat, k2){
+    var l = ster && ster.l, n = l ? l.length : 0; if (!n) return html;
+    var kl = ster.kl === 'club' ? (k2 || STERKLEUR.goud) : STERKLEUR[ster.kl] || STERKLEUR.goud, e = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var W = maat * 1.3, cx = W / 2, rs = Math.max(2.1, maat * 0.085), pad, delen = '';
+    var punt = function(x, y, r, titel){ var p = ''; for (var i = 0; i < 10; i++){ var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(2) + ' ' + (y + Math.sin(a) * q).toFixed(2); } return '<path d="' + p + 'Z" fill="' + kl + '" stroke="#14224C" stroke-width="' + Math.max(0.5, r * 0.17).toFixed(2) + '" stroke-linejoin="round"><title>' + e(titel) + '</title></path>'; };
+    if (n > 5){ var rg = Math.max(5, maat * 0.19); pad = rg * 1.75; delen = punt(cx, rg + 0.6, rg, n + ' titels: ' + l.join(', ')) + '<text x="' + cx.toFixed(1) + '" y="' + (rg + 0.6 + rg * 0.3).toFixed(1) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (rg * 0.78).toFixed(1) + '" fill="#14224C" pointer-events="none">' + n + '</text>'; }
+    else if (ster.st === 'rij'){ pad = rs * 2 + maat * 0.03; for (var i2 = 0; i2 < n; i2++) delen += punt(cx + (i2 - (n - 1) / 2) * Math.max(rs * 2.3, maat * 0.2), rs + 0.6, rs, l[i2]); }
+    else { var Rb = maat * 0.64, stap = Math.max(0.36, rs * 2.35 / Rb); pad = Math.max(rs * 2, Rb + rs + 0.6 - maat * 0.55);
+      for (var j = 0; j < n; j++){ var a2 = (j - (n - 1) / 2) * stap; delen += punt(cx + Math.sin(a2) * Rb, pad + maat * 0.55 - Math.cos(a2) * Rb, rs, l[j]); } }
+    var Hs = pad + maat * 0.6;
+    return '<span class="cb-metster" style="padding-top:' + pad.toFixed(1) + 'px" aria-label="' + n + (n === 1 ? ' titel' : ' titels') + '"><svg class="cb-sterren" viewBox="0 0 ' + W.toFixed(1) + ' ' + Hs.toFixed(1) + '" width="' + W.toFixed(1) + '" height="' + Hs.toFixed(1) + '">' + delen + '</svg>' + html + '</span>';
+  }
   var STER = 74;
   var BOTCLUBS = ['De Kastanjes', 'Polderpijl', 'SV Bliksem', 'Duinvogels', 'FC Molenwiek', 'Noorderlicht', 'VV Dijkdraaiers', 'Oranjewind', 'De Grachtgangers', 'Tulpstad', 'Windkracht', 'FC Zonnestraal', 'SC Komeet', 'IJsvogels', 'Kanaalkoers', 'De Dukdalven', 'VV Waddenwind', 'Rode Rakkers'];
   function hash(s){ var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -956,7 +982,7 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
+  g.CLUBBAAS = { STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
