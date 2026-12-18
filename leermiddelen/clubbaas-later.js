@@ -1445,7 +1445,7 @@
   function huurDuur(d){ return d ? 'voor ' + d + ' dagen' : 'voor de rest van het seizoen'; }
   function vsTekst(x, ik){ return (x.soort === 'huur' ? 'huren ' + huurDuur(x.dagen) : 'kopen') + ' voor ' + K.munt(x.status === 'tegen' || x.status === 'akkoord' ? x.tegen : x.bedrag) + ' munten'; }
   function vsAndereKaart(){
-    if (!K.vsData) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2><p class="cb-klein">Even laden...</p></section>';
+    if (!K.vsData) return '<section class="cb-kaart"><h2>Spelers van andere clubs</h2>' + K.skelet('rijen') + '</section>';
     var clubs = K.vsData.clubs || [], kr = K.vsData.kruis || null, toon = K.vsData.toon || K.vsData.div || 0;
     /* kiezen in welke divisie je kijkt: je eigen divisie eerst */
     var divs = (K.vsData.divs || []).slice(); if (K.vsData.div && divs.indexOf(K.vsData.div) < 0) divs.push(K.vsData.div); divs.sort(function(a, b){ return a - b; });
@@ -1517,7 +1517,7 @@
     var filters = [['alles', 'Alles'], ['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']];
     if ((K.marktLijst || []).some(isTalent) || K.marktFilter === 'talent') filters.push(['talent', 'Talenten']);
     var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij ' + K.R.middenRondes + ' speelrondes open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + K.R.transferTot + '.') + '</p>' :
-      !K.marktLijst ? '<p class="cb-klein">De markt wordt geladen...</p>' :
+      !K.marktLijst ? K.skelet('rijen') :
       '<div class="cb-markt"><div class="cb-mrij cb-kop"><span></span><span>Speler</span><span>Plek</span><span class="cb-weg">Kwaliteit</span><span>Prijs</span><span></span><span></span></div>' + marktSorteer(K.marktLijst, vandaag).map(function(s){ return marktRij(s, per, vandaag); }).join('') + '</div>';
     var groepen = [['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']].map(function(g){
       var l = t.spelers.filter(function(s){ return K.linie(s) === g[0]; }).sort(function(a, b){ return (t.basis.indexOf(b.id) >= 0) - (t.basis.indexOf(a.id) >= 0) || b.kw - a.kw; });

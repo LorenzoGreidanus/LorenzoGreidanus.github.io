@@ -2027,3 +2027,30 @@ html.cb-volopen{overflow:hidden}
 .cb-watnu-links{display:flex;gap:14px;align-items:center}
 @media (max-width:640px){.cb-gs-rij{grid-template-columns:1fr}.cb-gs-keus button{flex:1;min-width:0}.cb-gs-twee{grid-template-columns:1fr}.cb-gesprek .cb-rij .cb-knop{flex:1 1 auto}}
 @media (max-height:800px) and (min-width:641px){.cb-gesprek{padding:14px 20px}.cb-gesprek h2{margin-bottom:8px}.cb-gs-rij{padding:5px 0}.cb-gs-keus button{min-height:44px}.cb-gs-intro{font-size:.82rem;margin-bottom:6px}}
+/* (v743) laden zichtbaar: een geraamte van het scherm, een drukke knop en een streep bovenaan */
+.cb-sk{display:grid;gap:14px;min-width:0}
+.cb-sk-rij{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cb-sk-kop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cb-sk-tabs{display:flex;gap:8px;overflow:hidden}
+.cb-sk-regel{display:flex;align-items:center;gap:10px}
+.cb-sk i{display:block;flex:none;height:12px;border-radius:8px;background:var(--rand);animation:cb-sk 1.25s ease-in-out infinite}
+.cb-sk i.bol{width:38px;height:38px;border-radius:50%}
+.cb-sk i.kop{height:20px;width:46%}
+.cb-sk i.pil{height:42px;width:120px;border-radius:14px}
+.cb-sk i.tab{height:40px;width:104px;border-radius:12px}
+.cb-sk i.vlak{height:110px;width:100%;border-radius:14px}
+.cb-sk i.veld{height:auto;aspect-ratio:16/9;width:100%;border-radius:18px}
+.cb-sk i.lang{flex:1 1 auto;min-width:0}
+.cb-sk .cb-kaart:nth-child(2) i,.cb-sk-regel:nth-child(even) i{animation-delay:.18s}
+.cb-sk .cb-kaart:nth-child(3) i{animation-delay:.36s}
+.cb-sk-zeg{margin:0;font-size:.8rem;color:var(--zacht);text-align:center}
+@keyframes cb-sk{0%,100%{opacity:.5}50%{opacity:1}}
+#cbStart:not([hidden])~#cbSkelet,#cbInhoud:not([hidden])~#cbSkelet{display:none}
+.cb-druk{pointer-events:none;opacity:.72}
+.cb-druk::after{content:"";display:inline-block;width:.85em;height:.85em;margin-left:.5em;vertical-align:-.1em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:cb-draai .7s linear infinite}
+@keyframes cb-draai{to{transform:rotate(360deg)}}
+.cb-streep{position:fixed;left:0;top:0;right:0;height:3px;z-index:9999;overflow:hidden;pointer-events:none}
+.cb-streep::before{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:#EA9836;border-radius:0 3px 3px 0;animation:cb-streep 1.1s ease-in-out infinite}
+@keyframes cb-streep{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
+@media(max-width:760px){.cb-sk-rij{grid-template-columns:1fr}.cb-sk i.pil{width:92px}}
+@media(prefers-reduced-motion:reduce){.cb-sk i{animation:none;opacity:.75}.cb-druk::after{animation-duration:2.4s}.cb-streep::before{animation:none;width:100%;opacity:.7}}

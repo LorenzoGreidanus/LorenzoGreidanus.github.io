@@ -21,9 +21,42 @@
     var o = body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' };
     /* wat je zelf net deed, hoeft de directe lijn je niet te melden (zie lijnOpen) */
     if (body && pad !== '/hier') eigenT = Date.now();
+    var dr = pad === '/hier' ? null : drukAan(body);
     return fetch(u, o).then(function(r){ if (body && pad !== '/hier') eigenT = Date.now(); return r.json().catch(function(){ return {}; }).then(function(j){ j = j || {}; j._status = r.status; return j; }); })
-      .catch(function(){ return { _status: 0, fout: 'geen verbinding met de server' }; });
+      .catch(function(){ return { _status: 0, fout: 'geen verbinding met de server' }; })
+      .then(function(j){ drukUit(dr); return j; });
   }
+  /* (v743) Laden zichtbaar. Klik je op een knop en duurt het antwoord langer dan een kwart seconde, dan draait er een
+     rondje in die knop en loopt er een streep bovenaan. Alleen na een klik: het verversen op de achtergrond blijft stil. */
+  var klikT = 0, klikEl = null, streepTel = 0;
+  document.addEventListener('click', function(e){ klikT = Date.now(); klikEl = e.target && e.target.closest ? e.target.closest('button,.cb-knop') : null; }, true);
+  function streep(d){
+    streepTel = Math.max(0, streepTel + d);
+    var el = document.getElementById('cbStreep');
+    if (streepTel && !el){ el = document.createElement('div'); el.id = 'cbStreep'; el.className = 'cb-streep'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Bezig'); document.body.appendChild(el); }
+    else if (!streepTel && el) el.remove();
+  }
+  function drukAan(body){
+    var sinds = Date.now() - klikT; if (sinds > 1500) return null;
+    var o = { el: body && sinds < 300 ? klikEl : null, aan: false };
+    o.t = setTimeout(function(){ o.aan = true; streep(1); if (o.el && o.el.isConnected){ o.el.classList.add('cb-druk'); o.el.setAttribute('aria-busy', 'true'); } }, 250);
+    return o;
+  }
+  function drukUit(o){
+    if (!o) return; clearTimeout(o.t);
+    if (o.el){ o.el.classList.remove('cb-druk'); o.el.removeAttribute('aria-busy'); }
+    if (o.aan) streep(-1);
+  }
+  /* het geraamte van een scherm dat nog laadt */
+  function skelet(soort){
+    var regel = '<div class="cb-sk-regel"><i class="bol"></i><i class="lang"></i><i style="width:54px"></i></div>', regels = function(n){ var u = ''; for (var i = 0; i < n; i++) u += regel; return u; };
+    var kaart = function(n){ return '<div class="cb-kaart"><i class="kop"></i>' + regels(n) + '</div>'; }, blok = '<div class="cb-kaart"><i class="vlak"></i><i class="kop"></i><i style="width:90%"></i><i style="width:72%"></i></div>';
+    var in1 = soort === 'wedstrijd' ? '<i class="veld"></i>' + kaart(3) : soort === 'krant' ? '<div class="cb-kaart"><i class="vlak" style="height:180px"></i><i class="kop"></i><i style="width:88%"></i></div><div class="cb-sk-rij">' + blok + blok + blok + '</div>'
+      : soort === 'rijen' ? regels(5) : soort === 'twee' ? '<div class="cb-sk-rij" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">' + kaart(5) + kaart(5) + '</div>' : kaart(7);
+    return '<div class="cb-sk" role="status" aria-label="Bezig met laden">' + in1 + '</div>';
+  }
+  /* het late bestand of de krant is er nog niet: laat in een leeg scherm alvast het geraamte zien */
+  function eerstSkelet(id, soort){ var el = $(id); if (el && !el.firstChild) el.innerHTML = skelet(soort); }
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e){ return null; } }
   function duur(ms){
     ms = Math.max(0, ms); var s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), u = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
@@ -1893,7 +1926,7 @@
       $('cb-wedstrijd').innerHTML = '<div class="cb-wed"><div class="cb-kaart"><h2>Nog geen wedstrijd gespeeld</h2><p class="cb-klein">Je eerste wedstrijd is ' + tijdTekst((liga && liga.volgende) || C.volgendeWedstrijd(nu())) + '. Daarna kun je hem hier terugkijken, van boven, met alle kansen en goals.</p><button type="button" class="cb-knop cb-rand" data-naar="opstelling">Opstelling kiezen</button></div><aside class="cb-kol">' + oefenKaart() + '</aside></div>';
       return;
     }
-    $('cb-wedstrijd').innerHTML = '<div class="cb-kaart"><p class="cb-klein">De wedstrijd wordt geladen...</p></div>';
+    $('cb-wedstrijd').innerHTML = skelet('wedstrijd');
     api(k.oefen ? '/oefen' + (k.sl ? '?sl=' + encodeURIComponent(k.sl) : '') : '/wedstrijd?dag=' + encodeURIComponent(k.dag) + '&div=' + k.div + '&m=' + k.m).then(function(w){
       if (!w.sim){ $('cb-wedstrijd').innerHTML = '<div class="cb-kaart"><h2>Deze wedstrijd is er niet meer</h2><p class="cb-klein">' + esc(w.fout || '') + '</p></div>'; return; }
       wed = w; wedKeuze = k; metSpeler(function(){ if (wed === w && scherm === 'wedstrijd') toonWedstrijd(); });
@@ -3372,7 +3405,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'b219e9ec';
+  var LATER_V = 'e1075601';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3398,15 +3431,15 @@
       var w = krantWacht; krantWacht = null; w.forEach(function(g){ g(); });
     });
   }
-  function tekenKrant(){ var a = arguments; krantHaal(function(){ later(function(L){ L.tekenKrant.apply(null, a); }); }); }
-  function tekenClub(){ var a = arguments; later(function(L){ L.tekenClub.apply(null, a); }); }
-  function tekenTransfers(){ var a = arguments; later(function(L){ L.tekenTransfers.apply(null, a); }); }
-  function tekenStand(){ var a = arguments; later(function(L){ L.tekenStand.apply(null, a); }); }
-  function tekenBeker(){ var a = arguments; later(function(L){ L.tekenBeker.apply(null, a); }); }
-  function tekenErelijst(){ var a = arguments; later(function(L){ L.tekenErelijst.apply(null, a); }); }
+  function tekenKrant(){ var a = arguments; eerstSkelet('cb-krant', 'krant'); krantHaal(function(){ later(function(L){ L.tekenKrant.apply(null, a); }); }); }
+  function tekenClub(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-club', 'twee'); later(function(L){ L.tekenClub.apply(null, a); }); }
+  function tekenTransfers(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-transfers', 'twee'); later(function(L){ L.tekenTransfers.apply(null, a); }); }
+  function tekenStand(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-stand', 'lijst'); later(function(L){ L.tekenStand.apply(null, a); }); }
+  function tekenBeker(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-beker', 'twee'); later(function(L){ L.tekenBeker.apply(null, a); }); }
+  function tekenErelijst(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-erelijst', 'lijst'); later(function(L){ L.tekenErelijst.apply(null, a); }); }
   function startLoting(){ var a = arguments; later(function(L){ L.startLoting.apply(null, a); }); }
   function szOverzicht(){ var a = arguments; later(function(L){ L.szOverzicht.apply(null, a); }); }
-  window.CBKERN = Object.defineProperties({ laterKlaar: laterKlaar }, {
+  window.CBKERN = Object.defineProperties({ laterKlaar: laterKlaar, skelet: skelet }, {
     $: { get: function(){ return $; }, set: function(v){ $ = v; } },
     C: { get: function(){ return C; }, set: function(v){ C = v; } },
     DAGKORT: { get: function(){ return DAGKORT; }, set: function(v){ DAGKORT = v; } },
