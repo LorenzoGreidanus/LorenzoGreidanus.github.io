@@ -837,6 +837,12 @@ html.cb-lot-open{overflow:hidden}
 .cb-vitrine svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
 .cb-scoutplaat{margin:6px 0}
 .cb-metster{position:relative;display:inline-block;vertical-align:middle;line-height:0}.cb-sterren{position:absolute;left:50%;top:0;transform:translateX(-50%);overflow:visible;pointer-events:none;max-width:none}.cb-sterren path{pointer-events:auto}
+/* het logo zelf zonder marge en als blok, zodat de sterren precies boven het midden staan; de marge zit op het geheel */
+.cb-metster.cb-metster svg{margin:0}
+.cb-metster.cb-metster>svg:not(.cb-sterren){display:block}
+.cb-tabel td .cb-metster{margin-right:8px}
+.cb-poule .cb-tabel .cb-metster{margin-right:4px}
+@media (max-width:700px){.cb-tabel td .cb-metster{margin-right:5px}}
 .cb-traint{animation:cbTraint 1.1s ease-in-out infinite alternate}@keyframes cbTraint{to{transform:translateY(-1.6px)}}
 @media (prefers-reduced-motion:reduce){.cb-traint{animation:none}}
 /* v520: transfermarkt, selectie en opstelling */
