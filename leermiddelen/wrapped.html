@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14224C">
+<title>Jouw schooljaar · meneer Greidanus</title>
+<meta name="description" content="Jouw schooljaar tot nu toe in cijfers: je spellen, je antwoorden, je reeks en je club.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icoon-donker-192.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/icoon-192.png">
+<link rel="stylesheet" href="../fonts.css?v=2">
+<script src="/vangnet.js" defer></script>
+<style>
+/* Elke kaart is een vast vlak in een merkkleur: de kleuren van tekst staan er daarom vast bij en kantelen niet mee met het thema. */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0B1430;color:#FBF6F1;font-family:'Poppins',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.toneel{position:fixed;inset:0;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.kaart{position:relative;width:min(100%,calc((100dvh - 20px)*.62),520px);height:min(100%,860px);border-radius:28px;overflow:hidden;border:3px solid #14224C;box-shadow:0 24px 60px rgba(0,0,0,.45);background:#204ECF;color:#FBF6F1;transition:background .45s ease,color .45s ease;display:flex;flex-direction:column}
+@media(min-width:900px){.kaart{width:min(100%,960px);height:min(100%,640px)}}
+.streepjes{display:flex;gap:5px;padding:14px 16px 0;position:relative;z-index:3}
+.streepjes i{flex:1;height:4px;border-radius:4px;background:currentColor;opacity:.28;overflow:hidden;position:relative}
+.streepjes i.af{opacity:1}
+.streepjes i.nu{opacity:.28}
+.streepjes i.nu::after{content:"";position:absolute;inset:0;background:currentColor;opacity:1;transform-origin:left;animation:vul var(--duur,7s) linear forwards}
+.kaart.stil .streepjes i.nu::after{animation-play-state:paused}
+@keyframes vul{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.kop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 0;position:relative;z-index:3;font-size:.78rem;font-weight:600;letter-spacing:.02em}
+.kop a,.kop button{color:inherit;font:inherit;background:none;border:0;min-width:44px;min-height:44px;display:inline-grid;place-items:center;cursor:pointer;text-decoration:none;border-radius:12px;padding:0 10px}
+.kop a:focus-visible,.kop button:focus-visible,.knop:focus-visible,.tik:focus-visible{outline:3px solid #FBF6F1;outline-offset:2px}
+.blad{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 26px 26px;position:relative;z-index:2}
+@media(min-width:900px){.blad{padding:8px 64px 34px;gap:18px}}
+.hand{font-family:'Caveat',cursive;font-size:1.7rem;line-height:1;margin:0;opacity:.95}
+h1,h2{font-weight:600;margin:0;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(2.1rem,7.4vw,3.6rem)}
+h2{font-size:clamp(1.6rem,5.6vw,2.6rem)}
+.groot{font-weight:600;font-size:clamp(4.4rem,22vw,9rem);line-height:.9;letter-spacing:-.04em;margin:0;font-variant-numeric:tabular-nums}
+.zin{font-size:clamp(1rem,3.4vw,1.25rem);line-height:1.45;margin:0;max-width:34ch}
+.zin b{font-weight:600}
+.rij{display:grid;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.rij li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.16);border:2px solid rgba(20,34,76,.22);font-size:.98rem}
+.rij li b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rij li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vakjes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vakjes div{padding:12px 10px;border-radius:14px;background:rgba(255,255,255,.16);border:2px solid rgba(20,34,76,.22)}
+.vakjes b{display:block;font-size:1.6rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.vakjes span{display:block;font-size:.74rem;line-height:1.25;margin-top:5px}
+.wie{display:flex;align-items:center;gap:14px}
+.wie .gez{flex:none;width:92px;height:92px;border-radius:50%;background:#FBF6F1;border:3px solid #14224C;display:grid;place-items:center;overflow:hidden}
+.wie .gez svg{width:84px;height:84px;display:block}
+.wie .logo svg{width:76px;height:76px}
+.sier{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.sier i{position:absolute;border-radius:50%;border:3px solid #14224C;opacity:.22}
+.sier i:nth-child(1){width:260px;height:260px;right:-90px;top:-70px;background:var(--bol1,#EA9836)}
+.sier i:nth-child(2){width:170px;height:170px;left:-60px;bottom:-50px;background:var(--bol2,#F26749)}
+.sier i:nth-child(3){width:70px;height:70px;right:16%;bottom:12%;background:var(--bol3,#83A5F2)}
+.tik{position:absolute;top:60px;bottom:0;width:32%;z-index:2;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tik.terug{left:0}.tik.verder{right:0;width:68%}
+.knoppen{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:4}
+.knop{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;border:3px solid #14224C;background:#FBF6F1;color:#14224C;font:600 1rem 'Poppins',system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.knop.oker{background:#EA9836}
+.blad>*{animation:in .5s cubic-bezier(.22,.61,.36,1) both}
+.blad>*:nth-child(2){animation-delay:.08s}.blad>*:nth-child(3){animation-delay:.16s}.blad>*:nth-child(4){animation-delay:.24s}.blad>*:nth-child(5){animation-delay:.32s}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sk{display:grid;gap:14px}
+.sk i{display:block;height:16px;border-radius:10px;background:rgba(251,246,241,.25);animation:sk 1.25s ease-in-out infinite}
+.sk i:nth-child(1){height:34px;width:60%}.sk i:nth-child(2){height:110px;width:70%}.sk i:nth-child(3){width:90%}.sk i:nth-child(4){width:55%}
+@keyframes sk{0%,100%{opacity:.5}50%{opacity:1}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.blad>*,.sk i{animation:none}.streepjes i.nu::after{animation:none;transform:none}.kaart{transition:none}}
+</style>
+</head>
+<body>
+<main class="toneel">
+  <div class="kaart" id="kaart">
+    <div class="streepjes" id="streepjes" aria-hidden="true"></div>
+    <div class="kop"><a href="index.html" aria-label="Terug naar de leeromgeving">&larr; Leeromgeving</a><button type="button" id="pauze" aria-pressed="false">Pauze</button></div>
+    <div class="sier" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button type="button" class="tik terug" id="terug" aria-label="Vorige kaart"></button>
+    <button type="button" class="tik verder" id="verder" aria-label="Volgende kaart"></button>
+    <div class="blad" id="blad" aria-live="polite"><div class="sk" role="status"><span class="sr">Je schooljaar wordt opgehaald</span><i></i><i></i><i></i><i></i></div></div>
+  </div>
+</main>
+<script src="avatar.js"></script>
+<script src="cosmetica.js"></script>
+<script src="profiel.js"></script>
+<script src="categorie.js"></script>
+<script src="clubbaas-data.js"></script>
+<script>
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t == null ? '' : t).replace(/[<>&"]/g, function(c){ return ({ '<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;' })[c]; }); }
+  function ls(k){ try { return localStorage.getItem(k); } catch (e){ return null; } }
+  function jsn(k, st){ try { var v = JSON.parse(ls(k) || 'null'); return v == null ? st : v; } catch (e){ return st; } }
+  function getal(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function mv(n, een, meer){ return getal(n) + ' ' + (n === 1 ? een : meer); }
+
+  var NAMEN = {
+    race:'Vragenrace', toren:'Torenverdediging', zwaard:'Zwaardvechter', dag:'Dagelijkse uitdaging', mijnwerker:'Mijnwerker', poortrace:'Poortrace', kaarttoren:'Kaarttoren',
+    fouten:'Oefen je fouten', rekenen:'Rekenrace', irregular:'Irregular verbs', werkwoorden:'Werkwoordrace', zinsbouw:'Zinsbouw', tekstdetective:'De tekstdetective',
+    uitverkoop:'De uitverkoop', breukenbakker:'De breukenbakker', balans:'De balans', meetlat:'Langs de meetlat', lichaam:'Het lichaam', vlaggen:'Vlaggen', topografie:'Topografie',
+    landenvormen:'Landenvormen', tijdvakken:'Tijdvakken sorteren', jagers:'Blijven of doorlopen', polis:'Wie beslist', feodalisme:'Feodalisme', leenmannen:'Verdeel je rijk',
+    handel:'De handelsroute', stadsontwerp:'Ontwerp je stad', vergadering:'De vergadering', vergaderklas:'De vergadering van de klas', standen:'Stem per stand',
+    berlijn:'Conferentie van Berlijn', crisis:'De crisis', bronnenlab:'Bronnenlab', strijd:'Klasstrijd', klasquiz:'Klasquiz'
+  };
+  var VAKNAMEN = { ges:'Geschiedenis', ned:'Nederlands', eng:'Engels', reken:'Rekenen', aard:'Aardrijkskunde', bio:'Biologie', wis:'Wiskunde', burg:'Mens en maatschappij', eco:'Economie' };
+  /* vaste vlakken: [achtergrond, tekst, bol 1, bol 2, bol 3] */
+  var KLEUR = {
+    blauw: ['#204ECF', '#FBF6F1', '#EA9836', '#F26749', '#83A5F2'], koraal: ['#F26749', '#14224C', '#FBF6F1', '#EA9836', '#204ECF'],
+    oker: ['#EA9836', '#14224C', '#F26749', '#FBF6F1', '#204ECF'], nacht: ['#14224C', '#FBF6F1', '#204ECF', '#F26749', '#EA9836'],
+    licht: ['#FBF6F1', '#14224C', '#83A5F2', '#FCDED6', '#EA9836'], lucht: ['#83A5F2', '#14224C', '#FBF6F1', '#204ECF', '#F26749'], roze: ['#FCDED6', '#14224C', '#F26749', '#EA9836', '#204ECF']
+  };
+  var PROEF = /[?&]proef=1/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+  /* ---------- de gegevens: wat op dit apparaat en in je profiel staat, plus je club ---------- */
+  function verzamel(club, liga){
+    var d = { spellen: [], antw: 0, goed: 0, vakken: [], route: [0, 0], reeks: 0, munten: 0, kast: 0, fouten: 0, club: null };
+    try {
+      for (var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i); if (k.indexOf('lg-beste-') !== 0 || !/^[a-z0-9-]+$/i.test(k.slice(9))) continue;
+        var w = jsn(k, null); if (!w || typeof w.w !== 'number') continue;
+        var b = k.slice(9).split('-')[0]; d.spellen.push({ naam: NAMEN[b] || b, w: w.w, t: w.t || 0, bestand: b });
+      }
+    } catch (e){}
+    d.spellen.sort(function(a, b){ return b.t - a.t; });
+    var bron = jsn('lg-per-onderdeel', {}), t = {};
+    if (window.CATEGORIE) Object.keys(bron || {}).forEach(function(v){ try { CATEGORIE.tel(bron[v], v, t); } catch (e){} });
+    Object.keys(t).forEach(function(v){
+      var g = 0, n = 0; Object.keys(t[v]).forEach(function(c){ if (c === '_d') return; g += t[v][c][0] | 0; n += t[v][c][1] | 0; });
+      if (n > 0 && VAKNAMEN[v]){ d.vakken.push({ vak: VAKNAMEN[v], g: g, n: n, p: Math.round(g / n * 100) }); d.antw += n; d.goed += g; }
+    });
+    d.vakken.sort(function(a, b){ return b.n - a.n; });
+    var rt = jsn('lg-route', null) || {}; Object.keys(rt).forEach(function(k2){ if (rt[k2] === 2) d.route[0]++; else if (rt[k2] === 1) d.route[1]++; });
+    d.reeks = (jsn('lg-dagen', { reeks: 0 }).reeks) | 0;
+    d.munten = window.PROFIEL && PROFIEL.munten ? PROFIEL.munten() | 0 : parseInt(ls('lg-munten') || '0', 10) || 0;
+    d.kast = Object.keys((window.PROFIEL && PROFIEL.bezit ? PROFIEL.bezit() : jsn('lg-bezit', {})) || {}).length;
+    d.fouten = (jsn('lg-fouten', []) || []).length;
+    if (club){
+      var ik = ((liga && liga.clubs) || []).filter(function(c){ return c.jij; })[0] || null, rec = club.rec || {}, top = (rec.top || [])[0] || null;
+      d.club = { naam: club.naam, k1: club.k1, k2: club.k2, logo: club.logo, vorm: club.vorm, letters: club.letters, div: club.div, seizoen: club.seizoen, plek: ik ? ik.plek : 0,
+        w: ik ? ik.w | 0 : 0, g: ik ? ik.g | 0 : 0, v: ik ? ik.v | 0 : 0, goals: ik ? ik.dv | 0 : 0, fans: club.fans | 0, goed: club.goedTotaal | 0, bekers: (club.bekers || []).length,
+        top: top, groot: rec.groot || null, duurste: club.duurste || null, stadion: club.stadion | 0 };
+    }
+    return d;
+  }
+  function proefData(){
+    return { spellen: [{ naam: 'Zwaardvechter', w: 4200, t: 3 }, { naam: 'Torenverdediging', w: 31, t: 2 }, { naam: 'Vragenrace', w: 18, t: 1 }, { naam: 'Topografie', w: 44, t: 0 }, { naam: 'Poortrace', w: 12, t: 0 }],
+      antw: 1284, goed: 1041, vakken: [{ vak: 'Rekenen', g: 520, n: 610, p: 85 }, { vak: 'Nederlands', g: 310, n: 402, p: 77 }, { vak: 'Geschiedenis', g: 211, n: 272, p: 78 }],
+      route: [14, 6], reeks: 6, munten: 3460, kast: 11, fouten: 23,
+      club: { naam: 'FC Proef', k1: '#204ECF', k2: '#FBF6F1', logo: 'leeuw', vorm: 'schild', letters: '', div: 2, seizoen: 1, plek: 3, w: 11, g: 4, v: 5, goals: 38, fans: 4200, goed: 912, bekers: 1,
+        top: { naam: 'Mateo Retegui', g: 17 }, groot: { voor: 6, tegen: 0, naam: 'FC Voorbeeld' }, duurste: { naam: 'Wim van Hanegem', prijs: 2400 }, stadion: 4 } };
+  }
+  /* wat voor speler ben je: het eerste dat past */
+  function soort(d){
+    var p = d.antw ? d.goed / d.antw : 0;
+    if (d.club && d.club.goed >= 300) return ['De Clubbaas', 'Jij denkt in opstellingen. Geen club in de klas die vaker aan zijn elftal sleutelt.'];
+    if (d.antw >= 100 && p >= .85) return ['De Scherpschutter', 'Bijna elk antwoord is raak. Jij leest de vraag eerst goed, en dat zie je terug.'];
+    if (d.reeks >= 5) return ['De Doorzetter', 'Dag na dag kom je terug. Zo leer je het meest, ook als het even tegenzit.'];
+    if (d.spellen.length >= 8) return ['De Ontdekker', 'Jij probeert alles uit. Geen spel is veilig voor jou.'];
+    if (d.route[0] >= 10) return ['De Routeplanner', 'Doel voor doel werk je de leerroute af. Stap voor stap kom je het verst.'];
+    if (d.kast >= 8) return ['De Verzamelaar', 'Je kast raakt aardig vol. Munten blijven bij jou nooit lang liggen.'];
+    if (d.antw >= 100) return ['De Harde Werker', 'Honderden antwoorden gegeven. Oefenen is voor jou gewoon doen.'];
+    return ['De Starter', 'Je bent net begonnen. Na de vakantie ligt er nog een heel half schooljaar op je te wachten.'];
+  }
+
+  /* ---------- de kaarten ---------- */
+  function kaarten(d, wie, ingelogd){
+    var uit = [], voornaam = String(wie || '').trim().split(/\s+/)[0] || '';
+    var gezicht = window.AVATAR && window.PROFIEL ? AVATAR.svg(voornaam || 'jij', 84, PROFIEL.avatar(), { stemming: 'blij' }) : '';
+    uit.push({ k: 'blauw', h: '<div class="wie"><div class="gez">' + gezicht + '</div><p class="hand">' + (voornaam ? 'hoi ' + esc(voornaam) + ',' : 'hoi,') + '</p></div>' +
+      '<h1>Jouw schooljaar tot nu toe</h1><p class="zin">Van de zomer tot de kerstvakantie: dit heb jij gedaan op meneergreidanus.nl. Tik rechts om verder te gaan.</p>' });
+    if (d.spellen.length){
+      var best = d.spellen.slice().sort(function(a, b){ return b.w - a.w; })[0];
+      uit.push({ k: 'koraal', h: '<p class="hand">je speelde</p><p class="groot" data-tel="' + d.spellen.length + '">0</p><h2>' + (d.spellen.length === 1 ? 'spel' : 'verschillende spellen') + '</h2>' +
+        '<ul class="rij">' + d.spellen.slice(0, 3).map(function(s){ return '<li><span>' + esc(s.naam) + '</span><b>' + getal(s.w) + '</b></li>'; }).join('') + '</ul>' +
+        '<p class="zin">Je hoogste score: <b>' + getal(best.w) + '</b> bij ' + esc(best.naam) + '.</p>' });
+    }
+    if (d.antw > 0){
+      var p = Math.round(d.goed / d.antw * 100), sterk = d.vakken.filter(function(v){ return v.n >= 10; }).sort(function(a, b){ return b.p - a.p; })[0] || d.vakken[0];
+      uit.push({ k: 'nacht', h: '<p class="hand">je gaf</p><p class="groot" data-tel="' + d.antw + '">0</p><h2>antwoorden</h2>' +
+        '<p class="zin"><b>' + getal(d.goed) + '</b> daarvan waren goed. Dat is <b>' + p + ' procent</b>.' + (d.fouten ? ' In je foutenmap wachten nog ' + mv(d.fouten, 'vraag', 'vragen') + ' op een tweede kans.' : '') + '</p>' });
+      uit.push({ k: 'lucht', h: '<p class="hand">je sterkste vak</p><h1>' + esc(sterk.vak) + '</h1><p class="zin"><b>' + sterk.p + ' procent</b> goed van ' + mv(sterk.n, 'antwoord', 'antwoorden') + '.</p>' +
+        (d.vakken.length > 1 ? '<ul class="rij">' + d.vakken.slice(0, 4).map(function(v){ return '<li><span>' + esc(v.vak) + '</span><b>' + getal(v.n) + ' vragen</b></li>'; }).join('') + '</ul>' : '') });
+    }
+    if (d.route[0] + d.route[1] > 0){
+      uit.push({ k: 'oker', h: '<p class="hand">op de leerroute</p><p class="groot" data-tel="' + d.route[0] + '">0</p><h2>' + (d.route[0] === 1 ? 'doel beheerst' : 'doelen beheerst') + '</h2>' +
+        '<p class="zin">' + (d.route[1] ? 'Aan ' + mv(d.route[1], 'doel', 'doelen') + ' ben je nog bezig. Die pak je na de vakantie zo weer op.' : 'Alles waar je aan begon, heb je afgemaakt.') + '</p>' });
+    }
+    if (d.reeks > 0 || d.munten > 0 || d.kast > 0){
+      uit.push({ k: 'roze', h: '<p class="hand">en verder</p><h2>Wat je hebt opgebouwd</h2><div class="vakjes"><div><b data-tel="' + d.reeks + '">0</b><span>' + (d.reeks === 1 ? 'dag op rij' : 'dagen op rij') + '</span></div>' +
+        '<div><b data-tel="' + d.munten + '">0</b><span>munten op zak</span></div><div><b data-tel="' + d.kast + '">0</b><span>' + (d.kast === 1 ? 'ding in je kast' : 'dingen in je kast') + '</span></div></div>' +
+        '<p class="zin">' + (d.reeks >= 3 ? 'Een reeks van ' + d.reeks + ' dagen: dat is doorzetten.' : 'Speel een paar dagen achter elkaar en je reeks groeit vanzelf.') + '</p>' });
+    }
+    if (d.club){
+      var c = d.club, C = window.CLUBBAAS, logo = C && C.logoSvg ? C.logoSvg(c.logo, c.k1, c.k2, 76, '', c.vorm, c.letters) : '', wed = c.w + c.g + c.v;
+      uit.push({ k: 'nacht', h: '<div class="wie"><div class="gez logo">' + logo + '</div><p class="hand">jouw club</p></div><h1>' + esc(c.naam) + '</h1>' +
+        '<p class="zin">' + (C ? esc(C.divNaam(c.div)) : 'Divisie ' + c.div) + (c.plek ? ', nu op plek <b>' + c.plek + '</b>' : '') + '. ' + (wed ? 'Dit seizoen: <b>' + c.w + '</b> gewonnen, <b>' + c.g + '</b> gelijk en <b>' + c.v + '</b> verloren, met <b>' + c.goals + '</b> ' + (c.goals === 1 ? 'doelpunt' : 'doelpunten') + '.' : 'Je eerste wedstrijd komt eraan.') + '</p>' +
+        '<div class="vakjes"><div><b data-tel="' + c.goed + '">0</b><span>goede antwoorden voor je club</span></div><div><b data-tel="' + c.fans + '">0</b><span>supporters</span></div><div><b data-tel="' + c.bekers + '">0</b><span>' + (c.bekers === 1 ? 'beker in de kast' : 'bekers in de kast') + '</span></div></div>' });
+      var feiten = [];
+      if (c.top && c.top.g) feiten.push('<li><span>Topscorer: ' + esc(c.top.naam) + '</span><b>' + mv(c.top.g, 'goal', 'goals') + '</b></li>');
+      if (c.groot) feiten.push('<li><span>Grootste zege: tegen ' + esc(c.groot.naam) + '</span><b>' + (c.groot.voor | 0) + '-' + (c.groot.tegen | 0) + '</b></li>');
+      if (c.duurste && c.duurste.naam) feiten.push('<li><span>Duurste aankoop: ' + esc(c.duurste.naam) + '</span><b>' + getal(c.duurste.prijs | 0) + ' munten</b></li>');
+      if (c.stadion > 1) feiten.push('<li><span>Je stadion</span><b>niveau ' + c.stadion + '</b></li>');
+      if (feiten.length) uit.push({ k: 'blauw', h: '<p class="hand">uit het clubarchief</p><h2>De momenten van ' + esc(c.naam) + '</h2><ul class="rij">' + feiten.join('') + '</ul>' });
+    }
+    var s = soort(d);
+    uit.push({ k: 'koraal', h: '<p class="hand">dit schooljaar was jij</p><h1>' + esc(s[0]) + '</h1><p class="zin">' + esc(s[1]) + '</p>' });
+    uit.push({ k: 'licht', slot: true, h: '<p class="hand">dat was het</p><h1>Fijne kerstvakantie' + (voornaam ? ', ' + esc(voornaam) : '') + '</h1><p class="zin">Na de vakantie gaat de teller gewoon verder. Aan het eind van het schooljaar staat hier je hele jaar.</p>' +
+      '<div class="knoppen"><button type="button" class="knop oker" id="opnieuw">Nog een keer</button><a class="knop" href="voortgang.html">Mijn voortgang</a><a class="knop" href="index.html">Leeromgeving</a></div>' });
+    return uit;
+  }
+
+  /* ---------- afspelen ---------- */
+  var lijst = [], nu = 0, klok = 0, stil = false, DUUR = 7000;
+  var rustig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tel(){
+    [].forEach.call($('blad').querySelectorAll('[data-tel]'), function(el){
+      var doel = +el.getAttribute('data-tel') || 0; if (rustig || doel < 2){ el.textContent = getal(doel); return; }
+      var t0 = performance.now(); (function stap(t){ var u = Math.min(1, (t - t0) / 900), e = 1 - (1 - u) * (1 - u) * (1 - u); el.textContent = getal(doel * e); if (u < 1) requestAnimationFrame(stap); })(t0);
+    });
+  }
+  function toon(i){
+    nu = Math.max(0, Math.min(lijst.length - 1, i)); var k = lijst[nu], kl = KLEUR[k.k] || KLEUR.blauw, kaart = $('kaart');
+    kaart.style.background = kl[0]; kaart.style.color = kl[1]; kaart.style.setProperty('--bol1', kl[2]); kaart.style.setProperty('--bol2', kl[3]); kaart.style.setProperty('--bol3', kl[4]); kaart.style.setProperty('--duur', DUUR + 'ms');
+    $('blad').innerHTML = k.h;
+    $('streepjes').innerHTML = lijst.map(function(x, j){ return '<i class="' + (j < nu ? 'af' : j === nu && !k.slot ? 'nu' : j === nu ? 'af' : '') + '"></i>'; }).join('');
+    $('verder').hidden = !!k.slot; $('terug').hidden = nu === 0;
+    $('terug').setAttribute('aria-label', 'Vorige kaart (' + nu + ' van ' + lijst.length + ')');
+    var op = $('opnieuw'); if (op) op.addEventListener('click', function(){ toon(0); });
+    tel(); plan();
+  }
+  function plan(){ clearTimeout(klok); if (stil || rustig || lijst[nu].slot || lijst.length < 2) return; klok = setTimeout(function(){ toon(nu + 1); }, DUUR); }
+  function zetStil(s){ stil = s; $('kaart').classList.toggle('stil', s); $('pauze').textContent = s ? 'Verder' : 'Pauze'; $('pauze').setAttribute('aria-pressed', s ? 'true' : 'false'); if (s) clearTimeout(klok); else toon(nu); }
+  $('verder').addEventListener('click', function(){ if (lijst.length) toon(nu + 1); });
+  $('terug').addEventListener('click', function(){ if (lijst.length) toon(nu - 1); });
+  $('pauze').addEventListener('click', function(){ if (lijst.length) zetStil(!stil); });
+  document.addEventListener('keydown', function(e){
+    if (!lijst.length) return;
+    if (e.key === 'ArrowRight' || e.key === ' '){ if (e.target && /^(BUTTON|A)$/.test(e.target.tagName) && e.key === ' ') return; e.preventDefault(); toon(nu + 1); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); toon(nu - 1); }
+  });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) clearTimeout(klok); else if (lijst.length) plan(); });
+
+  function start(d, wie, ingelogd){ lijst = kaarten(d, wie, ingelogd); toon(0); }
+  function poort(){
+    lijst = []; $('pauze').hidden = true; $('terug').hidden = true; $('verder').hidden = true; $('streepjes').innerHTML = '';
+    var adres = window.PROFIEL && PROFIEL.inlogAdres ? PROFIEL.inlogAdres() : '/api/account/inloggen?terug=' + encodeURIComponent(location.pathname);
+    $('blad').innerHTML = '<p class="hand">jouw schooljaar</p><h1>Log in om je jaar te zien</h1><p class="zin">Je overzicht hoort bij je account. Log in met je schoolaccount, dan staat het voor je klaar.</p>' +
+      '<div class="knoppen"><a class="knop oker" href="' + esc(adres) + '">Inloggen</a><a class="knop" href="index.html">Leeromgeving</a></div>';
+  }
+  if (PROEF){ start(proefData(), 'Sam Proef', true); return; }
+  if (!window.PROFIEL || !PROFIEL.account){ poort(); return; }
+  PROFIEL.account().then(function(a){
+    if (!a || !a.ingelogd){ poort(); return; }
+    var klaar = function(j){ start(verzamel(j && j.club ? j.club : null, j && j.liga ? j.liga : null), a.naam || '', true); };
+    /* eerst het profiel van de server, zodat munten en kast kloppen op een nieuw apparaat */
+    var sync = PROFIEL.sync ? Promise.resolve().then(function(){ return PROFIEL.sync(); }).catch(function(){}) : Promise.resolve();
+    sync.then(function(){ return fetch('/api/clubbaas', { credentials: 'same-origin', cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }).then(klaar);
+  });
+})();
+</script>
+</body>
+</html>
