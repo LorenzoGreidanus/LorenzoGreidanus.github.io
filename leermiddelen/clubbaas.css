@@ -2054,3 +2054,27 @@ html.cb-volopen{overflow:hidden}
 @keyframes cb-streep{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
 @media(max-width:760px){.cb-sk-rij{grid-template-columns:1fr}.cb-sk i.pil{width:92px}}
 @media(prefers-reduced-motion:reduce){.cb-sk i{animation:none;opacity:.75}.cb-druk::after{animation-duration:2.4s}.cb-streep::before{animation:none;width:100%;opacity:.7}}
+/* (v747) wie niet kan spelen: een strookje met teken, reden, terugkomdag en rechts groot hoe lang nog.
+   Het strookje gebruikt de kleuren van het thema; alleen het tekenvakje is een vast vlak in merkkleur. */
+.cb-uit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:4px;padding:5px 10px 5px 5px;border-radius:10px;background:rgb(var(--op) / .05);box-shadow:inset 0 0 0 1px rgb(var(--op) / .1);--uk:#F26749}
+.cb-uit.acad{--uk:#204ECF}
+.cb-uit-ico{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--uk);color:#FBF6F1;font-style:normal;font-weight:800;font-size:1rem;line-height:1}
+.cb-uit-ico u{display:block;width:10px;height:14px;border-radius:2px;background:#FBF6F1;transform:rotate(8deg)}
+.cb-uit-wat{display:grid;min-width:0;line-height:1.25}
+.cb-uit-wat b{font-size:.76rem;font-weight:600}
+.cb-selinfo .cb-uit-wat small,.cb-uit-wat small{display:block;font-size:.68rem;color:var(--zacht)}
+.cb-uit em{display:grid;justify-items:center;font-style:normal;font-size:.58rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--zacht);line-height:1.1;padding-left:9px;border-left:1px solid rgb(var(--op) / .12)}
+.cb-uit em b{font-size:1.15rem;font-weight:600;letter-spacing:0;color:var(--uk);font-variant-numeric:tabular-nums}
+.cb-uit.acad em b{color:inherit}
+/* het losse tekentje naast de naam staat er dan dubbel */
+.cb-selinfo:has(.cb-uit)>b .cb-blessure,.cb-selinfo:has(.cb-uit)>b .cb-kaartje.rood,.cb-selinfo:has(.cb-uit)>b .cb-academieteken{display:none}
+.cb-selrij:has(.cb-uit)>svg,.cb-bankrij:has(.cb-uit)>svg{filter:grayscale(.7);opacity:.75}
+/* op de bank zijn de tegels smal: teken en aantal dagen naast elkaar, de datum eronder; het woord zit in het teken en de titel */
+.cb-uit,.cb-uit b,.cb-uit small{overflow-wrap:normal;word-break:normal}
+.cb-uit-wat b{white-space:nowrap}
+.cb-bankrij .cb-uit{grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:5px 8px 5px 5px;justify-self:start}
+.cb-bankrij .cb-uit-ico{grid-column:1;grid-row:1;width:22px;height:22px;font-size:.9rem}
+.cb-bankrij .cb-uit em{grid-column:2;grid-row:1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:4px;padding:0;border:0}
+.cb-bankrij .cb-uit-wat{grid-column:1 / -1;grid-row:2}
+.cb-bankrij .cb-uit-wat b{display:none}
+.cb-bankrij .cb-uit-wat small{white-space:nowrap}

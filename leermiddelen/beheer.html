@@ -203,7 +203,38 @@ table{border-collapse:collapse;width:100%;font-size:.9rem}
 th,td{padding:10px 10px;text-align:left;border-bottom:1px solid var(--rand)}
 th{font-size:.76rem;color:var(--muted);font-weight:600}
 td.getal,th.getal{text-align:right;font-variant-numeric:tabular-nums}
-@media print{body.print-gesprek *{visibility:hidden}body.print-gesprek #cbGesLijst,body.print-gesprek #cbGesLijst *{visibility:visible}body.print-gesprek #cbGesLijst{position:absolute;left:0;top:0;width:100%;overflow:visible!important}body.print-gesprek #cbGesLijst table{font-size:9pt}}
+/* beoordelingsgesprekken: een samenvatting en per club een kaart */
+.ges-top{border:1px solid var(--rand2);border-radius:14px;padding:16px 18px;margin:0 0 14px;background:var(--kaart2)}
+.ges-top h3,.ges-club h3{margin:0;font-size:1.02rem;font-weight:600}
+.ges-top ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px 28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.ges-top li{display:grid;grid-template-columns:minmax(0,1fr) 110px 2.2em;gap:10px;align-items:center;font-size:.9rem}
+.ges-top li b{text-align:right;font-variant-numeric:tabular-nums}
+.ges-top em{font-style:normal;font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:999px;background:#DCE6FB;color:#14224C;white-space:nowrap}
+.ges-top em.laag{background:#FCDED6}
+.ges-balk{height:8px;border-radius:8px;background:var(--rand2);overflow:hidden}
+.ges-balk i{display:block;height:100%;border-radius:8px;background:#83A5F2}
+.ges-club{border:1px solid var(--rand2);border-radius:14px;padding:16px 18px;margin:0 0 12px;break-inside:avoid}
+.ges-club header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px;margin-bottom:12px}
+.ges-club header .tip{margin:2px 0 0}
+.ges-vlag{padding:3px 10px;border-radius:999px;background:#FCDED6;color:#14224C;font-size:.78rem;font-weight:600}
+.ges-in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 26px;align-items:start}
+.ges-scores{list-style:none;margin:0;padding:0}
+.ges-scores li{display:grid;grid-template-columns:minmax(0,1fr) auto 1.2em 6.2em;gap:10px;align-items:center;padding:7px 8px;border-top:1px solid var(--rand);font-size:.9rem}
+.ges-scores li:first-child{border-top:0}
+.ges-scores li.doel{background:var(--kaart2);border-radius:10px;border-top-color:transparent}
+.ges-scores li.doel+li{border-top-color:transparent}
+.ges-naam small{display:block;color:var(--muted);font-size:.76rem;line-height:1.3;margin-top:1px}
+.ges-scores b{text-align:right;font-variant-numeric:tabular-nums}
+.ges-scores em{font-style:normal;color:var(--muted);font-size:.82rem}
+.ges-delta{font-weight:600;color:var(--ink)}
+.ges-pips{display:inline-flex;gap:3px}
+.ges-pips i{width:14px;height:10px;border-radius:3px;background:var(--rand2)}
+.ges-kop{display:block;font-size:.76rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.ges-doel blockquote{margin:6px 0 0;padding:0 0 0 12px;border-left:3px solid #EA9836;line-height:1.5;overflow-wrap:anywhere}
+.ges-gelukt{margin:8px 0 0;font-size:.86rem;color:var(--muted)}
+.ges-gelukt b{color:var(--ink)}
+@media(max-width:760px){.ges-in{grid-template-columns:minmax(0,1fr)}.ges-scores li{grid-template-columns:minmax(0,1fr) auto 1.2em;}.ges-scores em{display:none}.ges-top li{grid-template-columns:minmax(0,1fr) 70px 2.2em}}
+@media print{body.print-gesprek *{visibility:hidden}body.print-gesprek #cbGesLijst,body.print-gesprek #cbGesLijst *{visibility:visible}body.print-gesprek #cbGesLijst{position:absolute;left:0;top:0;width:100%;overflow:visible!important}body.print-gesprek #cbGesLijst{font-size:9pt}}
 tbody tr:last-child td{border-bottom:none}
 .klik tbody tr{cursor:pointer}
 .klik tbody tr:hover td{background:var(--kaart2)}
@@ -1136,9 +1167,10 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   var cbGesData = null;
   function cbGesTeken(){
     var j = cbGesData; if (!j) return;
-    var kies = $('cbGesKies').value, D = j.delen || [], GEL = { ja: 'gelukt', deels: 'een beetje', nee: 'nog niet' };
-    var kleur = ['', '#FCDED6', '#FBE3C2', '#DCE6FB', '#C9D9FA'];
-    var rijen = [], som = {}, n = 0;
+    var kies = $('cbGesKies').value, D = j.delen || [], GEL = { ja: 'gelukt', deels: 'een beetje gelukt', nee: 'nog niet gelukt' };
+    var WOORD = ['', 'nog niet', 'soms', 'meestal', 'altijd'], PIP = ['', '#F26749', '#EA9836', '#83A5F2', '#83A5F2'];
+    function pips(v){ var s = ''; for (var i = 1; i <= 4; i++) s += '<i' + (i <= v ? ' style="background:' + PIP[v] + '"' : '') + '></i>'; return '<span class="ges-pips" aria-hidden="true">' + s + '</span>'; }
+    var kaarten = [], som = {}, n = 0, vlaggen = 0;
     (j.clubs || []).forEach(function(c){
       var l = c.lijst || [], g = kies ? l.filter(function(x){ return x.id === kies; })[0] : l[l.length - 1];
       if (!g) return;
@@ -1147,16 +1179,26 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       var doelNaam = (D.filter(function(d){ return d[0] === g.doel.k; })[0] || [0, g.doel.k])[1];
       /* vlaggetjes: binnen een minuut ingevuld, of nergens lager dan een 3 */
       var vl = []; if (g.duur && g.duur < 60) vl.push('snel ingevuld (' + g.duur + ' s)'); if (D.every(function(d){ return (g.zelf[d[0]] || 0) >= 3; })) vl.push('alles 3 of 4');
-      var vlag = vl.length ? '<br><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;background:#FCDED6;color:#14224C;font-size:.74rem;font-weight:600">\u2691 ' + schoon(vl.join(', ')) + '</span>' : '';
-      rijen.push('<tr><td><b>' + schoon(c.naam) + '</b><br><span class="tip" style="margin:0">' + schoon(cbDn(c.div)) + '</span></td><td>' + schoon(g.titel) + '<br><span class="tip" style="margin:0">' + new Date(g.t).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }) + ' \u00b7 ' + l.length + (l.length === 1 ? ' gesprek' : ' gesprekken') + '</span>' + vlag + '</td>' +
-        D.map(function(d){ var v = g.zelf[d[0]] || 0, o = voor ? voor.zelf[d[0]] || 0 : 0; return '<td class="getal" style="background:' + kleur[v] + ';color:#14224C" title="' + schoon(d[1] + ': ' + ((g.feiten || {})[d[0]] || '')) + '"><b>' + v + '</b>' + (o && o !== v ? '<br><span style="font-size:.7rem">' + (v > o ? '+' : '\u2212') + Math.abs(v - o) + '</span>' : '') + '</td>'; }).join('') +
-        '<td><b>' + schoon(doelNaam) + '</b><br>' + schoon(g.doel.tekst) + '</td><td>' + (g.vorig ? 'Vorig doel: ' + GEL[g.vorig] : '') + (na && na.vorig ? (g.vorig ? '<br>' : '') + 'Dit doel later: ' + GEL[na.vorig] : '') + '</td></tr>');
+      if (vl.length) vlaggen++;
+      var scores = D.map(function(d){
+        var v = g.zelf[d[0]] || 0, o = voor ? voor.zelf[d[0]] || 0 : 0, feit = (g.feiten || {})[d[0]] || '';
+        return '<li' + (d[0] === g.doel.k ? ' class="doel"' : '') + '><span class="ges-naam">' + schoon(d[1]) + (feit ? '<small>' + schoon(feit) + '</small>' : '') + '</span>' + pips(v) +
+          '<b>' + v + '</b><em>' + WOORD[v] + (o && o !== v ? ' <span class="ges-delta">' + (v > o ? '+' : '\u2212') + Math.abs(v - o) + '</span>' : '') + '</em></li>';
+      }).join('');
+      var gelukt = (g.vorig ? '<p class="ges-gelukt">Vorig doel: <b>' + GEL[g.vorig] + '</b></p>' : '') + (na && na.vorig ? '<p class="ges-gelukt">Dit doel bij het volgende gesprek: <b>' + GEL[na.vorig] + '</b></p>' : '');
+      kaarten.push('<article class="ges-club"><header><div><h3>' + schoon(c.naam) + '</h3><p class="tip">' + schoon(cbDn(c.div)) + ' \u00b7 ' + schoon(g.titel) + ' \u00b7 ' + new Date(g.t).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }) + ' \u00b7 ' + l.length + (l.length === 1 ? ' gesprek' : ' gesprekken') + '</p></div>' +
+        (vl.length ? '<span class="ges-vlag">\u2691 ' + schoon(vl.join(', ')) + '</span>' : '') + '</header>' +
+        '<div class="ges-in"><ul class="ges-scores">' + scores + '</ul><div class="ges-doel"><span class="ges-kop">Leerdoel \u00b7 ' + schoon(doelNaam) + '</span><blockquote>' + schoon(g.doel.tekst) + '</blockquote>' + gelukt + '</div></div></article>');
     });
     $('cbGesPrint').hidden = !n;
     if (!n){ $('cbGesStatus').textContent = kies ? 'Voor dit gesprek is nog niets ingevuld.' : 'Er is nog geen gesprek gevoerd.'; $('cbGesLijst').innerHTML = ''; return; }
-    $('cbGesStatus').textContent = n + (n === 1 ? ' club heeft' : ' clubs hebben') + ' het gesprek gevoerd. Een kleine plus of min onder een score is het verschil met het gesprek ervoor. Houd de muis op een score voor wat het spel zag. Een vlaggetje staat bij een gesprek dat binnen een minuut is ingevuld of nergens lager scoort dan een 3.';
-    var gem = '<tr><td><b>Gemiddeld</b></td><td>' + n + (n === 1 ? ' club' : ' clubs') + '</td>' + D.map(function(d){ return '<td class="getal"><b>' + (som[d[0]] / n).toFixed(1).replace('.', ',') + '</b></td>'; }).join('') + '<td></td><td></td></tr>';
-    $('cbGesLijst').innerHTML = '<table><thead><tr><th>Club</th><th>Gesprek</th>' + D.map(function(d){ return '<th class="getal">' + schoon(d[1]) + '</th>'; }).join('') + '<th>Leerdoel</th><th>Gelukt?</th></tr></thead><tbody>' + gem + rijen.join('') + '</tbody></table>';
+    $('cbGesStatus').textContent = n + (n === 1 ? ' club heeft' : ' clubs hebben') + ' het gesprek gevoerd' + (vlaggen ? ', ' + vlaggen + ' met een vlaggetje' : '') + '. Onder elk onderdeel staat wat het spel zelf zag. Een plus of min is het verschil met het gesprek ervoor. Een vlaggetje staat bij een gesprek dat binnen een minuut is ingevuld of nergens lager scoort dan een 3.';
+    var gems = D.map(function(d){ return som[d[0]] / n; }), laag = Math.min.apply(null, gems), hoog = Math.max.apply(null, gems);
+    var top = '<section class="ges-top"><h3>Gemiddeld van ' + n + (n === 1 ? ' club' : ' clubs') + '</h3><ul>' + D.map(function(d, i){
+      var g = gems[i];
+      return '<li><span>' + schoon(d[1]) + (n > 1 && laag !== hoog && g === laag ? ' <em class="laag">laagste</em>' : n > 1 && laag !== hoog && g === hoog ? ' <em>hoogste</em>' : '') + '</span><span class="ges-balk"><i style="width:' + Math.round(g / 4 * 100) + '%"></i></span><b>' + g.toFixed(1).replace('.', ',') + '</b></li>';
+    }).join('') + '</ul></section>';
+    $('cbGesLijst').innerHTML = top + kaarten.join('');
   }
   $('cbGes').addEventListener('click', function(){
     $('cbGes').disabled = true; $('cbGesStatus').textContent = 'De gesprekken worden opgehaald\u2026'; $('cbGesLijst').innerHTML = '';
