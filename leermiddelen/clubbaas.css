@@ -2184,3 +2184,6 @@ html.cb-volopen{overflow:hidden}
   background:linear-gradient(90deg,transparent,rgba(131,165,242,.55) 30%,rgba(251,246,241,.85) 48%,rgba(242,103,73,.6) 62%,rgba(234,152,54,.45) 78%,transparent);mix-blend-mode:screen}
 .cb-intro3d[data-fase~="opst"] .cbi-prisma .lijn,.cb-intro3d[data-fase~="land"] .cbi-prisma .lijn{opacity:0}
 .cb-intro3d[data-fase~="opst"] .cbi-prisma .veeg,.cb-intro3d[data-fase~="land"] .cbi-prisma .veeg{display:none}
+
+/* (v750) een omhaal: de schutter hangt even ondersteboven in de lucht */
+.cb-man.omhaal svg{transform:translateY(-9px) rotate(170deg) scale(1.1)}
