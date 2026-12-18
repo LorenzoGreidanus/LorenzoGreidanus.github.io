@@ -584,7 +584,7 @@
     if (!over) return '<div class="cb-kaart cb-oefen">' + kop + uitslag + '</div>';
     if (!tegen.length) return '';
     return '<div class="cb-kaart cb-oefen">' + kop + uitslag + binnen + wacht + '<p class="cb-klein" style="margin:0">' + (o ? '' : 'Twee per dag tegen een club uit je divisie. ') + 'Kost geen fitheid en telt niet mee. Een klasgenoot moet eerst accepteren.</p>' +
-      '<label class="cb-veld"><span>Tegen wie</span><select id="cbOefenTegen">' + tegen.map(function(x){ return '<option value="' + x.plek + '" data-bot="' + (x.bot ? 1 : 0) + '"' + (vz && vz.status === 'wacht' && vz.naam === x.naam ? ' selected' : '') + '>' + esc(x.naam) + (x.bot ? ' (computerclub)' : '') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="cb-veld"><span>Tegen wie</span><select id="cbOefenTegen">' + tegen.map(function(x){ return '<option value="' + x.plek + '" data-naam="' + esc(x.naam) + '" data-bot="' + (x.bot ? 1 : 0) + '"' + (vz && vz.status === 'wacht' && vz.naam === x.naam ? ' selected' : '') + '>' + esc(x.naam) + (x.bot ? ' (computerclub)' : '') + '</option>'; }).join('') + '</select></label>' +
       '<label class="cb-veld"><span>Bij gelijkspel</span><select id="cbOefenBij">' + [['', 'blijft het gelijk'], ['verlenging', 'verlenging, daarna strafschoppen'], ['strafschoppen', 'meteen strafschoppen']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === oefenBij ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<button type="button" class="cb-knop cb-oker" id="cbOefen">' + (tegen[0] && tegen[0].bot ? 'Speel de oefenwedstrijd' : 'Uitnodigen') + '</button></div>';
   }
@@ -608,7 +608,7 @@
     if (b){
       var opt = $('cbOefenTegen').options[$('cbOefenTegen').selectedIndex], bot = opt && opt.getAttribute('data-bot') === '1', tekst = b.textContent;
       b.disabled = true; b.textContent = bot ? 'De wedstrijd wordt gespeeld...' : 'Uitnodiging versturen...';
-      api('/oefen', { plek: +$('cbOefenTegen').value, bij: oefenBij }).then(function(j){
+      api('/oefen', { plek: +$('cbOefenTegen').value, naam: opt ? opt.getAttribute('data-naam') || '' : '', bij: oefenBij }).then(function(j){
         if (!naOefen(j, j.verstuurd ? 'Uitnodiging verstuurd naar ' + j.verstuurd + '.' : '')){ b.disabled = false; b.textContent = tekst; }
       });
     } else if (ja || nee){
@@ -630,7 +630,7 @@
     if (e.target.closest('#cbRivaalAnders')){ rivaalKeuze(); return; }
     var ok = e.target.closest('#cbRivaalOk'); if (!ok) return;
     ok.disabled = true;
-    api('/rivaal', { plek: +$('cbRivaalSel').value }).then(function(j){ if (j.club){ club = j.club; melding('Je aartsrivaal is ' + club.rivaal.naam + '. Op naar de derby!'); tekenHuis(); } else { melding(j.fout || 'Dat lukte niet.'); ok.disabled = false; } });
+    api('/rivaal', { plek: +$('cbRivaalSel').value, naam: ($('cbRivaalSel').options[$('cbRivaalSel').selectedIndex] || {}).text || '' }).then(function(j){ if (j.club){ club = j.club; melding('Je aartsrivaal is ' + club.rivaal.naam + '. Op naar de derby!'); tekenHuis(); } else { melding(j.fout || 'Dat lukte niet.'); ok.disabled = false; } });
   });
   /* wat kun je nu het beste doen? hoogstens drie dingen, het belangrijkste eerst */
   /* ---------- Clubbaas als app: op het beginscherm van je telefoon of laptop ---------- */

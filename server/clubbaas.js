@@ -491,6 +491,16 @@ function basisWaarde(s){ return Math.min(C.waarde(s.kw), Math.max(C.waardeOud(s.
 function maandagVan(d){ const wd = new Date(d + "T12:00:00Z").getUTCDay(); return new Date(Date.parse(d + "T12:00:00Z") - ((wd + 6) % 7) * 864e5).toISOString().slice(0, 10); }
 /* (v722) wat de liga van de portemonnee van een club bijhoudt voor het economie-overzicht van de docent (nooit voor andere clubs) */
 function ecoKort(tm){ const e = tm.eco || {}; return { m: tm.munten, w: e.w || "", in: e.in || 0, uit: e.uit || 0, vw: e.vw || "", vin: e.vin || 0, vuit: e.vuit || 0, sw: tm.spelers.reduce((a, x) => a + C.waarde(x.kw), 0), sal: C.salarisVan(tm.spelers), st: tm.stadion || 1, cx: tm.complex || 1 }; }
+/* (v752) een club aanwijzen uit de lijst van een divisie. De pagina stuurde alleen het plaatsnummer; komt er een club bij of
+   gaat er een weg, dan schuift de lijst en wees dat nummer een andere club aan. De naam gaat nu mee en beslist. Een oude pagina
+   zonder naam werkt nog op het nummer. Geeft false als de naam niet meer in de lijst staat. */
+function opNaam(deel, o){
+  const nm = String(o.naam || "").trim().toLowerCase();
+  if (!nm) return deel[+o.plek];
+  const op = deel[+o.plek];
+  if (op && String(op.naam).toLowerCase() === nm) return op;
+  return deel.find(c => String(c.naam).toLowerCase() === nm) || false;
+}
 function snap(tm){
   const basis = speelElf(tm);
   const per = {}; tm.spelers.forEach(s => { per[s.id] = s; });
@@ -2522,7 +2532,7 @@ export class Clubbaas extends DurableObject {
        De liga houdt bij wie vandaag al gespeeld heeft en bewaart de wedstrijd. */
     if (p === "/oefen" || p === "/oefen-ja" || p === "/oefen-nee"){
       if (!tm.div) return json({ fout: "je club zit nog niet in een divisie" }, 409);
-      const r = p === "/oefen" ? await this.naarLiga("oefen", { snap: snap(tm), div: tm.div, plek: o.plek | 0, bij: String(o.bij || "") })
+      const r = p === "/oefen" ? await this.naarLiga("oefen", { snap: snap(tm), div: tm.div, plek: o.plek | 0, naam: String(o.naam || "").slice(0, 60), bij: String(o.bij || "") })
         : await this.naarLiga(p.slice(1), { id: tm.id, code: String(o.code || ""), snap: snap(tm), div: tm.div });
       if (r.fout) return json({ fout: r.fout }, 409);
       if (r.gespeeld) this.oefenGespeeld(r.gespeeld);
@@ -2663,7 +2673,7 @@ export class Clubbaas extends DurableObject {
       const nu = Date.now();
       if (tm.rivaal && nu - (tm.rivaal.sinds || 0) < R.rivaalWachten * 864e5) return json({ fout: "je kunt pas na " + R.rivaalWachten + " dagen een andere rivaal kiezen" }, 409);
       let r = null;
-      try { r = await this.naarLiga("rivaalid", { id: tm.id, div: tm.div || 1, plek: +o.plek }); } catch (e){ r = null; }
+      try { r = await this.naarLiga("rivaalid", { id: tm.id, div: tm.div || 1, plek: +o.plek, naam: String(o.naam || "").slice(0, 60) }); } catch (e){ r = null; }
       if (!r || !r.id) return json({ fout: (r && r.fout) || "die club kun je niet kiezen" }, 409);
       tm.rivaal = { id: r.id, naam: r.naam, sinds: nu, w: 0, g: 0, v: 0 };
       await this.bewaarClub(true);
@@ -5557,7 +5567,8 @@ export class Clubbaas extends DurableObject {
     if (p === "/rivaalid"){
       const div = +o.div || 1;
       if (!lg.divs[div]) return json({ fout: "je club zit nog niet in een divisie" });
-      const deel = await this.deelnemers(div), B = deel[+o.plek];
+      const deel = await this.deelnemers(div), B = opNaam(deel, o);
+      if (B === false) return json({ fout: "de lijst met clubs is veranderd; kies de club opnieuw" });
       if (!B || B.bot || B.id === String(o.id || "")) return json({ fout: "kies een andere club uit je divisie" });
       return json({ id: B.id, naam: B.naam });
     }
@@ -5790,7 +5801,8 @@ export class Clubbaas extends DurableObject {
         const A = o.snap, div = +o.div || 1;
         if (!A || !A.elf || !lg.divs[div]) return json({ fout: "je club zit nog niet in een divisie" });
         if (al(A.id)) return json({ fout: "je hebt vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld; morgen kan het weer" });
-        const deel = await this.deelnemers(div), B = deel[+o.plek];
+        const deel = await this.deelnemers(div), B = opNaam(deel, o);
+        if (B === false) return json({ fout: "de lijst met clubs is veranderd; kies de club opnieuw" });
         if (!B || B.id === A.id) return json({ fout: "kies een andere tegenstander" });
         if (B.bot) return json({ gespeeld: await this.speelOefen(A, B, nu, bij) });
         if (al(B.id)) return json({ fout: B.naam + " heeft vandaag al " + R.oefenPerDag + " oefenwedstrijden gespeeld" });
@@ -7023,7 +7035,7 @@ export async function behandel(req, env, url, hulp){
   if (p === "/huur-terug" && req.method === "POST") return post("/huur-terug", { id: o.id });
   if (p === "/bod" && req.method === "POST") return post("/bod", { ja: !!o.ja });
   if (p === "/volg" && req.method === "POST") return post("/volg", { speler: o.speler, aan: !!o.aan });
-  if (p === "/rivaal" && req.method === "POST") return post("/rivaal", { plek: o.plek });
+  if (p === "/rivaal" && req.method === "POST") return post("/rivaal", { plek: o.plek, naam: o.naam });
   if (p === "/hier" && req.method === "POST"){
     if (!await hulp.magDoor("cb-hier", 400, 60)) return json({ ok: true });
     return post("/hier");
@@ -7052,7 +7064,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/oefen" && req.method === "POST"){
     if (!await hulp.magDoor("cb-oefen", 300, 60)) return json({ fout: "even wachten" }, 429);
-    return post("/oefen", { plek: o.plek, bij: o.bij });
+    return post("/oefen", { plek: o.plek, naam: o.naam, bij: o.bij });
   }
   if (p === "/oefen" && req.method === "GET") return club.fetch("https://club/oefenwed?sl=" + encodeURIComponent(url.searchParams.get("sl") || ""));
   if ((p === "/oefen-ja" || p === "/oefen-nee") && req.method === "POST") return post(p, { code: o.code });
