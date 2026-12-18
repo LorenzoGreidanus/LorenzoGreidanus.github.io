@@ -1407,8 +1407,10 @@ window.CBSPELER = function(ctx){
       }
       /* geluid: een zacht publiek eronder dat aanzwelt bij een kans, en per moment een kort effect (een keer per moment) */
       var inSpel = s.soort !== 'intro' && s.soort !== 'opst' && s.soort !== 'begin' && s.soort !== 'eind';
-      SFX.sfeer(!!(st.geluid && st.speelt && !st.wacht && inSpel && st.t < st.totaal), s.soort === 'kans' && !herhaal ? (f < 0.2 ? f * 5 : f < 0.78 ? 1 : Math.max(0, 1 - (f - 0.78) * 6)) : s.soort === 'pen' && f < 0.56 ? 0.6 : 0);
-      if (st.geluid && st.speelt && window.GELUID){
+      /* ligt het aftelscherm van het bord over de wedstrijd, dan is hij stil: anders hoor je een wedstrijd die je niet ziet */
+      var afEl = document.getElementById('cbBordAf'), lotEl = document.getElementById('cbLotAf'), bedekt = !!((afEl && !afEl.hidden) || (lotEl && !lotEl.hidden));
+      SFX.sfeer(!!(st.geluid && st.speelt && !st.wacht && !bedekt && inSpel && st.t < st.totaal), s.soort === 'kans' && !herhaal ? (f < 0.2 ? f * 5 : f < 0.78 ? 1 : Math.max(0, 1 - (f - 0.78) * 6)) : s.soort === 'pen' && f < 0.56 ? 0.6 : 0);
+      if (st.geluid && st.speelt && !bedekt && window.GELUID){
         var klank = function(naam, sl, keer){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; if (naam.charAt(0) === '~') SFX.speel(naam.slice(1), keer); else GELUID.speel(naam); };
         /* elke pass: een tik op de bal als hij vertrekt, iets harder bij een lange bal (v698) */
         if (fasen && fz && fz.van && fz.naar && !fz.schot && !fz.kort && !herhaal && !(s.soort === 'aftrap')) klank('~pass', segNr + 'p' + fzNr, fz.lang ? 1.5 : 1);
