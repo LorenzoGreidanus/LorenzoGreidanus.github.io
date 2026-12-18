@@ -393,20 +393,57 @@ window.CBSPELER = function(ctx){
       Object.keys(perM).forEach(function(m){ var tot = 0, cum = 0; perM[m].forEach(function(s){ tot += s.duur; }); perM[m].forEach(function(s){ s.klok0 = (m - 1) * 60 + cum / tot * 60; cum += s.duur; s.klok1 = (m - 1) * 60 + cum / tot * 60; }); });
     })();
     /* de samenvatting: alle goals, en verder de mooiste momenten, samen ongeveer een minuut */
+    /* (v751) het kaartje bij een moment in de samenvatting: de minuut en wat je gaat zien */
+    function samenLabel(s){
+      var x = s.samNoot || s.mom || {}, wie = function(n){ var d = String(n || '').split(' '); return d.length > 1 ? d.slice(1).join(' ') : d[0]; };
+      var l = x.s === 'rood' ? 'Rode kaart ' + wie(x.naam) : x.s === 'geel' ? 'Gele kaart ' + wie(x.naam) : x.s === 'wissel' ? 'Wissel: ' + wie(x['in']) + ' voor ' + wie(x.uit) : x.sh === 'pen' ? 'Strafschop' : x.sh === 'hoek' ? 'Hoekschop' : x.sh === 'vrij' ? 'Vrije trap' :
+        ({ afstand: 'Afstandsschot', krul: 'Krulbal', stift: 'Stiftje', intik: 'Intikker', ineens: 'Ineens', volley: 'Volley', omhaal: 'Omhaal' }[x.mSoort || ''] || (x.groot ? 'Grote kans' : s.counter ? 'Counter' : s.soort === 'kans' && x.naam ? wie(x.naam) : ''));
+      return l ? ' · ' + l : '';
+    }
     function kiesSamen(){
       var goals = segs.filter(function(s){ return s.soort === 'kans' && s.mom.s === 'goal'; }), tijd = 0, kand = [];
+      /* (v751) de samenvatting kiest niet meer met een lot tussen gelijke kansen: grote kansen, bijzondere schoten en de slotfase
+         van een spannende wedstrijd gaan voor. De beslissende goal (of anders de mooiste) krijgt altijd zijn herhaling */
+      /* (v751) een kans begint 1,2 s voor het schot en loopt op gewone snelheid door tot het eind; daarna blijft het beeld nog even staan,
+         zodat je de afloop echt ziet. Een goal zonder herhaling krijgt zo anderhalve seconde om uit te juichen */
+      var knip = function(q, hold){ q.fS0 = 0.6 - Math.min(0.6, 1.2 / q.duur); q.fS1 = 1; q.holdS = hold; q.duurS = (1 - q.fS0) * q.duur + hold; return q.duurS; };
+      var krap = Math.abs(sim.score[0] - sim.score[1]) <= 1, mooi = { omhaal: 3, volley: 2, stift: 2, krul: 1 };
+      var besl = !goals.length ? null : krap ? goals[goals.length - 1].mom : (goals.filter(function(g){ return mooi[g.mom.mSoort] >= 2; })[0] || {}).mom || null;
       segs.forEach(function(s){
         if (s.soort === 'intro'){ s.inSamen = true; tijd += s.duurS; return; }
-        if (s.soort === 'eind' || s.soort === 'pens'){ s.inSamen = true; tijd += s.duur; return; }
+        if (s.soort === 'eind'){ s.inSamen = true; s.duurS = s.duur + 1.4; tijd += s.duurS; return; }
+        if (s.soort === 'pens'){ s.inSamen = true; tijd += s.duur; return; }
+        /* (v751) het rustbord blijft kort staan, zodat je het verloop kunt volgen */
+        if (s.soort === 'rust'){ s.inSamen = true; s.duurS = 2; tijd += 2; return; }
         if (s.soort === 'pen'){ s.inSamen = true; s.duurS = 2.6; tijd += 2.6; return; }
-        if (s.soort === 'kans' && s.mom.s === 'goal'){ s.inSamen = true; tijd += s.duur; return; }
+        if (s.soort === 'kans' && s.mom.s === 'goal'){ s.inSamen = true; tijd += knip(s, goals.length <= 2 || s.mom.var === 'goal' || s.mom === besl ? 0 : 1.5); return; }
         /* de herhaling van een goal waar de VAR naar kijkt hoort er altijd bij: daar valt de beslissing */
-        if (s.soort === 'herhaal' && (goals.length <= 2 || (s.mom && s.mom.var === 'goal'))){ s.inSamen = true; tijd += s.duur; return; }
-        if (s.soort === 'kans'){ var x = s.mom; kand.push([x.sh === 'pen' ? 9 : x.extra === 'paal' || x.extra === 'lat' ? 8 : x.extra === 'buitenspel' && x.var ? 8 : x.s === 'redding' ? 6 : x.extra === 'buitenspel' ? 5 : 3, s]); }
-        if (s.soort === 'kaart' && s.mom.s === 'rood') kand.push([10, s]);
+        if (s.soort === 'herhaal' && (goals.length <= 2 || (s.mom && (s.mom.var === 'goal' || s.mom === besl)))){ s.inSamen = true; tijd += s.duur; return; }
+        if (s.soort === 'kans'){ var x = s.mom; kand.push([(x.sh === 'pen' ? 9 : x.extra === 'paal' || x.extra === 'lat' ? 8 : x.extra === 'buitenspel' && x.var ? 8 : x.s === 'redding' ? 6 : x.extra === 'buitenspel' ? 5 : 3) + (x.groot ? 2 : 0) + Math.min(2, (x.xg || 0) * 5) + (mooi[x.mSoort] || 0) + (x.mRed === 'voet' ? 1 : 0) + (krap && x.m >= 80 ? 1.5 : 0), s]); }
+        if (s.soort === 'kaart') kand.push([s.mom.s === 'rood' ? 10 : 4.6, s]);
+        if (s.soort === 'wissel' && s.mom && s.mom.s === 'wissel') kand.push([2.2, s]);
+        /* met de motor zijn een kaart en een wissel geen eigen stuk maar een merkje in het doorlopende spel */
+        if (s.soort === 'rust0' && s.mom && s.mT0 != null && (s.mom.s === 'rood' || s.mom.s === 'geel' || s.mom.s === 'wissel')) kand.push([s.mom.s === 'rood' ? 10 : s.mom.s === 'geel' ? 4.6 : 2.2, s]);
       });
       kand.sort(function(p1, p2){ return p2[0] - p1[0] || zaadje(p1[1].m, 21) - zaadje(p2[1].m, 21); });
-      kand.forEach(function(x){ var d = x[1].soort === 'kaart' ? 2.6 : 3.6; if (tijd + d > 62) return; x[1].inSamen = true; x[1].duurS = d; tijd += d; });
+      var nWis = 0, nGeel = 0, nKans = 0, maxKans = goals.length >= 5 ? 4 : 99, MAXT = 74;
+      kand.forEach(function(x){
+        var q = x[1], isWis = q.mom && q.mom.s === 'wissel', isGeel = q.soort !== 'kans' && q.mom && q.mom.s === 'geel';
+        if ((isWis && nWis >= 3) || (isGeel && nGeel >= 4)) return;
+        if (q.soort === 'rust0'){
+          /* de seconden voor de overtreding en de kaart zelf; bij een wissel alleen het moment dat de nieuwe man erin komt */
+          var ix = segs.indexOf(q), vr = segs[ix - 1], na = segs[ix + 1], L0 = q.mom.s === 'rood' ? 2.2 : q.mom.s === 'geel' ? 1.6 : 0, L1 = q.mom.s === 'rood' ? 2.2 : q.mom.s === 'geel' ? 1.6 : 2.2;
+          var okV = L0 && vr && vr.soort === 'rust0' && !vr.mom && vr.mT0 != null && !vr.inSamen, okN = na && na.soort === 'rust0' && !na.mom && na.mT0 != null && !na.inSamen;
+          var dV = okV ? Math.min(L0, vr.duur) : 0, dN = okN ? Math.min(L1, na.duur) : 0;
+          if (dN < 1.2 || tijd + dV + dN > MAXT) return;
+          if (dV){ vr.inSamen = true; vr.fS0 = 1 - dV / vr.duur; vr.fS1 = 1; vr.duurS = dV; vr.samNoot = q.mom; }
+          na.inSamen = true; na.fS0 = 0; na.fS1 = dN / na.duur; na.duurS = dN; na.samNoot = q.mom;
+          tijd += dV + dN; if (isWis) nWis++; if (isGeel) nGeel++; return;
+        }
+        if (q.soort === 'kans'){ if (nKans >= maxKans) return; var dk = (1 - (0.6 - Math.min(0.6, 1.2 / q.duur))) * q.duur + 0.45; if (tijd + dk > 64) return; q.inSamen = true; tijd += knip(q, 0.45); nKans++; return; }
+        /* een kaart of wissel met een eigen stuk (wedstrijden zonder motor): op gewone snelheid */
+        var d = q.soort === 'wissel' ? Math.min(q.duur, 2.6) : q.duur; if (tijd + d > MAXT) return; q.inSamen = true; q.fS0 = 0; q.fS1 = d / q.duur; q.holdS = 0; q.duurS = d; tijd += d; if (isWis) nWis++; if (isGeel) nGeel++;
+      });
       /* keurt de VAR een goal af, dan valt de beslissing pas in het stuk erna: dat hoort bij de samenvatting, anders breekt het af bij 'De VAR kijkt mee' */
       segs.forEach(function(s){ if (s.soort !== 'na' || !s.mom || s.mom.var !== 'bs') return; if (!segs.some(function(k){ return k.soort === 'kans' && k.mom === s.mom && k.inSamen; })) return; s.inSamen = true; s.duurS = s.duur; tijd += s.duur; });
       st.samenDuur = tijd;
@@ -687,6 +724,13 @@ window.CBSPELER = function(ctx){
     /* het bord bij de rust, het einde en het begin van de samenvatting */
     /* het clublogo in de borden van de uitzending */
     function lgo(k, maat){ var c = ploeg[k]; return C.logoSvg ? C.logoSvg(c.logo, c.k1, c.k2, maat, '', c.vorm, c.letters) : ''; }
+    /* (v751) wie er scoorde, per ploeg, op het eindbord */
+    function makersHtml(){
+      var per = [{}, {}], kort = function(n){ var d = String(n || '').split(' '); return d.length > 1 ? d.slice(1).join(' ') : d[0]; };
+      (sim.momenten || []).forEach(function(x){ if (x.s !== 'goal') return; var n = kort(x.naam || (namen[x.k] || [])[x.sp]); (per[x.k][n] = per[x.k][n] || []).push(x.m + "'"); });
+      var kant = function(k){ return Object.keys(per[k]).map(function(n){ return esc(n) + ' <small>' + per[k][n].join(', ') + '</small>'; }).join('<br>'); };
+      return kant(0) || kant(1) ? '<div class="cb-tv-makers"><span>' + kant(0) + '</span><i>\u26bd</i><span>' + kant(1) + '</span></div>' : '';
+    }
     function paneelHtml(soort, s, nr){
       var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0], vg = [0, 0];
       segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kans' || (VRIJ && x.mom && x.mom.pad)){ sch[x.mom.k]++; if (x.mom.s !== 'naast') od[x.mom.k]++; vg[x.mom.k] += x.mom.xg || 0; } if (x.soort === 'kaart' || (VRIJ && x.mom && (x.mom.s === 'geel' || x.mom.s === 'rood'))) krt[x.mom.k]++; });
@@ -708,7 +752,7 @@ window.CBSPELER = function(ctx){
       var rij = function(l, naam, r){ return '<div class="cb-tv-rij"><b>' + l + '</b><span>' + naam + '</span><b>' + r + '</b></div>'; };
       return '<span class="cb-tv-kop">' + (soort === 'intro' ? 'Samenvatting' : soort === 'rust' ? 'Rust' : sim.verlengd ? 'Einde na verlenging' : 'Einde') + '</span>' +
         '<div class="cb-tv-stand"><span>' + lgo(0, 40) + esc(ploeg[0].naam) + '</span><b>' + (soort === 'intro' ? 'tegen' : sc[0] + ' - ' + sc[1]) + '</b><span>' + lgo(1, 40) + esc(ploeg[1].naam) + '</span></div>' +
-        (soort === 'intro' ? '' : rij(sim.bezit[0] + '%', 'Balbezit', sim.bezit[1] + '%') + rij(sch[0], 'Schoten', sch[1]) + rij(od[0], 'Op doel', od[1]) + (sim.v >= 2 ? rij(vg[0].toFixed(1).replace('.', ','), 'Verwachte goals', vg[1].toFixed(1).replace('.', ',')) : '') + rij(krt[0], 'Kaarten', krt[1])) +
+        (soort === 'eind' ? makersHtml() : '') + (soort === 'intro' ? '' : rij(sim.bezit[0] + '%', 'Balbezit', sim.bezit[1] + '%') + rij(sch[0], 'Schoten', sch[1]) + rij(od[0], 'Op doel', od[1]) + (sim.v >= 2 ? rij(vg[0].toFixed(1).replace('.', ','), 'Verwachte goals', vg[1].toFixed(1).replace('.', ',')) : '') + rij(krt[0], 'Kaarten', krt[1])) +
         (soort === 'eind' && rapport.best ? '<div class="cb-tv-mvp">' + st.gz(rapport.best.naam, rapport.best.k, rapport.best.i) + '<span><small>Man van de wedstrijd</small><b>' + esc(rapport.best.naam) + '</b></span>' + lgo(rapport.best.k, 26) + '<em>' + cijferT(rapport.best.c) + '</em></div>' : '');
     }
     function glad(sleutel, p, k, vmax){
@@ -734,6 +778,9 @@ window.CBSPELER = function(ctx){
       for (var i = 0; i < segs.length; i++){ if (t < segs[i].start + segs[i].d){ s = segs[i]; break; } }
       var kaartKleur = '', herhaal = false, f = Math.max(0, Math.min(1, (t - s.start) / Math.max(0.001, s.d))), anker = { x: 50, y: 50 }, balPos = { x: 50, y: 50 }, bezit = -1, roep = '', roepGoal = false, sp = -1, as = -1, bk = -1;
       var segNr = segs.indexOf(s), acties = [], s0 = s, fRuw = f;
+      /* (v751) in de samenvatting is een stuk doorlopend spel soms een uitsnede: alleen de seconden rond een kaart of wissel */
+      st.holdNu = false;
+      if (st.samen && s.fS1){ var pS = s.holdS ? (s.duurS - s.holdS) / s.duurS : 1; st.holdNu = !!s.holdS && f > pS; f = Math.min(0.999, s.fS0 + (s.fS1 - s.fS0) * Math.min(1, f / pS)); }
       /* in de samenvatting is elk moment een nieuw shot: niet glijden vanaf het vorige */
       if (st.samen && st.segNu !== segNr) st.snap = true;
       st.segNu = segNr;
@@ -1423,6 +1470,7 @@ window.CBSPELER = function(ctx){
       else if (s.soort === 'kans' && f > 0.25 && f < 0.78) toon = [s.mom.k, s.mom.sp];
       else if (s.soort === 'opbouw' || (s.soort === 'rust0' && s.verlies) || s.soort === 'na') toon = ontvanger || houder;
       else if (s.soort === 'kaart' && f >= 0.3) toon = [s.mom.k, s.mom.sp];
+      else if (st.samen && s.samNoot && s.samNoot.sp != null) toon = [s.samNoot.k, s.samNoot.sp];
       if (toon && !(rood[toon[0]][toon[1]] != null && t > rood[toon[0]][toon[1]])){ var pk = mannen[toon[0]][toon[1]]; nk.hidden = false; var nm = naamOp(toon[0], toon[1], t); if (nk.textContent !== nm) nk.textContent = nm; nk.classList.toggle('krijgt', toon === ontvanger); nk.style.transform = st.mtr[toon[0] + '_' + toon[1]] + ' translate(-50%, ' + (-34 * maat).toFixed(0) + 'px)'; }
       else nk.hidden = true;
       $('cbHerhaal').hidden = !herhaal;
@@ -1574,9 +1622,12 @@ window.CBSPELER = function(ctx){
       }
       /* in de samenvatting: bij elk moment even de minuut in beeld */
       var stg = $('cbSting');
-      if (stg){ var stT = st.samen && !herhaal && (s.soort === 'kans' || s.soort === 'kaart') && fRuw < 0.3 ? s.m + "'" : ''; if (st.stg !== stT){ st.stg = stT; stg.hidden = !stT; if (stT) stg.textContent = stT; } }
+      var stStand = st.samen && !herhaal && st.holdNu && s.soort === 'kans' && s.mom.s === 'goal' && s.mom.stand;
+      if (stg) stg.classList.toggle('stand', !!stStand);
+      if (stg){ var stT = stStand ? s.mom.stand[0] + ' - ' + s.mom.stand[1] : st.samen && !herhaal && s.samNoot ? s.samNoot.m + "'" + samenLabel(s) : st.samen && !herhaal && (s.soort === 'kans' || s.soort === 'kaart' || s.soort === 'wissel') && fRuw < 0.5 ? s.m + "'" + samenLabel(s) : st.samen && herhaal && fRuw < 0.5 ? 'Herhaling' : ''; if (st.stg !== stT){ st.stg = stT; stg.hidden = !stT; if (stT) stg.textContent = stT; } }
       if (herhaal && s.mom.var === 'goal'){ roep = fRuw < 0.55 ? 'De VAR kijkt mee...' : 'VAR: de goal telt'; roepSoort = 'var'; roepGoal = false; }
       else if (s.soort === 'kans' && s.mom.var === 'pen' && f < 0.3 && !paneel){ roep = 'VAR: strafschop!'; roepSoort = 'var'; }
+      if (st.samen && s.samNoot && !herhaal) roep = '';
       var r = $('cbRoep'); r.hidden = !roep; r.textContent = roep; r.classList.toggle('var', roepSoort === 'var'); r.classList.toggle('goal', roepGoal); r.classList.toggle('counter', roepSoort === 'counter'); r.classList.toggle('balwissel', roepSoort === 'balwissel'); r.classList.toggle('geel', kaartKleur === 'geel'); r.classList.toggle('rood', kaartKleur === 'rood');
       var sch = $('cbSchuif'); if (document.activeElement !== sch) sch.value = Math.round(t / st.totaal * 1000);
       verslag(t);

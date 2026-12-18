@@ -2187,3 +2187,8 @@ html.cb-volopen{overflow:hidden}
 
 /* (v750) een omhaal: de schutter hangt even ondersteboven in de lucht */
 .cb-man.omhaal svg{transform:translateY(-9px) rotate(170deg) scale(1.1)}
+
+/* (v751) samenvatting: de nieuwe stand groot na een goal, en de doelpuntenmakers op het eindbord */
+.cb-sting.stand{left:50%;top:26%;transform:translateX(-50%);font-size:2.2rem;padding:6px 26px;border-radius:14px}
+.cb-tv-makers{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;margin:0 0 8px;font-size:.78rem;font-weight:600;line-height:1.35}
+.cb-tv-makers span:first-child{text-align:right}.cb-tv-makers span:last-child{text-align:left}.cb-tv-makers small{opacity:.75;font-weight:500}.cb-tv-makers i{font-style:normal;font-size:.8rem;opacity:.8}
