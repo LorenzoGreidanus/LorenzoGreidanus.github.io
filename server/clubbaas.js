@@ -4910,7 +4910,7 @@ export class Clubbaas extends DurableObject {
     };
     const kop = async id => {
       if (!id) return null;
-      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); let dv = 0; for (const d of Object.keys(this.lg.divs)) if (this.lg.divs[d].clubs.indexOf(id) >= 0) dv = +d; kopjes[id] = s ? Object.assign({ ster: s.ster || null, naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, div: dv }, inStand(dv, id) || {}) : { naam: "gestopte club", weg: true }; }
+      if (!kopjes[id]){ const s = await this.ctx.storage.get("snap:" + id); let dv = 0; for (const d of Object.keys(this.lg.divs)) if (this.lg.divs[d].clubs.indexOf(id) >= 0) dv = +d; kopjes[id] = s ? Object.assign({ ster: s.ster || null, titels: s.titels || 0, naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, div: dv }, inStand(dv, id) || {}) : { naam: "gestopte club", weg: true }; }
       return Object.assign({ jij: id === mijnId }, kopjes[id]);
     };
     /* (v607) wie er nu voor staat om door te gaan: dezelfde volgorde als bij de knock-out (plek in de poule, dan punten, saldo, goals) */

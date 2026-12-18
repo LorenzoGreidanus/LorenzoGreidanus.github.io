@@ -381,7 +381,7 @@
   });
   function kerstHtml(k){
     /* (v607) een poule als kaart: een donkere kop met de letter, de stand met logo's en daaronder de wedstrijden met een scorevak */
-    var lg = function(c, m){ return c && c.logo ? K.C.logoSvg(c.logo, c.k1, c.k2, m, '', c.vorm, c.letters) : '<i class="cb-pl-leeg"></i>'; };
+    var lg = function(c, m){ return c && c.logo ? K.C.metSterren(K.C.logoSvg(c.logo, c.k1, c.k2, m, '', c.vorm, c.letters), c.jij ? K.C.sterVoor(K.club) : K.C.sterVan(c), m, c.k2) : '<i class="cb-pl-leeg"></i>'; };
     /* (v652) voor de eerste wedstrijd is er nog geen stand: dan zijn de plekken die doorgaan gemerkt, zonder label bij een club */
     var nogNiet = !k.groepen.some(function(g){ return g.tabel.some(function(r){ return r.door; }); }) && !k.ko.length;
     /* (v654) hoeveel plekken per poule zeker doorgaan (vastP), en of de plek daaronder nog kans geeft (de beste nummers 2 of 3) */
