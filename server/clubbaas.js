@@ -1408,7 +1408,9 @@ const MARKTVERS = [
 /* de kans op een docent in de veiling op een bepaalde dag, in plaats van R.docentKans (0 = zeker niet, 1 = zeker wel) */
 const DOCENTDAG = { "2026-12-15": 0, "2026-12-17": 0 };
 /* een docent onder de hamer voor alle clubs van de divisie, ook als de transfermarkt dicht is (als die docent nog vrij is) */
-const DOCENTVEIL = [{ id: "d2026-12-15", div: 1, naam: "Mevrouw Schipper", van: Date.UTC(2026, 11, 15, 7), tot: Date.UTC(2026, 11, 15, 15) }];
+const DOCENTVEIL = [{ id: "d2026-12-15", div: 1, naam: "Mevrouw Schipper", van: Date.UTC(2026, 11, 15, 7), tot: Date.UTC(2026, 11, 15, 15) },
+  /* dinsdag 5 januari 2027: Meneer Greidanus onder de hamer, van 8.00 tot 16.00 uur */
+  { id: "d2027-01-05", div: 1, naam: "Meneer Greidanus", van: Date.UTC(2027, 0, 5, 7), tot: Date.UTC(2027, 0, 5, 15) }];
 const inhaalVeilNu = nu => INHAALVEIL.filter(g => nu >= g.van && nu < g.tot);
 /* de beheerder zet de transfermarkt van een divisie eenmalig open voor de volgende rondes speelrondes
    (lg.divOpen[div] = { seizoen, tot }: open zolang lg.ronde < tot), uiterlijk op dag tot */
