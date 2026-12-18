@@ -3303,7 +3303,32 @@ var SPELLEN = [
     PROFIEL.op(teken);
     /* Ook als je niet bent ingelogd opnieuw tekenen: dan weten we pas of
        inloggen hier überhaupt kan, en dus of de knop erbij hoort. */
-    PROFIEL.account().then(function(a){ acc = a || null; ingelogd = !!(a && a.ingelogd); teken(); msToepassen(); });
+    PROFIEL.account().then(function(a){ acc = a || null; ingelogd = !!(a && a.ingelogd); teken(); msToepassen(); if (ingelogd) jaarVenster(a); });
+    /* Jouw schooljaar: wie is ingelogd en het nog niet opende, krijgt een keer per bezoek een venster.
+       Het venster is een vast donker vlak, dus de kleuren staan er vast bij. */
+    function jaarVenster(a){
+      var gz = {}; try { gz = JSON.parse(localStorage.getItem('lg-gezien') || '{}') || {}; } catch (e){}
+      try { if (gz['wrapped-2026'] || sessionStorage.getItem('lg-jaar-later')) return; } catch (e){}
+      setTimeout(function(){
+        try { gz = JSON.parse(localStorage.getItem('lg-gezien') || '{}') || {}; } catch (e){}
+        if (gz['wrapped-2026'] || document.getElementById('jaarVenster') || document.querySelector('dialog[open]')) return;
+        var naam = String(a && a.naam || '').trim().split(/\s+/)[0].replace(/[<>&"]/g, '');
+        var d = document.createElement('dialog'); d.id = 'jaarVenster'; d.setAttribute('aria-labelledby', 'jaarKop');
+        d.style.cssText = 'border:3px solid #14224C;border-radius:24px;padding:0;max-width:min(92vw,420px);background:#204ECF;color:#FBF6F1;box-shadow:0 24px 60px rgba(0,0,0,.4)';
+        d.innerHTML = '<div style="padding:26px 24px 22px;font-family:Poppins,system-ui,sans-serif">' +
+          '<p style="font-family:Caveat,cursive;font-size:1.6rem;line-height:1;margin:0 0 6px">' + (naam ? 'hoi ' + naam + ',' : 'hoi,') + '</p>' +
+          '<h2 id="jaarKop" style="font-size:1.7rem;line-height:1.1;font-weight:600;margin:0 0 10px;color:#FBF6F1">Jouw schooljaar staat klaar</h2>' +
+          '<p style="margin:0 0 18px;line-height:1.45">Je spellen, je antwoorden, je sterkste vak en je club in cijfers. Het duurt een minuut.</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px"><a href="wrapped.html" id="jaarGa" style="display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:14px;border:3px solid #14224C;background:#EA9836;color:#14224C;font-weight:600;text-decoration:none">Bekijk mijn jaar</a>' +
+          '<button type="button" id="jaarLater" style="min-height:48px;padding:0 18px;border-radius:14px;border:3px solid #14224C;background:#FBF6F1;color:#14224C;font:600 1rem Poppins,system-ui,sans-serif;cursor:pointer">Later</button></div></div>';
+        document.body.appendChild(d);
+        function later(){ try { sessionStorage.setItem('lg-jaar-later', '1'); } catch (e){} }
+        d.addEventListener('close', later);
+        d.querySelector('#jaarLater').addEventListener('click', function(){ d.close(); });
+        d.addEventListener('click', function(e){ if (e.target === d) d.close(); });
+        if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+      }, 1400);
+    }
   }
 })();
 </script>

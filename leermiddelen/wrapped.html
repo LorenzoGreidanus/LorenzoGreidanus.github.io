@@ -254,6 +254,8 @@ h2{font-size:clamp(1.6rem,5.6vw,2.6rem)}
   if (!window.PROFIEL || !PROFIEL.account){ poort(); return; }
   PROFIEL.account().then(function(a){
     if (!a || !a.ingelogd){ poort(); return; }
+    /* geopend: onthouden, hier en via het profiel op elk apparaat, zodat het venster op de startpagina wegblijft */
+    try { var gz = JSON.parse(localStorage.getItem('lg-gezien') || '{}') || {}; gz['wrapped-2026'] = true; localStorage.setItem('lg-gezien', JSON.stringify(gz)); } catch (e){}
     var klaar = function(j){ start(verzamel(j && j.club ? j.club : null, j && j.liga ? j.liga : null), a.naam || '', true); };
     /* eerst het profiel van de server, zodat munten en kast kloppen op een nieuw apparaat */
     var sync = PROFIEL.sync ? Promise.resolve().then(function(){ return PROFIEL.sync(); }).catch(function(){}) : Promise.resolve();
