@@ -1861,6 +1861,20 @@
      In de Kerstbeker in het grootste stadion in de sneeuw. Daarbuiten bij elke wedstrijd die je terugkijkt, ook van andere clubs,
      in het stadion van de thuisclub en zonder de doelpunten: de camera vliegt naar binnen en landt bij de opstellingen. Niet bij een oefenwedstrijd.
      Niet bij Alle wedstrijden op het digibord, niet als je vanuit de krant naar een goal springt, en niet voor wie minder beweging wil. */
+  /* (v749) volledig scherm in breedbeeld: het beeld vult het hele scherm. Het stadion wordt groter dan het scherm hoog is,
+     zodat het veld de hoogte vult; de tribunes boven en onder vallen buiten beeld. --volb is de breedte van het stadion,
+     --volh de hoogte van het beeld, --voly schuift het stadion omhoog tot het veld in het midden staat */
+  window.CBVOLMAAT = function(tv){
+    var bed = tv.querySelector('.cb-bediening'), st = $('cbStadion'), veld = $('cbWedVeld'); if (!bed) return;
+    var W = tv.clientWidth, H = Math.max(160, tv.clientHeight - bed.offsetHeight - 14);
+    if (!st || !veld || !st.offsetHeight){ tv.style.setProperty('--volh', H + 'px'); return; }
+    for (var n = 0; n < 3; n++){
+      var sr = st.getBoundingClientRect(), vr = veld.getBoundingClientRect(); if (!sr.height || !vr.height) break;
+      var asp = sr.width / sr.height, deel = vr.height / sr.height, mid = ((vr.top + vr.bottom) / 2 - sr.top) / sr.height;
+      var Ws = Math.max(240, Math.floor(Math.min(W, 0.93 * H / deel * asp))), Hs = Ws / asp, y = Math.max(Math.min(H, Hs) - Hs, Math.min(0, H / 2 - mid * Hs));
+      tv.style.setProperty('--volb', Ws + 'px'); tv.style.setProperty('--volh', Math.floor(Math.min(H, Hs)) + 'px'); tv.style.setProperty('--voly', Math.round(y) + 'px');
+    }
+  };
   function introSleutel(w){ return 'cb-intro3d-' + w.dag + '-' + (w.kerst ? '' : (w.beker ? 'b' : w.div || 0) + '-') + (w.m != null ? w.m : wedKeuze && wedKeuze.m != null ? wedKeuze.m : (w.thuis.naam + '|' + w.uit.naam)); }
   function introNodig(w){
     if (w.oefen || !window.CBINTRO || !CBINTRO.kan() || (bordModus && bordConf) || (wedKeuze && wedKeuze.spring)) return false;
@@ -1893,8 +1907,8 @@
       var vk = $('cbVol'), tv = $('cbTv'); if (!vk || !tv) return;
       function maat(){
         if (!tv.isConnected) return;
-        if (!tv.classList.contains('vol')) tv.style.removeProperty('--volb');
-        else { var lens = $('cbLens'), bed = tv.querySelector('.cb-bediening'); if (lens && bed) for (var n = 0; n < 2; n++){ var asp = lens.offsetWidth / Math.max(1, lens.offsetHeight); tv.style.setProperty('--volb', Math.max(240, Math.floor(Math.min(tv.clientWidth - 28, (tv.clientHeight - bed.offsetHeight - 34) * asp))) + 'px'); } }
+        if (!tv.classList.contains('vol')){ tv.style.removeProperty('--volb'); tv.style.removeProperty('--volh'); tv.style.removeProperty('--voly'); }
+        else window.CBVOLMAAT(tv);
         window.dispatchEvent(new Event('resize'));
       }
       function zet(aan){
@@ -1923,7 +1937,13 @@
     })();
     intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 7 : stadionEcht(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
       kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + logo(w.thuis, 120) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + logo(w.uit, 120) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
-      opLanden: landen, opKlaar: function(x){ intro3d = null; lotMuziekStop(); daarna(x); } });
+      opLanden: landen ? function(x){ introUit(); return landen(x); } : null, opKlaar: function(x){ intro3d = null; introUit(); lotMuziekStop(); daarna(x); } });
+    /* (v749) schermvullend vult de intro het hele scherm (klasse cb-introbezig); vlak voor de landing krijgt het veld zijn eigen maat terug.
+       De knop Pauze zet de intro stil; zodra de herhaling start, neemt die de knop over */
+    function introUit(){ var tv = $('cbTv'), pz = $('cbPauze'); if (pz && pz.onclick === introPauze) pz.textContent = 'Pauze'; if (tv && tv.classList.contains('cb-introbezig')){ tv.classList.remove('cb-introbezig'); window.dispatchEvent(new Event('resize')); } }
+    var introStil = false;
+    function introPauze(){ if (!intro3d || !intro3d.pauze) return; introStil = !introStil; intro3d.pauze(introStil); $('cbPauze').textContent = introStil ? 'Verder' : 'Pauze'; }
+    if (intro3d && intro3d.el){ var tvI = $('cbTv'), pzI = $('cbPauze'); if (tvI){ tvI.classList.add('cb-introbezig'); window.dispatchEvent(new Event('resize')); } if (pzI && intro3d.pauze){ pzI.textContent = 'Pauze'; pzI.onclick = introPauze; } }
     /* de intro hoort helemaal in beeld: staat het speelveld half onder de rand (telefoon, laptop), dan schuift de pagina ernaartoe */
     (function(){
       var L = $('cbLens'), tv = $('cbTv'); if (!L || !L.scrollIntoView || (tv && tv.classList.contains('vol'))) return;

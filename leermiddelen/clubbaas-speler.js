@@ -1588,12 +1588,9 @@ window.CBSPELER = function(ctx){
     var vk = $('cbVol'), tv = $('cbTv');
     function volMaat(){
       if (!tv || !tv.isConnected) return;
-      if (!tv.classList.contains('vol')){ tv.style.removeProperty('--volb'); window.dispatchEvent(new Event('resize')); st.snap = true; return; }
-      var lens = $('cbLens'), bed = tv.querySelector('.cb-bediening');
-      for (var n = 0; n < 2; n++){
-        var asp = lens.offsetWidth / Math.max(1, lens.offsetHeight), hoogte = tv.clientHeight - bed.offsetHeight - 34, breedte = tv.clientWidth - 28;
-        tv.style.setProperty('--volb', Math.max(240, Math.floor(Math.min(breedte, hoogte * asp))) + 'px');
-      }
+      if (!tv.classList.contains('vol')){ tv.style.removeProperty('--volb'); tv.style.removeProperty('--volh'); tv.style.removeProperty('--voly'); window.dispatchEvent(new Event('resize')); st.snap = true; return; }
+      /* (v749) de maat van het breedbeeld staat in de kern (window.CBVOLMAAT) */
+      if (window.CBVOLMAAT) window.CBVOLMAAT(tv);
       window.dispatchEvent(new Event('resize')); st.snap = true;
     }
     function volAan(aan){
@@ -1620,7 +1617,7 @@ window.CBSPELER = function(ctx){
         document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && window.CBVOLESC) window.CBVOLESC(); });
         window.addEventListener('resize', function(){ clearTimeout(window.CBVOLT); window.CBVOLT = setTimeout(function(){ var x = document.getElementById('cbTv'); if (x && x.classList.contains('vol') && window.CBVOLM) window.CBVOLM(); }, 150); });
       }
-      window.CBVOLM = function(){ if (!tv.isConnected || !tv.classList.contains('vol')) return; var lens = $('cbLens'), bed = tv.querySelector('.cb-bediening'), asp = lens.offsetWidth / Math.max(1, lens.offsetHeight); tv.style.setProperty('--volb', Math.max(240, Math.floor(Math.min(tv.clientWidth - 28, (tv.clientHeight - bed.offsetHeight - 34) * asp))) + 'px'); st.snap = true; };
+      window.CBVOLM = function(){ if (!tv.isConnected || !tv.classList.contains('vol')) return; if (window.CBVOLMAAT) window.CBVOLMAAT(tv); st.snap = true; };
     }
     $('cbEind').onclick = function(){ st.t = st.totaal; st.regels = -1; st.snap = true; st.klank = {}; };
     /* naar een moment springen: vanuit het verslag (klik op een regel) of vanuit de krant (Bekijk deze goal) */

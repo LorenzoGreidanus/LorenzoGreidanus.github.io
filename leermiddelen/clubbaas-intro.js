@@ -109,6 +109,9 @@ window.CBINTRO = (function(){
     }
     function lijn(a, b, kleur){ lpos.push(a[0], a[1], a[2], b[0], b[1], b[2]); lcol.push(kleur[0], kleur[1], kleur[2], 1, kleur[0], kleur[1], kleur[2], 1); }
     function punt(p, kleur, maat, soort, fase){ pt.push(p[0], p[1], p[2]); pc.push(kleur[0], kleur[1], kleur[2], 1); pp.push(maat, soort, fase == null ? rnd() : fase); }
+    /* (v749) neon in prismakleuren: loopt rond over de dakrand en ligt als weerschijn op het water */
+    var PRISMA = [[0.25, 1, 0.8], [0.35, 0.6, 1], [0.95, 0.35, 0.85], [1, 0.8, 0.25]];
+    function prisma(f){ f = ((f % 1) + 1) % 1 * PRISMA.length; var n = Math.floor(f); return meng(PRISMA[n % PRISMA.length], PRISMA[(n + 1) % PRISMA.length], f - n); }
     var NACHT = [0.03, 0.05, 0.13], WIT = [1, 1, 1], A = hex(k1), B = hex(k2), i, j;
     if (A[0] + A[1] + A[2] < 0.5) A = meng(A, [0.5, 0.6, 1], 0.35);
     /* hoe groot het stadion is. r0 en r1: de bovenste rij van de onderste en de bovenste ring (r1 -1: geen bovenring);
@@ -256,11 +259,15 @@ window.CBINTRO = (function(){
       vlak(Pi(H - 0.1, 4.2), Pk(H - 0.1, 4.2), Pk(H + 0.5, 4.2), Pi(H + 0.5, 4.2), [1, 0.95, 0.82], 1, buiten);
       schijn(Pi(0.1, 0.2), Pk(0.1, 0.2), Pk(0.1, 15), Pi(0.1, 15), [0.2, 0.15, 0.08]);
       /* het dak: van de buitenmuur schuin naar binnen; boven ligt sneeuw, onder hangt het licht, met spanten erop */
-      vlak(pk(W4[i], H + 0.4), pk(W4[k], H + 0.4), pk(DK[k], H - 4.5), pk(DK[i], H - 4.5), kerst ? (i % 2 ? [0.74, 0.8, 0.95] : [0.66, 0.73, 0.9]) : (i % 2 ? [0.5, 0.56, 0.76] : [0.44, 0.5, 0.7]), 0.36, [0, 400, 0]);
+      vlak(pk(W4[i], H + 0.4), pk(W4[k], H + 0.4), pk(DK[k], H - 4.5), pk(DK[i], H - 4.5), i % 2 ? [0.1, 0.27, 0.86] : [0.07, 0.2, 0.72], 0.62, [0, 400, 0]);
+      var NK = prisma(i / N * 3), NK2 = prisma(i / N * 3 + 0.5);
+      vlak(pk(W4[i], H - 0.5), pk(W4[k], H - 0.5), pk(W4[k], H + 1.5), pk(W4[i], H + 1.5), NK, 1, [W4[i][0] * 4, H, W4[i][1] * 4]);
+      vlak(pk(DK[i], H - 4.5), pk(DK[k], H - 4.5), pk(DK[k], H - 3.5), pk(DK[i], H - 3.5), NK2, 1, MID);
+      if (i % 3 === 0) punt(pk(W4[i], H + 1), NK, 16, 2, 0);
       vlak(pk(W4[i], H - 0.3), pk(W4[k], H - 0.3), pk(DK[k], H - 4.8), pk(DK[i], H - 4.8), [0.42, 0.48, 0.66], 0.55, [0, -400, 0]);
       vlak(pk(DK[i], H - 5.6), pk(DK[k], H - 5.6), pk(DK[k], H - 4.5), pk(DK[i], H - 4.5), [1, 0.93, 0.78], 1, MID);
       if (KRANT) vlak(pk(DK[i], H - 7.6), pk(DK[k], H - 7.6), pk(DK[k], H - 5.6), pk(DK[i], H - 5.6), i % 6 < 4 ? LA : LB, 1, MID);
-      var SP = [0.5, 0.56, 0.76], mh = function(q, r2, f){ return v3(pk(q, H + 0.55), pk(r2, H - 4.35), f); };
+      var SP = meng(NK, [0.16, 0.34, 0.92], 0.72), mh = function(q, r2, f){ return v3(pk(q, H + 0.55), pk(r2, H - 4.35), f); };
       lijn(pk(W4[i], H + 0.55), pk(DK[i], H - 4.35), SP); lijn(mh(W4[i], DK[i], 0.5), mh(W4[k], DK[k], 0.5), SP); lijn(pk(DK[i], H - 4.35), pk(DK[k], H - 4.35), SP);
       lijn(pk(W4[i], H + 0.55), mh(W4[k], DK[k], 0.5), SP);
       if (NIEUW || i % 2 === 0) punt(pk(DK[i], H - (KRANT ? 8 : 5.4)), [1, 0.96, 0.86], NIEUW ? 10 : 7.5, 2, 0);
@@ -320,7 +327,7 @@ window.CBINTRO = (function(){
     /* de stad om het stadion: blokken met verlichte ramen, hoe verder weg hoe hoger, met een rood lampje op de hoogste */
     for (i = 0; i < 150; i++){
       var as = rnd() * 2 * PI, rs = 330 + rnd() * rnd() * 760, bx = Math.cos(as) * rs, bz = Math.sin(as) * rs;
-      if (Math.abs(bx) < 26 || Math.abs(bz) < 26) continue;
+      if (Math.abs(bx) < 26 || Math.abs(bz) < 26 || (bz > 205 && bz < 900)) continue;
       var bw = 9 + rnd() * 13, bd = 9 + rnd() * 13, bh = 12 + rnd() * rnd() * (40 + rs * 0.13), tint = rnd() * 0.05;
       blok(bx, 0, bz, bw, bh, bd, [0.1 + tint, 0.13 + tint, 0.28 + tint], 0.5);
       blok(bx, bh, bz, bw + 0.4, 0.7, bd + 0.4, [0.7, 0.76, 0.92], 0.4);
@@ -335,10 +342,10 @@ window.CBINTRO = (function(){
     /* besneeuwde dennen langs de lanen en om het plein: twee kegels op een stam */
     function kegel(x, y, z, r, h, kleur, gloed){ for (var n = 0; n < 6; n++){ var a0 = n / 6 * 2 * PI, a1 = (n + 1) / 6 * 2 * PI, q0 = [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], q1 = [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], tp = [x, y + h, z]; vlak(q0, q1, tp, tp, kleur, gloed, [x + Math.cos((a0 + a1) / 2) * r * 9, y + h, z + Math.sin((a0 + a1) / 2) * r * 9]); } }
     function den(x, z, s){ blok(x, 0, z, 0.5 * s, 2.5 * s, 0.5 * s, [0.16, 0.12, 0.14], 0.2); kegel(x, 2 * s, z, 4.2 * s, 7 * s, [0.09, 0.2, 0.3], 0.3); kegel(x, 6 * s, z, 3 * s, 6.5 * s, kerst ? [0.78, 0.85, 0.97] : [0.11, 0.24, 0.36], kerst ? 0.42 : 0.3); }
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(r){ for (var n = 0; n < 15; n++){ var af = 128 + n * 26; [-1, 1].forEach(function(kt){ var zz = kt * 22; den(r[0] ? r[0] * af : zz, r[0] ? zz : r[1] * af, 0.9 + rnd() * 0.7); }); } });
-    for (i = 0; i < 110; i++){ var ad = rnd() * 2 * PI, rd = 235 + rnd() * 90, dx = Math.cos(ad) * rd * 1.1, dz = Math.sin(ad) * rd * 0.92; if (Math.abs(dx) > 34 && Math.abs(dz) > 34) den(dx, dz, 0.8 + rnd() * 1.1); }
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(r){ for (var n = 0; n < (r[1] > 0 ? 3 : 15); n++){ var af = 128 + n * 26; [-1, 1].forEach(function(kt){ var zz = kt * 22; den(r[0] ? r[0] * af : zz, r[0] ? zz : r[1] * af, 0.9 + rnd() * 0.7); }); } });
+    for (i = 0; i < 110; i++){ var ad = rnd() * 2 * PI, rd = 235 + rnd() * 90, dx = Math.cos(ad) * rd * 1.1, dz = Math.sin(ad) * rd * 0.92; if (Math.abs(dx) > 34 && Math.abs(dz) > 34 && dz < 205) den(dx, dz, 0.8 + rnd() * 1.1); }
     /* koplampen en achterlichten op de lanen: het publiek komt eraan */
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(r){ for (var n = 0; n < 26; n++){ var af = 150 + rnd() * 360, heen = n % 2, zij2 = (heen ? -4.5 : 4.5), kl2 = heen ? [1, 0.97, 0.85] : [1, 0.2, 0.15]; [-0.8, 0.8].forEach(function(o2){ punt(r[0] ? [r[0] * af, 0.8, zij2 + o2] : [zij2 + o2, 0.8, r[1] * af], kl2, 2.6, 2, 0); }); } });
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(r){ for (var n = 0; n < 26; n++){ var af = 150 + rnd() * (r[1] > 0 ? 50 : 360), heen = n % 2, zij2 = (heen ? -4.5 : 4.5), kl2 = heen ? [1, 0.97, 0.85] : [1, 0.2, 0.15]; [-0.8, 0.8].forEach(function(o2){ punt(r[0] ? [r[0] * af, 0.8, zij2 + o2] : [zij2 + o2, 0.8, r[1] * af], kl2, 2.6, 2, 0); }); } });
     /* een kerstmarkt bij de boom: kraampjes met een rood-wit dak en warm licht, en een slinger van lampjes */
     if (kerst) for (i = 0; i < 12; i++){
       var am = i / 12 * 2 * PI, mx = -78 + Math.cos(am) * 34, mz = -150 + Math.sin(am) * 28;
@@ -352,6 +359,18 @@ window.CBINTRO = (function(){
       for (n = 0; n < 16; n++){ var b0 = n / 16 * 2 * PI, b1 = (n + 1) / 16 * 2 * PI; vlak([ix, -0.08, iz], [ix + Math.cos(b0) * 40, -0.08, iz + Math.sin(b0) * 24], [ix + Math.cos(b1) * 40, -0.08, iz + Math.sin(b1) * 24], [ix, -0.08, iz], [0.62, 0.78, 0.98], 0.6, [ix, 50, iz]); }
       for (n = 0; n < 40; n++){ var b2 = n / 40 * 2 * PI; punt([ix + Math.cos(b2) * 42, 3.2, iz + Math.sin(b2) * 26], n % 2 ? [1, 0.85, 0.5] : [1, 1, 1], 3, 2, 0); }
       for (n = 0; n < 14; n++){ var b3 = rnd() * 2 * PI, rr3 = rnd(); punt([ix + Math.cos(b3) * 34 * rr3, 1.2, iz + Math.sin(b3) * 20 * rr3], n % 3 ? [0.95, 0.4, 0.29] : [0.99, 0.87, 0.3], 3.4, 2, 0); }
+    })();
+    /* (v749) het stadion ligt aan het water: een meer aan de noordkant, met de weerschijn van het neon en de stad erin */
+    (function(){
+      var z0 = 212, z1 = 1500, n;
+      lucht([-1700, 0.7, z0], [1700, 0.7, z0], [1700, 0.7, z1], [-1700, 0.7, z1], [0.05, 0.13, 0.42], [0.04, 0.07, 0.24]);
+      vlak([-1700, 0.75, z0 - 3], [1700, 0.75, z0 - 3], [1700, 0.75, z0], [-1700, 0.75, z0], [0.3, 0.36, 0.55], 0.5, [0, 400, 0]);
+      for (n = 0; n < 34; n++){
+        var x = (n - 16.5) * 11 + (rnd() - 0.5) * 8, br = 0.8 + rnd() * 1.6, ln = 90 + rnd() * 220, kw = meng(prisma(n / 34 * 3), [0.6, 0.8, 1], 0.45), st = 0.1 + rnd() * 0.1;
+        schijn([x - br, 0.9, z0 + 2], [x + br, 0.9, z0 + 2], [x + br * 1.6, 0.9, z0 + ln], [x - br * 1.6, 0.9, z0 + ln], [kw[0] * st, kw[1] * st, kw[2] * st]);
+      }
+      for (n = 0; n < 60; n++){ var xo = (rnd() - 0.5) * 2600; punt([xo, 4 + rnd() * 30, z1 - 40 + rnd() * 30], rnd() < 0.7 ? [1, 0.82, 0.5] : [0.72, 0.84, 1], 5 + rnd() * 3, 2, 0); }
+      for (n = 0; n < 40; n++){ punt([(n - 19.5) * 30, 2.4, z0 - 1.5], [0.75, 0.9, 1], 3.2, 2, 0); }
     })();
     /* zoeklichten van het plein de lucht in, en de maan */
     [[150, 120], [-150, 120], [-150, -120], [150, -120]].forEach(function(h, n){
@@ -429,8 +448,10 @@ window.CBINTRO = (function(){
     return { oog: [Math.cos(a) * r, h, Math.sin(a) * r * 0.86], doel: [0, lerp(24, 16, f), 0] };
   }
   var E = buiten(T_DUIK);
-  var DUIK = { oog: [[T_DUIK - 1, buiten(T_DUIK - 1).oog], [T_DUIK, E.oog], [6.6, [40, 64, -104]], [7.7, [8, 30, -44]], [8.6, [-14, 9, -8]], [T_CLIPS, [-24, 4, 0]], [T_CLIPS + 1, [-32, 3, 3]]],
-               doel: [[T_DUIK - 1, [0, 15, 0]], [T_DUIK, E.doel], [6.6, [0, 5, 0]], [7.7, [10, 4, 10]], [8.6, [36, 3, 2]], [T_CLIPS, [52, 2.5, 0]], [T_CLIPS + 1, [52, 2.5, 0]]] };
+  /* (v749) de duik komt over het dak achter het doel naar binnen en eindigt precies op de camera van het eerste doelpunt:
+     geen snede meer tussen de vlucht en het eerste doelpunt */
+  var DUIK = { oog: [[T_DUIK - 1, buiten(T_DUIK - 1).oog], [T_DUIK, E.oog], [6.4, [150, 66, -90]], [7.4, [128, 54, -18]], [8.0, [98, 49, 4]], [8.3, [78, 41, 7]], [8.8, [67, 13, 7.6]], [T_CLIPS, [63.5, 3.6, 7.5]], [T_CLIPS + 1, [62.8, 3.8, 7]]],
+               doel: [[T_DUIK - 1, [0, 15, 0]], [T_DUIK, E.doel], [6.4, [10, 8, 0]], [7.4, [20, 4, 0]], [8.0, [26, 2.6, -1]], [8.3, [28, 2, -2]], [8.8, [30, 1.4, -3]], [T_CLIPS, [30, 1.2, -3]], [T_CLIPS + 1, [31.3, 1.1, -3.7]]] };
   /* de duik van de korte intro eindigt waar het slot begint: laag bij de middenstip, zonder sprong in het beeld */
   var DUIKK = { oog: [[T_DUIK - 1, buiten(T_DUIK - 1).oog], [T_DUIK, E.oog], [6.6, [40, 64, -104]], [7.7, [10, 30, -52]], [8.6, [-2, 10, -24]], [T_CLIPS, [Math.cos(-1.9) * 15, 3.2, Math.sin(-1.9) * 15]], [T_CLIPS + 1, [Math.cos(-1.9) * 15, 3.2, Math.sin(-1.9) * 15]]],
                 doel: [[T_DUIK - 1, [0, 15, 0]], [T_DUIK, E.doel], [6.6, [0, 5, 0]], [7.7, [0, 4, 0]], [8.6, [0, 3, 0]], [T_CLIPS, [0, 2.4, 0]], [T_CLIPS + 1, [0, 2.4, 0]]] };
@@ -457,7 +478,7 @@ window.CBINTRO = (function(){
   /* ---------- tekenen met WebGL ---------- */
   var VS_VLAK = 'attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 m;uniform vec3 oog;varying vec4 k;varying float mist;' +
     'void main(){gl_Position=m*vec4(p,1.);float l=.34+.5*max(dot(n,normalize(vec3(.25,.9,.3))),0.)+.16*max(dot(n,normalize(vec3(-.5,.3,-.7))),0.);k=vec4(mix(c.rgb*l*.55,c.rgb,min(c.a,1.)),1.);mist=c.a>1.5?0.:1.-exp(-distance(p,oog)*.0019);}';
-  var FS_VLAK = 'precision mediump float;varying vec4 k;varying float mist;uniform float licht;void main(){gl_FragColor=vec4(mix(k.rgb*licht,vec3(.1,.12,.3),mist),1.);}';
+  var FS_VLAK = 'precision mediump float;varying vec4 k;varying float mist;uniform float licht;void main(){gl_FragColor=vec4(mix(k.rgb*licht,vec3(.055,.075,.22),mist),1.);}';
   /* stipjes: 0 publiek, 1 cameraflits, 2 lamp (zachte gloed), 3 sneeuw, 4 ster */
   var VS_PUNT = 'attribute vec3 p;attribute vec4 c;attribute vec3 q;uniform mat4 m;uniform float tijd;uniform float hoog;uniform float flits;uniform vec3 oog;varying vec4 k;varying float srt;' +
     'void main(){vec3 w=p;if(q.y>2.5&&q.y<3.5){w.y=mod(p.y-tijd*(5.+q.z*4.),110.);w.x+=sin(tijd*.7+q.z*40.)*2.+oog.x*.0;}' +
@@ -474,7 +495,7 @@ window.CBINTRO = (function(){
     var thuis = o.thuis || { naam: 'Thuis', k1: '#204ECF', k2: '#FBF6F1' }, uit = o.uit || { naam: 'Uit', k1: '#F26749', k2: '#14224C' };
     var goalKopNr = -1, ringK = (o.ring || [thuis.k1, uit.k1]).map(hex), klaar = false, gestopt = false, raf = 0, opstGezien = false;
     var el = document.createElement('div'); el.className = 'cb-intro3d';
-    el.innerHTML = '<canvas aria-hidden="true"></canvas><i class="cbi-flits"></i><i class="cbi-balk b"></i><i class="cbi-balk o"></i>' +
+    el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="cbi-prisma" aria-hidden="true"><div class="open"><svg viewBox="-260 -160 520 320" preserveAspectRatio="xMidYMid slice"><g class="k1"><polygon points="0,-100 87,-50 0,0" fill="#83A5F2"/><polygon points="87,-50 87,50 0,0" fill="#204ECF"/><polygon points="87,50 0,100 0,0" fill="#14224C"/><polygon points="0,100 -87,50 0,0" fill="#F26749"/><polygon points="-87,50 -87,-50 0,0" fill="#EA9836"/><polygon points="-87,-50 0,-100 0,0" fill="#FBF6F1"/></g><g class="k2" transform="translate(-170 60) scale(.55)"><polygon points="0,-100 87,-50 0,0" fill="#83A5F2"/><polygon points="87,-50 87,50 0,0" fill="#204ECF"/><polygon points="87,50 0,100 0,0" fill="#14224C"/><polygon points="0,100 -87,50 0,0" fill="#F26749"/><polygon points="-87,50 -87,-50 0,0" fill="#EA9836"/><polygon points="-87,-50 0,-100 0,0" fill="#FBF6F1"/></g><g class="k3" transform="translate(180 -70) scale(.4)"><polygon points="0,-100 87,-50 0,0" fill="#83A5F2"/><polygon points="87,-50 87,50 0,0" fill="#204ECF"/><polygon points="87,50 0,100 0,0" fill="#14224C"/><polygon points="0,100 -87,50 0,0" fill="#F26749"/><polygon points="-87,50 -87,-50 0,0" fill="#EA9836"/><polygon points="-87,-50 0,-100 0,0" fill="#FBF6F1"/></g></svg></div><i class="lijn l"></i><i class="lijn r"></i><i class="veeg"></i></div><i class="cbi-flits"></i><i class="cbi-balk b"></i><i class="cbi-balk o"></i>' +
       '<div class="cbi-titel"><small>meneergreidanus.nl presenteert</small><b></b><span></span></div>' +
       '<div class="cbi-tag"></div><div class="cbi-kaart">' + (o.kaart || '') + '</div>' +
       '<div class="cbi-opst"><span></span><b>Opstellingen</b><span></span></div>' +
@@ -682,13 +703,16 @@ window.CBINTRO = (function(){
       var b = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (cv.width !== Math.round(b * dpr) || cv.height !== Math.round(h * dpr)){ cv.width = Math.round(b * dpr); cv.height = Math.round(h * dpr); }
       gl.viewport(0, 0, cv.width, cv.height);
-      var fase = t < T_DUIK ? 'buiten' : t < T_CLIPS ? 'duik' : t < T_SLOT ? 'clips' : 'slot', clip = null, tl = 0, kant = 1, fov = 0.8, c, licht = 1, flits = 0;
+      var fase = t < T_DUIK ? 'buiten' : t < T_CLIPS ? 'duik' : t < T_SLOT ? 'clips' : 'slot', clip = null, tl = 0, kant = 1, fov = 0.8, c, licht = 1, opk = 1, nr = 0, voor = 0, flits = 0;
       if (fase === 'buiten') c = buiten(t);
-      else if (fase === 'duik') c = { oog: vloei((o.kort ? DUIKK : DUIK).oog, t), doel: vloei((o.kort ? DUIKK : DUIK).doel, t) };
+      else if (fase === 'duik'){ c = { oog: vloei((o.kort ? DUIKK : DUIK).oog, t), doel: vloei((o.kort ? DUIKK : DUIK).doel, t) };
+        /* (v749) de spelers van het eerste doelpunt staan al klaar als de camera over het dak komt: ze groeien op hun plek op */
+        if (!o.kort && t > 7.2){ clip = CLIPS[0]; nr = 0; tl = clip.tempo(0); kant = clip.kant; opk = zacht((t - 7.2) / 0.7); voor = t - T_CLIPS; } }
       else if (fase === 'clips'){
         var nr = Math.min(CLIPS.length - 1, Math.floor((t - T_CLIPS) / CLIP)), klok = t - T_CLIPS - nr * CLIP; clip = CLIPS[nr]; tl = clip.tempo(klok); kant = clip.kant;
         /* de camera glijdt op de klok (niet vertraagd) en kijkt een beetje met de bal mee */
         var co = vloei(clip.camOog, klok), cd = vloei(clip.camDoel, klok), volg = langs(clip.bal, Math.max(0, tl - 0.1)), mee = 0.2 * zacht(klok / 0.5);
+        if (nr === 0 && klok < 0.7){ var bl = zacht(klok / 0.7); co = v3(vloei(DUIK.oog, t), co, bl); cd = v3(vloei(DUIK.doel, t), cd, bl); }
         cd = [lerp(cd[0], volg[0], mee), lerp(cd[1], volg[1], mee * 0.5), lerp(cd[2], volg[2], mee)];
         var na = tl - clip.raak; if (na > 0){ flits = Math.max(0, 1 - na / 0.9); licht = 1 + 0.3 * Math.max(0, 1 - na / 0.35); }
         /* de bal ligt erin: de camera schudt heel even en zoomt een fractie in */
@@ -700,7 +724,11 @@ window.CBINTRO = (function(){
       /* het kleinste stadion heeft alleen een tribune aan de noordkant: de camera vliegt dan van de andere kant aan, zodat je het publiek ziet.
          Een losse regel na de keten: in de keten zelf brak hij de fases buiten en duik (v699) */
       if (+o.niv === 1 && (fase === 'buiten' || fase === 'duik')) c = { oog: [c.oog[0], c.oog[1], -c.oog[2]], doel: [c.doel[0], c.doel[1], -c.doel[2]] };
-      if (t < 1.2 || (t > 4.4 && t < T_DUIK)) fase += ''; else if (t < 4.4) fase += ' titel';
+      if (t < 1.7 || (t > 4.4 && t < T_DUIK)) fase += ''; else if (t < 4.4) fase += ' titel';
+      /* (v749) de neonlijnen volgen de muziek: een puls op elke tel (0,2 s en dan elke seconde), een veeg bij elke snede,
+         en de opening met prisma's trekt open naar het stadion. Alles hangt aan t, zodat pauze het ook stilzet */
+      var telF = ((t - 0.2) % 1 + 1) % 1, puls = Math.max(Math.exp(-telF * 4.5), flits || 0), snede = t < T_DUIK ? -9 : t < T_CLIPS ? T_DUIK : t < T_SLOT ? T_CLIPS + Math.floor((t - T_CLIPS) / CLIP) * CLIP : T_SLOT;
+      el.style.setProperty('--tel', puls.toFixed(3)); el.style.setProperty('--veeg', klem((t - snede) / 0.55, 0, 1).toFixed(3)); el.style.setProperty('--open', klem(t / 1.9, 0, 1).toFixed(3)); el.style.setProperty('--draai', (t * 38).toFixed(1) + 'deg');
       if (land.vraag && !land.mislukt) fase += ' land';
       if (t > DUUR - 0.9) fase += ' uit';
       if (fase !== laatsteFase){ el.setAttribute('data-fase', fase); laatsteFase = fase; }
@@ -715,7 +743,7 @@ window.CBINTRO = (function(){
       if (lg > 0 && land.data){ c = { oog: v3(c.oog, land.data.cam.oog, lg), doel: v3(c.doel, land.data.cam.doel, lg) }; fov = lerp(fov, land.data.cam.fov, lg); }
       cam = kijk(c.oog, c.doel);
       var m = maal(persp(fov, b / h, 0.5, 4000), cam.m); mat = m;
-      gl.clearColor(0.1, 0.12, 0.3, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clearColor(0.055, 0.075, 0.22, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
       gl.useProgram(P1); gl.uniformMatrix4fv(gl.getUniformLocation(P1, 'm'), false, m); gl.uniform3fv(gl.getUniformLocation(P1, 'oog'), c.oog); gl.uniform1f(gl.getUniformLocation(P1, 'licht'), licht);
       attr(P1, 'p', B.pos, 3); attr(P1, 'n', B.nor, 3); attr(P1, 'c', B.col, 4); gl.drawArrays(gl.TRIANGLES, 0, G.pos.length / 3);
@@ -731,22 +759,28 @@ window.CBINTRO = (function(){
       /* de spelers en de bal van het doelpunt */
       nb = 0;
       if (clip){
-        var WIT4 = [1, 1, 1, 1], bal = langs(clip.bal, tl); bal = [bal[0] * kant, Math.max(0.22, bal[1]), bal[2] * kant];
+        /* (v749) voor het doelpunt begint, loopt het spel al: iedereen komt met de snelheid van zijn eerste stappen naar zijn beginplek,
+           wie daar stilstaat schuifelt wat heen en weer. Op het moment dat het doelpunt begint, kloppen plek en snelheid precies */
+        var vt = voor < 0 ? (clip.tempo(0.25) - clip.tempo(0)) / 0.25 * voor : 0;
+        var WIT4 = [1, 1, 1, 1], bal = langs(clip.bal, tl); if (vt){ var b2 = langs(clip.bal, tl + 0.2); bal = [bal[0] + (b2[0] - bal[0]) / 0.2 * vt, bal[1], bal[2] + (b2[2] - bal[2]) / 0.2 * vt]; }
+        bal = [bal[0] * kant, Math.max(0.22, bal[1]), bal[2] * kant];
         var lijst = clip.mannen.map(function(mn, i){
           var p = vloei(mn.pad, tl), vr = vloei(mn.pad, tl - 0.05), ploeg = mn.k === 0 ? clip.wie : 1 - clip.wie, y = sprong(tl, mn.spring);
+          if (vt){ var p3 = vloei(mn.pad, tl + 0.25), vx = (p3[0] - p[0]) / 0.25, vz = (p3[1] - p[1]) / 0.25, sn = Math.hypot(vx, vz), los = Math.min(1, -voor) * (sn < 1.5 ? 1 : 0.25);
+            p = [p[0] + vx * vt + Math.sin(t * 2.3 + i * 2.1) * 0.9 * los, p[1] + vz * vt + Math.cos(t * 1.9 + i * 1.3) * 0.7 * los]; vr = [p[0] - (vx + Math.cos(t * 2.3 + i * 2.1) * 2 * los) * 0.05, p[1] - (vz - Math.sin(t * 1.9 + i * 1.3) * 1.4 * los) * 0.05]; }
           /* wie rent, deint: hoe harder, hoe hoger */
           y += Math.abs(Math.sin(tl * 17 + i * 1.9)) * 0.16 * Math.min(1, Math.hypot(p[0] - vr[0], p[1] - vr[1]) / 0.05 / 6);
           /* wie gescoord heeft, viert het: de scorende ploeg springt na het doelpunt */
           if (mn.k === 0 && tl > clip.raak + 0.25) y = Math.max(y, Math.abs(Math.sin((tl - clip.raak) * 7 + i)) * 0.7);
           return { p: [p[0] * kant, 1.25 + y, p[1] * kant], grond: [p[0] * kant, 0.05, p[1] * kant], vak: 8 + (nr % SETS.length) * 16 + ploeg * 8 + (mn.keeper ? 7 : i % 7) };
         });
-        lijst.forEach(function(x){ bord(x.grond, 2.9, 1, WIT4, true); });
+        lijst.forEach(function(x){ bord(x.grond, 2.9 * opk, 1, WIT4, true); });
         bord([bal[0], 0.05, bal[2]], 1.1 + bal[1] * 0.25, 1, [1, 1, 1, Math.max(0.25, 1 - bal[1] * 0.2)], true);
         /* een staart achter de bal als hij hard gaat */
         for (var st = 4; st >= 1; st--){ var eb = langs(clip.bal, tl - st * 0.028); eb = [eb[0] * kant, Math.max(0.22, eb[1]), eb[2] * kant]; if (Math.hypot(eb[0] - bal[0], eb[1] - bal[1], eb[2] - bal[2]) > 0.35 * st) lijst.push({ p: eb, bal: 1, a: 0.34 - st * 0.07 }); }
         lijst.push({ p: bal, bal: 1 });
         lijst.sort(function(x, y2){ return Math.hypot(y2.p[0] - c.oog[0], y2.p[1] - c.oog[1], y2.p[2] - c.oog[2]) - Math.hypot(x.p[0] - c.oog[0], x.p[1] - c.oog[1], x.p[2] - c.oog[2]); });
-        lijst.forEach(function(x){ if (x.bal) bord(x.p, x.a ? 0.72 : 0.8, 0, x.a ? [1, 1, 1, x.a] : WIT4); else bord(x.p, 2.05, x.vak, WIT4); });
+        lijst.forEach(function(x){ if (x.bal) bord(x.p, (x.a ? 0.72 : 0.8) * opk, 0, x.a ? [1, 1, 1, x.a] : WIT4); else bord(x.p, 2.05 * opk, x.vak, WIT4); });
         spoel(tex);
       }
       /* de opstellingen: iedereen komt linie voor linie op zijn plek op, en groeit mee als de camera hoger gaat; daarna de namen */
@@ -771,9 +805,16 @@ window.CBINTRO = (function(){
       gl.depthMask(true);
     }
 
-    var t0 = 0;
+    var t0 = 0, stil = false, stilNu = 0;
+    /* (v749) pauze: het beeld en de muziek staan stil; bij verder schuift de klok de pauze op */
+    function pauze(aan){
+      aan = !!aan; if (klaar || aan === stil) return; stil = aan; var a = o.audio;
+      if (aan){ stilNu = performance.now(); try { if (a) a.pause(); } catch (e){} }
+      else { t0 += performance.now() - stilNu; try { if (a){ var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } } catch (e){} }
+    }
     function lus(nu){
       if (gestopt) return;
+      if (stil){ raf = requestAnimationFrame(lus); return; }
       var a = o.audio, t = (nu - t0) / 1000;
       /* de muziek geeft zijn tijd in stapjes door; het beeld loopt daarom op de eigen klok en schuift zacht naar de muziek toe */
       if (a && !a.paused && a.currentTime > 0){ var scheef = a.currentTime - t; if (Math.abs(scheef) > 0.2){ t0 = nu - a.currentTime * 1000; t = a.currentTime; } else { t0 -= scheef * 40; t += scheef * 0.04; } }
@@ -781,7 +822,7 @@ window.CBINTRO = (function(){
       teken(t); raf = requestAnimationFrame(lus);
     }
     if (!o.hand){ t0 = performance.now(); raf = requestAnimationFrame(lus); } else teken(0);
-    return { stop: einde, teken: teken, el: el, DUUR: o.kort ? K_DUUR : DUUR };
+    return { stop: einde, teken: teken, pauze: pauze, el: el, DUUR: o.kort ? K_DUUR : DUUR };
   }
   return { kan: kan, speel: speel, DUUR: DUUR };
 })();

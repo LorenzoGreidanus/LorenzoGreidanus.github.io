@@ -2155,3 +2155,32 @@ html.cb-volopen{overflow:hidden}
 .kr-lees-o button:focus-visible{outline:3px solid #F5B55C;outline-offset:2px}
 @media(max-width:900px){.kr-leesblad{grid-template-columns:1fr}}
 @media(max-width:520px){.kr-hoofd.kr-trek{padding:16px}.kr-lees-knop{width:100%}.kr-art .kr-lees{padding:18px 16px}.kr-leeskolom{padding:20px 16px 24px}.kr-terug,.kr-grootknop,.kr-leesbalk .kr-voorlees{padding:0 14px}}
+/* (v749) schermvullend zonder raampje: geen rand om het beeld en de achtergrond in de kleur van het stadion, zodat het beeld
+   doorloopt tot de schermrand. De intro vult het hele scherm; het veld houdt zijn eigen vorm */
+.cb-tv.vol{padding:0 0 6px;gap:6px;background:#0E1430}
+.cb-tv.vol .cb-lens,.cb-tv.vol .cb-lens .cb-stadion{border-radius:0;box-shadow:none}
+.cb-tv.vol .cb-bediening{padding:0 14px;box-sizing:border-box}
+.cb-tv.vol .cb-lens{width:100%;height:var(--volh,auto)}
+.cb-tv.vol .cb-lens>.cb-stadion{width:var(--volb,100%);margin:var(--voly,0px) auto 0}
+/* op een groot scherm groeit het beeld ook zonder volledig scherm mee, zolang het in de hoogte past */
+@media(min-width:1500px) and (min-height:900px){
+  main.wrap.breed:has(#cb-wedstrijd:not([hidden]) .cb-wed){width:min(100% - 28px,1640px)}
+  .cb:has(#cb-wedstrijd:not([hidden]) .cb-wed){max-width:none}
+  .cb-wed .cb-tv:not(.vol){width:100%;max-width:max(786px,calc((100vh - 330px) * 1.266));margin-inline:auto}
+}
+
+/* (v749) de intro: prisma's bij de opening, neonlijnen langs de randen op de maat en een veeg bij elke snede */
+.cbi-prisma{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cbi-prisma .open{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#16235a,#070b22 70%);opacity:calc(1 - (var(--open,1) - .62) * 2.7)}
+.cbi-prisma .open svg{position:absolute;inset:0;width:100%;height:100%;transform:scale(calc(.9 + var(--open,1) * var(--open,1) * 5.5));filter:drop-shadow(0 0 2.4cqh rgba(131,165,242,.75))}
+.cbi-prisma .open polygon{opacity:.92;stroke:#FBF6F1;stroke-width:.8;stroke-linejoin:round}
+.cbi-prisma .k1{transform:rotate(var(--draai,0deg))}
+.cbi-prisma .k2,.cbi-prisma .k3{opacity:.7}
+.cbi-prisma .lijn{position:absolute;top:-4%;bottom:-4%;width:2.6cqw;opacity:calc(.16 + var(--tel,0) * .7);filter:drop-shadow(0 0 1.2cqh rgba(131,165,242,.9));transition:opacity .4s ease;
+  background:linear-gradient(90deg,#83A5F2 0 12%,transparent 12% 34%,#FBF6F1 34% 40%,transparent 40% 62%,#F26749 62% 72%,transparent 72% 88%,#EA9836 88%)}
+.cbi-prisma .lijn.l{left:1.1cqw;transform:skewX(-9deg)}
+.cbi-prisma .lijn.r{right:1.1cqw;transform:skewX(-9deg) scaleX(-1)}
+.cbi-prisma .veeg{position:absolute;top:-10%;bottom:-10%;left:0;width:34%;transform:translateX(calc(-130% + var(--veeg,1) * 460%)) skewX(-18deg);opacity:calc((1 - var(--veeg,1)) * 3.2 * var(--veeg,1) + (1 - var(--veeg,1)) * .25);
+  background:linear-gradient(90deg,transparent,rgba(131,165,242,.55) 30%,rgba(251,246,241,.85) 48%,rgba(242,103,73,.6) 62%,rgba(234,152,54,.45) 78%,transparent);mix-blend-mode:screen}
+.cb-intro3d[data-fase~="opst"] .cbi-prisma .lijn,.cb-intro3d[data-fase~="land"] .cbi-prisma .lijn{opacity:0}
+.cb-intro3d[data-fase~="opst"] .cbi-prisma .veeg,.cb-intro3d[data-fase~="land"] .cbi-prisma .veeg{display:none}
