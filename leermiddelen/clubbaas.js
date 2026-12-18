@@ -2187,16 +2187,27 @@
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-standtab]'); if (!b) return; standTab = b.getAttribute('data-standtab'); ls('cb-standtab', standTab); tekenStand(); var n = document.querySelector('[data-standtab="' + standTab + '"]'); if (n) n.focus(); });
 
   function rustig(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  /* (v748) de leesvraag: na het antwoord tekent de krant zich opnieuw. Een fout antwoord geeft een tweede kans;
+     leesUitslag onthoudt voor deze sessie welk antwoord het goede was */
+  var leesUitslag = null;
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-lees]'); if (!b) return;
     var vak = b.closest('.kr-lees'), id = vak.getAttribute('data-art'), k = +b.getAttribute('data-lees');
     vak.querySelectorAll('[data-lees]').forEach(function(x){ x.disabled = true; });
     api('/leesvraag', { art: id, keuze: k }).then(function(j){
-      if (j.fout){ melding(j.fout); return; }
+      if (j.fout){ melding(j.fout); tekenKrant(); return; }
       if (j.club){ club = j.club; tekenBalk(); }
-      vak.querySelectorAll('[data-lees]').forEach(function(x){ if (x.textContent === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-lees') === k) x.classList.add('fout'); });
-      var kl = vak.querySelector('small'); if (kl) kl.textContent = j.goed ? 'Goed! +' + (j.munten || R.leesGoed) + ' extra munten.' : 'Helaas, het goede antwoord is blauw gemaakt.';
+      leesUitslag = j.opnieuw ? null : { id: id, goed: !!j.goed, juist: j.juist || '', keuze: k, munten: j.munten || 0 };
+      tekenKrant();
+      var n = document.querySelector('.kr-lees[data-art="' + CSS.escape(id) + '"] [role="status"]');
+      if (n){ n.setAttribute('tabindex', '-1'); n.focus({ preventScroll: true }); var doel = j.opnieuw ? document.querySelector('.kr-hint') || n : n; doel.scrollIntoView({ block: 'center', behavior: rustig() ? 'auto' : 'smooth' }); }
     });
+  });
+  /* grotere letters in het leesscherm van de krant */
+  document.addEventListener('click', function(e){
+    if (!e.target.closest('[data-krantgroot]')) return;
+    ls('cb-krant-groot', ls('cb-krant-groot') === '1' ? '0' : '1'); tekenKrant();
+    var n = document.querySelector('[data-krantgroot]'); if (n) n.focus({ preventScroll: true });
   });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-stem]'); if (!b) return;
@@ -2282,7 +2293,13 @@
   function artSleutel(a){ return String(a.id || (a.live ? 'live|' + a.kop : (a.t || 0) + '|' + a.kop)); }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-krantopen]');
-    if (b){ var k = b.getAttribute('data-krantopen'); krantOpen[k] = !krantOpen[k]; tekenKrant(); var n = document.querySelector('[data-krantopen="' + CSS.escape(k) + '"]'); if (n) n.focus({ preventScroll: !krantOpen[k] }); return; }
+    if (b){
+      /* (v748) een artikel opent in een eigen leesscherm: een tegelijk. De knop Terug draagt dezelfde sleutel en sluit het weer */
+      var k = b.getAttribute('data-krantopen'), was = !!krantOpen[k]; stopVoorlezen(); woordDicht(); krantOpen = {}; if (!was) krantOpen[k] = true; tekenKrant();
+      if (!was){ var top = document.querySelector('.kr-krant'); if (top) top.scrollIntoView({ block: 'start', behavior: 'auto' }); }
+      var n = was ? document.querySelector('[data-krantopen="' + CSS.escape(k) + '"]') : document.querySelector('.kr-terug'); if (n) n.focus({ preventScroll: !was });
+      return;
+    }
     if (e.target.closest('#cbKrantAlles')){ krantAlles = !krantAlles; tekenKrant(); }
   });
   /* het programma van het seizoen: wat gespeeld is met de uitslag (klik om terug te kijken), wat komt met dag en tijd */
@@ -3427,7 +3444,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '2869b123';
+  var LATER_V = 'a2e22c0d';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3502,6 +3519,7 @@
     krantLijst: { get: function(){ return krantLijst; }, set: function(v){ krantLijst = v; } },
     krantOpen: { get: function(){ return krantOpen; }, set: function(v){ krantOpen = v; } },
     krantRub: { get: function(){ return krantRub; }, set: function(v){ krantRub = v; } },
+    leesUitslag: { get: function(){ return leesUitslag; } },
     legendeKaart: { get: function(){ return legendeKaart; } },
     pupilKaart: { get: function(){ return pupilKaart; } },
     topperKaart: { get: function(){ return topperKaart; } },

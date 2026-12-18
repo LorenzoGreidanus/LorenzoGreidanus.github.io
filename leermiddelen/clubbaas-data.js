@@ -201,7 +201,7 @@
        van welkomMunten, en in de eerste welkomDagen mag je je seizoensdoel een keer bijstellen. */
     recordMin: 10, recordMunten: 40, welkomMunten: 100, welkomDagen: 10,
     /* de krant: munten voor een goed beantwoorde leesvraag */
-    leesGoed: 30,
+    leesGoed: 30, leesTwee: 15, leesTwee: 15,
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 250, startBeloning: 100,

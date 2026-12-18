@@ -2678,9 +2678,19 @@ export class Clubbaas extends DurableObject {
       try { r = await this.naarLiga("leescheck", { div: tm.div, art, keuze: +o.keuze }); } catch (e){ r = null; }
       if (!r || !r.ok) return json({ fout: (r && r.fout) || "dat lukte niet" }, 409);
       /* de leesvraag telt niet mee voor het dagmaximum: ook wie zijn munten voor vandaag al heeft, krijgt ze */
-      const munten = r.goed ? R.leesGoed : 0;
+      /* (v748) een fout antwoord geeft een tweede kans voor R.leesTwee: de pagina wijst de alinea met het antwoord aan.
+         tm.leesMis = [{ id, k: de foute keuze, h: de alinea }] onthoudt wie zijn eerste kans al gebruikte */
+      tm.leesMis = tm.leesMis || [];
+      const tweede = tm.leesMis.some(x => x.id === art);
+      if (!r.goed && !tweede){
+        tm.leesMis = tm.leesMis.concat([{ id: art, k: +o.keuze, h: typeof r.hint === "number" ? r.hint : -1 }]).slice(-20);
+        await this.bewaarClub(true);
+        return json({ goed: false, opnieuw: true, club: this.publiek() });
+      }
+      const munten = r.goed ? (tweede ? (R.leesTwee || 0) : R.leesGoed) : 0;
       tm.munten += munten;
       tm.gelezen = tm.gelezen.concat([{ id: art, goed: !!r.goed, m: munten }]).slice(-60);
+      tm.leesMis = tm.leesMis.filter(x => x.id !== art);
       await this.bewaarClub(true);
       return json({ goed: r.goed, juist: r.juist, munten, club: this.publiek() });
     }
@@ -3022,7 +3032,7 @@ export class Clubbaas extends DurableObject {
       welkom: (() => { const w = welkomOpen(tm, nu); if (!w) return null; const van = Date.parse(w.van + "T00:00:00Z") - 2 * 864e5;
         return { id: w.id, naam: w.naam, munten: R.welkomMunten, nieuws: (tm.nieuws || []).filter(n => n.t >= van && n.s !== "welkom").slice(0, 6) }; })(),
       doelWinter: (() => { const w = welkomVan(tm, nu); return w && tm.doelWinter !== w.id ? { tot: w.eind } : null; })(),
-      goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakkePlekken(tm.zwak, R), gelezen: (tm.gelezen || []).slice(-30),
+      goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakkePlekken(tm.zwak, R), gelezen: (tm.gelezen || []).slice(-30), leesMis: tm.leesMis || [],
       cadeau: (() => { const d = cadeauDag(tm, nu), c = KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(KERSTCADEAUS).sort(), k = (tm.kerstC || {})[d];
         return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined }; })(),
       gemaakt: tm.gemaakt || 0, startBeloond: !!tm.startBeloond, oefenOoit: !!(tm.oefen || tm.oefenOoit), duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
@@ -5567,7 +5577,12 @@ export class Clubbaas extends DurableObject {
     if (p === "/leescheck"){
       const l = (await this.ctx.storage.get("krant:" + (+o.div || 1))) || [], a = l.find(x => x.id === String(o.art || ""));
       if (!a || !a.lv) return json({ fout: "deze vraag is er niet meer" });
-      return json({ ok: true, goed: (+o.keuze) === a.lv.g, juist: a.lv.o[a.lv.g] });
+      /* (v748) de alinea waar het antwoord staat, als hulp na een fout antwoord: de alinea (0 = de inleiding) met de
+         meeste woorden uit het goede antwoord; -1 als geen alinea een woord deelt */
+      const woorden = String(a.lv.o[a.lv.g] || "").toLowerCase().match(/[a-z\u00c0-\u017f]{4,}|\d+/g) || [], alineas = [a.intro].concat(a.tekst || []);
+      let hint = -1, best = 0;
+      alineas.forEach((t, i) => { const tk = String(t || "").toLowerCase(), n = woorden.filter(w => tk.indexOf(w) >= 0).length; if (n > best){ best = n; hint = i; } });
+      return json({ ok: true, goed: (+o.keuze) === a.lv.g, juist: a.lv.o[a.lv.g], hint });
     }
     if (p === "/stem"){
       const div = +o.div || 1, sl = "poll:" + div, pl = await this.ctx.storage.get(sl), i = +o.keuze;

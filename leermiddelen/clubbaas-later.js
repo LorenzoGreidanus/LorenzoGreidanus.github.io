@@ -744,12 +744,53 @@
   }
   function gezichtMini(naam, ring){ return '<svg class="kr-gezicht" viewBox="-28 -28 56 56" aria-hidden="true">' + gezichtSvg(naam, 0, 0, 24, ring, 'blij') + '</svg>'; }
   /* de leesvraag: het antwoord staat in het artikel; goed levert munten op */
+  function lvKan(a){ return !!(a && a.lv && a.id) && !((K.liga && K.liga.kijk) || K.ligaNu().kijk); }
+  function lvGedaan(a){ return ((K.club && K.club.gelezen) || []).filter(function(x){ return x.id === a.id; })[0] || null; }
+  function lvOpen(a){ return lvKan(a) && !lvGedaan(a); }
+  function lvMis(a){ return ((K.club && K.club.leesMis) || []).filter(function(x){ return x.id === a.id; })[0] || null; }
+  function lvWaard(a){ return lvMis(a) ? (K.R.leesTwee || 0) : K.R.leesGoed; }
+  /* (v748) de leesvraag sluit het artikel af. Fout: de alinea met het antwoord wordt geel en je krijgt een tweede kans voor de helft */
   function leesHtml(a){
-    if (!a.lv || !a.id || (K.liga && K.liga.kijk) || K.ligaNu().kijk) return '';
-    var al = (K.club.gelezen || []).filter(function(x){ return x.id === a.id; })[0];
-    return '<div class="kr-lees" data-art="' + K.esc(a.id) + '"><p><b>' + (a.soort === 'grafiek' ? 'Grafiekvraag' : 'Leesvraag') + '</b> ' + K.esc(a.lv.v) + '</p>' +
-      (al ? '<p class="kr-lees-al">' + (al.goed ? 'Je had deze vraag goed.' : 'Je had deze vraag fout.') + '</p>' :
-        '<div class="kr-lees-o">' + a.lv.o.map(function(o, i){ return '<button type="button" data-lees="' + i + '">' + K.esc(o) + '</button>'; }).join('') + '</div><small>Goed: +' + K.R.leesGoed + ' extra munten, bovenop je dagmaximum. Je kunt een keer antwoorden.</small>') + '</div>';
+    if (!lvKan(a)) return '';
+    var al = lvGedaan(a), mis = al ? null : lvMis(a), u = K.leesUitslag && K.leesUitslag.id === a.id ? K.leesUitslag : null;
+    var graf = a.soort === 'grafiek', naam = graf ? 'Grafiekvraag' : 'Leesvraag';
+    var knoppen = a.lv.o.map(function(o, i){
+      var kl = al ? (u && u.juist === o ? 'goed' : u && !u.goed && u.keuze === i ? 'fout' : '') : mis && mis.k === i ? 'fout' : '';
+      return '<button type="button" data-lees="' + i + '"' + (al || (mis && mis.k === i) ? ' disabled' : '') + (kl ? ' class="' + kl + '"' : '') + '><i aria-hidden="true">' + 'ABCDEF'.charAt(i) + '</i><span>' + K.esc(o) + '</span></button>';
+    }).join('');
+    var uit = al ? '<p class="kr-lees-uit ' + (al.goed ? 'goed' : 'mis') + '" role="status">' + (al.goed ? '<b>Goed gelezen!</b>' + (al.m ? ' Je kreeg ' + al.m + ' munten.' : '') : '<b>Helaas, niet goed.</b>' + (u && u.juist ? ' Het goede antwoord was: ' + K.esc(u.juist) + '.' : '')) + '</p>'
+      : mis ? '<p class="kr-lees-uit mis" role="status"><b>Nog niet.</b> ' + (graf ? 'Bekijk de grafiek nog een keer' : mis.h >= 0 ? 'Lees de gele alinea nog een keer' : 'Lees het artikel nog een keer') + ' en kies opnieuw. Je tweede kans is ' + (K.R.leesTwee || 0) + ' munten waard.</p>'
+      : '<small>In een keer goed: +' + K.R.leesGoed + ' munten, bovenop je dagmaximum. Fout? Dan krijg je een tweede kans voor ' + (K.R.leesTwee || 0) + ' munten.</small>';
+    return '<section class="kr-lees" data-art="' + K.esc(a.id) + '" aria-label="' + naam + '"><div class="kr-lees-kop"><span>goed gelezen?</span>' + (al ? '' : '<b>' + lvWaard(a) + ' munten</b>') + '</div>' +
+      '<h4><small>' + naam + '</small>' + K.esc(a.lv.v) + '</h4><div class="kr-lees-o">' + knoppen + '</div>' + uit + '</section>';
+  }
+  function leesTijd(a){ var n = [a.kop, a.intro].concat(a.tekst || []).join(' ').split(/\s+/).filter(Boolean).length, m = Math.max(1, Math.round(n / 130)); return m === 1 ? '1 minuut lezen' : m + ' minuten lezen'; }
+  /* de leestip hoort bij het soort vraag: zo leert een leerling waar hij op moet letten */
+  function leesTip(a){
+    var v = String((a.lv && a.lv.v) || '').toLowerCase();
+    if (!a.lv) return ['Lees met een doel', 'Lees eerst de kop en de dikke eerste alinea. Dan weet je al waar het stuk over gaat.'];
+    if (a.soort === 'grafiek') return ['Lees eerst de grafiek', 'Kijk wat er bij de balken staat. Zoek daarna de hoogste en de laagste.'];
+    if (/^(waarom|waardoor|hoe komt)/.test(v)) return ['Zoek het signaalwoord', 'Een vraag met waarom vraagt om een reden. Let in de tekst op woorden als omdat, daarom, want en doordat.'];
+    if (/^(hoeveel|hoe vaak|hoe laat|in welke minuut|wat werd|wat was de)/.test(v)) return ['Zoek het getal', 'Deze vraag gaat over een getal. Laat je ogen over de tekst gaan en stop bij elk cijfer.'];
+    if (/^(wie|welke speler|welke club|welke ploeg)/.test(v)) return ['Zoek de naam', 'Deze vraag gaat over een naam. Namen beginnen met een hoofdletter, dus die vind je snel terug.'];
+    return ['Lees eerst de vraag', 'Weet je wat er gevraagd wordt? Zoek dan in de tekst naar woorden uit de vraag.'];
+  }
+  /* de teller boven de krant: wat er vandaag nog met lezen te verdienen is */
+  function leesBalk(art){
+    var met = art.filter(lvKan); if (!met.length) return '';
+    var open = met.filter(function(a){ return !lvGedaan(a); }), klaar = met.length - open.length, te = open.reduce(function(n, a){ return n + lvWaard(a); }, 0);
+    return '<div class="kr-teller"><p><span>' + (open.length ? 'Nog te verdienen met lezen' : 'Alle leesvragen gedaan') + '</span><b>' + (open.length ? K.munt(te) + ' munten' : 'Knap gelezen!') + '</b></p>' +
+      '<div class="kr-teller-b" role="img" aria-label="' + klaar + ' van ' + met.length + ' leesvragen gedaan">' + met.map(function(a, i){ return '<i' + (i < klaar ? ' class="aan"' : '') + '></i>'; }).join('') + '</div>' +
+      '<small>' + klaar + ' van ' + met.length + ' leesvragen gedaan' + (open.length ? ' · de munten komen bovenop je dagmaximum' : '') + '</small></div>';
+  }
+  /* de leesroute: de artikelen met een open leesvraag op een rij, met wat je al deed erboven */
+  function leesRoute(art){
+    var met = art.filter(function(a){ return lvKan(a) && (a.tekst || []).length; }), open = met.filter(function(a){ return !lvGedaan(a); }), klaar = met.filter(lvGedaan);
+    if (!open.length) return '';
+    return '<section class="kr-route" aria-label="Jouw leesroute"><span>jouw leesroute</span><h3>Zo haal je alle munten</h3><ol>' +
+      klaar.slice(0, 2).map(function(a){ return '<li class="klaar"><i aria-hidden="true">&#10003;</i><span>' + K.esc(a.kop) + '</span></li>'; }).join('') +
+      open.slice(0, 5).map(function(a, i){ return '<li' + (i === 0 ? ' class="nu"' : '') + '><i aria-hidden="true">' + (klaar.length + i + 1) + '</i><button type="button" class="kr-route-knop" data-krantopen="' + K.esc(K.artSleutel(a)) + '">' + K.esc(a.kop) + '</button><b>+' + lvWaard(a) + '</b></li>'; }).join('') +
+      '</ol>' + (open.length > 5 ? '<small>Nog ' + (open.length - 5) + ' ' + (open.length - 5 === 1 ? 'leesvraag' : 'leesvragen') + ' verderop in de krant.</small>' : '') + '</section>';
   }
   /* de columnist: oud-trainer Toon Kraak */
   function columnBeeld(a){
@@ -931,11 +972,14 @@
     if (x === 'verslag' || x === 'overzicht' || x === 'voorbeschouwing' || x === 'fotoweek' || x === 'cartoon') return 'wed';
     return 'meer';
   }
+  function inRubriek(a, k){ return k === 'nieuw' ? isNieuw(a) : k === 'vraag' ? lvOpen(a) : rubVan(a) === k; }
+  /* (v748) de balk filtert ook op wat nieuw is en op wat nog een leesvraag heeft, met het aantal erbij */
   function rubBalk(lijst){
     var n = {}; lijst.forEach(function(a){ var r = rubVan(a); n[r] = (n[r] || 0) + 1; });
-    return '<nav class="kr-rub" aria-label="Rubrieken">' + RUBRIEKEN.filter(function(r){ return r[0] === 'voor' || n[r[0]]; }).map(function(r){
-      return '<button type="button" data-rub="' + r[0] + '" aria-pressed="' + (K.krantRub === r[0]) + '">' + r[1] + '</button>';
-    }).join('') + '</nav>';
+    var knop = function(k, naam, aantal){ return '<button type="button" data-rub="' + k + '" aria-pressed="' + (K.krantRub === k) + '">' + naam + (aantal ? ' <small>' + aantal + '</small>' : '') + '</button>'; };
+    return '<nav class="kr-rub" aria-label="Kies wat je wilt lezen">' + knop('voor', 'Voorpagina') + (lijst.some(isNieuw) ? knop('nieuw', 'Nieuw', lijst.filter(isNieuw).length) : '') +
+      (lijst.some(lvOpen) ? knop('vraag', 'Met leesvraag', lijst.filter(lvOpen).length) : '') +
+      RUBRIEKEN.filter(function(r){ return r[0] !== 'voor' && n[r[0]]; }).map(function(r){ return knop(r[0], r[1], n[r[0]]); }).join('') + '</nav>';
   }
   function alleenSvg(h){ return String(h || '').replace(/^<figure[^>]*>/, '').replace(/<figcaption>[\s\S]*$/, '').replace(/<\/figure>\s*$/, ''); }
   function eersteZin(t){ var m = String(t || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ''); }
@@ -948,24 +992,45 @@
     if (gr && gr.grafiek) uit += tegel('grafiek', 'Grafiek van de week', gr, alleenSvg(grafiekBeeld(gr)), gr.kop, gr.lv && gr.id && !((K.club && K.club.gelezen) || []).some(function(x){ return x.id === gr.id; }) ? 'Met een grafiekvraag: +' + K.R.leesGoed + ' munten.' : eersteZin(gr.intro));
     return uit ? '<section class="kr-vast" aria-label="Vaste rubrieken">' + uit + '</section>' : '';
   }
-  function artikelHtml(a, groot){
-    var dicht = !groot && !K.krantOpen[K.artSleutel(a)] && (a.tekst || []).length;
+  /* (v748) drie vormen: een kaart in het rooster, de opener van de voorpagina (groot) en voluit in het leesscherm (vol).
+     Een stuk zonder lopende tekst (lezersvraag, cartoon) staat altijd voluit in het rooster */
+  var woordenNu = {};
+  function artikelHtml(a, groot, vol){
+    var dicht = !vol && (a.tekst || []).length, sl = K.esc(K.artSleutel(a));
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + K.C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + K.C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
     var soort = a.soort === 'voorbeschouwing' ? (a.alle ? 'Voorbeschouwing' + (a.beker ? ' ' + a.beker : '') : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : a.soort === 'column' ? 'Column' : a.soort === 'fotoweek' ? 'Foto van de week' : a.soort === 'poll' || a.soort === 'pollLive' ? 'Lezersvraag' : a.soort === 'cartoon' ? 'Cartoon' : a.soort === 'grafiek' ? 'Grafiek van de week' : a.soort === 'ziekenboeg' ? 'Ziekenboeg en schorsingen' : a.soort === 'talent' ? 'Talent van de week' : a.soort === 'vorm' ? 'In vorm, uit vorm' : a.soort === 'titel' ? 'Titelstrijd' : a.soort === 'record' ? 'Record' : a.soort === 'regel' ? 'De regel uitgelegd' : a.soort === 'brieven' ? 'Ingezonden brieven' : a.soort === 'gerucht' ? 'Het gerucht' : 'Nieuws';
     var foto = a.soort === 'cartoon' ? cartoonBeeld(a) : a.soort === 'grafiek' ? grafiekBeeld(a) : a.soort === 'column' ? columnBeeld(a) : a.soort === 'fotoweek' ? doelFilm(a, true) : a.soort === 'poll' || a.soort === 'pollLive' ? pollBeeld(a) : a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.komt ? indelingBeeld(a) : a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? (a.poules ? pouleBeeld(a) : vooruitBeeld(a)) : persFoto(a), film = groot ? doelFilm(a) : '';
-    /* in het hoofdartikel het filmpje en de foto naast elkaar; in een kolom alleen de foto (of het filmpje als er geen foto is) */
+    /* in de opener en het leesscherm het filmpje en de foto naast elkaar; in een kaart alleen de foto (of het filmpje als er geen foto is) */
     if (a.soort === 'fotoweek') film = '';
     if (!groot && !foto && a.film) foto = doelFilm(a);
     var media = film && foto ? '<div class="kr-media">' + film + foto + '</div>' : film || foto;
-    var openKnop = !groot && (a.tekst || []).length ? '<button type="button" class="kr-verder" data-krantopen="' + K.esc(K.artSleutel(a)) + '" aria-expanded="' + !dicht + '">' + (dicht ? 'Lees verder' + (a.lv && a.id && !(K.club.gelezen || []).some(function(x){ return x.id === a.id; }) ? ' <i>' + (a.soort === 'grafiek' ? 'grafiekvraag' : 'leesvraag') + ' +' + K.R.leesGoed + '</i>' : '') : 'Inklappen') + '</button>' : '';
-    if (dicht) return '<article class="kr-art kr-dicht' + (a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-labels"><span class="kr-soort">' + soort + '</span>' + (isNieuw(a) ? '<span class="kr-nieuw">nieuw</span>' : '') + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' + openKnop + '<small class="kr-tijd">' + K.dagKort(a.t) + '</small></article>';
-    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (!groot && a.soort === 'grafiek' ? ' kr-breed' : '') + '"><span class="kr-labels"><span class="kr-soort">' + soort + '</span>' + (isNieuw(a) ? '<span class="kr-nieuw">nieuw</span>' : '') + '</span><h3>' + K.esc(a.kop) + '</h3>' + beeld + media +
-      ((a.intro || (a.tekst || []).length) && !/^(poll|pollLive|voorspel|voorspelLive)$/.test(a.soort) ? voorleesKnop(a) : '') + (function(){ var gb = {}; return '<p class="kr-intro">' + metWoorden(K.esc(a.intro), gb) + '</p>' + (a.tekst || []).map(function(p){ return '<p>' + metWoorden(K.esc(p), gb) + '</p>'; }).join(''); })() + citatenHtml(a) + mvdwHtml(a) + leesHtml(a) +
+    var labels = '<span class="kr-labels"><span class="kr-soort">' + soort + '</span>' + (isNieuw(a) ? '<span class="kr-nieuw">nieuw</span>' : '') + '</span>';
+    var gedaan = lvKan(a) ? lvGedaan(a) : null, vraag = lvOpen(a) ? '<span class="kr-munt">' + (a.soort === 'grafiek' ? 'Grafiekvraag' : 'Leesvraag') + ': ' + lvWaard(a) + ' munten</span>' : gedaan ? '<span class="kr-gedaan">Gelezen en beantwoord</span>' : '';
+    if (dicht && groot) return '<article class="kr-art kr-hoofd kr-trek">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + beeld + media + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' +
+      '<div class="kr-trek-voet"><button type="button" class="kr-lees-knop" data-krantopen="' + sl + '">Lees het verhaal</button><small>' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' + vraag + '</div></article>';
+    if (dicht) return '<article class="kr-art kr-dicht kr-kaart' + (gedaan ? ' kr-klaar' : '') + (a.soort === 'grafiek' ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' +
+      '<div class="kr-kaart-voet"><small class="kr-tijd">' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' + vraag + '</div><button type="button" class="kr-verder" data-krantopen="' + sl + '">Lees het verhaal</button></article>';
+    var mis = !gedaan && lvKan(a) && a.soort !== 'grafiek' ? lvMis(a) : null, hint = mis && mis.h >= 0 ? mis.h : -1, gb = {};
+    var tekst = [a.intro].concat(a.tekst || []).map(function(p, i){ return '<p class="' + (i === 0 ? 'kr-intro' : '') + (i === hint ? ' kr-hint' : '') + '">' + metWoorden(K.esc(p), gb) + '</p>'; }).join('');
+    if (vol) woordenNu = gb;
+    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (vol ? ' kr-vol' : '') + (!groot && a.soort === 'grafiek' ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + (vol ? '<small class="kr-tijd">' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' : '') + beeld + media +
+      (!vol && (a.intro || (a.tekst || []).length) && !/^(poll|pollLive|voorspel|voorspelLive)$/.test(a.soort) ? voorleesKnop(a) : '') + tekst + citatenHtml(a) + mvdwHtml(a) + leesHtml(a) +
       (a.naarStand ? '<button type="button" class="kr-kijk" data-naar="stand">Zelf voorspellen</button>' : '') +
       (a.wed && a.film && a.film.m ? '<button type="button" class="kr-kijk" data-kijk="' + K.esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '|' + (+a.film.m) + '">' + (a.film.s === 'goal' ? 'Bekijk deze goal' : 'Bekijk dit moment') + '</button>' : '') +
       (a.wed ? '<button type="button" class="kr-kijk" data-kijk="' + K.esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') +
-      openKnop + '<small class="kr-tijd">' + K.dagKort(a.t) + '</small></article>';
+      (vol ? '' : '<small class="kr-tijd">' + K.dagKort(a.t) + '</small>') + '</article>';
+  }
+  /* (v748) het leesscherm: een artikel in een smalle kolom met grote letters, de leesvraag eronder en hulp in de marge */
+  function leesScherm(a, art){
+    var groot = K.ls('cb-krant-groot') === '1', body = artikelHtml(a, true, true), tip = leesTip(a);
+    var wl = Object.keys(woordenNu).filter(function(k){ return k !== '_n' && K.WOORDEN[k]; });
+    var volg = lvKan(a) && lvGedaan(a) ? art.filter(function(x){ return x !== a && lvOpen(x) && (x.tekst || []).length; })[0] : null;
+    return '<div class="kr-krant kr-lezen' + (groot ? ' kr-groot' : '') + '"><div class="kr-leesbalk"><button type="button" class="kr-terug" data-krantopen="' + K.esc(K.artSleutel(a)) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Terug naar de krant</button>' +
+      '<span>' + voorleesKnop(a) + '<button type="button" class="kr-grootknop" data-krantgroot aria-pressed="' + groot + '">' + (groot ? 'Kleinere letters' : 'Grotere letters') + '</button></span></div>' +
+      '<div class="kr-leesblad"><div class="kr-leeskolom">' + body + (volg ? '<button type="button" class="kr-volgende" data-krantopen="' + K.esc(K.artSleutel(volg)) + '"><small>Volgende artikel met een leesvraag · ' + lvWaard(volg) + ' munten</small>' + K.esc(volg.kop) + '</button>' : '') + '</div>' +
+      '<aside class="kr-leeszij"><section class="kr-tip"><span>leestip</span><h3>' + tip[0] + '</h3><p>' + tip[1] + '</p></section>' +
+      (wl.length ? '<section><h3>Woorden uit dit artikel</h3><dl class="kr-woorden">' + wl.map(function(k){ return '<div><dt>' + K.esc(k) + '</dt><dd>' + K.esc(K.WOORDEN[k]) + '</dd></div>'; }).join('') + '</dl></section>' : '') + '</aside></div></div>';
   }
   /* (v721) een artikel is nieuw als het verscheen na je vorige bezoek aan de krant (niet bij je allereerste bezoek, niet in het archief) */
   function isNieuw(a){ var v = K.krantVorig; return !!(v && a && a.id && a.t > v && !a.live && !/^(pollLive|voorspelLive)$/.test(a.soort) && K.krantEditie == null); }
@@ -979,7 +1044,10 @@
     var lv = kijk || oud ? null : liveVoorspel(l), lp = kijk || oud ? null : livePoll(l);
     K.krantLijst = art.concat(lp ? [lp] : [], lv ? [lv] : []);
     var balkLijst = K.krantLijst;
-    if (K.krantRub !== 'voor' && !balkLijst.some(function(a){ return rubVan(a) === K.krantRub; })) K.krantRub = 'voor';
+    /* (v748) staat er een artikel open, dan toont de krant alleen het leesscherm */
+    var leesA = K.krantLijst.filter(function(a){ return K.krantOpen[K.artSleutel(a)] && (a.tekst || []).length; })[0];
+    if (leesA){ K.$('cb-krant').innerHTML = leesScherm(leesA, art); return; }
+    if (K.krantRub !== 'voor' && !balkLijst.some(function(a){ return inRubriek(a, K.krantRub); })) K.krantRub = 'voor';
     var voor = K.krantRub === 'voor', vast = voor ? vasteRubrieken(art) : '', hoofd, rest;
     if (voor){
       /* de dag voor een speelronde opent de krant met de voorbeschouwing, tot de wedstrijden gespeeld zijn */
@@ -992,16 +1060,16 @@
       if (lv) rest.unshift(lv);
       rest = rest.filter(isNieuw).concat(rest.filter(function(a){ return !isNieuw(a); }));
     } else {
-      var inRub = balkLijst.filter(function(a){ return rubVan(a) === K.krantRub; });
+      var inRub = balkLijst.filter(function(a){ return inRubriek(a, K.krantRub); });
       hoofd = inRub.filter(function(a){ return !a.live; })[0] || inRub[0]; rest = inRub.filter(function(a){ return a !== hoofd; });
     }
     var alles = K.krantAlles || oud || !voor;
     var editie = oud ? ed.ronde : (l.ronde || 0);
     K.$('cb-krant').innerHTML = '<div class="kr-krant"><header class="kr-kop"><p class="kr-boven"><span>' + divKeuze('krant') + '</span><span>' + krantDatum(K.nu()) + '</span><span>editie ' + editie + (oud ? '' : ' · seizoen ' + (l.seizoen || 1)) + '</span></p>' +
-      '<h2>De Clubbaas Courant</h2><p class="kr-motto">' + (oud ? 'uit het archief: de krant na speelronde ' + ed.ronde : 'het laatste nieuws uit ' + 'de ' + K.C.divNaam(l.div || 1)) + '</p>' + toeschouwer(l) + archiefBalk(l) + '</header>' + (art.length ? rubBalk(balkLijst) : '') +
-      (voor ? (kijk || oud ? '' : jouwKrant(l)) + kortWeek(art, oud) + vast : '') + (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (rest.length ? '<div class="kr-kolommen">' + (alles ? rest : rest.slice(0, 6)).map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' +
+      '<h2>De Clubbaas Courant</h2><p class="kr-motto">' + (oud ? 'uit het archief: de krant na speelronde ' + ed.ronde : 'het laatste nieuws uit ' + 'de ' + K.C.divNaam(l.div || 1)) + '</p>' + toeschouwer(l) + archiefBalk(l) + '</header>' + (kijk || oud ? '' : leesBalk(art)) + (art.length ? rubBalk(balkLijst) : '') +
+      (hoofd ? '<div class="kr-blad"><div class="kr-links">' + artikelHtml(hoofd, true) + (voor ? vast : '') + (rest.length ? '<div class="kr-meer"><h3>' + (voor ? 'Meer uit de krant' : 'Meer in deze rubriek') + '</h3><small>' + rest.length + (rest.length === 1 ? ' artikel' : ' artikelen') + '</small></div><div class="kr-kolommen">' + (alles ? rest : rest.slice(0, 6)).map(function(a){ return artikelHtml(a, false); }).join('') + '</div>' +
         (rest.length > 6 && !oud && voor ? '<button type="button" class="kr-kijk kr-alles" id="cbKrantAlles">' + (K.krantAlles ? 'Alleen het nieuwste' : 'Eerder in de krant: nog ' + (rest.length - 6) + ' artikelen') + '</button>' : '') : '') + '</div>' +
-        '<aside class="kr-zij">' + (oud ? '' : '<section><h3>Kort nieuws</h3><ul class="kr-kort">' + kort.slice(0, 10).map(function(n){ return '<li><b>' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</b> ' + K.esc(n.tekst) + '</li>'; }).join('') + '</ul></section>') +
+        '<aside class="kr-zij">' + (kijk || oud ? '' : leesRoute(art)) + (voor && !kijk && !oud ? jouwKrant(l) : '') + (voor ? kortWeek(art, oud) : '') + (oud ? '' : '<section><h3>Kort nieuws</h3><ul class="kr-kort">' + kort.slice(0, 10).map(function(n){ return '<li><b>' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</b> ' + K.esc(n.tekst) + '</li>'; }).join('') + '</ul></section>') +
         (cijfers && cijfers.rijen && cijfers.rijen.length ? '<section><h3>' + K.esc(cijfers.kop) + '</h3><dl class="kr-cijfers">' + cijfers.rijen.map(function(c){ return '<div><dt>' + K.esc(c.l) + '</dt><dd><b>' + K.esc(c.w) + '</b>' + K.esc(c.c) + '</dd></div>'; }).join('') + '</dl></section>' : '') +
         (oud ? '' : persRuimte(l, kijk)) +
         (top.length && !oud ? '<section><h3>Topscorers</h3><ol class="kr-top">' + top.map(function(x){ return '<li><span>' + K.esc(x.naam) + ' <small>' + K.esc(x.club) + '</small></span><b>' + x.g + '</b></li>'; }).join('') + '</ol></section>' : '') + '</aside></div>' :
