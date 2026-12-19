@@ -56,7 +56,7 @@
     /* (versie 8) minder ballen achter een hoge linie en minder winst uit de counter: alles op aanvallen werd te hard gestraft */
     var V8 = { diepMax: 0.5, counter: 0.12 };
     var V5 = { fout: 0.3, geel: 0.2, hoekBlok: 0.6, hoekRed: 0.5, hoekKop: 0.1, mVer: 0.6, defA: 0.06, defSp: 0.025, def1: 0.3, aanV: 0.75 };
-    var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), N6 = !!(vrij && (vrij.v || 4) >= 6), N7 = !!(vrij && (vrij.v || 4) >= 7), N8 = !!(vrij && (vrij.v || 4) >= 8), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, (vrij.v || 4) >= 8 ? V8 : {}, (vrij.v || 4) >= 8 && vrij.V8x ? vrij.V8x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
+    var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), N6 = !!(vrij && (vrij.v || 4) >= 6), N7 = !!(vrij && (vrij.v || 4) >= 7), N8 = !!(vrij && (vrij.v || 4) >= 8), N9 = !!(vrij && (vrij.v || 4) >= 9), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, (vrij.v || 4) >= 8 ? V8 : {}, (vrij.v || 4) >= 8 && vrij.V8x ? vrij.V8x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
     /* per speler: kwaliteit, fitheid en of hij op zijn plek staat. Daaruit volgt elke vijf minuten opnieuw wat hij waard is. */
     var MINDER = 0.86, VS = null, minNu = 0, wisN = [0, 0], tel2 = { geel: [0, 0], rood: [0, 0], bless: [0, 0], pen: [0, 0], vrij: [0, 0], hoek: [0, 0], fout: [0, 0] };
     function effV(z){ return z.kw * (0.7 + 0.3 * z.fit / 100) * z.pf * z.vers; }
@@ -67,6 +67,8 @@
     }
     function manMin(k){ var n = 0; for (var i = 0; i < 11; i++) if (sp[k][i].weg) n++; return n; }
     function herQ(){ [0, 1].forEach(function(k){ var t = 0, a = 0, fm = N5 ? Math.pow(MINDER, manMin(k)) : 1; VS[k].forEach(function(z, i){ Q[k][i] = effV(z) * fm; var pm = sp[k][i]; if (pm.v0 == null) pm.v0 = pm.vmax; pm.vmax = pm.v0 * (1 - VP.moeSnel * (100 - z.fit) / 100); if (!sp[k][i].kee && !sp[k][i].weg){ t += Q[k][i]; a++; } }); Qg[k] = t / Math.max(1, a); var tv = 0, av = 0; sp[k].forEach(function(pm, i){ if (pm.pos === 'VER' && !pm.weg){ tv += Q[k][i]; av++; } }); Qv[k] = av ? tv / av : Qg[k]; }); }
+    function ta9(k){ return (N9 && (vrij.TA9x || TA9)[tkNu[k].tackelen]) || TA0; }
+    function dek9(){ return vrij.DEK9x || DEK9; }
     function tkF(k, wat){ var tb = VP.tkf && VP.tkf[wat]; if (!tb) return 1; var f = 1, t = tkNu[k]; for (var key in tb){ var w = tb[key][t[key]]; if (w) f *= w; }
       /* (versie 5) verdedigend spelen met weinig aanvallers leverde te weinig op, alles naar voren te veel */
       if (N5){ if (wat === 'aan'){ var dd = (t.stijl === 'verdedigend' ? 1 : 0) + (t.linie === 'diep' ? 1 : 0); if (dd){ var na = 0; pl[k].forEach(function(q){ if (q.pos === 'AAN') na++; }); f *= macht(1 + VP.defA + VP.defSp * (3 - klem(na, 1, 3)) + (na <= 1 ? VP.def1 : 0), dd); } } else if (t.stijl === 'aanvallend' && t.linie === 'hoog') f *= VP.aanV; }
@@ -254,7 +256,7 @@
           }
         }
         /* een verdediger dichtbij zoekt het duel: daar telt zijn kwaliteit tegen die van de man met de bal */
-        if (nab && !h.kee && !nab.kee && afst(nab, h) < 5 && r() < VP.duelKans){ b.duel = { o: nab, h: h, tot: nu + 1.2 }; nab.vast = { x: h.x, y: h.y, tot: nu + 1.2, haast: 1.25 }; h.vast = { x: klem(h.x + ri(k) * 3, 2, L - 2), y: h.y, tot: nu + 1.2, haast: 0.55 }; b.tKies = nu + 1.3; return; }
+        if (nab && !h.kee && !nab.kee && afst(nab, h) < 5 && r() < VP.duelKans * (N9 && tkNu[nab.k].dekking === 'man' ? dek9().duel : 1)){ b.duel = { o: nab, h: h, tot: nu + 1.2 }; nab.vast = { x: h.x, y: h.y, tot: nu + 1.2, haast: 1.25 }; h.vast = { x: klem(h.x + ri(k) * 3, 2, L - 2), y: h.y, tot: nu + 1.2, haast: 0.55 }; b.tKies = nu + 1.3; return; }
         /* schieten: hoe dichter bij het doel, hoe eerder */
         if (!h.kee){
           var gd = afst(h, { x: vanDiepte(k, L), y: B / 2 }), ps = gd < 10 ? 0.8 : gd < 17 ? 0.5 : gd < 24 ? 0.16 : gd < 31 ? 0.035 : 0;
@@ -323,17 +325,26 @@
     function vastF(k, o, opt){ var q = PL[k]; if (opt.sh === 'pen') return leeft(k, q.penSp) ? 1.09 : 1; var f = PA(k) / PV(o); if (opt.sh === 'hoek' || opt.sh === 'vrij') f *= (q.sh || 1) * (leeft(k, q.shSp) ? 1.35 : 1); return f; }
     function slotF(k){ return jaag[k] ? 1.6 : jaag[1 - k] ? 1.45 : slotNu ? 1.55 : 1; }
     function minuutVan(){ var z = segs[segNu]; if (!z || z.soort !== 'rust0' || !z.m) return minNu; if (vrij.minSeg) return z.m; var nn = z.n || 45; return Math.min(z.m + nn - 1, z.m + Math.floor(nn * (nu - T0[segNu]) / z.duur)); }
-    function wissel(k, i, moet){
+    function wissel(k, i, moet, vast){
       var bank = (vrij.bank && vrij.bank[k]) || [], best = -1, eerst = PL[k].eerst || [], rang = function(j){ var x = eerst.indexOf(j); return x < 0 ? 99 : x; };
       /* de invaller: wie de leerling als eerste koos (PL.eerst, in zijn volgorde), anders de beste van die linie */
-      bank.forEach(function(q, j){ if (q.op || q.pos !== sp[k][i].pos || (PL[k].nwBank || []).indexOf(j) >= 0) return; if (best < 0 || rang(j) < rang(best) || (rang(j) === rang(best) && q.kw > bank[best].kw)) best = j; });
+      /* (versie 9) wie in het wedstrijdplan staat, blijft daarvoor bewaard: hij wordt niet eerder gewisseld en valt niet eerder in */
+      var gepland = N9 ? (PL[k].plan || []).filter(function(pw){ return pw.m > minNu || (vast != null && pw.m === minNu && pw.i !== i); }) : [];
+      if (vast == null && !moet && gepland.some(function(pw){ return pw.i === i; })) return false;
+      if (vast != null){ if (bank[vast] && !bank[vast].op) best = vast; } else bank.forEach(function(q, j){ if (gepland.some(function(pw){ return pw.bi === j; })) return; if (q.op || q.pos !== sp[k][i].pos || (PL[k].nwBank || []).indexOf(j) >= 0) return; if (best < 0 || rang(j) < rang(best) || (rang(j) === rang(best) && q.kw > bank[best].kw)) best = j; });
       if (best < 0) return false;
       var q = bank[best], fq = q.fit == null ? 100 : q.fit;
-      if (!moet && rang(best) === 99 && q.kw * (0.7 + 0.3 * fq / 100) * 1.05 < 0.95 * effV(VS[k][i])) return false;
+      if (!moet && vast == null && rang(best) === 99 && q.kw * (0.7 + 0.3 * fq / 100) * 1.05 < 0.95 * effV(VS[k][i])) return false;
       q.op = true; VS[k][i] = { kw: q.kw, fit: fq, pf: q.pf || 1, sinds: minNu, vers: 1.05, geel: false, inv: true }; wisN[k]++; sp[k][i].gl = 0; ev.push({ t: nu, s: 'wissel', k: k, i: i, bi: best, m: minNu }); return true;
     }
     function perMinuut(mn){
       if (vrij.ploeg){
+        /* (versie 9) het wedstrijdplan van de trainer: een wijziging in de rust en wissels op een vaste minuut */
+        if (N9) [0, 1].forEach(function(k){
+          var ru = PL[k].rust, vr9 = score[k] - score[1 - k];
+          if (ru && mn === 46 && (ru.als === 'altijd' || (ru.als === 'voor' && vr9 > 0) || (ru.als === 'achter' && vr9 < 0) || (ru.als === 'gelijk' && vr9 === 0))){ tkNu[k] = Object.assign({}, tkNu[k], ru.tk); if (vrij.moeVan) vrij.moeTot[k] = vrij.moeVan(tkNu[k]); ev.push({ t: nu, s: 'tactiek', k: k, wat: 'rust', tk: Object.assign({}, tkNu[k]), m: mn }); }
+          (PL[k].plan || []).forEach(function(pw){ if (pw.m === mn && wisN[k] < 5 && sp[k][pw.i] && !sp[k][pw.i].weg && !VS[k][pw.i].inv) wissel(k, pw.i, true, pw.bi); });
+        });
         /* plan B na een uur: achter, dan alles naar voren; voor, dan de voorsprong vasthouden */
         if (mn === 60) [0, 1].forEach(function(k){
           var t = tkNu[k], vr = score[k] - score[1 - k], pb = t.planB, wat = '';
@@ -392,7 +403,7 @@
     function rood(p, tweede){ p.weg = true; tel2.rood[p.k]++; ev.push({ t: nu, s: 'rood', k: p.k, i: p.i, tweede: !!tweede, m: minNu }); }
     function fout(dader, slacht){
       var k = slacht.k, o = dader.k, z = r(), vd = VS[o][dader.i]; tel2.fout[o]++; ev.push({ t: nu, s: 'fout', k: o, i: dader.i });
-      var kf = (PL[o].kaart || 1) * (leeft(o, PL[o].cap) ? 0.85 : 1);
+      var kf = (PL[o].kaart || 1) * ta9(o).kaart * (leeft(o, PL[o].cap) ? 0.85 : 1);
       if (z < VP.geel * kf){ if (vd.geel) rood(dader, true); else { vd.geel = true; tel2.geel[o]++; ev.push({ t: nu, s: 'geel', k: o, i: dader.i, m: minNu }); } }
       else if (z < VP.geel * kf + VP.rood) rood(dader, false);
       if (r() < VP.bless){ tel2.bless[k]++; ev.push({ t: nu, s: 'blessure', k: k, i: slacht.i, m: minNu }); if (!wissel(k, slacht.i, true)) VS[k][slacht.i].pf *= 0.8; }
@@ -460,7 +471,7 @@
         veld(o).forEach(function(p){ var ln = totLijn(p, h, doelP); if (ln.d < 1.7 && ln.u > 0.08 && ln.u < 0.95){ nb++; lf *= VP.lijf; } });
         var basis = gd < 7 ? 0.42 : gd < 11 ? 0.27 : gd < 16 ? 0.15 : gd < 22 ? 0.08 : 0.04;
         var nBox = tussen(h, k), lijnS = 1e9; veld(o).forEach(function(p){ var dd = Math.abs(doelX - p.x); if (dd < lijnS) lijnS = dd; });
-        xg = klem(fF * (1 - VP.pakX * klem((VP.pakVan - lijnS) / VP.pakVan, 0, 1)) * macht(VP.vol, nBox) * VP.xg * basis * (1 - scheef * 0.55) * (druk < 2.5 ? 0.62 : druk < 4.5 ? 0.82 : 1) * lf * macht(2 * Q[k][h.i] / (Qg[0] + Qg[1]), VP.mSchot) * macht((Qg[0] + Qg[1]) / (2 * Q[o][K.i]), VP.mKeep) * tkF(k, 'aan') / tkF(o, 'ver') * (N8 ? tegen8(k, o) : 1) * PA(k) / PV(o) * (N5 && VP.mVer ? macht((Qg[0] + Qg[1]) / (2 * Qv[o]), VP.mVer) : 1) * (N5 ? ((h.gl || 0) >= 2 ? 0.5 : (h.gl || 0) === 1 ? 0.8 : 1) : 1), 0.005, 0.85);
+        xg = klem(fF * (1 - VP.pakX * klem((VP.pakVan - lijnS) / VP.pakVan, 0, 1)) * macht(VP.vol, nBox) * VP.xg * basis * (1 - scheef * 0.55) * (druk < 2.5 ? 0.62 : druk < 4.5 ? 0.82 : 1) * lf * macht(2 * Q[k][h.i] / (Qg[0] + Qg[1]), VP.mSchot) * macht((Qg[0] + Qg[1]) / (2 * Q[o][K.i]), VP.mKeep) * tkF(k, 'aan') / tkF(o, 'ver') * (N8 ? tegen8(k, o) : 1) / (N9 && tkNu[o].dekking === 'man' ? dek9().ver : 1) * PA(k) / PV(o) * (N5 && VP.mVer ? macht((Qg[0] + Qg[1]) / (2 * Qv[o]), VP.mVer) : 1) * (N5 ? ((h.gl || 0) >= 2 ? 0.5 : (h.gl || 0) === 1 ? 0.8 : 1) : 1), 0.005, 0.85);
         blokP = klem(VP.blok * ((druk < 2.5 ? 0.3 : druk < 4.5 ? 0.16 : 0.06) + nb * 0.09) * macht(qd / Q[k][h.i], 2), 0, 0.7);
       }
       schoten[k]++; b.et = null;
@@ -555,8 +566,8 @@
         if (afst(d.o, d.h) > 4){ b.duel = null; b.tKies = nu; return; }
         if (vrij){
           /* het duel: de verdediger tegen de man met de bal. Soms een overtreding, soms komt de aanvaller erlangs. */
-          if (r() < VP.fout){ var fd = d.o, fh = d.h; b.duel = null; fd.glij = 0.34; fh.valt = 0.6; fout(fd, fh); return; }
-          if (r() >= klem(VP.duel * macht(Q[d.o.k][d.o.i] / Q[d.h.k][d.h.i], VP.mDuel), 0.1, 0.93)){ d.o.glij = 0.34; d.o.stun = 0.7; d.o.vast = null; ev.push({ t: nu, s: 'drib', k: d.h.k, i: d.h.i }); b.duel = null; b.tKies = nu + 0.15; return; }
+          if (r() < VP.fout * ta9(d.o.k).fout){ var fd = d.o, fh = d.h; b.duel = null; fd.glij = 0.34; fh.valt = 0.6; fout(fd, fh); return; }
+          if (r() >= klem(VP.duel * ta9(d.o.k).duel * macht(Q[d.o.k][d.o.i] / Q[d.h.k][d.h.i], VP.mDuel), 0.1, 0.93)){ d.o.glij = 0.34; d.o.stun = 0.7; d.o.vast = null; ev.push({ t: nu, s: 'drib', k: d.h.k, i: d.h.i }); b.duel = null; b.tKies = nu + 0.15; return; }
         }
         d.o.glij = 0.34; d.h.valt = 0.6; d.h.stun = 0.55; d.h.vast = null; d.o.vast = null; ev.push({ t: nu, s: 'verlies', k: d.h.k, hoe: 'tackle' }); ev.push({ t: nu, s: 'tackle', k: d.o.k, i: d.o.i });
         var o = d.o; trap(o, { x: o.x, y: o.y }, 0.16, { kort: true }); b.duel = null;
@@ -875,7 +886,7 @@
     var man = [0, 1].map(function(k){ return pl[k].map(function(q, i){ var e = (inv.elf[k] || [])[i] || {}; return { naam: e.naam || '', kw: e.kw || 70, fit: e.fit == null ? 100 : e.fit, pf: e.pf || 1 }; }); });
     var bank = [0, 1].map(function(k){ return ((inv.bank || [])[k] || []).map(function(b){ return { naam: b.naam, pos: b.pos, kw: b.kw, fit: b.fit == null ? 100 : b.fit, pf: b.pf || 1 }; }); });
     /* (versie 8) een snel tempo kost meer kracht: 1,35 in plaats van 1,15 */
-    var MT = (inv.v || 8) >= 8 ? (inv.MT8x || MOETEMPO8) : C.TKF.moeTempo, moeVan = function(t){ return R.moe[t.druk] * MT[t.tempo] * (t.linie === 'hoog' ? 1.05 : 1) * 0.75; };
+    var MT = (inv.v || 8) >= 8 ? (inv.MT8x || MOETEMPO8) : C.TKF.moeTempo, moeVan = function(t){ return R.moe[t.druk] * MT[t.tempo] * (t.linie === 'hoog' ? 1.05 : 1) * ((inv.v || 9) >= 9 && t.dekking === 'man' ? (inv.DEK9x || DEK9).moe : 1) * 0.75; };
     var ploeg = [0, 1].map(function(k){ return Object.assign({}, (inv.ploeg || [])[k] || {}, { kaart: R.kaartKans[tk[k].druk] / R.kaartKans.midden }); });
     function speel(extra){
       var segs = [{ soort: 'begin', duur: 0.3 }, { m: 1, soort: 'rust0', duur: 250 }, { soort: 'rust', duur: 1.5 }, { m: 46, soort: 'rust0', duur: 250 }];
@@ -885,7 +896,7 @@
         kw: man.map(function(l){ return l.map(function(e){ return e.kw * (0.7 + 0.3 * e.fit / 100) * e.pf; }); }),
         spelers: man.map(function(l){ return l.map(function(e){ return { kw: e.kw, fit: e.fit, pf: e.pf }; }); }),
         bank: bank.map(function(l){ return l.map(function(b){ return { pos: b.pos, kw: b.kw, fit: b.fit, pf: b.pf }; }); }),
-        moeTot: tk.map(moeVan), moeVan: moeVan, ploeg: ploeg, v: inv.v || 8, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, formF: (inv.formatie || []).map(function(f){ return (inv.formF || FORMF)[f] || [1, 1]; }),
+        moeTot: tk.map(moeVan), moeVan: moeVan, ploeg: ploeg, v: inv.v || 9, TA9x: inv.TA9x || null, DEK9x: inv.DEK9x || null, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, formF: (inv.formatie || []).map(function(f){ return (inv.formF || FORMF)[f] || [1, 1]; }),
         wissels: tk.map(function(t){ return WB[t.wissels] || []; }), P: { bless: 0 } } });
     }
     /* met verlenging en een gelijke stand na negentig minuten: dezelfde wedstrijd nog eens, nu met twee keer een kwartier erbij.
@@ -896,7 +907,7 @@
     if (verlengd) PER.push({ a: MO.T0[5], b: MO.T0[6], k0: 5400, k1: 6300 }, { a: MO.T0[7], b: MO.T0[8], k0: 6300, k1: 7200 });
     var H = [[PER[0].a, PER[0].b], [PER[1].a, PER[1].b]];
     function klokVan(mt){ for (var q = 0; q < PER.length; q++){ var z = PER[q]; if (mt < z.b || q === PER.length - 1) return z.k0 + Math.min(1, Math.max(0, (mt - z.a) / (z.b - z.a))) * (z.k1 - z.k0); } return 0; }
-    var eindM = verlengd ? 120 : 90, TEKST = { aan: ' staat achter en gaat vol in de aanval.', ver: ' staat voor en trekt zich terug om de voorsprong vast te houden.', slot: ' staat achter en neemt in de slotfase alle risico.' };
+    var eindM = verlengd ? 120 : 90, TEKST = { aan: ' staat achter en gaat vol in de aanval.', ver: ' staat voor en trekt zich terug om de voorsprong vast te houden.', slot: ' staat achter en neemt in de slotfase alle risico.', rust: ' past in de rust de tactiek aan.' };
     var nu2 = man.map(function(l){ return l.map(function(e){ return e.naam; }); }), noten = [], moms = [], ev = MO.ev;
     var mn = function(e){ return Math.max(1, Math.min(eindM, e.m || 1 + Math.floor(klokVan(e.t) / 60))); };
     var P = function(x, y){ return [Math.round(Math.max(0, Math.min(100, x / 1.05))), Math.round(Math.max(0, Math.min(100, y / 0.68)))]; };
@@ -922,8 +933,10 @@
   }
   /* VERSIE: ophogen bij elke wijziging die de uitkomst van een vrije wedstrijd verandert. De server bewaart hem bij de wedstrijd
      en in de sleutel van vooraf uitgerekende wedstrijden, zodat oud en nieuw nooit door elkaar lopen. */
+  /* (versie 9) dekking en tackelen. Mandekking: meer duels en minder kansen tegen, maar het kost kracht. Hard tackelen: je wint meer duels, maar maakt meer overtredingen en krijgt meer kaarten. */
+  var DEK9 = { duel: 1.3, ver: 1.06, moe: 1.15 }, TA9 = { voorzichtig: { duel: 0.8, fout: 0.75, kaart: 0.8 }, hard: { duel: 1.3, fout: 1.25, kaart: 1.15 } }, TA0 = { duel: 1, fout: 1, kaart: 1 };
   var MOETEMPO8 = { rustig: 0.85, normaal: 1, snel: 1.35 };
-  var api = { reken: reken, wedstrijd: wedstrijd, DT: DT, VERSIE: 8, OUDSTE: 4, MOETEMPO: MOETEMPO8 };
+  var api = { reken: reken, wedstrijd: wedstrijd, DT: DT, VERSIE: 9, OUDSTE: 4, MOETEMPO: MOETEMPO8 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CBMOTOR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

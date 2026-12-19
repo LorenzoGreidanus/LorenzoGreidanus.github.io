@@ -2259,3 +2259,51 @@ html.cb-volopen{overflow:hidden}
 @media (prefers-reduced-motion: reduce){.cb-tkbreed .cb-plankaarten button{transition:none}.cb-tkbreed .cb-plankaarten button:hover{transform:none}}
 @media (max-width:560px){.cb-tkbreed .cb-plankaarten{grid-template-columns:1fr 1fr;gap:6px}.cb-tkbreed .cb-plankaarten button{min-height:52px;padding:8px 10px}.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{padding:7px 9px}}
 .cb-fijnvak .cb-fijnnoot{grid-column:1 / -1;margin:0}
+.cb-tkbreed .cb-kastvak .cb-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.cb-tkbreed .cb-snelvak .cb-seg{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.cb-tkbreed .cb-kastvak .cb-seg button{min-width:0;padding:4px 8px;font-size:.82rem;line-height:1.15}
+.cb-tkbreed .cb-fijnvak{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.cb-tkbreed .cb-fijnvak .cb-seg{grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
+.cb-tkbreed .cb-fijnvak .cb-seg button{padding:4px;font-size:.8rem}
+/* (v764) opstelling in drie kolommen: tactiek links, veld in het midden, wedstrijdplan rechts */
+.cb-opst.cb-opst3{grid-template-columns:minmax(0,1fr) 340px}
+.cb-opst3 > .cb-links{grid-column:1;grid-row:2}
+.cb-opst3 > section{grid-column:1;grid-row:1}
+.cb-opst3 > .cb-rechts{grid-column:2;grid-row:1 / span 2}
+@media (min-width:1200px){.cb-opst.cb-opst3{grid-template-columns:286px minmax(0,1fr) 326px}.cb-opst3 > .cb-links{grid-column:1;grid-row:1}.cb-opst3 > section{grid-column:2}.cb-opst3 > .cb-rechts{grid-column:3;grid-row:1}}
+@media (max-width:900px){.cb-opst.cb-opst3{grid-template-columns:minmax(0,1fr)}.cb-opst3 > .cb-links,.cb-opst3 > section,.cb-opst3 > .cb-rechts{grid-column:1;grid-row:auto}}
+.cb-tklijst{display:grid;gap:12px}
+.cb-tklijst h3,.cb-wedplan h3,.cb-effecten h3{margin:0}
+.cb-tkrij{display:grid;gap:4px}
+.cb-tkrij label{display:grid;gap:4px}
+.cb-tkrij label > span{font-weight:600;font-size:.82rem;color:var(--zacht)}
+.cb-tkrij select,.cb-tklijst select{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:600 .9rem Poppins,sans-serif}
+.cb-tkrij .cb-klein{font-size:.74rem}
+.cb-tijdlijn{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.cb-tijdlijn li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;position:relative}
+.cb-tijdlijn li + li::before{content:"";position:absolute;left:25px;top:-14px;height:14px;width:2px;background:var(--rand)}
+.cb-tijdlijn .cb-min{display:grid;place-items:center;align-self:start;min-height:32px;border-radius:8px;border:1.5px solid var(--rand);font:600 .76rem Poppins,sans-serif;color:var(--zacht)}
+.cb-tijdlijn li > div{display:grid;gap:6px;min-width:0}
+.cb-tijdlijn strong{font-weight:600;font-size:.95rem;color:var(--ink)}
+.cb-wedplan{display:grid;gap:12px}
+.cb-effecten{display:grid;gap:10px}
+.cb-effectrij{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.cb-effectrij span{padding:4px 9px;border-radius:8px;font-size:.78rem;font-weight:600;color:#14224C;background:#83A5F2}
+.cb-effectrij span.slecht{background:#F26749}
+.cb-effectrij span b{font-weight:600;margin-right:3px}
+.cb-effecttot{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.84rem;color:var(--zacht)}
+.cb-effecttot b{font:600 1.05rem Poppins,sans-serif;color:var(--ink)}
+.cb-rechts .cb-tkmeters{margin-top:0}
+.cb-opst3 .cb-bankgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.cb-pwrij{display:flex!important;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem}
+.cb-pwrij strong{font-size:.84rem}
+.cb-pwweg{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px solid var(--rand);background:transparent;color:var(--ink);font:600 1.1rem Poppins,sans-serif;cursor:pointer}
+.cb-pwblok{display:grid;gap:8px;padding-top:12px;border-top:1.5px dashed var(--rand)}
+.cb-pwblok h4{margin:0;font:600 .86rem Poppins,sans-serif;color:var(--ink)}
+.cb-pwform{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
+.cb-pwform label{display:grid;gap:3px;min-width:0}
+.cb-pwform label:nth-child(3),.cb-pwform .cb-knop{grid-column:1 / -1}
+.cb-pwform label > span{font-weight:600;font-size:.76rem;color:var(--zacht)}
+.cb-pwform select,.cb-wedplan .cb-tkrij select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:600 .86rem Poppins,sans-serif}
+.cb-opst3 .cb-links .cb-seg{display:grid;grid-template-columns:minmax(0,1fr)}
+.cb-opst3 .cb-links .cb-seg button{min-width:0}

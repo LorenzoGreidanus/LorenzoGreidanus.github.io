@@ -384,11 +384,14 @@
     tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit, minder kansen voor allebei en je spelers worden minder moe. Sterk tegen een ploeg die hoog druk zet.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer kansen voor allebei en minder balbezit. Je spelers worden veel moeier, ook voor de volgende wedstrijd.']] },
     breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Compact: minder kansen voor allebei, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Een gewone breedte: de vleugels en het midden zijn allebei redelijk gedekt.'], ['breed', 'Breed', 'Je staat ruim: de tegenstander krijgt meer kansen, vooral door het midden.']] },
     planB: { naam: 'Plan B na een uur', keuzes: [['geen', 'Geen', 'Je speelt de hele wedstrijd zoals je hebt gekozen.'], ['aanvallen', 'Bij achterstand aanvallen', 'Sta je na een uur achter, dan gaat je ploeg vol in de aanval: meer kansen voor jou, maar ook meer ruimte voor de tegenstander en moeiere spelers.'], ['verdedigen', 'Bij voorsprong verdedigen', 'Sta je na een uur voor, dan trekt je ploeg zich terug: de tegenstander krijgt minder kansen, maar jij ook.'], ['beide', 'Allebei', 'Achter: aanvallen. Voor: verdedigen.']] },
-    wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit, als ze moe zijn en er een goede invaller in hun linie op de bank zit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels. Een invaller is vers en speelt daardoor iets beter: sterk met een goede bank.']] }
+    wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit, als ze moe zijn en er een goede invaller in hun linie op de bank zit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels. Een invaller is vers en speelt daardoor iets beter: sterk met een goede bank.']] },
+    /* (v764, motorversie 9) */
+    dekking: { naam: 'Dekking', keuzes: [['zone', 'Zone', 'Elke speler bewaakt zijn eigen stuk veld. Kost geen extra kracht.'], ['man', 'Mandekking', 'Elke speler volgt zijn eigen tegenstander: meer duels en minder kansen tegen, maar je spelers worden sneller moe.']] },
+    tackelen: { naam: 'Tackelen', keuzes: [['voorzichtig', 'Voorzichtig', 'Weinig overtredingen en kaarten, maar je wint minder duels.'], ['normaal', 'Normaal', 'Gewoon duelleren.'], ['hard', 'Hard', 'Je wint meer duels, maar maakt meer overtredingen: meer vrije trappen tegen en meer kaarten.']] }
   };
   function tactiek(t){
     t = t || {};
-    var uit = {}, standaard = { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal', planB: 'geen', wissels: 'normaal' };
+    var uit = {}, standaard = { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal', planB: 'geen', wissels: 'normaal', dekking: 'zone', tackelen: 'normaal' };
     Object.keys(TACTIEK).forEach(function(s){ uit[s] = TACTIEK[s].keuzes.some(function(k){ return k[0] === t[s]; }) ? t[s] : standaard[s]; });
     return uit;
   }
@@ -438,11 +441,13 @@
     kaart: { druk: { laag: 0.65, hoog: 1.66 }, tempo: { snel: 1.15 } },
     moeTempo: { rustig: 0.85, normaal: 1, snel: 1.35 }
   };
+  /* (v764) dekking en tackelen in de meters; gemeten met motorversie 9 */
+  TKM.tegen.dekking = { man: 0.92 }; TKM.kaart.dekking = { man: 1.22 }; TKM.kaart.tackelen = { voorzichtig: 0.6, hard: 1.45 };
   function tactiekMeters(t){
     var tk = tactiek(t), R = REGELS;
     function m(wat){ var f = 1, tb = TKM[wat]; for (var k in tb){ var w = tb[k][tk[k]]; if (w) f *= w; } return f; }
     var bezit = m('bezit'), voor = m('voor'), tegen = m('tegen'), kaart = m('kaart');
-    var moe = R.moe[tk.druk] * TKM.moeTempo[tk.tempo] * (tk.linie === 'hoog' ? 1.05 : 1) / R.moe.midden;
+    var moe = R.moe[tk.druk] * TKM.moeTempo[tk.tempo] * (tk.linie === 'hoog' ? 1.05 : 1) * (tk.dekking === 'man' ? 1.15 : 1) / R.moe.midden;
     return [['voor', 'Kansen voor jou', voor, 1], ['tegen', 'Kansen tegen jou', tegen, -1], ['bezit', 'Balbezit', bezit, 1], ['moe', 'Vermoeidheid', moe, -1], ['kaart', 'Kaarten', kaart, -1]].map(function(m){
       var v = m[2], w = Math.max(6, Math.min(94, Math.round(50 + 60 * Math.log(v))));
       var woord = w >= 65 ? 'veel meer' : w >= 53 ? 'meer' : w <= 35 ? 'veel minder' : w <= 47 ? 'minder' : 'normaal';

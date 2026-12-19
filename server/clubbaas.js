@@ -89,7 +89,7 @@ function opzet(c, tv, uit, vorm){
     return { id: s.id, naam: s.naam, pos: p.pos, rol: p.rol, eigen: C.rolVan(s), kw: s.kw, fit, pf, eff: s.kw * (0.7 + 0.3 * fit / 100) * pf, x: p.x, y: p.y };
   });
   const sp = c.specialisten || {}, focus = c.focus || "";
-  const z = { elf, tk: Object.assign({}, tk), b, bank: (c.bank || []).map(s => Object.assign({}, s)), tv, sp, focus, gewisseld: 0, geheim: !!c.geheim, nw: c.nietWissel || [], eerst: c.eersteWissel || [], vorm: vormFactor(vorm) };
+  const z = { elf, tk: Object.assign({}, tk), b, bank: (c.bank || []).map(s => Object.assign({}, s)), tv, sp, focus, gewisseld: 0, geheim: !!c.geheim, nw: c.nietWissel || [], eerst: c.eersteWissel || [], plan: c.wedplan || null, vorm: vormFactor(vorm) };
   herreken(z);
   return z;
 }
@@ -313,6 +313,10 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
     nw: z.elf.map((s, i) => z.nw.indexOf(s.id) >= 0 ? i : -1).filter(i => i >= 0), nwBank: bankIn[k].map((s, i) => z.nw.indexOf(s.id) >= 0 ? i : -1).filter(i => i >= 0) }));
   /* (v759) wie de leerling als eerste wil laten invallen (plekken op de bank, in zijn volgorde); alleen meegestuurd als hij koos, zodat oude wedstrijden gelijk blijven */
   kant.forEach((z, k) => { const e = (z.eerst || []).map(id => bankIn[k].findIndex(s => s.id === id)).filter(i => i >= 0); if (e.length) ploeg[k].eerst = e; });
+  /* (v764) het wedstrijdplan: wissels op een vaste minuut en een wijziging in de rust; alleen meegestuurd als de trainer het invulde */
+  kant.forEach((z, k) => { const w = z.plan; if (!w) return;
+    const pw = (w.wissels || []).map(x => ({ m: x.m, i: z.elf.findIndex(s => s.id === x.uit), bi: bankIn[k].findIndex(s => s.id === x.in) })).filter(x => x.i >= 0 && x.bi >= 0); if (pw.length) ploeg[k].plan = pw;
+    const pp = w.rust && C.PLANNEN.filter(q => q[0] === w.rust.plan)[0]; if (pp) ploeg[k].rust = { als: w.rust.als, tk: Object.assign({}, pp[3]) }; });
   const verl = !!(opties && opties.verlenging);
   /* dezelfde invoer geeft dezelfde wedstrijd: is die vooraf al uitgerekend (motorVooraf), dan komt hij uit het geheugen */
   const sleutelTekst = JSON.stringify([CBMOTOR.VERSIE, zaad, formatie, tactiek, elf, bank, ploeg, verl, kant.map(z => [z.geheim, z.elf.map(s => s.id), z.bank.map(s => s.id)])]);
@@ -328,7 +332,7 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
     else if (x.s === "geel" || x.s === "rood"){ const id = op[x.k][x.sp], kt = kaarten[x.k][id] = kaarten[x.k][id] || { geel: 0, rood: false }; if (x.s === "geel") kt.geel++; if (x.s === "rood") kt.rood = true; }
     else if (x.blok) geblokt[x.k]++;
   });
-  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * (CBMOTOR.MOETEMPO || C.TKF.moeTempo)[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
+  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * (CBMOTOR.MOETEMPO || C.TKF.moeTempo)[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1) * (z.tk.dekking === "man" ? 1.15 : 1)) + (z.geheim ? 2 : 0));
   const uitkomst = {
     score: MO.score.slice(), schoten: MO.schoten.slice(), opDoel: MO.opDoel.slice(), bezit: V.bezit, momenten: V.momenten,
     formatie, tactiek, elf, bank,
@@ -524,7 +528,7 @@ function snap(tm){
   /* bl: tot wanneer een speler geblesseerd is; jg: een talent uit de eigen jeugdopleiding (voor de ziekenboeg en het talent van de week in de krant) */
   const kort = s => Object.assign({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst }, (s.blessure || 0) > Date.now() ? { bl: s.blessure } : {}, s.jeugd ? { jg: 1 } : {}, s.jeugd && s.pot > s.kw ? { pt: s.pot } : {});
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
-    tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
+    tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], wedplan: tm.wedplan || null, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
     ...uiterlijk(tm), eigen: (tm.basis || []).slice(), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, ster: C.sterVoor(tm), elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
@@ -2440,6 +2444,11 @@ export class Clubbaas extends DurableObject {
       if (Array.isArray(o.nietWissel)) tm.nietWissel = o.nietWissel.map(String).filter((x, i, a) => ids.indexOf(x) >= 0 && a.indexOf(x) === i).slice(0, 40);
       /* (v759) wie als eerste invalt: de volgorde waarin je ze koos, hooguit zes */
       if (Array.isArray(o.eersteWissel)) tm.eersteWissel = o.eersteWissel.map(String).filter((x, i, a) => ids.indexOf(x) >= 0 && a.indexOf(x) === i).slice(0, 6);
+      /* (v764) wedstrijdplan: hooguit drie geplande wissels (minuut 46 tot 85) en een wijziging in de rust */
+      if (o.wedplan !== undefined){ const w = o.wedplan && typeof o.wedplan === "object" ? o.wedplan : {}, uit = { rust: null, wissels: [] }, gez = {};
+        if (w.rust && ["altijd", "voor", "gelijk", "achter"].indexOf(w.rust.als) >= 0 && C.PLANNEN.some(q => q[0] === w.rust.plan)) uit.rust = { als: w.rust.als, plan: String(w.rust.plan) };
+        (Array.isArray(w.wissels) ? w.wissels : []).slice(0, 8).forEach(x => { const m = Math.round(+x.m), a = String(x.uit), b = String(x.in); if (uit.wissels.length < 3 && m >= 46 && m <= 85 && ids.indexOf(a) >= 0 && ids.indexOf(b) >= 0 && a !== b && !gez[a] && !gez[b]){ gez[a] = gez[b] = 1; uit.wissels.push({ m, uit: a, in: b }); } });
+        tm.wedplan = uit.rust || uit.wissels.length ? uit : null; }
       if (o.focus !== undefined) tm.focus = ["aanval", "verdediging", "spelhervattingen"].indexOf(o.focus) >= 0 ? { w: weekVan(C.dagVan(Date.now())), f: o.focus } : null;
       await this.bewaarClub(true);
       return json({ club: this.publiek() });
@@ -3048,7 +3057,7 @@ export class Clubbaas extends DurableObject {
       push: { sleutel: pushOpenbaar(this.env), soort: tm.pushSoort || { wed: true, vragen: true, bod: true } },
       spelers: tm.spelers.map(s => ({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: C.fitNu(s, nu), waarde: basisWaarde(s), geel: s.geel || 0, geschorst: s.geschorst || 0, blessure: (s.blessure || 0) > nu ? s.blessure : undefined, academie: (s.academie || 0) > nu ? s.academie : undefined, legende: !!s.legende, jeugd: !!s.jeugd, pot: s.jeugd ? s.pot : undefined, groei: s.jeugd ? s.groei || 0 : undefined, huur: s.huur ? Object.assign({}, s.huur, { sinds: huurSinds(tm, s) }) : undefined })),
       oefen: tm.oefen && tm.oefen.d === C.dagVan(nu) ? tm.oefen : null,
-      formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], scout: tm.scout || 1,
+      formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], wedplan: tm.wedplan || null, scout: tm.scout || 1,
       rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, lijst: tm.rivaal.lijst || [], beker: tm.rivaal.beker || "", kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, achter: tm.divGem ? { gem: tm.divGem, verschil: achterstand(tm), korting: achter(tm) ? R.marktKorting : 0 } : null, svw: tm.svw || [], gesprek: { open: gesprekOpen(tm, nu), lijst: tm.gesprekken || [], feiten: gesprekFeiten(tm), sinds: (tm.gt && tm.gt.t0) || GT_START }, prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel > nu ? tm.scoutRapport : null, vormlijst: tm.vormlijst || [], opstSets: tm.opstSets || [], doel: tm.doel && tm.doel.seizoen === tm.seizoen ? tm.doel : null, szRonde: tm.szRonde && tm.szRonde.seizoen === tm.seizoen ? tm.szRonde.r : 0, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
       fans: tm.fans || R.fansStart, fansVorig: tm.fansVorig || tm.fans || R.fansStart, talentV: tm.talentV || 0,
       rec: tm.rec ? { groot: tm.rec.groot, meeste: tm.rec.meeste, reeks: tm.rec.reeks || 0, top: Object.keys(tm.rec.goals || {}).sort((a, b) => tm.rec.goals[b] - tm.rec.goals[a]).slice(0, 3).map(n => ({ naam: n, g: tm.rec.goals[n] })) } : null,
@@ -7033,7 +7042,7 @@ export async function behandel(req, env, url, hulp){
     return club.fetch("https://club/vraag?vak=" + encodeURIComponent(url.searchParams.get("vak") || "") + "&niv=" + encodeURIComponent(url.searchParams.get("niv") || "") + "&zwak=" + encodeURIComponent(String(url.searchParams.get("zwak") || "").slice(0, 40)) + "&deel=" + encodeURIComponent(String(url.searchParams.get("deel") || "").slice(0, 40)) + "&o=" + encodeURIComponent(url.origin));
   }
   if (p === "/antwoord" && req.method === "POST") return post("/antwoord", { token: o.token, keuze: o.keuze, tekst: typeof o.tekst === "string" ? o.tekst.slice(0, 80) : undefined, job: o.job });
-  if (p === "/opstelling" && req.method === "POST") return post("/opstelling", { formatie: o.formatie, basis: o.basis, tactiek: o.tactiek, tactiekUit: o.tactiekUit, specialisten: o.specialisten, focus: o.focus, geheim: o.geheim, nietWissel: o.nietWissel, eersteWissel: o.eersteWissel });
+  if (p === "/opstelling" && req.method === "POST") return post("/opstelling", { formatie: o.formatie, basis: o.basis, tactiek: o.tactiek, tactiekUit: o.tactiekUit, specialisten: o.specialisten, focus: o.focus, geheim: o.geheim, nietWissel: o.nietWissel, eersteWissel: o.eersteWissel, wedplan: o.wedplan });
   if (p === "/clubnaam" && req.method === "POST") return post("/clubnaam", { naam: o.naam });
   if (p === "/opstsets" && req.method === "POST") return post("/opstsets", { actie: o.actie, naam: o.naam, nr: o.nr });
   if (p === "/push" && req.method === "POST"){
