@@ -1543,7 +1543,7 @@
     var samenvatting = [['stijl', 'Stijl'], ['via', 'Aanval'], ['breedte', 'Breedte'], ['druk', 'Druk'], ['linie', 'Linie'], ['tempo', 'Tempo']].map(function(x){ return '<span><small>' + x[1] + '</small>' + esc((C.TACTIEK[x[0]].keuzes.filter(function(y){ return y[0] === set[x[0]]; })[0] || [0, ''])[1]) + '</span>'; }).join('');
     /* 4. kant-en-klare plannen en 2. de meters: wat je tactiek doet vergeleken met een gebalanceerde */
     var plan = C.welkPlan(set), planInfo = C.PLANNEN.filter(function(p){ return p[0] === plan; })[0];
-    var plannen = '<div class="cb-plannen"><span class="cb-plantitel"><i>1</i> Kies een plan</span><div class="cb-plankaarten">' + C.PLANNEN.map(function(p){ return '<button type="button" data-plan="' + p[0] + '" aria-pressed="' + (p[0] === plan) + '"><b>' + p[1] + '</b><small>' + PLANKORT[p[0]] + '</small></button>'; }).join('') + '</div>' +
+    var plannen = '<div class="cb-plannen"><span class="cb-plantitel"><i>1</i> Kies een plan</span><div class="cb-plankaarten">' + C.PLANNEN.map(function(p){ return '<button type="button" data-plan="' + p[0] + '" aria-pressed="' + (p[0] === plan) + '"><span><b>' + p[1] + '</b><small>' + PLANKORT[p[0]] + '</small></span></button>'; }).join('') + '</div>' +
       '<span class="cb-klein">' + (planInfo ? esc(planInfo[2]) : 'Je eigen plan: je hebt zelf geschoven. Kies een plan om opnieuw te beginnen.') + '</span></div>';
     var meters = '<div class="cb-tkmeters" aria-label="Wat je tactiek doet"><span class="cb-plantitel"><i>3</i> Wat je tactiek doet</span>' + C.tactiekMeters(set).map(function(m){
       return '<div class="cb-tkmeter ' + (m.goed > 0 ? 'goed' : m.goed < 0 ? 'slecht' : '') + '"><span>' + m.naam + '</span><span class="cb-tkbalk2"><i style="width:' + m.w + '%"></i></span><b>' + m.woord + '</b></div>';
@@ -1570,12 +1570,13 @@
       '<p class="cb-klein cb-ringlegenda" style="margin:0"><span>Ring om een gezichtje:</span>' + ['KEE', 'VER', 'MID', 'AAN'].map(function(k){ return '<span><i style="background:' + C.POSKLEUR[k] + '"></i>' + LINIE[k] + '</span>'; }).join('') + '<span><i class="fout"></i>staat niet op de eigen plek</span></p>' +
       vergelijkKaart(pl) +
       '<p class="cb-klein" style="margin:0">Klik of sleep een speler naar een andere plek of naar de bank om te wisselen. Klik je een speler aan, dan zie je wie er ook kan staan.</p>' +
+      /* (v762) de tactiek staat breed onder het veld: plan, bijstellen, en onderaan wat het doet */
+      '<div class="cb-tactiekkaart cb-tkbreed"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div>' + plannen + '<span class="cb-plantitel cb-stap2"><i>2</i> Stel bij</span>' +
+        '<div class="cb-kasttabs" role="tablist" aria-label="Onderdeel van je tactiek">' + TTABS.map(function(x){ return '<button type="button" role="tab" data-ttab="' + x[0] + '" aria-selected="' + (opstTab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="cb-kastvak' + (opstTab === 'snel' ? ' cb-snelvak' : opstTab === 'spel' ? ' cb-fijnvak' : '') + '">' + tabInhoud + '</div><div class="cb-tkonder">' + meters + tegenBlok() + '</div></div>' +
       setsKaart() +
       '<div class="cb-bankvak"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bankgrid">' + bank + '</div></div></section>' +
-      '<aside class="cb-kol">' + talentKaart() + scoutKaart(tg) +
-      '<div class="cb-kaart cb-tactiekkaart"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div><p class="cb-samenvatting">' + samenvatting + '</p>' + plannen + '<span class="cb-plantitel cb-stap2"><i>2</i> Stel bij</span>' +
-        '<div class="cb-kasttabs" role="tablist" aria-label="Onderdeel van je tactiek">' + TTABS.map(function(x){ return '<button type="button" role="tab" data-ttab="' + x[0] + '" aria-selected="' + (opstTab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="cb-kastvak">' + tabInhoud + '</div>' + meters + tegenBlok() + '</div></aside></div>';
+      '<aside class="cb-kol">' + talentKaart() + scoutKaart(tg) + '</aside></div>';
     if (tkAnim){
       tkAnim = false;
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) oud = {};

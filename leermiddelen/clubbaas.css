@@ -2235,3 +2235,26 @@ html.cb-volopen{overflow:hidden}
 .cb-tktegen p.sterk{background:rgba(131,165,242,.24)}
 .cb-tktegen p.zwak{background:rgba(242,103,73,.2)}
 .cb-tktegen p b{font-weight:600}
+/* (v762) tactiek breed onder het veld */
+.cb-tkbreed{display:grid;gap:10px;margin-top:6px;padding-top:16px;border-top:1.5px solid var(--rand)}
+.cb-tkbreed h3{margin:0}
+.cb-tkbreed .cb-plannen{margin-top:0;gap:8px}
+.cb-tkbreed .cb-plankaarten{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+.cb-tkbreed .cb-plankaarten button{grid-template-columns:1fr;gap:8px;padding:10px;border-width:1.5px;border-color:var(--rand);border-radius:14px;transition:transform .15s ease,border-color .15s ease}
+.cb-tkbreed .cb-plankaarten button:hover{border-color:#83A5F2;transform:translateY(-1px)}
+.cb-tkbreed .cb-plankaarten button span{display:grid;gap:1px}
+.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{background:var(--kaart);color:var(--ink);border:2.5px solid #204ECF;box-shadow:0 3px 0 #204ECF;padding:9px}
+.cb-tkbreed .cb-plankaarten button[aria-pressed="true"] small{color:var(--zacht)}
+.cb-tkbreed .cb-plankaarten button{min-height:60px;align-content:center}
+.cb-tkbreed .cb-kasttabs{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;border-bottom:0;padding-bottom:0}
+.cb-tkbreed .cb-kasttabs button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--rand);font-size:.82rem}
+.cb-tkbreed .cb-kasttabs button[aria-selected="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1;box-shadow:none}
+.cb-snelvak{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:start}
+.cb-snelvak .cb-thuisuit,.cb-snelvak .cb-tkkost,.cb-fijnvak .cb-thuisuit{grid-column:1 / -1}
+.cb-snelvak .cb-snelveld,.cb-fijnvak > .cb-veld:not(.cb-thuisuit){padding:12px;border-radius:14px;background:rgb(var(--op) / .05);border:1.5px solid var(--rand);height:100%;box-sizing:border-box}
+.cb-fijnvak{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start}
+.cb-snelvak .cb-tkkost{margin:0}
+.cb-tkonder{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px;align-items:start;padding-top:6px}
+.cb-tkonder .cb-tkmeters,.cb-tkonder .cb-tktegen{margin-top:6px}
+@media (prefers-reduced-motion: reduce){.cb-tkbreed .cb-plankaarten button{transition:none}.cb-tkbreed .cb-plankaarten button:hover{transform:none}}
+@media (max-width:560px){.cb-tkbreed .cb-plankaarten{grid-template-columns:1fr 1fr;gap:6px}.cb-tkbreed .cb-plankaarten button{min-height:52px;padding:8px 10px}.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{padding:7px 9px}}
