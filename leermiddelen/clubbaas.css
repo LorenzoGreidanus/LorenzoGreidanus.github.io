@@ -293,7 +293,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 /* opstelling: vier keuzes in twee kolommen, de tip van de assistent */
 .cb-seg.cb-vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cb-seg.cb-vier button{min-height:40px;line-height:1.2;padding:4px 8px}
 .cb-tip{border-color:rgba(131,165,242,.6);background:linear-gradient(160deg,rgba(131,165,242,.16),transparent 60%),var(--kaart);font-size:.85rem;line-height:1.5;color:var(--zacht)}.cb-tip b{color:var(--ink)}
-.cb-wiewissel .cb-seg button{min-height:36px;padding:0 10px;font-size:.78rem}.cb-wiewissel .cb-seg button small{opacity:.7;font-weight:600;margin-left:2px}.cb-wiewissel .cb-seg button[aria-pressed="false"]{border-style:dashed;opacity:.6;text-decoration:line-through}
+.cb-wiewissel .cb-seg button{min-height:36px;padding:0 10px;font-size:.78rem}.cb-wiewissel .cb-eerst button[aria-pressed="false"]{border-style:solid;opacity:.85;text-decoration:none}.cb-eerst button b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#EA9836;color:#14224C;font-size:.7rem;margin-right:2px}.cb-openbaar small{color:var(--zacht)}.cb-reeks{display:inline-flex;gap:3px}.cb-wiewissel .cb-seg button small{opacity:.7;font-weight:600;margin-left:2px}.cb-wiewissel .cb-seg button[aria-pressed="false"]{border-style:dashed;opacity:.6;text-decoration:line-through}
 .cb-vink{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink);cursor:pointer}.cb-vink input{width:18px;height:18px;accent-color:#EA9836}
 .cb-veld select{min-height:40px}
 /* legendes: goud */
