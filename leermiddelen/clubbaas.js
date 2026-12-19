@@ -1486,9 +1486,9 @@
     if (talBank) zorgen.push(['talent:' + talBank.id, 'Talent ' + talBank.naam + ' zit op de bank. Alleen als hij speelt, groeit hij (nu ' + talBank.kw + ', kan ' + talBank.pot + ' worden).', 'Waar kan hij staan?']);
     if (zwakLinie && !zorgen.length) zorgen.push(['zwak', advies[0], advies[2]]);
     var adviesHtml = !zorgen.length ? '<div class="cb-advies2"><b>Je assistent</b><span>' + esc(advies[0]) + '</span></div>' :
-      '<div class="cb-advies2 let cb-zorgen"><b>Je assistent' + (zorgen.length > 1 ? ' · ' + zorgen.length + ' punten' : '') + '</b><ul>' + zorgen.map(function(z, n){
+      '<details class="cb-advies2 let cb-zorgen cb-assist"' + (ls('cb-assist') === 'dicht' ? '' : ' open') + '><summary><b>Je assistent · ' + zorgen.length + (zorgen.length > 1 ? ' punten' : ' punt') + '</b><i aria-hidden="true"></i></summary><ul>' + zorgen.map(function(z, n){
         var attr = z[0].indexOf('talent:') === 0 ? 'data-talentkies="' + esc(z[0].slice(7)) + '"' : 'data-advies="' + z[0] + '"';
-        return '<li><span>' + esc(z[1]) + '</span><button type="button" class="cb-knop ' + (n ? 'cb-rand' : 'cb-oker') + ' cb-smal" ' + attr + '>' + z[2] + '</button></li>'; }).join('') + '</ul></div>';
+        return '<li><span>' + esc(z[1]) + '</span><button type="button" class="cb-knop ' + (n ? 'cb-rand' : 'cb-oker') + ' cb-smal" ' + attr + '>' + z[2] + '</button></li>'; }).join('') + '</ul></details>';
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
@@ -1932,6 +1932,8 @@
     else if (e.target.id === 'cbGeheim'){ opst.geheim = e.target.checked; bewaarOpstelling(); }
     else if (e.target.hasAttribute('data-spec')){ var k = e.target.getAttribute('data-spec'); if (e.target.value) opst.specialisten[k] = e.target.value; else delete opst.specialisten[k]; bewaarOpstelling(); }
   });
+  /* (v765) de assistent kan dicht; de keuze blijft bewaard */
+  document.addEventListener('click', function(e){ var sm = e.target.closest && e.target.closest('.cb-assist > summary'); if (sm) ls('cb-assist', sm.parentNode.open ? 'dicht' : 'open'); });
   var wasStaand = veldStaand(), doekTimer = 0;
   window.addEventListener('resize', function(){ clearTimeout(doekTimer); doekTimer = setTimeout(function(){ if (scherm === 'wedstrijd' && wed && $('cbDoek') && tekenStadion) tekenStadion(stadionNiv(wed), wed.thuis.k1, wed.thuis.k2 || '#FBF6F1'); }, 150); });
   window.addEventListener('resize', function(){ if (veldStaand() !== wasStaand){ wasStaand = veldStaand(); if (scherm === 'opstelling' && club) tekenOpstelling(); } });

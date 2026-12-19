@@ -2307,3 +2307,31 @@ html.cb-volopen{overflow:hidden}
 .cb-pwform select,.cb-wedplan .cb-tkrij select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:600 .86rem Poppins,sans-serif}
 .cb-opst3 .cb-links .cb-seg{display:grid;grid-template-columns:minmax(0,1fr)}
 .cb-opst3 .cb-links .cb-seg button{min-width:0}
+.cb-assist{display:block}
+.cb-assist summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-8px -12px;padding:0 12px;cursor:pointer;list-style:none;border-radius:12px}
+.cb-assist summary::-webkit-details-marker{display:none}
+.cb-assist summary i{flex:none;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);margin-right:4px}
+.cb-assist[open] summary i{transform:rotate(-135deg)}
+.cb-assist[open] summary{margin-bottom:0}
+@media (prefers-reduced-motion:no-preference){.cb-assist summary i{transition:transform .15s}}
+/* (v765) de cijfers boven het veld compact: een smalle strook in plaats van vier grote tegels */
+.cb-opst3 .cb-opststats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.cb-opst3 .cb-opststats>.cb-tel{padding:5px 10px;border-radius:10px;gap:6px;min-width:0}
+.cb-opst3 .cb-opststats>.cb-tel b{font-size:.98rem}
+.cb-opst3 .cb-opststats>.cb-tel span,.cb-opst3 .cb-opststats>.cb-tel small{font-size:.7rem}
+.cb-opst3 .cb-opststats>.cb-gemtegel{grid-column:1 / -1;flex-wrap:wrap;gap:2px 10px}
+.cb-opst3 .cb-gemtegel>:not(:first-child):not(.cb-gemlinies){flex:1 1 100%;font-size:.7rem;margin:0}
+.cb-opst3 .cb-gemtegel>div:first-child{display:flex;align-items:baseline;gap:8px}
+.cb-opst3 .cb-gemlinies b{font-size:.9rem;display:inline;margin-left:4px}
+.cb-opst3 .cb-gemlinies>*{display:flex;align-items:baseline}
+.cb-opst3 .cb-tegentegel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.cb-opst3 .cb-tegentegel>div{min-width:0}
+.cb-opst3 .cb-vormtegel .cb-vormlijn,.cb-opst3 .cb-vormtegel .cb-vormlijn+*{display:none}
+.cb-opst3 .cb-vormrij i{width:18px;height:18px;font-size:.62rem}
+.cb-opst3 .cb-opststats>.cb-fitbalk{flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
+.cb-opst3 .cb-fitbalk>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.cb-opst3 .cb-fitbalk .cb-meter{width:100%;height:8px;flex:none}
+@media (max-width:520px){.cb-opst3 .cb-opststats{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-opst3 .cb-opststats>.cb-fitbalk{grid-column:1 / -1}.cb-opst3 .cb-gemlinies{flex-wrap:wrap}}
+.cb-opst3 .cb-opststats:not(:has(.cb-tegentegel)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.cb-opst3 .cb-formrij{gap:10px}.cb-opst3 .cb-formrij .cb-klein{font-size:.74rem}
+.cb-opst3 .cb-advies2{margin:8px 0}
