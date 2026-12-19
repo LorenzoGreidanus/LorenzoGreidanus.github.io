@@ -2335,3 +2335,6 @@ html.cb-volopen{overflow:hidden}
 .cb-opst3 .cb-opststats:not(:has(.cb-tegentegel)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .cb-opst3 .cb-formrij{gap:10px}.cb-opst3 .cb-formrij .cb-klein{font-size:.74rem}
 .cb-opst3 .cb-advies2{margin:8px 0}
+/* (v767) het veld groter in de middenkolom */
+@media (min-width:1200px){.cb-opst.cb-opst3{grid-template-columns:264px minmax(0,1fr) 310px;gap:14px}.cb-opst3 .cb-veldvak.staand{max-width:560px}}
+@media (min-width:1500px){.cb-opst3 .cb-veldvak.staand{max-width:620px}}
