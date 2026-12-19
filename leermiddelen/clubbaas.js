@@ -1539,7 +1539,7 @@
       return '<div class="cb-tktegen"><span class="cb-plantitel">Tegen ' + esc(tg.naam) + '</span>' + rij.map(function(x){ return '<p class="' + x[0] + '"><b>' + x[1] + ':</b> ' + esc(x[2]) + '</p>'; }).join('') + '<span class="cb-klein">Volgens je scout. Hij ziet nooit alles en kan zich vergissen.</span></div>';
     }
     var tabInhoud = opstTab === 'snel' ? thuisUit + snelKeuzes() : opstTab === 'wedstrijd' ? thuisUit + keuzes(['planB', 'wissels']) + wieWissel() + geheim :
-      opstTab === 'spec' ? specialisten : opstTab === 'training' ? focus : thuisUit + keuzes(['stijl', 'druk', 'tempo', 'linie', 'via', 'breedte']);
+      opstTab === 'spec' ? specialisten : opstTab === 'training' ? focus : thuisUit + keuzes(['stijl', 'breedte', 'druk', 'tempo']) + '<p class="cb-klein cb-fijnnoot">Blok en aanvalsroute kies je bij Stel bij. Druk en tempo zet je daar samen met Intensiteit; hier kun je ze los van elkaar zetten.</p>';
     var samenvatting = [['stijl', 'Stijl'], ['via', 'Aanval'], ['breedte', 'Breedte'], ['druk', 'Druk'], ['linie', 'Linie'], ['tempo', 'Tempo']].map(function(x){ return '<span><small>' + x[1] + '</small>' + esc((C.TACTIEK[x[0]].keuzes.filter(function(y){ return y[0] === set[x[0]]; })[0] || [0, ''])[1]) + '</span>'; }).join('');
     /* 4. kant-en-klare plannen en 2. de meters: wat je tactiek doet vergeleken met een gebalanceerde */
     var plan = C.welkPlan(set), planInfo = C.PLANNEN.filter(function(p){ return p[0] === plan; })[0];

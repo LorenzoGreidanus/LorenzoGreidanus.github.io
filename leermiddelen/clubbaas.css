@@ -2258,3 +2258,4 @@ html.cb-volopen{overflow:hidden}
 .cb-tkonder .cb-tkmeters,.cb-tkonder .cb-tktegen{margin-top:6px}
 @media (prefers-reduced-motion: reduce){.cb-tkbreed .cb-plankaarten button{transition:none}.cb-tkbreed .cb-plankaarten button:hover{transform:none}}
 @media (max-width:560px){.cb-tkbreed .cb-plankaarten{grid-template-columns:1fr 1fr;gap:6px}.cb-tkbreed .cb-plankaarten button{min-height:52px;padding:8px 10px}.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{padding:7px 9px}}
+.cb-fijnvak .cb-fijnnoot{grid-column:1 / -1;margin:0}
