@@ -2422,3 +2422,22 @@ html.cb-volopen{overflow:hidden}
 .cb-vsdivs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
 .cb-vsdivs > button{flex:none}
 }
+/* (v770) tactieklijst overzichtelijker: twee groepen, naam en keuze op een regel, uitleg alleen bij wat je net koos of met de knop Uitleg */
+.cb-uitlegknop{display:inline-flex}
+.cb-uitlegknop[aria-pressed="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1}
+.cb-tkgroep{margin:6px 0 -4px;padding-top:10px;border-top:1.5px dashed var(--rand);font:600 .7rem Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--zacht);grid-column:1 / -1}
+.cb-opst3 .cb-links .cb-tkrij select,.cb-opst3 #cbPlan{appearance:none;-webkit-appearance:none;border:1.5px solid transparent;background-color:rgb(var(--op) / .07);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2383A5F2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:11px;padding:0 28px 0 10px;text-overflow:ellipsis;cursor:pointer}
+.cb-opst3 .cb-links .cb-tkrij select:hover,.cb-opst3 #cbPlan:hover{border-color:var(--rand)}
+.cb-opst3 .cb-links .cb-tkrij select:focus-visible,.cb-opst3 #cbPlan:focus-visible{outline:none;border-color:#EA9836;box-shadow:0 0 0 3px rgba(234,152,54,.25)}
+.cb-opst3 .cb-links .cb-tkrij select option{background:var(--kaart);color:var(--ink)}
+.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-tkrij:not(.toon) > .cb-klein,.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-tkrij:not(.toon) .cb-sterkzwak{display:none}
+.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-tkrij.toon > .cb-klein{display:block}
+.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-tkrij.toon .cb-sterkzwak{display:grid}
+@media (min-width:901px){
+.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child{gap:8px}
+.cb-opst3 .cb-links .cb-tklijst:first-child .cb-tkrij label{grid-template-columns:minmax(0,78px) minmax(0,1fr);align-items:center;gap:8px}
+.cb-opst3 .cb-links .cb-tklijst:first-child .cb-tkrij select{min-height:40px}
+}
+@media (max-width:900px){
+.cb-opst3 .cb-links .cb-tkrij:has(#cbPlan){grid-column:1 / -1}
+}

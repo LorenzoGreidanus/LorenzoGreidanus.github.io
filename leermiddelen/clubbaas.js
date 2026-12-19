@@ -1435,6 +1435,7 @@
       '</div><span class="cb-klein">Je formatie, basis en tactiek. Tot drie opstellingen; met een klik zet je er een neer.</span></div>';
   }
   var tkAnim = false;
+  var tkLaatst = '';   /* (v770) de tactiekkeuze die je net veranderde: daarvan blijft de uitleg staan */
   function tekenOpstelling(){
     if (!opst) opst = nieuweOpst();
     var pl = C.plekken(opst.formatie), tg = liga && liga.tegen, rechtop = veldStaand();
@@ -1564,13 +1565,14 @@
     var vormTegel = '<div class="cb-tel cb-vormtegel" title="Je laatste competitiewedstrijden, de oudste links. Het lijntje is de gemiddelde kwaliteit van je basis per wedstrijd."><div><span>Vorm</span>' +
       (vijf.length ? '<span class="cb-vormrij">' + vijf.map(function(x){ return '<i class="' + x.u + '" title="Ronde ' + x.r + ': ' + (x.th ? 'thuis tegen ' : 'uit bij ') + esc(x.naar) + ', ' + (x.th ? x.v + '-' + x.tg : x.tg + '-' + x.v) + '">' + ({ w: 'W', g: 'G', v: 'V' }[x.u] || '') + '</i>'; }).join('') + '</span>' : '<small>nog geen wedstrijden</small>') + '</div>' + vormLijn(vl) + '</div>';
     /* (v764) drie kolommen. Links: de tactiek als keuzelijsten. Rechts: tegenstander, wedstrijdplan en wat nu meetelt. */
+    function tkGroep(t){ return '<p class="cb-tkgroep">' + t + '</p>'; }
     function kiesRij(k, zonder){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
-      return '<div class="cb-tkrij"><label><span>' + g.naam + '</span><select data-tks="' + k + '">' + g.keuzes.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === nu2 ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + uitleg + '</span>' + (zonder ? '' : sterkZwak(k, nu2)) + '</div>';
+      return '<div class="cb-tkrij' + (k === tkLaatst ? ' toon' : '') + '"><label><span>' + ({ linie: 'Linie', druk: 'Druk', via: 'Route' }[k] || g.naam) + '</span><select data-tks="' + k + '">' + g.keuzes.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === nu2 ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + uitleg + '</span>' + (zonder ? '' : sterkZwak(k, nu2)) + '</div>';
     }
     var linksKol = '<aside class="cb-kol cb-links"><div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3><button type="button" class="cb-knop cb-rand cb-smal cb-uitlegknop" id="cbTkUitleg" aria-pressed="' + (ls('cb-tkuitleg') === 'aan') + '">Uitleg</button></div>' + thuisUit +
-      '<div class="cb-tkrij"><label><span>Snel een plan</span><select id="cbPlan">' + (plan ? '' : '<option value="" selected>Eigen plan</option>') + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + (planInfo ? esc(planInfo[2]) : 'Je hebt zelf geschoven. Kies een plan om opnieuw te beginnen.') + '</span></div>' +
-      ['stijl', 'tempo', 'druk', 'linie', 'via', 'breedte'].map(function(k){ return kiesRij(k); }).join('') + kiesRij('dekking', true) + kiesRij('tackelen', true) + '</div>' +
+      '<div class="cb-tkrij"><label><span>Plan</span><select id="cbPlan">' + (plan ? '' : '<option value="" selected>Eigen plan</option>') + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + (planInfo ? esc(planInfo[2]) : 'Je hebt zelf geschoven. Kies een plan om opnieuw te beginnen.') + '</span></div>' +
+      tkGroep('Aanvallen') + ['stijl', 'tempo', 'via', 'breedte'].map(function(k){ return kiesRij(k); }).join('') + tkGroep('Verdedigen') + kiesRij('druk') + kiesRij('linie') + kiesRij('dekking', true) + kiesRij('tackelen', true) + '</div>' +
       '<div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Specialisten</h3></div>' + specialisten + '</div>' +
       '<div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Training deze week</h3></div>' + focus + '</div></aside>';
     function label(k){ return (C.TACTIEK[k].keuzes.filter(function(x){ return x[0] === set[k]; })[0] || [0, ''])[1]; }
@@ -1930,7 +1932,7 @@
   });
   $('cb-opstelling').addEventListener('change', function(e){
     if (e.target.id === 'cbFormatie'){ opst.formatie = e.target.value; opst.basis = herschik(opst.basis, opst.formatie); gekozen = null; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbFormatie'); return; }
-    if (e.target.hasAttribute('data-tks')){ var tkk = e.target.getAttribute('data-tks'); (opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek)[tkk] = e.target.value; if (tkk === 'wissels' && e.target.value === 'geen'){ opst.eersteWissel = []; } tkAnim = true; tekenOpstelling(); bewaarOpstelling(); focusNa('select[data-tks="' + tkk + '"]'); return; }
+    if (e.target.hasAttribute('data-tks')){ var tkk = e.target.getAttribute('data-tks'); tkLaatst = tkk; (opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek)[tkk] = e.target.value; if (tkk === 'wissels' && e.target.value === 'geen'){ opst.eersteWissel = []; } tkAnim = true; tekenOpstelling(); bewaarOpstelling(); focusNa('select[data-tks="' + tkk + '"]'); return; }
     if (e.target.id === 'cbRustAls'){ opst.wedplan.rust = e.target.value ? { als: e.target.value, plan: (opst.wedplan.rust && opst.wedplan.rust.plan) || C.PLANNEN[0][0] } : null; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbRustAls'); return; }
     if (e.target.id === 'cbRustPlan'){ if (opst.wedplan.rust) opst.wedplan.rust.plan = e.target.value; bewaarOpstelling(); return; }
     if (e.target.id === 'cbPlan'){ var pp2 = C.PLANNEN.filter(function(x){ return x[0] === e.target.value; })[0]; if (pp2){ Object.assign(opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, pp2[3]); tkAnim = true; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbPlan'); } return; }
