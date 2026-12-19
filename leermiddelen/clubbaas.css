@@ -2382,3 +2382,43 @@ html.cb-volopen{overflow:hidden}
 .cb-opst3 .cb-opststats:not(:has(.cb-tegentegel)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .cb-opst3 .cb-opststats:has(.cb-tegentegel){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* (v769) telefoon: bank direct onder het veld, compacte bank, tactiek in twee kolommen met uitleg achter een knop */
+.cb-uitlegknop{display:none}
+@media (max-width:900px){
+.cb-opst3[data-mtab="veld"] > section.cb-kaart{display:flex;flex-direction:column}
+.cb-opst3 > section > .cb-bankvak{order:1;margin-top:12px}
+.cb-opst3 > section > .cb-sets{order:2;margin-top:14px}
+.cb-opst3 > section > .cb-tklegenda,.cb-opst3 > section > .cb-ringlegenda,.cb-opst3 > section > .cb-veldhulp{order:3;margin-top:8px!important}
+.cb-opst3 .cb-bankgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.cb-opst3 .cb-bankrij{grid-template-columns:28px minmax(0,1fr);gap:7px;padding:6px 7px;min-height:52px;text-align:left}
+.cb-opst3 .cb-bankrij .cb-uit-wat{display:none}
+.cb-opst3 .cb-bankrij .cb-uit{padding:2px 6px 2px 3px;margin-top:2px}
+.cb-opst3 .cb-bankrij .cb-selinfo{min-width:0}
+.cb-uitlegknop{display:inline-flex}
+.cb-uitlegknop[aria-pressed="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1}
+.cb-opst3[data-mtab="tactiek"]:not([data-uitleg]) .cb-links .cb-tklijst:first-child{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;row-gap:10px}
+.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-tkrij > .cb-klein,.cb-opst3:not([data-uitleg]) .cb-links .cb-tklijst:first-child .cb-sterkzwak{display:none}
+.cb-opst3[data-uitleg] .cb-links .cb-tklijst:first-child{grid-template-columns:minmax(0,1fr)}
+}
+/* (v769) alle schermen op de telefoon: grotere tikvlakken, leesbare kleine tekst, de vraag bovenaan, kortere blokken */
+@media (max-width:720px){
+.cb section[id^="cb-"] button:not([data-plek]):not(.cb-staal):not(.cb-kleurkies):not(.cb-bankrij):not(.cb-pwweg),.cb section[id^="cb-"] select{min-height:44px}
+.cb .cb-link{min-height:44px;display:inline-flex;align-items:center}
+.cb section[id^="cb-"] summary{padding-block:10px}
+.cb .cb-assist summary{padding-block:0}
+.cb section[id^="cb-"] small{font-size:.72rem}
+.cb .cb-rolchip,.cb .cb-talent{font-size:.7rem}
+.cb .cb-staal,.cb .cb-kleurkies{min-width:40px;min-height:40px}
+/* vragen: de vraag eerst, dan de keuze van vak en niveau, dan de rest */
+.cb-vragen > .cb-kol{display:contents}
+.cb-vragen > #cbVraag{order:-2}
+.cb-vragen > .cb-kol > .cb-kaart:first-child{order:-1}
+/* clubhuis: actie onder de tekst, training als rij om door te vegen */
+.cb-watnu ul li{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+.cb-watnu ul li .cb-knop{width:100%;justify-content:center}
+.cb-train{display:flex!important;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-inline:-4px;padding-inline:4px}
+.cb-train > .cb-deel{flex:0 0 46%;scroll-snap-align:start;min-width:0}
+/* transfers: de divisies als rij om door te vegen */
+.cb-vsdivs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.cb-vsdivs > button{flex:none}
+}

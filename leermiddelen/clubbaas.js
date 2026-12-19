@@ -1568,7 +1568,7 @@
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
       return '<div class="cb-tkrij"><label><span>' + g.naam + '</span><select data-tks="' + k + '">' + g.keuzes.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === nu2 ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + uitleg + '</span>' + (zonder ? '' : sterkZwak(k, nu2)) + '</div>';
     }
-    var linksKol = '<aside class="cb-kol cb-links"><div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3></div>' + thuisUit +
+    var linksKol = '<aside class="cb-kol cb-links"><div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3><button type="button" class="cb-knop cb-rand cb-smal cb-uitlegknop" id="cbTkUitleg" aria-pressed="' + (ls('cb-tkuitleg') === 'aan') + '">Uitleg</button></div>' + thuisUit +
       '<div class="cb-tkrij"><label><span>Snel een plan</span><select id="cbPlan">' + (plan ? '' : '<option value="" selected>Eigen plan</option>') + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + (planInfo ? esc(planInfo[2]) : 'Je hebt zelf geschoven. Kies een plan om opnieuw te beginnen.') + '</span></div>' +
       ['stijl', 'tempo', 'druk', 'linie', 'via', 'breedte'].map(function(k){ return kiesRij(k); }).join('') + kiesRij('dekking', true) + kiesRij('tackelen', true) + '</div>' +
       '<div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Specialisten</h3></div>' + specialisten + '</div>' +
@@ -1613,8 +1613,8 @@
         '<span class="cb-klein">' + (r ? 'De regels over de tegenstander komen van je scout.' : 'Stuur een scout om te zien wat je tactiek doet tegen de tegenstander.') + ' Je spelers zelf tellen het zwaarst.</span></div>';
     })();
     /* (v768) op een telefoon vier tabbladen: eerst het veld, de rest achter een tik */
-    var mtabs = '<div class="cb-mtabs" role="tablist" aria-label="Onderdelen van je opstelling">' + [['veld', 'Opstelling'], ['tactiek', 'Tactiek'], ['plan', 'Plan'], ['scout', 'Scout']].map(function(t){ return '<button type="button" role="tab" data-mtab="' + t[0] + '" aria-selected="' + (opstMTab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    $('cb-opstelling').innerHTML = '<div class="cb-opst cb-opst3" data-mtab="' + opstMTab + '">' + mtabs + linksKol + '<section class="cb-kaart"><div class="cb-rij"><h2>Opstelling' + (tg && !tg.vrij ? ' tegen ' + esc(tg.naam) : '') + '</h2><span class="cb-hand" id="cbOpgeslagen">' + (bewaarTimer ? 'even opslaan...' : 'opgeslagen') + '</span></div>' +
+    var mtabs = '<div class="cb-mtabs" role="tablist" aria-label="Onderdelen van je opstelling">' + [['veld', 'Veld'], ['tactiek', 'Tactiek'], ['plan', 'Plan'], ['scout', 'Scout']].map(function(t){ return '<button type="button" role="tab" data-mtab="' + t[0] + '" aria-selected="' + (opstMTab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    $('cb-opstelling').innerHTML = '<div class="cb-opst cb-opst3" data-mtab="' + opstMTab + '"' + (ls('cb-tkuitleg') === 'aan' ? ' data-uitleg="1"' : '') + '>' + mtabs + linksKol + '<section class="cb-kaart"><div class="cb-rij"><h2>Opstelling' + (tg && !tg.vrij ? ' tegen ' + esc(tg.naam) : '') + '</h2><span class="cb-hand" id="cbOpgeslagen">' + (bewaarTimer ? 'even opslaan...' : 'opgeslagen') + '</span></div>' +
       '<div class="cb-formrij"><label class="cb-veld cb-formkies"><span>Formatie</span><select id="cbFormatie">' + Object.keys(C.FORMATIES).map(function(f){ return '<option value="' + f + '"' + (f === opst.formatie ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
       '<p class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + '</p>' +
       '</div><div class="cb-opststats">' + gemTegel + tegenTegel + vormTegel + '<div class="cb-tel cb-fitbalk" title="Hoe fit je basiself gemiddeld is bij de aftrap. Spelers herstellen elk uur een beetje."><div><span>Fit bij de aftrap</span><b>' + fAf + '%</b></div><div class="cb-meter"><i style="width:' + fAf + '%;background:' + fitKleur(fAf) + '"></i></div></div></div>' + adviesHtml +
@@ -1622,7 +1622,7 @@
       '<p class="cb-klein cb-tklegenda" style="margin:0"><span><i class="pijl"></i>zo val je aan: ' + esc({ midden: 'door het midden', vleugels: 'via de vleugels', lang: 'met de lange bal' }[set0.via]) + '</span><span><i class="lijn"></i>je verdedigingslinie (' + esc(set0.linie) + ')</span></p>' +
       '<p class="cb-klein cb-ringlegenda" style="margin:0"><span>Ring om een gezichtje:</span>' + ['KEE', 'VER', 'MID', 'AAN'].map(function(k){ return '<span><i style="background:' + C.POSKLEUR[k] + '"></i>' + LINIE[k] + '</span>'; }).join('') + '<span><i class="fout"></i>staat niet op de eigen plek</span></p>' +
       vergelijkKaart(pl) +
-      '<p class="cb-klein" style="margin:0">Klik of sleep een speler naar een andere plek of naar de bank om te wisselen. Klik je een speler aan, dan zie je wie er ook kan staan.</p>' +
+      '<p class="cb-klein cb-veldhulp" style="margin:0">Klik of sleep een speler naar een andere plek of naar de bank om te wisselen. Klik je een speler aan, dan zie je wie er ook kan staan.</p>' +
       setsKaart() +
       '<div class="cb-bankvak"><div class="cb-rij"><h3>Bank</h3><button type="button" class="cb-knop cb-rand cb-smal" id="cbBeste">Beste elf kiezen</button></div><div class="cb-bankgrid">' + bank + '</div></div></section>' +
       '<aside class="cb-kol cb-rechts">' + scoutKaart(tg) + planKaart + effectKaart + '<div class="cb-kaart cb-mmeters">' + meters + tegenBlok() + '</div>' + talentKaart() + '</aside></div>';
@@ -1831,6 +1831,8 @@
     }, 500);
   }
   $('cb-opstelling').addEventListener('click', function(e){
+    var ulK = e.target.closest('#cbTkUitleg');
+    if (ulK){ var aan = ls('cb-tkuitleg') !== 'aan'; ls('cb-tkuitleg', aan ? 'aan' : 'uit'); ulK.setAttribute('aria-pressed', String(aan)); var o4 = ulK.closest('.cb-opst3'); if (aan) o4.setAttribute('data-uitleg', '1'); else o4.removeAttribute('data-uitleg'); return; }
     var mtK = e.target.closest('.cb-mtabs [data-mtab]');
     if (mtK){ opstMTab = mtK.getAttribute('data-mtab'); var o3 = mtK.closest('.cb-opst3'); o3.setAttribute('data-mtab', opstMTab); [].forEach.call(o3.querySelectorAll('.cb-mtabs [data-mtab]'), function(b){ b.setAttribute('aria-selected', String(b === mtK)); }); var r3 = o3.getBoundingClientRect(); if (r3.top < 0) window.scrollBy(0, r3.top - 4); return; }
     var pwW = e.target.closest('[data-pwweg]'), pwB = e.target.closest('#cbPwBij');
