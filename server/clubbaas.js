@@ -458,7 +458,7 @@ function zetHerstel(tm, nu){
 function uiterlijk(tm){
   const tn = C.tenues(tm);
   /* staat de naam in het logo, dan gaan de clubnaam en het jaar van oprichting mee in de vorm */
-  return { vorm: C.vormVol(tm.vorm, tm.naam, new Date(tm.gemaakt || Date.now()).getFullYear()), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
+  return { vorm: C.vormVol(tm.vorm, tm.naam, new Date(tm.gemaakt || Date.now()).getFullYear()), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, keeK1: tn.keeper.k1, keeK2: tn.keeper.k2, keePat: tn.keeper.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
 }
 /* wanneer een huur begon: staat erbij sinds v654, anders uit het nieuwsbericht van de huur; 0 als het niet meer te vinden is */
 const huurSinds = (tm, sp) => (sp.huur && sp.huur.sinds) || ((tm.nieuws || []).filter(n => n.s === "gehuurd" && n.naam === sp.naam)[0] || {}).t || 0;
@@ -1538,7 +1538,7 @@ function zwakkePlekken(zwak, R){
     .filter(x => x.f >= R.zwakMin && x.g / (x.g + x.f) < 2 / 3)
     .sort((a, b) => a.g / (a.g + a.f) - b.g / (b.g + b.f) || b.f - a.f).slice(0, 3);
 }
-function kopVan(c){ return { ster: c.ster || null, naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
+function kopVan(c){ return { ster: c.ster || null, naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
 /* spelers van voor de echte posities hebben alleen een linie: geef ze een positie, de beste eerst */
 const ROLPATROON = { KEE: ["K"], VER: ["CV", "LA", "RA", "CV", "CV", "LA", "RA"], MID: ["CM", "VM", "AM", "CM", "AM", "VM", "CM"], AAN: ["SP", "LB", "RB", "SP", "LB", "RB"] };
 function geefRollen(spelers){
@@ -6556,7 +6556,7 @@ export class Clubbaas extends DurableObject {
           for (const k of Object.keys(per)) if (per[k] >= 3) await this.nieuws(div, "hattrick", "Hattrick! " + k.split("|")[0] + " scoort " + per[k] + " keer voor " + k.split("|")[1] + ".");
           for (const x of sim.momenten) if (x.s === "rood") await this.nieuws(div, "rood", "Rood voor " + x.naam + " (" + [A.naam, B.naam][x.k] + ")" + ([A, B][x.k].bot ? "." : ": hij mist de volgende competitiewedstrijd."));
         }
-        const kop = c => ({ naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
+        const kop = c => ({ naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
         await this.ctx.storage.put("wed:" + dag + ":" + div + ":" + mi, { dag, div, ronde: lg.ronde + 1, gespeeld: nu, thuis: kop(A), uit: kop(B), ids: [A.id, B.id], sim });
         overzicht.push({ m: mi, t: A.naam, u: B.naam, tk: A.k1, uk: B.k1, s: sim.score });
         const mvdw = manVanDeWedstrijd(sim, A, B);

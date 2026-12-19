@@ -40,7 +40,7 @@
     /* (versie 5) rood telt, minder geel per overtreding, meer hoekschoppen met verdedigers die mee opkomen, een schutter die al scoorde
        wordt beter gedekt, en een late wissel bij fitte ploegen. Wedstrijden van versie 4 rekenen precies zoals voorheen (N5 is dan uit) */
     var V5 = { fout: 0.3, geel: 0.2, hoekBlok: 0.6, hoekRed: 0.5, hoekKop: 0.1, mVer: 0.6, defA: 0.06, defSp: 0.025, def1: 0.3, aanV: 0.75 };
-    var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
+    var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), N6 = !!(vrij && (vrij.v || 4) >= 6), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
     /* per speler: kwaliteit, fitheid en of hij op zijn plek staat. Daaruit volgt elke vijf minuten opnieuw wat hij waard is. */
     var MINDER = 0.86, VS = null, minNu = 0, wisN = [0, 0], tel2 = { geel: [0, 0], rood: [0, 0], bless: [0, 0], pen: [0, 0], vrij: [0, 0], hoek: [0, 0], fout: [0, 0] };
     function effV(z){ return z.kw * (0.7 + 0.3 * z.fit / 100) * z.pf * z.vers; }
@@ -559,12 +559,16 @@
     }
     function aftrap(k, op){
       var ab = aftrapVorm(k, false); aftrapK = k; aftrapNa = false;
-      stappen.push({ t: op, doe: function(){
+      /* (versie 6) er wordt pas afgetrapt als iedereen op zijn eigen helft staat; ze lopen er stevig heen. Uiterlijk vijf seconden later gaat het toch door */
+      if (N6) alle.forEach(function(p){ if (p.vast) p.vast.haast = 1.35; });
+      var uiterst = op + 5, doeAf = function(){
+        if (N6 && nu < uiterst && alle.some(function(p){ return !p.weg && !p.kee && diepte(p.k, p.x) > L / 2 + 0.6; })){ stappen.push({ t: nu + 0.2, doe: doeAf }); return; }
         alle.forEach(function(p){ p.vast = null; });
         b.x = L / 2; b.y = B / 2; b.h = 0; geef(ab[0]); modus = 'spel';
         if (ab[1]) trap(ab[1], { x: ab[1].x, y: ab[1].y }, 0.45, {}); else b.tKies = nu + 0.3;
         aftrapNa = true;
-      } });
+      };
+      stappen.push({ t: op, doe: doeAf });
     }
 
     /* ---------- de regie: een aanval die uitkomt bij het schot dat de server heeft bepaald ---------- */
@@ -725,7 +729,7 @@
       var s = segs[j], t0 = T0[j], mo = s.mom, k;
       if (mo && mo.s === 'tactiek' && mo.tk && inv.norm) tkNu[mo.k] = inv.norm(mo.tk);
       if (s.soort === 'intro' || s.soort === 'opst' || s.soort === 'begin'){ if (modus === 'dood' && aftrapNa && nu < 0.01){ aftrapVorm(0, true); b.x = L / 2; b.y = B / 2; b.eig = null; b.kb = 0; } modus = 'dood'; return; }
-      if (s.soort === 'rust'){ modus = 'dood'; script = null; stappen = []; b.vl = null; b.eig = null; b.net = false; b.x = L / 2; b.y = B / 2; b.kb = s.verl ? 0 : 1; aftrapVorm(b.kb, false); aftrapNa = false; aftrapK = b.kb; return; }
+      if (s.soort === 'rust'){ modus = 'dood'; script = null; stappen = []; b.vl = null; b.eig = null; b.net = false; b.x = L / 2; b.y = B / 2; b.kb = s.verl ? 0 : 1; aftrapVorm(b.kb, N6); aftrapNa = false; aftrapK = b.kb; return; }
       if (s.soort === 'eind' || s.soort === 'pen' || s.soort === 'pens'){ modus = 'dood'; script = null; stappen = []; return; }
       if (s.soort === 'herhaal'){ /* het beeld toont de herhaling; intussen loopt iedereen terug naar de aftrap */ modus = 'dood'; script = null; b.vl = null; b.eig = null; b.kb = 1 - mo.k; aftrapVorm(1 - mo.k, false); alle.forEach(function(p){ if (p.vast){ p.vast.op = t0 + s.duur - 0.1; p.vast.haast = 1.3; } }); stappen.push({ t: t0 + s.duur - 0.15, doe: function(){ b.x = L / 2; b.y = B / 2; b.h = 0; b.net = false; b.nieuw = true; } }); return; }
       if (s.soort === 'aftrap'){ b.net = false; if (b.x !== L / 2){ b.x = L / 2; b.y = B / 2; b.nieuw = true; } b.eig = null; b.vl = null; aftrap(1 - mo.k, t0 + s.duur * 0.3); return; }
@@ -862,7 +866,7 @@
         kw: man.map(function(l){ return l.map(function(e){ return e.kw * (0.7 + 0.3 * e.fit / 100) * e.pf; }); }),
         spelers: man.map(function(l){ return l.map(function(e){ return { kw: e.kw, fit: e.fit, pf: e.pf }; }); }),
         bank: bank.map(function(l){ return l.map(function(b){ return { pos: b.pos, kw: b.kw, fit: b.fit, pf: b.pf }; }); }),
-        moeTot: tk.map(moeVan), moeVan: moeVan, ploeg: ploeg, v: inv.v || 5, V5x: inv.V5x || null, formF: (inv.formatie || []).map(function(f){ return (inv.formF || FORMF)[f] || [1, 1]; }),
+        moeTot: tk.map(moeVan), moeVan: moeVan, ploeg: ploeg, v: inv.v || 6, V5x: inv.V5x || null, formF: (inv.formatie || []).map(function(f){ return (inv.formF || FORMF)[f] || [1, 1]; }),
         wissels: tk.map(function(t){ return WB[t.wissels] || []; }), P: { bless: 0 } } });
     }
     /* met verlenging en een gelijke stand na negentig minuten: dezelfde wedstrijd nog eens, nu met twee keer een kwartier erbij.
@@ -899,7 +903,7 @@
   }
   /* VERSIE: ophogen bij elke wijziging die de uitkomst van een vrije wedstrijd verandert. De server bewaart hem bij de wedstrijd
      en in de sleutel van vooraf uitgerekende wedstrijden, zodat oud en nieuw nooit door elkaar lopen. */
-  var api = { reken: reken, wedstrijd: wedstrijd, DT: DT, VERSIE: 5, OUDSTE: 4 };
+  var api = { reken: reken, wedstrijd: wedstrijd, DT: DT, VERSIE: 6, OUDSTE: 4 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CBMOTOR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
