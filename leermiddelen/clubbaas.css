@@ -2215,3 +2215,23 @@ html.cb-volopen{overflow:hidden}
 .cb-scheids.toont .cb-skaart{transform:rotate(10deg) scale(1.7);opacity:1}
 .cb-scheids.toont.rood .cb-skaart{background:#E5372B}
 @media (prefers-reduced-motion:reduce){.cb-skaart{transition:none}}
+/* (v761) tactiek: plan voorop, drie grote knoppen en wat het doet tegen de tegenstander */
+.cb-plantitel i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#204ECF;color:#fff;font-style:normal;font-size:.72rem;margin-right:6px}
+.cb-plankaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
+.cb-plankaarten button{display:grid;gap:1px;text-align:left;min-height:52px;padding:6px 10px;border:2px solid var(--ink);border-radius:12px;background:var(--kaart);color:var(--ink);font:inherit;cursor:pointer}
+.cb-plankaarten button b{font-size:.86rem;font-weight:600}
+.cb-plankaarten button small{font-size:.72rem;color:var(--zacht)}
+.cb-plankaarten button[aria-pressed="true"]{background:#204ECF;border-color:#14224C;color:#fff;box-shadow:0 3px 0 #14224C}
+.cb-plankaarten button[aria-pressed="true"] small{color:#fff}
+.cb-stap2{display:block;margin-top:14px}
+.cb-snelkop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
+.cb-snelkop b{font-weight:600;font-size:.9rem;color:var(--ink)}
+.cb-snelkop small{font-size:.76rem;color:var(--zacht)}
+.cb-snelveld .cb-seg button{min-height:44px}
+.cb-tkkost{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:rgba(131,165,242,.22);font-size:.82rem;color:var(--ink)}
+.cb-tkkost.zwaar{background:rgba(242,103,73,.2)}
+.cb-tktegen{display:grid;gap:6px;margin-top:14px}
+.cb-tktegen p{margin:0;padding:7px 11px;border-radius:10px;background:var(--rand);font-size:.82rem;color:var(--ink)}
+.cb-tktegen p.sterk{background:rgba(131,165,242,.24)}
+.cb-tktegen p.zwak{background:rgba(242,103,73,.2)}
+.cb-tktegen p b{font-weight:600}
