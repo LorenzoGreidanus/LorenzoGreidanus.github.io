@@ -378,11 +378,11 @@
   }
   var TACTIEK = {
     stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou. Sterk om te counteren tegen een ploeg die hoog druk zet.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
-    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers worden minder moe, tijdens en na de wedstrijd.'], ['midden', 'Midden', 'Een gewone druk: je spelers zijn na de wedstrijd een beetje moe.'], ['hoog', 'Hoog', 'Vaker de bal terug, maar je spelers raken sneller moe (ook al tijdens de wedstrijd) en krijgen meer kaarten. Werkt het best met verse invallers.']] },
-    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'Sterk als je goed kunt passen.'], ['vleugels', 'Vleugels', 'Sterk als je snel bent, en tegen een smalle ploeg.'], ['lang', 'Lange bal', 'Sterk als je goed kunt schieten, en achter een hoge linie.']] },
-    linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Stevig voor je eigen doel, maar je wint de bal later terug.'], ['midden', 'Midden', 'Tussen diep en hoog in: niet extra stevig, niet extra open.'], ['hoog', 'Hoog', 'Je wint de bal eerder terug, maar lange ballen gaan achter je langs.']] },
-    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit en je spelers worden minder moe, maar minder aanvallen.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer aanvallen, maar je verliest de bal vaker en wordt moeier.']] },
-    breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Een dicht middenveld, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Een gewone breedte: de vleugels en het midden zijn allebei redelijk gedekt.'], ['breed', 'Breed', 'Ruimte voor je vleugelspelers, maar het hart ligt open.']] },
+    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers worden minder moe, tijdens en na de wedstrijd.'], ['midden', 'Midden', 'Een gewone druk: je spelers zijn na de wedstrijd een beetje moe.'], ['hoog', 'Hoog', 'Vaker de bal terug en de tegenstander scoort minder, maar je spelers raken sneller moe (ook al tijdens de wedstrijd) en krijgen veel meer kaarten. Zwak tegen een verdedigende of rustige ploeg.']] },
+    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'De kortste weg naar het doel. Sterk tegen een brede ploeg, zwak tegen een diepe linie.'], ['vleugels', 'Vleugels', 'Minder schoten, maar grotere kansen. Sterk tegen een smalle ploeg en achter een hoge linie.'], ['lang', 'Lange bal', 'Meer schoten en minder balbezit. Sterk achter een hoge linie.']] },
+    linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Minder grote kansen tegen: de tegenstander schiet vaker, maar van ver. Sterk tegen aanvallen door het midden.'], ['midden', 'Midden', 'Tussen diep en hoog in: niet extra stevig, niet extra open.'], ['hoog', 'Hoog', 'De tegenstander komt minder vaak tot een schot, maar lange ballen en vleugelaanvallen gaan achter je langs.']] },
+    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit, minder kansen voor allebei en je spelers worden minder moe. Sterk tegen een ploeg die hoog druk zet.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer kansen voor allebei en minder balbezit. Je spelers worden veel moeier, ook voor de volgende wedstrijd.']] },
+    breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Compact: minder kansen voor allebei, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Een gewone breedte: de vleugels en het midden zijn allebei redelijk gedekt.'], ['breed', 'Breed', 'Je staat ruim: de tegenstander krijgt meer kansen, vooral door het midden.']] },
     planB: { naam: 'Plan B na een uur', keuzes: [['geen', 'Geen', 'Je speelt de hele wedstrijd zoals je hebt gekozen.'], ['aanvallen', 'Bij achterstand aanvallen', 'Sta je na een uur achter, dan gaat je ploeg vol in de aanval: meer kansen voor jou, maar ook meer ruimte voor de tegenstander en moeiere spelers.'], ['verdedigen', 'Bij voorsprong verdedigen', 'Sta je na een uur voor, dan trekt je ploeg zich terug: de tegenstander krijgt minder kansen, maar jij ook.'], ['beide', 'Allebei', 'Achter: aanvallen. Voor: verdedigen.']] },
     wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit, als ze moe zijn en er een goede invaller in hun linie op de bank zit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels. Een invaller is vers en speelt daardoor iets beter: sterk met een goede bank.']] }
   };
@@ -410,7 +410,8 @@
     { a: { via: ['midden'] }, d: { linie: ['diep'] }, f: 0.92, aZwak: 'een diepe linie', dSterk: 'aanvallen door het midden', na: 'door het midden tegen een diepe linie' },
     { a: { stijl: ['verdedigend'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je countert)', dZwak: 'een verdedigende ploeg die countert', na: 'de counter op de hoge druk' },
     { a: { via: ['vleugels'] }, d: { breedte: ['smal'] }, f: 1.08, aSterk: 'een smalle ploeg', dZwak: 'aanvallen via de vleugels', na: 'via de open vleugels' },
-    { a: { via: ['midden'] }, d: { breedte: ['breed'] }, f: 1.06, aSterk: 'een brede ploeg', dZwak: 'aanvallen door het midden', na: 'door het open midden' }
+    { a: { via: ['midden'] }, d: { breedte: ['breed'] }, f: 1.06, aSterk: 'een brede ploeg', dZwak: 'aanvallen door het midden', na: 'door het open midden' },
+    { a: { tempo: ['rustig'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je speelt er rustig onderuit)', dZwak: 'een ploeg die rustig rondspeelt', na: 'rustig onder de hoge druk uit' }
   ];
   function past(eis, tk){ return Object.keys(eis).every(function(k){ return eis[k].indexOf(tk[k]) >= 0; }); }
   /* welke regels gelden als a aanvalt tegen d, en hoe zwaar dat samen telt */
@@ -427,13 +428,21 @@
   }
   /* de meters bij je tactiek: hoeveel meer of minder dan een gebalanceerde tactiek, met dezelfde spelers.
      goed: 1 als meer beter is, -1 als meer slechter is. */
+  /* (v760) de meters komen uit metingen met de voetbalmotor (versie 8): elke keuze 500 wedstrijden tegen een ploeg in balans,
+     met gelijke spelers. TKM is de verhouding tot die ploeg in balans; wat binnen de ruis viel, staat er niet in.
+     moeTempo is gelijk aan MOETEMPO in de motor: een snel tempo kost sinds versie 8 meer kracht. */
+  var TKM = {
+    voor: { stijl: { verdedigend: 0.86, aanvallend: 1.08 }, druk: { hoog: 1.05 }, tempo: { rustig: 0.87, snel: 1.06 }, breedte: { smal: 0.95 } },
+    tegen: { stijl: { verdedigend: 0.9, aanvallend: 1.09 }, druk: { hoog: 0.93 }, linie: { diep: 0.91, hoog: 0.95 }, tempo: { rustig: 0.86, snel: 1.05 }, breedte: { smal: 0.95, breed: 1.07 } },
+    bezit: { druk: { laag: 0.98, hoog: 1.04 }, via: { vleugels: 1.04, lang: 0.96 }, linie: { diep: 1.04, hoog: 0.96 }, tempo: { rustig: 1.14, snel: 0.92 } },
+    kaart: { druk: { laag: 0.65, hoog: 1.66 }, tempo: { snel: 1.15 } },
+    moeTempo: { rustig: 0.85, normaal: 1, snel: 1.35 }
+  };
   function tactiekMeters(t){
-    var tk = tactiek(t), F = TKF, R = REGELS;
-    var bezit = F.drukF[tk.druk] * F.linieC[tk.linie] * F.tempoC[tk.tempo] * (tk.breedte === 'smal' ? 1.03 : 1);
-    var voor = F.stijlAan[tk.stijl] * (tk.breedte === 'breed' && tk.via === 'vleugels' ? 1.05 : 1) * F.aanvalKans[tk.tempo] / 0.5;
-    var tegen = 1 / (F.stijlVer[tk.stijl] * F.linieV[tk.linie]) / Math.sqrt(bezit);
-    var moe = R.moe[tk.druk] * F.moeTempo[tk.tempo] * (tk.linie === 'hoog' ? 1.05 : 1) / R.moe.midden;
-    var kaart = R.kaartKans[tk.druk] / R.kaartKans.midden;
+    var tk = tactiek(t), R = REGELS;
+    function m(wat){ var f = 1, tb = TKM[wat]; for (var k in tb){ var w = tb[k][tk[k]]; if (w) f *= w; } return f; }
+    var bezit = m('bezit'), voor = m('voor'), tegen = m('tegen'), kaart = m('kaart');
+    var moe = R.moe[tk.druk] * TKM.moeTempo[tk.tempo] * (tk.linie === 'hoog' ? 1.05 : 1) / R.moe.midden;
     return [['voor', 'Kansen voor jou', voor, 1], ['tegen', 'Kansen tegen jou', tegen, -1], ['bezit', 'Balbezit', bezit, 1], ['moe', 'Vermoeidheid', moe, -1], ['kaart', 'Kaarten', kaart, -1]].map(function(m){
       var v = m[2], w = Math.max(6, Math.min(94, Math.round(50 + 60 * Math.log(v))));
       var woord = w >= 65 ? 'veel meer' : w >= 53 ? 'meer' : w <= 35 ? 'veel minder' : w <= 47 ? 'minder' : 'normaal';
@@ -444,9 +453,9 @@
   var PLANNEN = [
     ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' }],
     ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' }],
-    ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg die hoog druk zet.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' }],
-    ['bezit', 'Balbezit', 'Veel de bal en je spelers worden minder moe, maar je krijgt minder kansen. Past bij spelers die goed kunnen passen.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'hoog', tempo: 'rustig', breedte: 'smal' }],
-    ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Voor tegen een zwakkere club.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
+    ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' }],
+    ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Sterk tegen een ploeg die hoog druk zet.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' }],
+    ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
   ];
   function welkPlan(t){ var tk = tactiek(t); return (PLANNEN.filter(function(p){ return Object.keys(p[3]).every(function(k){ return tk[k] === p[3][k]; }); })[0] || [''])[0]; }
 

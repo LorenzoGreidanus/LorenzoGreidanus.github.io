@@ -328,7 +328,7 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
     else if (x.s === "geel" || x.s === "rood"){ const id = op[x.k][x.sp], kt = kaarten[x.k][id] = kaarten[x.k][id] || { geel: 0, rood: false }; if (x.s === "geel") kt.geel++; if (x.s === "rood") kt.rood = true; }
     else if (x.blok) geblokt[x.k]++;
   });
-  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * C.TKF.moeTempo[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
+  const moeKost = kant.map(z => Math.round(R.moe[z.tk.druk] * (CBMOTOR.MOETEMPO || C.TKF.moeTempo)[z.tk.tempo] * (z.tk.linie === "hoog" ? 1.05 : 1)) + (z.geheim ? 2 : 0));
   const uitkomst = {
     score: MO.score.slice(), schoten: MO.schoten.slice(), opDoel: MO.opDoel.slice(), bezit: V.bezit, momenten: V.momenten,
     formatie, tactiek, elf, bank,

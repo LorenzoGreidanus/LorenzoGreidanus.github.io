@@ -2047,13 +2047,16 @@
       if (ig.length) uit.push('Invaller ' + esc(ig[0].naam) + ' scoorde voor ' + n + '.');
     });
     var extra = [0, 1].map(function(k){ var f = C.tegenFactor(tk[k], tk[1 - k]); return heeftTk && !motorW && f !== 1 ? sim.schoten[k] * (1 - schotKans(1) / schotKans(f)) : 0; });
-    if (heeftTk && !motorW) [0, 1].forEach(function(k){
+    /* sinds motorversie 8 tellen deze regels ook in de motor: dan zonder procenten, want die zijn van de oude berekening */
+    var m8 = motorW && (sim.motor.v || 4) >= 8, staart = function(f, tekst){ return m8 ? (f > 1 ? ' Dat gaf grotere kansen.' : ' Dat gaf kleinere kansen.') : tekst; };
+    if (heeftTk && (!motorW || m8)) [0, 1].forEach(function(k){
       var a = tk[k], d = tk[1 - k], n = esc(nm[k]), m = esc(nm[1 - k]);
-      if (d.linie === 'hoog' && (a.via === 'lang' || a.via === 'vleugels')) uit.push(n + ' speelde ' + (a.via === 'lang' ? 'lange ballen' : 'via de vleugels') + ' achter de hoge linie van ' + m + '. Dat werkte: ' + procent(1.12) + ' kans op een schot per aanval.');
-      if (d.linie === 'diep' && a.via === 'midden') uit.push(n + ' zocht het door het midden, maar ' + m + ' stond diep en dicht: ' + procent(0.92) + ' kans op een schot per aanval.');
-      if (a.stijl === 'verdedigend' && d.druk === 'hoog') uit.push(n + ' liet ' + m + ' komen en counterde op hun hoge druk: ' + procent(1.1) + ' kans op een schot per aanval.');
-      if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open: ' + procent(1.08) + ' kans op een schot per aanval.');
-      if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + ': ' + procent(1.06) + ' kans op een schot per aanval.');
+      if (d.linie === 'hoog' && (a.via === 'lang' || a.via === 'vleugels')) uit.push(n + ' speelde ' + (a.via === 'lang' ? 'lange ballen' : 'via de vleugels') + ' achter de hoge linie van ' + m + '.' + staart(1.12, ' Dat werkte: ' + procent(1.12) + ' kans op een schot per aanval.'));
+      if (d.linie === 'diep' && a.via === 'midden') uit.push(n + ' zocht het door het midden, maar ' + m + ' stond diep en dicht' + (m8 ? '.' : '') + staart(0.92, ': ' + procent(0.92) + ' kans op een schot per aanval.'));
+      if (a.stijl === 'verdedigend' && d.druk === 'hoog') uit.push(n + ' liet ' + m + ' komen en counterde op hun hoge druk' + (m8 ? '.' : '') + staart(1.1, ': ' + procent(1.1) + ' kans op een schot per aanval.'));
+      if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open' + (m8 ? '.' : '') + staart(1.08, ': ' + procent(1.08) + ' kans op een schot per aanval.'));
+      if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + (m8 ? '.' : '') + staart(1.06, ': ' + procent(1.06) + ' kans op een schot per aanval.'));
+      if (m8 && a.tempo === 'rustig' && d.druk === 'hoog') uit.push(n + ' speelde rustig onder de hoge druk van ' + m + ' uit. Dat gaf grotere kansen.');
     });
     sim.momenten.forEach(function(x){
       if (x.s === 'rood') uit.push(esc(x.naam) + ' (' + esc(nm[x.k]) + ') kreeg in minuut ' + x.m + ' rood; daarna speelde ' + esc(nm[x.k]) + ' met tien.');
