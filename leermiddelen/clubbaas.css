@@ -2338,3 +2338,47 @@ html.cb-volopen{overflow:hidden}
 /* (v767) het veld groter in de middenkolom */
 @media (min-width:1200px){.cb-opst.cb-opst3{grid-template-columns:264px minmax(0,1fr) 310px;gap:14px}.cb-opst3 .cb-veldvak.staand{max-width:560px}}
 @media (min-width:1500px){.cb-opst3 .cb-veldvak.staand{max-width:620px}}
+/* (v768) op een breed scherm gebruikt het spel de breedte: tot 1640 in plaats van 1240 */
+@media (min-width:1400px){main.wrap.breed:has(#cb){width:min(100% - 28px,1640px)}.cb{max-width:1640px}}
+@media (min-width:1600px){.cb-opst.cb-opst3{grid-template-columns:320px minmax(0,1fr) 400px;gap:16px}}
+/* (v768) telefoon en tablet: de opstelling in vier tabbladen, het veld eerst */
+.cb-mtabs{display:none}
+@media (max-width:900px){
+.cb-opst3 > .cb-mtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;order:-2;position:sticky;top:0;z-index:40;margin:0 -4px;padding:6px 4px;background:var(--bg);border-radius:0 0 12px 12px}
+.cb-mtabs button{min-height:44px;padding:0 4px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:600 .82rem Poppins,sans-serif;cursor:pointer}
+.cb-mtabs button[aria-selected="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1;box-shadow:0 0 0 2px #EA9836}
+.cb-opst3[data-mtab="veld"] > .cb-links,.cb-opst3[data-mtab="veld"] > .cb-rechts{display:none}
+.cb-opst3[data-mtab="tactiek"] > section,.cb-opst3[data-mtab="plan"] > section,.cb-opst3[data-mtab="scout"] > section{display:none}
+.cb-opst3[data-mtab="plan"] > .cb-links,.cb-opst3[data-mtab="scout"] > .cb-links{display:none}
+.cb-opst3[data-mtab="tactiek"] > .cb-rechts{order:-1}
+.cb-opst3[data-mtab="tactiek"] > .cb-rechts > :not(.cb-mmeters){display:none}
+.cb-opst3[data-mtab="plan"] > .cb-rechts > :not(.cb-wedplan):not(.cb-effecten){display:none}
+.cb-opst3[data-mtab="scout"] > .cb-rechts > .cb-wedplan,.cb-opst3[data-mtab="scout"] > .cb-rechts > .cb-effecten,.cb-opst3[data-mtab="scout"] > .cb-rechts > .cb-mmeters{display:none}
+.cb-opst3 .cb-knop.cb-smal,.cb-opst3 .cb-seg button{min-height:44px}
+.cb-opst3 .cb-tklijst{gap:14px}
+.cb-opst3 .cb-tkrij select,.cb-opst3 .cb-pwform select{min-height:48px;font-size:.95rem}
+.cb-opst3[data-mtab="tactiek"] .cb-links .cb-tklijst:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
+.cb-opst3[data-mtab="tactiek"] .cb-links .cb-tklijst:first-child > :not(.cb-tkrij){grid-column:1 / -1}
+.cb-opst3[data-mtab="tactiek"] .cb-links .cb-tklijst:first-child > .cb-tkrij:first-of-type{grid-column:1 / -1}
+}
+@media (max-width:420px){.cb-opst3[data-mtab="tactiek"] .cb-links .cb-tklijst:first-child{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){
+.cb-opst3 > section.cb-kaart{padding-top:10px}
+.cb-opst3 > section > .cb-rij:first-child h2{font-size:1rem;margin:0}
+.cb-opst3 .cb-formrij{grid-template-columns:minmax(0,1fr);gap:0;margin-top:6px}
+.cb-opst3 .cb-formrij .cb-klein{display:none}
+.cb-opst3 .cb-formkies{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.cb-opst3 .cb-opststats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.cb-opst3 .cb-opststats>.cb-gemtegel,.cb-opst3 .cb-opststats>.cb-fitbalk{grid-column:auto}
+.cb-opst3 .cb-opststats>.cb-gemtegel>:not(:first-child){display:none!important}
+.cb-opst3 .cb-gemtegel>div:first-child{display:block}
+.cb-opst3 .cb-opststats>.cb-tel{padding:5px 7px;display:block}
+.cb-opst3 .cb-opststats>.cb-tel>div{display:block}
+.cb-opst3 .cb-opststats>.cb-tel span,.cb-opst3 .cb-opststats>.cb-tel small{font-size:.66rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-opst3 .cb-vormrij{display:flex!important;gap:2px;margin-top:3px;overflow:visible!important}
+.cb-opst3 .cb-vormrij i{width:16px;height:16px;font-size:.56rem;flex:none}
+.cb-opst3 .cb-fitbalk>div:first-child{display:block}
+.cb-opst3 .cb-fitbalk .cb-meter{margin-top:4px}
+.cb-opst3 .cb-opststats:not(:has(.cb-tegentegel)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.cb-opst3 .cb-opststats:has(.cb-tegentegel){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
