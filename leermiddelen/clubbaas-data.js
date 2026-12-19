@@ -518,7 +518,7 @@
   function metSterren(html, ster, maat, k2){
     var l = ster && ster.l, n = l ? l.length : 0; if (!n) return html;
     var kl = ster.kl === 'club' ? (k2 || STERKLEUR.goud) : STERKLEUR[ster.kl] || STERKLEUR.goud, e = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var W = maat * 1.3, cx = W / 2, rs = Math.max(2.1, maat * 0.085), pad, delen = '';
+    var W = maat * 1.3, cx = W / 2, rs = Math.max(3.2, maat * 0.13), pad, delen = '';
     var punt = function(x, y, r, titel){ var p = ''; for (var i = 0; i < 10; i++){ var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(2) + ' ' + (y + Math.sin(a) * q).toFixed(2); } return '<path d="' + p + 'Z" fill="' + kl + '" stroke="#14224C" stroke-width="' + Math.max(0.5, r * 0.17).toFixed(2) + '" stroke-linejoin="round"><title>' + e(titel) + '</title></path>'; };
     if (n > 5){ var rg = Math.max(5, maat * 0.19); pad = rg * 2 + 0.6 + Math.max(0.9, maat * 0.04); delen = punt(cx, rg + 0.6, rg, n + ' titels: ' + l.join(', ')) + '<text x="' + cx.toFixed(1) + '" y="' + (rg + 0.6 + rg * 0.3).toFixed(1) + '" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="' + (rg * 0.78).toFixed(1) + '" fill="#14224C" pointer-events="none">' + n + '</text>'; }
     else if (ster.st === 'rij'){ pad = rs * 2 + maat * 0.03; for (var i2 = 0; i2 < n; i2++) delen += punt(cx + (i2 - (n - 1) / 2) * Math.max(rs * 2.3, maat * 0.2), rs + 0.6, rs, l[i2]); }
