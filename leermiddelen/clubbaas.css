@@ -100,7 +100,7 @@
 .cb-man.eigen.bal,.cb-man.ander.bal{box-shadow:0 0 0 4.5px var(--ring),0 0 0 6.5px #FBF6F1,0 0 0 9px #F2D649}
 /* de herhaling: duiken, sliding, vallen, juichen, druk zetten, het net en de linies */
 .cb-man svg{transition:transform .18s ease-out}
-.cb-man.duikt svg{transform:rotate(75deg) translateY(-2px)}.cb-man.duikt.dl svg{transform:rotate(-75deg) translateY(-2px)}
+.cb-man.duikt svg{transform:rotate(84deg) translateY(-2px) scale(1.04,.9)}.cb-man.duikt.dl svg{transform:rotate(-84deg) translateY(-2px) scale(1.04,.9)}
 .cb-scheids{--ring:#F2D649;pointer-events:none}
 .cb-scheids.fluit{box-shadow:0 0 0 4px #F2D649,0 0 0 9px rgba(242,214,73,.45)}
 .cb-man.glijdt svg{transform:rotate(-55deg) translateY(3px)}.cb-man.valt svg{transform:rotate(90deg) translateY(4px)}
@@ -170,18 +170,16 @@
 .cb-spanning{border-left:4px solid #F26749}.cb-spanning ul{margin:6px 0 8px;padding-left:18px;font-size:.85rem;line-height:1.45}.cb-spanning-jij{margin:6px 0 0;font-size:.92rem}
 .cb-heat{display:grid;gap:10px}.cb-heat figure{margin:0}.cb-heat svg{display:block;width:100%;border-radius:6px}.cb-heat figcaption{font-size:.75rem;color:var(--zacht);margin-top:4px}
 .cb-net{display:none}
-/* een goal: het doel in 3D deukt naar achteren uit (de palen blijven op de lijn) en het net licht even op */
-.cb-doel3d.r.bol{transform-origin:0 50%;animation:cbDoelBolX 1.15s cubic-bezier(.2,.9,.3,1) both}
-.cb-doel3d.l.bol{transform-origin:100% 50%;animation:cbDoelBolX 1.15s cubic-bezier(.2,.9,.3,1) both}
-.cb-doel3d.b.bol{transform-origin:50% 100%;animation:cbDoelBolY 1.15s cubic-bezier(.2,.9,.3,1) both}
-.cb-doel3d.o.bol{transform-origin:50% 0;animation:cbDoelBolY 1.15s cubic-bezier(.2,.9,.3,1) both}
-.cb-doel3d.bol i:not(.voor){animation:cbNetFlits 1.15s ease-out both}
-@keyframes cbDoelBolX{0%{transform:scaleX(1)}16%{transform:scaleX(1.85)}38%{transform:scaleX(1.25)}58%{transform:scaleX(1.5)}100%{transform:scaleX(1)}}
-@keyframes cbDoelBolY{0%{transform:scaleY(1)}16%{transform:scaleY(1.85)}38%{transform:scaleY(1.25)}58%{transform:scaleY(1.5)}100%{transform:scaleY(1)}}
-@keyframes cbNetFlits{0%{background-color:rgba(11,16,41,.12)}14%{background-color:rgba(251,246,241,.55)}100%{background-color:rgba(11,16,41,.12)}}
-@media (prefers-reduced-motion:reduce){.cb-doel3d.bol,.cb-doel3d.bol i{animation:none}}
+/* (v775) een goal: het doel blijft staan, alleen het net deukt naar achteren uit op de plek waar de bal het raakt (--nb langs de breedte,
+   --nz in de hoogte). Hoe ver en hoe lang zet de speler per beeld (op de tijd van de wedstrijd); de deuk past binnen het achternet */
+.cb-doel3d .achter{transform-style:preserve-3d}
+.cb-doel3d .bult{position:absolute;z-index:1;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,rgba(251,246,241,.3),rgba(251,246,241,.08) 70%,transparent),repeating-linear-gradient(0deg,rgba(251,246,241,.7) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(251,246,241,.7) 0 1px,transparent 1px 3px);
+  -webkit-mask:radial-gradient(closest-side,#000 55%,transparent);mask:radial-gradient(closest-side,#000 55%,transparent)}
+.cb-doel3d.l .bult,.cb-doel3d.r .bult{width:80%;height:46%;left:clamp(40%,var(--nz,35%),60%);top:clamp(23%,var(--nb,50%),77%);translate:-50% -50%}
+.cb-doel3d.o .bult,.cb-doel3d.b .bult{width:46%;height:80%;left:clamp(23%,var(--nb,50%),77%);top:clamp(40%,var(--nz,35%),60%);translate:-50% -50%}
 #cbLinG polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;opacity:.75}
-.cb-lens{position:relative;overflow:hidden;border-radius:20px;width:100%;box-sizing:border-box}.cb-lens.staand{max-width:480px;margin:0 auto}
+.cb-lens{position:relative;overflow:hidden;border-radius:20px;width:100%;box-sizing:border-box;background:#0B1029}.cb-lens.staand{max-width:480px;margin:0 auto}
 .cb-lens .cb-roep{top:30px;z-index:6}.cb-lens .cb-herhaal{z-index:6}
 @media (prefers-reduced-motion:reduce){.cb-man.juicht svg{animation:none}.cb-man svg{transition:none}}
 .cb-wiewie{display:flex;justify-content:space-between;gap:10px;margin:4px 0 2px;font-size:.76rem;color:var(--zacht)}.cb-wiewie span{display:flex;align-items:center;gap:7px}

@@ -546,6 +546,21 @@ window.CBSPELER = function(ctx){
           /* (v10) wanneer de bal van de motor de paal of de lat raakt: daar horen de kreet en het geluid bij */
           x.mPt = null; if (x.extra === 'paal' || x.extra === 'lat') for (var pj = 0; pj < MO.ev.length; pj++){ var pe2 = MO.ev[pj]; if (pe2.t > x.vT + 1.5) break; if (pe2.s === 'paal' && pe2.k === x.k && pe2.t >= x.vT - 0.001){ x.mPt = pe2.t; break; } }
           x.mG = null; if (x.s === 'goal') for (var gi = 0; gi < MO.ev.length; gi++){ var ge = MO.ev[gi]; if (ge.t > x.vT + 1.3) break; if (ge.s === 'goal' && ge.k === x.k && ge.t >= x.vT - 0.001){ x.mG = ge.t; break; } }
+          /* (v775) het doelpunt in beeld: het moment dat de bal van de motor de lijn passeert (mLijn), hoe hard (mLv), in welke hoek (mGy)
+             en hoe hoog (mGz, deel van de lat) hij binnenkomt, en hoe ver de keeper opzij duikt (mKz). Alles uit zaadje en MO.op: alleen beeld */
+          x.mLijn = null; if (x.mG != null){ var lp = MO.op(x.vT).bal, lt = x.vT;
+            for (var lt2 = x.vT + 0.01; lt2 <= x.mG + 0.6; lt2 += 0.01){ var lo = MO.op(lt2).bal; if ((lo.x <= 0 && lp.x > 0) || (lo.x >= 100 && lp.x < 100)){ var luu = ((lo.x <= 0 ? 0 : 100) - lp.x) / ((lo.x - lp.x) || 1e-6); x.mLijn = lt + (lt2 - lt) * luu; x.mLy = lp.y + (lo.y - lp.y) * luu; x.mLv = Math.abs(lo.x - lp.x) / (lt2 - lt); break; } lp = lo; lt = lt2; }
+            if (x.mLijn == null){ x.mLijn = x.mG; x.mLy = MO.op(x.mG).bal.y; x.mLv = 20; }
+            var gl1 = zaadje(x.m, 71 + x.k), gl2 = zaadje(x.m, 73 + x.k), gl3 = zaadje(x.m, 79 + x.k), gdv = x.mLy - 50, grc = Math.abs(gdv) < 0.6 ? (gl1 < 0.5 ? -1 : 1) : gdv < 0 ? -1 : 1;
+            /* (v775) passeert de bal van de motor de lijn buiten de palen (een schot uit een krappe hoek), dan buigt het beeld hem
+               vanaf het schot in een boog via het veld de korte hoek in, zodat hij van voren binnenkomt en niet langs de lijn door het zijnet */
+            x.mKrap = Math.abs(gdv) > 5.4 && x.sh !== 'pen';
+            if (x.mKrap){ var kp0 = MO.op(x.vT).bal; x.mP0 = { x: mvx(kp0.x), y: kp0.y }; }
+            x.mGy = 50 + grc * (x.mKrap ? 2.8 + gl2 * 1.2 : gl1 < 0.42 ? 3 + gl2 * 0.6 : gl1 < 0.78 ? 1.6 + gl2 * 1.2 : Math.min(1.2, Math.abs(gdv)));
+            var gsr = x.sh === 'pen' ? 'pen' : x.kop ? 'kop' : x.mKrap ? 'krul' : x.mSoort;
+            x.mGz = Math.min(0.95, gsr === 'stift' ? 0.35 + gl3 * 0.35 : gsr === 'afstand' ? (gl3 < 0.6 ? 0.8 + gl3 * 0.25 : 0.05 + gl3 * 0.15) : gsr === 'kop' ? 0.1 + gl3 * 0.45 : gsr === 'volley' || gsr === 'omhaal' ? 0.3 + gl3 * 0.6 : gsr === 'krul' ? 0.45 + gl3 * 0.5 : gsr === 'intik' ? gl3 * 0.12 : gsr === 'pen' ? (gl3 < 0.5 ? gl3 * 0.3 : 0.4 + (gl3 - 0.5) * 1.1) : gl3 * 0.65);
+            /* de keeper: waar hij staat als de bal de lijn passeert; hoe ver hij duikt rekent kzDuik uit (dat hangt af van liggend of staand) */
+            x.mKy = MO.op(x.mLijn).y[(1 - x.k) * 11 + keeperVan(1 - x.k)]; x.mKz = 0; x.mKo = null; }
           uit.push({ m: x.m, soort: 'kans', mom: x, duur: 4.2, mT0: a, mJ: jR, klok0: klokVan(a), klok1: klokVan(a + 4.2), sc: sc.slice() });
           /* (v10) de mooiste bijna-goal van de helft krijgt ook een herhaling: dubbele redding, paal of lat, grote redding, rakelings naast.
              De schotlijn loopt van het schot tot het moment van raken (paal, keeper) of 0,6 s; daar staat de herhaling even stil */
@@ -763,8 +778,11 @@ window.CBSPELER = function(ctx){
       return nA ? 'Pass van ' + nA + ' komt niet aan' : 'Pass komt niet aan';
     }
     function basis(k, i){ var p = pl[k][i]; return k ? { x: 100 - p.x, y: 100 - p.y } : { x: p.x, y: p.y }; }
+    /* (v775) de motor rekent met de doellijn op x = 0 en 100, de tekening heeft 2 m rand: de lijn staat op 1,905 en 98,095.
+       Dicht bij het doel schuift het beeld van de motor daarom op, zodat de keeper voor zijn lijn staat en niet in het net */
+    function mvx(x){ return x < 6 ? 1.905 + x * 0.6825 : x > 94 ? 98.095 - (100 - x) * 0.6825 : x; }
     function plaats(k, i, anker, bezit, tijd){
-      if (MOf) return { x: MOf.x[k * 11 + i], y: MOf.y[k * 11 + i] };
+      if (MOf) return { x: mvx(MOf.x[k * 11 + i]), y: MOf.y[k * 11 + i] };
       /* het blok schuift mee met de bal; de ploeg zonder bal kantelt verder naar de balkant en staat smaller */
       var b = basis(k, i), kee = pl[k][i].pos === 'KEE', zonder = bezit === 1 - k, dx = (anker.x - 50) * (kee ? 0.1 : zonder ? 0.26 : 0.2), dy = (anker.y - 50) * (kee ? 0.08 : zonder ? 0.22 : 0.12);
       var tk = tkOp(k, tijd), ri = k ? -1 : 1, pos = pl[k][i].pos;
@@ -920,6 +938,7 @@ window.CBSPELER = function(ctx){
         if (gm > 0.705 && gm < 0.95) fM = f < 0.6 ? f : f < 0.7 ? 0.6 + (f - 0.6) / 0.1 * (gm - 0.6) : gm + (f - 0.7) / 0.3 * (1 - gm);
         var mT = herhaal ? (s.mom.mT0 != null ? s.mom.mT0 + fM * s.mom.mD : null) : s.mT0 != null ? s.mT0 + (s.stil ? 0 : fM * s.duur) : null, mJ = herhaal ? s.mom.mJ : s.mJ;
         if (mT != null && herhaal && s.mom && s.mom.s !== 'goal' && s.mom.mHt != null){ var dH2 = mT - s.mom.mHt; if (dH2 > 0) mT = s.mom.mHt + (dH2 < 0.06 ? 0 : dH2 < 0.21 ? (dH2 - 0.06) * 1.4 : dH2); }
+        if (mT != null && herhaal && s.mom && s.mom.s === 'goal' && s.mom.mLijn != null && !stil){ var gH0 = s.mom.mLijn - 0.18, dG0 = mT - gH0; if (dG0 > 0) mT = gH0 + (dG0 < 0.36 ? dG0 * 0.5 : dG0 < 0.46 ? 0.18 : 0.18 + (dG0 - 0.46)); }
         if (mT != null && !herhaal && s.soort === 'kans' && s.mom && s.mom.mRed === 'tik' && s.mom.mRt != null){ var dH = mT - s.mom.mRt; if (dH > 0) mT = s.mom.mRt + (dH < 0.12 ? 0 : dH < 0.42 ? (dH - 0.12) * 1.4 : dH); }
         if (mT != null){ st.moT = mT; MOf = MO.op(mT, MOb); MOe = !!MO.eigen[mJ]; MObal = !!MO.bal[mJ]; } }
       var W = veld.clientWidth, H = veld.clientHeight, op = veld.classList.contains('staand');
@@ -930,7 +949,7 @@ window.CBSPELER = function(ctx){
       if (st.maat !== maat){ st.maat = maat; var lz = $('cbLens'); if (lz) lz.style.setProperty('--vols', maat.toFixed(2)); }
       /* rechtop: de thuisploeg speelt naar boven */
       function tr(p){ return op ? 'translate(' + (p.y / 100 * W).toFixed(1) + 'px,' + ((100 - p.x) / 100 * H).toFixed(1) + 'px)' : 'translate(' + (p.x / 100 * W).toFixed(1) + 'px,' + (p.y / 100 * H).toFixed(1) + 'px)'; }
-      var kaartToon = null, moGooi = null, fasen = null, roepSoort = '', bp = st.balVorig || { x: 50, y: 50 }, stuk = null, duik = null, glij = null, valt = null, aftrap = false, juichers = [], drukkers = [], kopper = null, springer = null, gooier = null, wisselVaag = null, wbord = null, pluk = false, uitK = null, kop = false, vastP = null, blokker = null, ver = false, steek = false;
+      var gkKlein = null, kaartToon = null, moGooi = null, fasen = null, roepSoort = '', bp = st.balVorig || { x: 50, y: 50 }, stuk = null, duik = null, glij = null, valt = null, aftrap = false, juichers = [], drukkers = [], kopper = null, springer = null, gooier = null, wisselVaag = null, wbord = null, pluk = false, uitK = null, kop = false, vastP = null, blokker = null, ver = false, steek = false;
       var fase = function(a, b){ return Math.max(0, Math.min(1, (f - a) / (b - a))); };
       var zacht = function(u){ return u * u * (3 - 2 * u); };
       var misMan = null, bsMo = null, schaarMan = null, panna = null, foutMo = null;
@@ -1190,7 +1209,7 @@ window.CBSPELER = function(ctx){
         if (pluk && f >= 0.58) roep = 'De keeper plukt hem uit de lucht';
         else if (f >= 0.75 && mo.extra === 'buitenspel' && mo.var){ roep = f < 0.84 ? 'Hij zit erin...' : 'De VAR kijkt mee...'; roepSoort = f < 0.84 ? '' : 'var'; }
         else if (f >= 0.75 && mo.extra === 'buitenspel'){ roep = f < 0.8 ? 'Hij zit erin...' : 'Vlag omhoog: buitenspel!'; roepSoort = f < 0.8 ? '' : 'balwissel'; }
-        else if (MOe && mo.mPt != null ? st.moT >= mo.mPt : f >= 0.75){ roep = mo.s === 'goal' ? 'GOAL! ' + naamOp(mo.k, mo.sp, t) : mo.s === 'redding' ? mo.dubbel ? 'Dubbele redding!' : ({ vang: 'Klemvast gepakt!', tik: mo.groot ? 'Met de vingertoppen!' : 'Om de paal getikt!', boks: 'Hij laat hem los!', voet: 'Voetredding!' }[mo.mRed || ''] || 'Redding!') : mo.extra === 'paal' ? 'Paal!' : mo.extra === 'lat' ? 'Op de lat!' : mo.extra === 'blok' || mo.mBlok >= 0 ? (mo.mBlok >= 0 ? 'Geblokt door ' + naamOp(1 - mo.k, mo.mBlok, t) + '!' : 'Geblokt!') : mo.extra === 'scrim' ? 'Scrimmage!' : mo.mBijna ? (mo.over ? 'Net over!' : 'Rakelings naast!') : mo.over ? 'Over!' : 'Naast!'; roepGoal = mo.s === 'goal'; }
+        else if (MOe && mo.mPt != null ? st.moT >= mo.mPt : MOe && mo.mLijn != null ? st.moT >= mo.mLijn : f >= 0.75){ roep = mo.s === 'goal' ? 'GOAL! ' + naamOp(mo.k, mo.sp, t) : mo.s === 'redding' ? mo.dubbel ? 'Dubbele redding!' : ({ vang: 'Klemvast gepakt!', tik: mo.groot ? 'Met de vingertoppen!' : 'Om de paal getikt!', boks: 'Hij laat hem los!', voet: 'Voetredding!' }[mo.mRed || ''] || 'Redding!') : mo.extra === 'paal' ? 'Paal!' : mo.extra === 'lat' ? 'Op de lat!' : mo.extra === 'blok' || mo.mBlok >= 0 ? (mo.mBlok >= 0 ? 'Geblokt door ' + naamOp(1 - mo.k, mo.mBlok, t) + '!' : 'Geblokt!') : mo.extra === 'scrim' ? 'Scrimmage!' : mo.mBijna ? (mo.over ? 'Net over!' : 'Rakelings naast!') : mo.over ? 'Over!' : 'Naast!'; roepGoal = mo.s === 'goal'; }
         else if (fb > 0.8 && mo.reb) roep = 'Rebound! ' + naamOp(mo.k, mo.sp, t) + ' schiet!';
         else if (fb > 0.8) roep = mo.mSoort === 'omhaal' ? 'Omhaal van ' + naamOp(mo.k, mo.sp, t) + '!' : naamOp(mo.k, mo.sp, t) + (mo.mSoort === 'volley' ? ' neemt hem op de volley!' : mo.mSoort === 'stift' ? ' stift hem over de keeper!' : mo.mSoort === 'krul' ? ' krult hem naar de hoek!' : mo.mSoort === 'intik' ? ' tikt hem binnen!' : mo.mSoort === 'ineens' ? ' schiet ineens!' : kop ? ' kopt!' : ver || mo.mSoort === 'afstand' ? ' haalt uit van afstand!' : ' schiet!');
         else if (uitK && f > 0.4) roep = 'De keeper komt uit!';
@@ -1287,9 +1306,21 @@ window.CBSPELER = function(ctx){
           var vkEy = s.mom.pad[s.mom.pad.length - 1][1], vkLinks = vkEy < 50;
           /* (v750) bij een goal in de vrije stand stond de keeper stil op de lijn van de bal en ging de bal door hem heen. Hij duikt nu:
              naar de bal maar te kort, of (bij een schot recht op hem af) naar de verkeerde hoek, zodat de bal langs hem gaat */
-          if (s.mom.s === 'goal' && f > 0.6){ if (s.mom.mBy == null) s.mom.mBy = s.mom.mG != null ? MO.op(s.mom.mG).bal.y : vkEy;
+          var duikG = false;
+          /* (v775) de keeper duikt naar de kant van de bal, maar komt te kort: hij stopt waar zijn (tijdens de duik iets kleinere) gezichtje
+             de bal net niet raakt (gemeten: liggend 6,4 boven en 5,6 onder, staand 7,5, maal 0,82), en is altijd minstens een stap onderweg.
+             Alleen bij een laag schot recht op hem af gaat hij de verkeerde hoek in. Daarbij komt hij een stap van zijn lijn */
+          if (s.mom.s === 'goal' && s.mom.mKy != null && s.mom.mKo !== op){ var gm9 = s.mom, gd9 = gm9.mGy - gm9.mKy, gs9 = gd9 >= 0 ? 1 : -1, gr9 = 0.82 * (op ? 7.5 : gs9 > 0 ? 6.4 : 5.6), gt9;
+            if (Math.abs(gd9) < 0.8 && gm9.mGz < 0.5){ gt9 = gm9.mGy + gs9 * 0.82 * (op ? 7.5 : gs9 > 0 ? 5.6 : 6.4); }
+            else gt9 = gm9.mKy + gs9 * Math.max(1.2, Math.abs(gd9) - gr9);
+            gm9.mKz = Math.max(41, Math.min(59, gt9)) - gm9.mKy; gm9.mKo = op; }
+          if (s.mom.s === 'goal' && s.mom.mKy != null){ var gkz = s.mom.mKz, gk0 = s.mom.vT + (s.mom.sh === 'pen' ? 0 : 0.04), gku = 1 - Math.pow(1 - Math.max(0, Math.min(1, (st.moT - gk0) / Math.max(0.1, (s.mom.mLijn - gk0) * 0.72))), 2.5);   /* hij zet zich snel af en is net te laat */
+            var gkt = gku * (1 - zacht(fase(0.92, 1)));
+            p0 = { x: p0.x + (s.mom.k ? 1 : -1) * 1.4 * gkt, y: p0.y + gkz * gkt }; vkLinks = gkz < 0; duikG = gku > 0.05 && st.moT < s.mom.mLijn + 1.1; if (duikG) gkKlein = [k0, j0, 1 - (op ? 0.28 : 0.18) * Math.min(1, gku * 2)]; }   /* op een staand scherm is het doel smal: daar nog iets kleiner */
+          else if (s.mom.s === 'goal' && f > 0.6){ if (s.mom.mBy == null) s.mom.mBy = s.mom.mG != null ? MO.op(s.mom.mG).bal.y : vkEy;
             if (s.mom.mZij == null){ var vkD = s.mom.mBy - p0.y; s.mom.mZij = Math.abs(vkD) < 3.2 ? (vkD >= 0 ? -4.2 : 4.2) : vkD * 0.45; } var vkZij = s.mom.mZij; p0 = { x: p0.x, y: p0.y + vkZij * zacht(fase(0.6, 0.69)) * (1 - zacht(fase(0.9, 1))) }; vkLinks = vkZij < 0; }
-          if ((s.mom.s !== 'naast' || s.mom.extra === 'buitenspel') && f > 0.64) duik = [k0, j0, vkLinks];
+          if (s.mom.s === 'goal' && s.mom.mKy != null){ if (duikG) duik = [k0, j0, vkLinks]; }
+          else if ((s.mom.s !== 'naast' || s.mom.extra === 'buitenspel') && f > 0.64) duik = [k0, j0, vkLinks];
           /* (v773) bij een tik reikt de keeper opzij naar de bal (de motor laat hem staan) en schuift daarna terug */
           if (s.mom.s === 'redding' && s.mom.mRed === 'tik' && s.mom.mRz && s.mom.mRt != null){ var rz = s.mom.mRz, ru = zacht(Math.max(0, Math.min(1, (st.moT - s.mom.vT) / Math.max(0.1, s.mom.mRt - s.mom.vT)))) * (1 - zacht(fase(0.9, 1)));
             p0 = { x: p0.x, y: p0.y + rz * ru }; vkLinks = rz < 0; if (f > 0.6 && f < 0.88) duik = [k0, j0, vkLinks]; }
@@ -1495,7 +1526,7 @@ window.CBSPELER = function(ctx){
           extra = ' translateY(' + (-Math.abs(Math.sin(t * 12 + i2 * 1.3 + k * 2)) * 3 * vo.s).toFixed(1) + 'px) rotate(' + (vo.l * 7).toFixed(1) + 'deg)';
         } else st.vp[vsl] = { x: p.x, y: p.y, s: 0, l: 0 };
         st.mtr[vsl] = tr(p) + RECHT;
-        el.style.transform = st.mtr[vsl] + extra + maatT;
+        el.style.transform = st.mtr[vsl] + extra + maatT + (gkKlein && gkKlein[0] === k && gkKlein[1] === i2 ? ' scale(' + gkKlein[2].toFixed(2) + ')' : '');
         schad[k][i2].style.transform = tr(p) + maatT;
         /* met rood van het veld: na de kaart verdwijnt het gezichtje */
         el.style.opacity = rood[k][i2] != null && t > rood[k][i2] ? '0' : wisselVaag && wisselVaag[0] === k && wisselVaag[1] === i2 ? '0.25' : '';
@@ -1527,6 +1558,40 @@ window.CBSPELER = function(ctx){
           if (!fz.kort){ ontvanger = fz.naar; lijn = [balPos, Bv, u]; }
         }
       }
+      /* (v775) de bal bij een doelpunt, in getekende procenten en pixels: zc is de hoogte van het midden, bs de schaal */
+      var gBal = null, doelBal = function(mq, T){
+        var lk = mq.k ? -1 : 1, xL = mq.k ? 1.905 : 98.095, xB = mq.k ? 0.95 : 99.05, dh = st.doelH || 20, bsN = 0.72 * maat, r0 = 7 * bsN;
+        var topC = Math.max(r0, dh - r0 - 1), zL = r0 + (topC - r0) * mq.mGz, yR = Math.max(45.4, Math.min(54.6, mq.mGy + (mq.mGy < 50 ? -0.35 : 0.35)));
+        var v = Math.max(8, (mq.mLv || 20) * 0.6825), t1 = Math.max(0.03, Math.min(0.16, Math.abs(xB - xL) / v));
+        if (T < mq.mLijn){
+          var u = Math.max(0, Math.min(1, (T - mq.vT) / Math.max(0.05, mq.mLijn - mq.vT))), mb = MOf.bal, x = mvx(mb.x), y;
+          if (mq.mKrap && mq.mP0){
+            /* krappe hoek: een boog (Bezier) van het schot via een punt 7 m voor het doel naar de korte hoek; de bal blijft voor de lijn tot hij binnen is */
+            var kP = mq.mP0, kCx = xL - lk * 7, kCy = mq.mGy + (kP.y - mq.mGy) * 0.3, kv = 1 - u;
+            x = kv * kv * kP.x + 2 * kv * u * kCx + u * u * xL; y = kv * kv * kP.y + 2 * kv * u * kCy + u * u * mq.mGy;
+          } else y = mb.y + (mq.mGy - mq.mLy) * u * u + (mq.mSoort === 'krul' ? (mq.pad[0][1] < 50 ? -1 : 1) * Math.sin(Math.PI * u) * 3.2 : 0);
+          var dl = Math.abs(x - xL);
+          var bs = maat * (1 - 0.28 * Math.max(0, Math.min(1, 1 - dl / 8))), rr = 7 * bs, srt = mq.kop ? 'kop' : mq.mKrap ? 'krul' : mq.mSoort;
+          var z0 = srt === 'kop' ? 24 * maat : srt === 'volley' ? 18 * maat : srt === 'omhaal' ? 22 * maat : rr, A = (srt === 'stift' ? 48 : srt === 'afstand' ? 14 : srt === 'krul' ? 7 : srt === 'intik' ? 0 : srt === 'kop' ? 3 : 5) * maat;
+          var zc = z0 * (1 - u) + zL * u + A * Math.sin(Math.PI * (srt === 'stift' ? Math.pow(u, 1.6) : u));   /* een stift piekt laat: vlak voor het doel nog hoog boven de keeper */
+          /* nooit over de lat het doel in: vlak voor de lijn duikt hij eronder */
+          zc = Math.max(rr, Math.min(zc, topC + dl * 6 * maat));
+          return { x: x, y: y, zc: zc, bs: bs, net: false, hit: false, zL: zL };
+        }
+        var d0 = T - mq.mLijn, xx, hb = 0, h0 = Math.max(0, zL - r0), yy;
+        if (stil){ var us2 = zacht(Math.min(1, d0 / 0.3)); return { x: xL + (xB - xL) * us2, y: mq.mGy + (yR - mq.mGy) * us2, zc: r0 + h0 * (1 - us2), bs: bsN, net: true, hit: d0 >= t1, dt: d0 - t1, zL: zL }; }
+        if (d0 < t1){ xx = xL + (xB - xL) * d0 / t1; hb = h0; yy = mq.mGy; }
+        else {
+          var d = d0 - t1, g = 320 * maat;
+          /* het net geeft mee en duwt de bal terug; ondertussen valt hij en stuitert hij twee keer na */
+          xx = d < 0.18 ? xB + lk * 0.55 * Math.sin(Math.PI * d / 0.18) : xB - lk * 0.12 * zacht(Math.min(1, (d - 0.18) / 0.3));
+          var tf = Math.sqrt(2 * h0 / g);
+          if (d < tf) hb = h0 - 0.5 * g * d * d;
+          else { var tt = d - tf, vb = 0.6 * g * tf; for (var nb = 0; nb < 2; nb++){ var tb = 2 * vb / g; if (tt < tb){ hb = vb * tt - 0.5 * g * tt * tt; break; } tt -= tb; vb *= 0.6; } }
+          yy = mq.mGy + (yR - mq.mGy) * zacht(Math.min(1, d / 0.9));
+        }
+        return { x: xx, y: yy, zc: r0 + Math.max(0, hb), bs: bsN, net: true, hit: d0 >= t1, dt: d0 - t1, zL: zL };
+      };
       if (MObal && MOf){
         /* de bal van de motor; bij een nieuwe bal (doelschop, aftrap) of na een sprong in de tijd niet glijden */
         balPos = { x: MOf.bal.x, y: MOf.bal.y, h: MOf.bal.h }; houder = MOf.houder >= 0 ? [MOf.houder >= 11 ? 1 : 0, MOf.houder % 11] : null; ontvanger = null; lijn = null;
@@ -1537,14 +1602,17 @@ window.CBSPELER = function(ctx){
         if ((MOf.nieuw && !vlieg) || st.moTel == null || Math.abs(MOf.tel - st.moTel) > 8) delete st.vis.bal;
         st.moTel = MOf.tel;
         var mq = (s.soort === 'kans' || herhaal) && s.mom ? s.mom : null;
-        if (mq && mq.mSoort && mq.mG != null && st.moT > mq.vT && st.moT < mq.mG){
-          var vu = (st.moT - mq.vT) / (mq.mG - mq.vT), boog = Math.sin(Math.PI * vu);
-          if (mq.mSoort === 'stift') balPos.h = Math.max(balPos.h || 0, boog * 1.15);
-          else if (mq.mSoort === 'afstand') balPos.h = Math.max(balPos.h || 0, boog * 0.4);
-          else if (mq.mSoort === 'volley' || mq.mSoort === 'omhaal') balPos.h = Math.max(balPos.h || 0, 0.6 * (1 - vu) + boog * 0.1);
-          else if (mq.mSoort === 'krul'){ balPos.y += (mq.pad[0][1] < 50 ? -1 : 1) * boog * 3.2; balPos.h = Math.max(balPos.h || 0, boog * 0.25); }
-        }
         if (panna && !herhaal){ var up = (st.moT - panna.t) / 0.4; if (up > 0 && up < 1){ var wp = Math.sin(Math.PI * up) * 0.85; balPos = { x: balPos.x + (MOf.x[panna.z] - balPos.x) * wp, y: balPos.y + (MOf.y[panna.z] - balPos.y) * wp, h: 0 }; } }
+        balPos.x = mvx(balPos.x);
+        /* (v775) een doelpunt: de bal houdt zijn vaart, komt laag, halfhoog of in de kruising binnen, raakt het net, valt, stuitert na en rolt uit.
+           Ligt hij later nog in het doel (tot de motor hem op de stip legt), dan op dezelfde plek in het net */
+        if (mq && mq.s === 'goal' && mq.mLijn != null && st.moT > mq.vT) gBal = doelBal(mq, st.moT);
+        else if (MOf.houder < 0 && (balPos.h || 0) < 0.6 && ((balPos.x < 1.905 && balPos.x > 0) || (balPos.x > 98.095 && balPos.x < 100)) && Math.abs(balPos.y - 50) < 5.38){ var gLg = null;
+          for (var gsi = 0; gsi < segs.length; gsi++){ var gsm = segs[gsi].mom; if (segs[gsi].soort === 'kans' && gsm && gsm.s === 'goal' && gsm.mLijn != null && gsm.mLijn <= st.moT && (gsm.k ? balPos.x < 50 : balPos.x > 50) && (!gLg || gsm.mLijn > gLg.mLijn)) gLg = gsm; }
+          /* alleen na een echt doelpunt: geen schot meer tussen die goal en nu (een schot over de lat landt achter het doel en blijft daar liggen) */
+          if (gLg && st.moT - gLg.mLijn < 60) for (var gse = 0; gse < MO.ev.length; gse++){ var gev = MO.ev[gse]; if (gev.t > st.moT) break; if (gev.s === 'schot' && gev.t > gLg.mLijn + 0.5){ gLg = null; break; } }
+          if (gLg && st.moT - gLg.mLijn < 60) gBal = doelBal(gLg, st.moT); }
+        if (gBal) balPos = { x: gBal.x, y: gBal.y, h: 0 };
       }
       for (var k4 = 0; k4 < 2; k4++) for (var i4 = 0; i4 < 11; i4++){
         var heeft = fasen || (MObal && MOf) ? !!(houder && houder[0] === k4 && houder[1] === i4) : (k4 === bezit) && (((s.soort === 'rust0' || s.soort === 'opbouw') && i4 === bk) || (s.soort === 'kans' && ((f < 0.3 && i4 === as) || (f >= 0.3 && f < 0.6 && i4 === sp))));
@@ -1623,8 +1691,9 @@ window.CBSPELER = function(ctx){
         });
         if (st.linH !== linH){ st.linH = linH; linG.innerHTML = linH; }
       }
-      if (MObal && MOf){ var hT = balPos.h || 0; if (st.balH != null && !st.snap && st.vis.bal && hT < st.balH - 0.02) balPos.h = st.balH + (hT - st.balH) * (1 - Math.exp(-st.dtv * 16)); st.balH = balPos.h || 0; } else st.balH = null;
+      if (MObal && MOf && !gBal){ var hT = balPos.h || 0; if (st.balH != null && !st.snap && st.vis.bal && hT < st.balH - 0.02) balPos.h = st.balH + (hT - st.balH) * (1 - Math.exp(-st.dtv * 16)); st.balH = balPos.h || 0; } else st.balH = null;
       balPos = glad('bal', balPos, MObal && MOf ? 55 : fasen ? (s.soort === 'kans' && f >= 0.6 ? 60 : 24) : s.soort === 'kans' ? (f < 0.18 ? 7 : 40) : s.soort === 'pen' ? 30 : 6);
+      if (gBal){ balPos = { x: gBal.x, y: gBal.y, h: 0 }; st.vis.bal = { x: gBal.x, y: gBal.y, vx: 0, vy: 0 }; st.balH = 0; }
       st.balVorig = { x: balPos.x, y: balPos.y };
       /* de scheidsrechter loopt mee, schuin achter het spel en nooit in de baan van de bal */
       if (scheids){
@@ -1652,17 +1721,18 @@ window.CBSPELER = function(ctx){
       if (!vijfEl && vijfM && $('cbMannen')){ vijfEl = document.createElement('i'); vijfEl.className = 'cb-vijf'; vijfEl.id = 'cbVijf'; vijfEl.setAttribute('aria-hidden', 'true'); $('cbMannen').appendChild(vijfEl); }
       if (vijfEl){ vijfEl.classList.toggle('aan', !!vijfM); if (vijfM) vijfEl.style.transform = tr(vijfM) + RECHT + maatT; }
       /* de bal: hoog in de lucht groter, met een schaduw op het gras en een spoortje erachter */
-      var hoog = balPos.h || 0;
+      var hoog = gBal ? Math.max(0, (gBal.zc - 7 * gBal.bs) / 34) : balPos.h || 0;
       /* de bal rolt: hij draait met de afstand die hij aflegt */
       var bv0 = st.balVorig2 || balPos; st.balRot = st.snap ? 0 : ((st.balRot || 0) + Math.hypot((balPos.x - bv0.x) * 1.05, (balPos.y - bv0.y) * 0.68) * 38) % 360; st.balVorig2 = { x: balPos.x, y: balPos.y };
-      var balS = (1 + hoog * 0.3) * maat;
+      /* (v775) bij een doelpunt: hoe hoger de bal, hoe groter, en de schaduw blijft op het gras achter (schuin onder de bal) */
+      var gHz = gBal ? Math.max(0, gBal.zc - 7 * gBal.bs) : 0, balS = gBal ? gBal.bs * (1 + Math.min(0.45, gHz / (40 * maat))) : (1 + hoog * 0.18) * maat;
       /* in het doel: de bal ligt in het net (iets voor de achterkant, laag, kleiner, met de mazen eroverheen) en niet erbovenop */
-      var inNet = (s.soort === 'kans' && s.mom && s.mom.s === 'goal' || s.soort === 'pen' && s.pen && s.pen.raak) && (balPos.x > 98.3 || balPos.x < 1.7) && Math.abs(balPos.y - 50) < 5.6;
-      /* het net vangt de bal op: in een paar beelden kleiner en naar de grond, niet in een keer */ var netT = inNet ? 1 : 0; st.netU = st.snap || st.netU == null ? netT : st.netU + (netT - st.netU) * (1 - Math.exp(-(st.dtv || 0.016) * (inNet ? 13 : 40))); var nU = st.netU < 0.01 ? 0 : st.netU > 0.99 ? 1 : st.netU; var netP = { x: balPos.x > 50 ? Math.min(balPos.x, 99.1) : Math.max(balPos.x, 0.9), y: Math.max(46, Math.min(54, balPos.y)) }, balP = nU ? { x: balPos.x + (netP.x - balPos.x) * nU, y: balPos.y + (netP.y - balPos.y) * nU } : balPos;
-      balS *= 1 - 0.2 * nU;
+      var inNet = gBal ? !!gBal.net : (s.soort === 'kans' && s.mom && s.mom.s === 'goal' || s.soort === 'pen' && s.pen && s.pen.raak) && (balPos.x > 98.3 || balPos.x < 1.7) && Math.abs(balPos.y - 50) < 5.6;
+      /* het net vangt de bal op: in een paar beelden kleiner en naar de grond, niet in een keer (bij een doelpunt doet doelBal dat) */ var netT = inNet && !gBal ? 1 : 0; st.netU = st.snap || st.netU == null ? netT : st.netU + (netT - st.netU) * (1 - Math.exp(-(st.dtv || 0.016) * (inNet ? 13 : 40))); var nU = st.netU < 0.01 ? 0 : st.netU > 0.99 ? 1 : st.netU; var netP = { x: balPos.x > 50 ? Math.min(balPos.x, 99.1) : Math.max(balPos.x, 0.9), y: Math.max(46, Math.min(54, balPos.y)) }, balP = nU ? { x: balPos.x + (netP.x - balPos.x) * nU, y: balPos.y + (netP.y - balPos.y) * nU } : balPos;
+      balS *= 1 - 0.2 * nU; if (gBal) balP = { x: gBal.x, y: gBal.y };
       if (inNet !== !!st.inNet){ st.inNet = inNet; bal.classList.toggle('innet', inNet); }
       /* de bal staat rechtop: til hem zijn eigen straal op, anders zakt de onderste helft door het gras */
-      bal.style.transform = tr(balP) + ' translateZ(' + ((1 - nU) * (hoog * 34 + Math.max(0, 10 * balS - 6))).toFixed(1) + 'px)' + BALRECHT + ' scale(' + balS.toFixed(2) + ') rotate(' + (nU >= 1 ? 0 : st.balRot).toFixed(0) + 'deg)';
+      bal.style.transform = tr(balP) + ' translateZ(' + (gBal ? gBal.zc - 6 : (1 - nU) * (hoog * 34 + Math.max(0, 10 * balS - 6))).toFixed(1) + 'px)' + BALRECHT + ' scale(' + balS.toFixed(2) + ') rotate(' + (nU >= 1 || (gBal && gBal.net && gBal.hit && gBal.zc - 7 * gBal.bs < 0.3) ? 0 : st.balRot).toFixed(0) + 'deg)';
       /* een ring op de plek van het schot */
       var pof = $('cbPof'), schiet = (s.soort === 'kans' && f >= 0.62 && f < 0.7 && !pluk) || (s.soort === 'pen' && f >= 0.56 && f < 0.64), pofSl = segNr + (herhaal ? 'h' : '');
       if (pof && schiet && !stil && st.pofSeg !== pofSl){ st.pofSeg = pofSl; pof.style.transform = tr(balPos); pof.classList.remove('ga'); void pof.offsetWidth; pof.classList.add('ga'); }
@@ -1670,7 +1740,7 @@ window.CBSPELER = function(ctx){
       var sl3 = $('cbSchotL'), fsch = herhaal && fasen ? fasen.filter(function(x){ return x.schot; })[0] : null;
       var mL = herhaal && MO && MOf && s.mom && s.mom.mL && st.moT != null && st.moT >= s.mom.mL.a ? s.mom.mL : null;
       if (sl3){
-        if (mL){ var l0 = mL.p0 || (mL.p0 = { x: MO.op(mL.a).bal.x, y: MO.op(mL.a).bal.y }), l1 = MO.op(Math.min(st.moT, mL.b)).bal;
+        if (mL){ var l0 = mL.p0 || (mL.p0 = { x: mvx(MO.op(mL.a).bal.x), y: MO.op(mL.a).bal.y }), l1r = MO.op(Math.min(st.moT, mL.b)).bal, l1 = gBal ? (gBal.net ? { x: s.mom.k ? 1.905 : 98.095, y: s.mom.mGy } : balP) : { x: mvx(l1r.x), y: l1r.y };
           var u1 = op ? [l0.y, 100 - l0.x] : [l0.x, l0.y], u2 = op ? [l1.y, 100 - l1.x] : [l1.x, l1.y];
           sl3.setAttribute('x1', u1[0].toFixed(2)); sl3.setAttribute('y1', u1[1].toFixed(2)); sl3.setAttribute('x2', u2[0].toFixed(2)); sl3.setAttribute('y2', u2[1].toFixed(2)); sl3.style.opacity = '0.9';
         } else if (fsch && f >= fsch.a){
@@ -1678,14 +1748,16 @@ window.CBSPELER = function(ctx){
           sl3.setAttribute('x1', w1[0].toFixed(2)); sl3.setAttribute('y1', w1[1].toFixed(2)); sl3.setAttribute('x2', w2[0].toFixed(2)); sl3.setAttribute('y2', w2[1].toFixed(2)); sl3.style.opacity = '0.9';
         } else sl3.style.opacity = '0';
       }
-      schaduw.style.transform = tr(balPos) + ' scale(' + ((1 - hoog * 0.35) * maat).toFixed(2) + ')'; schaduw.style.opacity = (0.55 - hoog * 0.3).toFixed(2);
-      st.spoor = (s.soort === 'kans' && f < 0.8) || hoog > 0.15 ? [{ p: balPos, h: hoog }].concat((st.spoor || []).slice(0, 7)) : [];
+      schaduw.style.transform = tr(balP) + (gBal ? ' translate(' + (gHz * 0.35).toFixed(1) + 'px,' + (gHz * 0.8).toFixed(1) + 'px) scale(' + (Math.max(0.45, 1 - gHz / 45) * gBal.bs).toFixed(2) + ')' : ' scale(' + (Math.max(0.35, 1 - hoog * 0.35) * maat).toFixed(2) + ')'); schaduw.style.opacity = (gBal ? Math.max(0.2, 0.55 - gHz / 70) : Math.max(0.15, 0.55 - hoog * 0.3)).toFixed(2);
+      st.spoor = gBal && gBal.net ? [] : (s.soort === 'kans' && f < 0.8) || hoog > 0.15 ? [{ p: balPos, h: hoog }].concat((st.spoor || []).slice(0, 7)) : [];
       sporen.forEach(function(el, n){ var q = st.spoor[2 * n + 2]; el.style.opacity = q ? (0.45 - n * 0.1).toFixed(2) : '0'; if (q) el.style.transform = tr(q.p) + ' translateZ(' + (q.h * 34).toFixed(1) + 'px)' + BALRECHT; });
       /* een naamkaartje boven de schutter, vlak voor het schot */
       var nk = $('cbNaamkaart');
       var toon = null;
-      if (s.soort === 'kans' && !s.mom.sh) toon = f < 0.75 ? ontvanger || houder : null;
-      else if (s.soort === 'kans' && f > 0.25 && f < 0.78) toon = [s.mom.k, s.mom.sp];
+      /* (v775) bij een doelpunt (live, samenvatting en herhaling) gaat het kaartje weg zodra het schot vertrekt: het mag het doel niet bedekken */
+      var nkWeg = s.soort === 'kans' && s.mom && s.mom.s === 'goal' && (f >= 0.6 || (MOe && s.mom.vT != null && st.moT > s.mom.vT + 0.15));
+      if (s.soort === 'kans' && !s.mom.sh) toon = f < 0.75 && !nkWeg ? ontvanger || houder : null;
+      else if (s.soort === 'kans' && f > 0.25 && f < 0.78 && !nkWeg) toon = [s.mom.k, s.mom.sp];
       else if (s.soort === 'opbouw' || (s.soort === 'rust0' && s.verlies) || s.soort === 'na') toon = ontvanger || houder;
       else if (s.soort === 'kaart' && f >= 0.3) toon = [s.mom.k, s.mom.sp];
       else if (st.samen && s.samNoot && s.samNoot.sp != null) toon = [s.samNoot.k, s.samNoot.sp];
@@ -1699,10 +1771,23 @@ window.CBSPELER = function(ctx){
         var wp = $('cbWipe'); if (wp && !stil && !st.snap){ wp.style.setProperty('--wk', ring[s.mom ? s.mom.k : 0]); wp.classList.remove('ga'); void wp.offsetWidth; wp.classList.add('ga'); }
       }
       /* het net bolt op bij een goal */
-      var bolt = (s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.745) || (s.soort === 'pen' && s.pen.raak && f >= 0.68 && f < 0.95);
+      var gTr = s.soort === 'kans' && s.mom && s.mom.s === 'goal' && MOe && s.mom.mLijn != null ? s.mom : null;
+      var bolt = (s.soort === 'kans' && s.mom.s === 'goal' && (gTr ? !!(gBal && gBal.hit) : f >= 0.745)) || (s.soort === 'pen' && s.pen.raak && f >= 0.68 && f < 0.95);
       /* het echte doel in 3D deukt naar achteren uit en het net licht even op; er ligt geen plat net meer op het gras */
       var bolKant = bolt ? ((s.soort === 'pen' ? true : !s.mom.k) ? (op ? 'b' : 'r') : (op ? 'o' : 'l')) : '';
-      if (st.bolKant !== bolKant || bolKant){ var doelen = document.querySelectorAll('#cbWedVeld .cb-doel3d'); for (var idl = 0; idl < doelen.length; idl++){ var aanB = !!bolKant && doelen[idl].classList.contains(bolKant); if (aanB !== doelen[idl].classList.contains('bol')) doelen[idl].classList.toggle('bol', aanB); } st.bolKant = bolKant; }
+      if (st.bolKant !== bolKant || bolKant){ var doelen = document.querySelectorAll('#cbWedVeld .cb-doel3d'); for (var idl = 0; idl < doelen.length; idl++){ var aanB = !!bolKant && doelen[idl].classList.contains(bolKant);
+          if (aanB && !doelen[idl].classList.contains('bol')){ var ach = doelen[idl].querySelector('.achter'); if (ach && !ach.querySelector('.bult')){ var bu = document.createElement('b'); bu.className = 'bult'; ach.appendChild(bu); }
+            doelen[idl].style.setProperty('--nb', (gTr ? (gTr.mGy - 44.6) / 10.8 * 100 : 50).toFixed(1) + '%'); doelen[idl].style.setProperty('--nz', (gTr && gBal ? Math.max(18, Math.min(82, gBal.zL / (st.doelH || 20) * 100)) : 35).toFixed(1) + '%'); }
+          if (aanB !== doelen[idl].classList.contains('bol')) doelen[idl].classList.toggle('bol', aanB);
+          /* (v775) de deuk loopt op de tijd van de wedstrijd (pauzeren en zoeken kloppen): naar buiten, twee keer natrillen, dan weg.
+             Hij blijft op het achternet (hooguit 0,16 van de doelhoogte uit het vlak); bij verminderde beweging staat hij even stil en verdwijnt */
+          var buE = doelen[idl].querySelector('.bult');
+          if (buE){ var bdT = aanB ? (gTr && gBal ? gBal.dt : (f - 0.68) * (s.duur || 4)) : -1;
+            if (bdT == null || bdT < 0 || bdT > 1.2){ if (buE.style.opacity !== '0') buE.style.opacity = '0'; }
+            else { var bdU = doelen[idl].classList.contains('r') || doelen[idl].classList.contains('o') ? -1 : 1, bdZ = stil ? 0.1 : 0.16 * Math.exp(-3 * bdT) * Math.cos(bdT * 12) * Math.min(1, bdT / 0.05);
+              buE.style.opacity = (Math.min(1, bdT / 0.04) * (bdT < 0.5 ? 1 : Math.max(0, 1 - (bdT - 0.5) / 0.6))).toFixed(2);
+              buE.style.transform = 'translateZ(' + (bdU * Math.max(-0.03, bdZ) * (st.doelH || 20)).toFixed(1) + 'px) scale(' + (0.7 + 0.3 * Math.min(1, bdT / 0.08)).toFixed(2) + ')'; } } }
+        st.bolKant = bolKant; }
       /* de camera: bij een kans iets dichterbij, bij de herhaling van een goal nog dichterbij */
       if (!stil){
         var cam = st.cam || (st.cam = { z: 1, x: 0, y: 0 }), stad = $('cbStadion'), lens = $('cbLens');
@@ -1710,12 +1795,22 @@ window.CBSPELER = function(ctx){
         var zSpel = s.soort === 'rust0' ? (s.fout || s.actie ? 1.2 : 1.1) : s.soort === 'opbouw' ? 1.16 : s.soort === 'aftrap' ? 1.05 : 0;
         var zDoel = herhaal ? 1.6 + 0.4 * zacht(fase(0.5, 0.66)) : s.soort === 'kans' ? 1.16 + 0.28 * zacht(fase(0.3, 0.6)) : s.soort === 'kaart' ? 1.1 + 0.16 * zacht(Math.min(fase(0.05, 0.3), 1 - fase(0.8, 1))) : s.soort === 'na' ? 1.34 - 0.24 * zacht(fase(0.4, 1)) : zSpel || 1;
         /* op een staand scherm zijn de gezichtjes al groot: daar zoomt de camera maar half zo ver in */
-        if (op) zDoel = herhaal ? 1.85 : 1 + (zDoel - 1) * 0.5;
+        if (op) zDoel = herhaal ? 1.85 - (s.mom && s.mom.s === 'goal' ? 0.3 * zacht(fase(0.55, 0.66)) : 0) : 1 + (zDoel - 1) * 0.5;
+        /* (v775) op een staand scherm (live en samenvatting) zoomt de camera bij een doelpunt iets in, zodat hij het doel onder de scorebalk vandaan kan halen */
+        if (op && !herhaal && s.soort === 'kans' && s.mom && s.mom.s === 'goal' && s.mom.mLijn != null) zDoel = Math.max(zDoel, 1 + 0.25 * zacht(fase(0.5, 0.64)));
         if (stad && lens){
           var lr = lens.getBoundingClientRect(), brr = bal.getBoundingClientRect();
           var qx = cam.x + (brr.left + brr.width / 2 - lr.left - stad.offsetLeft - cam.x) / cam.z, qy = cam.y + (brr.top + brr.height / 2 - lr.top - stad.offsetTop - cam.y) / cam.z;
-          var hSch = herhaal && s.mom && s.mom.sp >= 0 && mannen[s.mom.k] ? mannen[s.mom.k][s.mom.sp] : null, hW = hSch ? 0.3 * (1 - zacht(fase(0.66, 0.8))) : 0;
+          var hSch = herhaal && s.mom && s.mom.sp >= 0 && mannen[s.mom.k] ? mannen[s.mom.k][s.mom.sp] : null, hW = hSch ? 0.3 * (1 - zacht(fase(s.mom.s === 'goal' ? 0.56 : 0.66, s.mom.s === 'goal' ? 0.62 : 0.8))) : 0;
           if (hW > 0){ var srr = hSch.getBoundingClientRect(); if (srr.width){ qx += (cam.x + (srr.left + srr.width / 2 - lr.left - stad.offsetLeft - cam.x) / cam.z - qx) * hW; qy += (cam.y + (srr.top + srr.height / 2 - lr.top - stad.offsetTop - cam.y) / cam.z - qy) * hW; } }
+          /* (v775) bij een doelpunt kijkt de camera naar een punt tussen de bal en het doel, en zet dat punt aan de kant van het doel in beeld */
+          var gCm = s.soort === 'kans' && s.mom && s.mom.s === 'goal' && s.mom.mLijn != null ? s.mom : null, gWc = gCm ? (herhaal ? 0.7 : 0.55) * zacht(fase(0.5, 0.64)) : 0;
+          if (gWc > 0 && zDoel > 1.02){ var gEl = document.querySelector('#cbWedVeld .cb-doel3d.' + (gCm.k ? (op ? 'o' : 'l') : (op ? 'b' : 'r')));
+            if (gEl){ var grr = gEl.getBoundingClientRect(), gqx = cam.x + (grr.left + grr.width / 2 - lr.left - stad.offsetLeft - cam.x) / cam.z, gqy = cam.y + (grr.top + grr.height / 2 - lr.top - stad.offsetTop - cam.y) / cam.z;
+              var gpx = qx + (gqx - qx) * 0.55, gpy = qy + (gqy - qy) * 0.55, gSx = (op ? 0.5 : gCm.k ? 0.4 : 0.6) * lr.width - stad.offsetLeft, gSy = (op ? (gCm.k ? 0.6 : 0.4) : 0.5) * lr.height - stad.offsetTop;
+              var gMx = (op ? 0.05 : 0.14) * lr.width / (zDoel - 1), gMy = (op ? 0.16 : 0.05) * lr.height / (zDoel - 1);
+              var gOx = Math.max(-gMx, Math.min(stad.offsetWidth + gMx, (zDoel * gpx - gSx) / (zDoel - 1))), gOy = Math.max(-gMy, Math.min(stad.offsetHeight + gMy, (zDoel * gpy - gSy) / (zDoel - 1)));
+              qx += (gOx - qx) * gWc; qy += (gOy - qy) * gWc; } }
           if (st.snap || !st.camKlaar){ cam.z = zDoel; cam.x = qx; cam.y = qy; st.camKlaar = true; }
           else { var kz = 1 - Math.exp(-st.dtv * 2.2), kf = 1 - Math.exp(-st.dtv * 3.5); cam.z += (zDoel - cam.z) * kz; cam.x += (qx - cam.x) * kf; cam.y += (qy - cam.y) * kf; }
           if (cam.z < 1.003){ if (stad.style.transform) stad.style.transform = ''; }
@@ -1738,7 +1833,8 @@ window.CBSPELER = function(ctx){
           if (f >= 0.62 && !pluk) klank(kopper ? '~kop' : '~schot', segNr + 't');
           if ((s.mom.extra === 'paal' || s.mom.extra === 'lat') && (s.mom.mPt != null && MOe ? st.moT >= s.mom.mPt : f >= 0.75)) klank('~paal', segNr + 'p');
           if (s.mom.extra === 'buitenspel' && !s.mom.var && f >= 0.79) klank('fluit', segNr + 'f');
-          if (f >= 0.77 && s.mom.extra !== 'paal' && s.mom.extra !== 'lat') klank(s.mom.s === 'goal' ? '~goal' : s.mom.s === 'redding' ? '~redding' : '~mis', segNr + 'u', s.mom.mBijna ? 1.6 : 1);
+          if (gTr && gBal && gBal.hit) klank('~net', segNr + 'n');
+          if ((gTr ? st.moT >= gTr.mLijn + 0.05 : f >= 0.77) && s.mom.extra !== 'paal' && s.mom.extra !== 'lat') klank(s.mom.s === 'goal' ? '~goal' : s.mom.s === 'redding' ? '~redding' : '~mis', segNr + 'u', s.mom.mBijna ? 1.6 : 1);
         }
         if (s.soort === 'kaart' && f >= 0.3) klank('fluit', segNr + 'f');
         if (s.soort === 'rust0' && s.fout && f >= 0.32) klank('fluit', segNr + 'f');
@@ -1748,7 +1844,7 @@ window.CBSPELER = function(ctx){
         if (s.soort === 'pen'){ if (f < 0.3) klank('~stilte', segNr + 's'); if (f >= 0.56) klank('~schot', segNr + 't'); if (f >= 0.68) klank(s.pen.raak ? '~net' : '~mis', segNr + 'u'); if (f >= 0.72 && s.pen.raak) klank('~goal', segNr + 'g'); }
       }
       /* goal: het publiek springt en er spatten vonken in de kleur van de ploeg (een keer per goal) */
-      var juich = s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.75;
+      var juich = s.soort === 'kans' && s.mom.s === 'goal' && (gTr ? st.moT >= gTr.mLijn : f >= 0.75);
       $('cbStadion').classList.toggle('juich', juich);
       if (juich && !herhaal && !st.gevierd[segNr]){
         st.gevierd[segNr] = 1;
@@ -1829,7 +1925,7 @@ window.CBSPELER = function(ctx){
       /* de scorebalk linksboven: stand en een lopende klok */
       var bS = $('cbBugS');
       if (bS){
-        var scN = s.soort === 'kans' && s.mom.s === 'goal' && f >= 0.75 && !herhaal ? s.mom.stand : s0.sc || [0, 0], scT = scN[0] + ' - ' + scN[1];
+        var scN = s.soort === 'kans' && s.mom.s === 'goal' && (MOe && s.mom.mLijn != null && st.moT != null ? st.moT >= s.mom.mLijn : f >= 0.75) && !herhaal ? s.mom.stand : s0.sc || [0, 0], scT = scN[0] + ' - ' + scN[1];
         if (st.bugS !== scT){ var eerst = st.bugS == null || st.snap; st.bugS = scT; bS.textContent = scT; if (!eerst && !stil){ bS.classList.remove('flits'); void bS.offsetWidth; bS.classList.add('flits'); } }
         var klokT = '0:00';
         if (s0.soort === 'rust') klokT = 'rust'; else if (s0.soort === 'eind') klokT = 'einde'; else if (s0.soort === 'pen' || s0.soort === 'pens') klokT = 'strafsch.';
