@@ -197,9 +197,9 @@
 .cb-roep.goal{background:#EA9836;color:#14224C;font-size:1.2rem;box-shadow:0 0 30px rgba(234,152,54,.7)}
 .cb-roep[hidden]{display:none}
 .cb-bediening{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.cb-tijdlijn{position:relative;flex:1;min-width:160px;display:flex;align-items:center}
-.cb-tijdlijn input{width:100%;accent-color:#83A5F2;min-height:32px}
-.cb-tijdlijn>span:last-child{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}.cb-tijdlijn i{position:absolute;top:50%;width:4px;height:14px;border-radius:2px;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #0B1029}
+.cb-schuif{position:relative;flex:1;min-width:160px;display:flex;align-items:center}
+.cb-schuif input{width:100%;accent-color:#83A5F2;min-height:32px}
+.cb-schuif>span:last-child{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}.cb-schuif i{position:absolute;top:50%;width:4px;height:14px;border-radius:2px;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #0B1029}
 .cb-verslag{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:360px;overflow:auto}
 .cb-verslag li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;background:rgb(var(--op) / .05);border-radius:10px;padding:7px 10px;font-size:.82rem;line-height:1.4}
 .cb-verslag li b{color:#EA9836}.cb-verslag li.goal{background:rgba(234,152,54,.16)}
@@ -293,7 +293,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 /* opstelling: vier keuzes in twee kolommen, de tip van de assistent */
 .cb-seg.cb-vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cb-seg.cb-vier button{min-height:40px;line-height:1.2;padding:4px 8px}
 .cb-tip{border-color:rgba(131,165,242,.6);background:linear-gradient(160deg,rgba(131,165,242,.16),transparent 60%),var(--kaart);font-size:.85rem;line-height:1.5;color:var(--zacht)}.cb-tip b{color:var(--ink)}
-.cb-wiewissel .cb-seg button{min-height:36px;padding:0 10px;font-size:.78rem}.cb-wiewissel .cb-eerst button[aria-pressed="false"]{border-style:solid;opacity:.85;text-decoration:none}.cb-eerst button b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#EA9836;color:#14224C;font-size:.7rem;margin-right:2px}.cb-openbaar small{color:var(--zacht)}.cb-reeks{display:inline-flex;gap:3px}.cb-wiewissel .cb-seg button small{opacity:.7;font-weight:600;margin-left:2px}.cb-wiewissel .cb-seg button[aria-pressed="false"]{border-style:dashed;opacity:.6;text-decoration:line-through}
+.cb-wiewissel .cb-seg button{min-height:36px;padding:0 10px;font-size:.78rem}.cb-wiewissel .cb-seg.cb-eerst button[aria-pressed="false"]{border-style:solid;opacity:.85;text-decoration:none}.cb-eerst button b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#EA9836;color:#14224C;font-size:.7rem;margin-right:2px}.cb-openbaar small{color:var(--zacht)}.cb-reeks{display:inline-flex;gap:3px}.cb-wiewissel .cb-seg button small{opacity:.7;font-weight:600;margin-left:2px}.cb-wiewissel .cb-seg button[aria-pressed="false"]{border-style:dashed;opacity:.6;text-decoration:line-through}
 .cb-vink{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink);cursor:pointer}.cb-vink input{width:18px;height:18px;accent-color:#EA9836}
 .cb-veld select{min-height:40px}
 /* legendes: goud */
@@ -465,8 +465,8 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-herhaal{position:absolute;right:10px;bottom:10px;z-index:5;padding:3px 10px;border-radius:6px;background:#F26749;color:#FBF6F1;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .cb-vonk{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:2px;z-index:4;transform:var(--pos);animation:cb-vonk 1.1s ease-out forwards;pointer-events:none}
 @keyframes cb-vonk{to{transform:var(--pos) translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
-.cb-tijdlijn i.mk-kaart{width:6px;height:9px;border-radius:1.5px}.cb-tijdlijn i.mk-geel{background:#F2D649}.cb-tijdlijn i.mk-rood{background:#F26749}
-.cb-tijdlijn i.mk-kans{width:5px;height:5px;border-radius:50%;opacity:.6;box-shadow:none}
+.cb-schuif i.mk-kaart{width:6px;height:9px;border-radius:1.5px}.cb-schuif i.mk-geel{background:#F2D649}.cb-schuif i.mk-rood{background:#F26749}
+.cb-schuif i.mk-kans{width:5px;height:5px;border-radius:50%;opacity:.6;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.cb-stadion.juich .cb-tribunes i{animation:none}}
 @media(max-width:720px){.cb-stadion{--pt:calc(var(--rij) / 2 + 12px);--pz:calc(var(--rij) / 2)}.cb-stadion.cb-3dst{--pt:calc(var(--rij) * 1.7 + 12px);--pz:calc(var(--rij) * .55);padding-bottom:calc(var(--rij) * .6)}}
 /* de kleedkamer: links het voorbeeld (blijft staan bij scrollen), rechts tabjes */
@@ -737,7 +737,7 @@ html.cb-lot-open{overflow:hidden}
 .kr-lees{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(20,34,76,.16);border-left:4px solid #204ECF;border-radius:8px;background:rgba(131,165,242,.12)}.kr-lees p{margin:0 0 8px;font-size:.84rem}.kr-lees p b{display:block;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#204ECF;margin-bottom:2px}.kr-lees-o{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.kr-lees-o button{font:inherit;font-size:.8rem;padding:6px 10px;border-radius:8px;border:1px solid rgba(20,34,76,.25);background:#FBF6F1;color:#14224C;cursor:pointer}.kr-lees-o button:hover:not(:disabled){border-color:#204ECF}.kr-lees-o button.goed{background:#204ECF;border-color:#204ECF;color:#FBF6F1}.kr-lees-o button.fout{background:#FCDED6;border-color:#F26749}.kr-lees small{font-size:.7rem;color:#5a6488}.kr-lees-al{font-size:.78rem!important;color:#5a6488}
 .kr-column{display:flex;align-items:center;gap:12px;margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#FCDED6}.kr-column svg{width:54px;height:54px;flex:none}.kr-column div{display:grid;line-height:1.25}.kr-column b{font-family:Caveat,cursive;font-size:1.4rem;color:#14224C}.kr-column span{font-size:.74rem;color:#5a6488}
 .kr-poll{margin:8px 0 10px;padding:12px 14px;border-radius:10px;background:#14224C;color:#FBF6F1}.kr-poll>p{margin:0 0 8px;font-weight:600;font-size:.86rem}.kr-poll ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.kr-poll li{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;background:rgba(251,246,241,.08);overflow:hidden;font-size:.8rem}.kr-poll li i{position:absolute;inset:0 auto 0 0;background:rgba(131,165,242,.35);z-index:0}.kr-poll li.top i{background:rgba(234,152,54,.55)}.kr-poll li span,.kr-poll li b{position:relative;z-index:1}.kr-poll li.mijn span{text-decoration:underline;text-underline-offset:3px}.kr-poll li:has(button){padding:0;background:none}.kr-poll button{width:100%;text-align:left;font:inherit;font-size:.8rem;padding:7px 10px;border-radius:7px;border:1px solid rgba(251,246,241,.3);background:rgba(251,246,241,.08);color:#FBF6F1;cursor:pointer}.kr-poll button:hover:not(:disabled){border-color:#F2D649}.kr-poll small{display:block;margin-top:8px;font-size:.7rem;color:rgba(251,246,241,.7)}
-.cb-tijdlijn{margin-bottom:16px;text-align:left;align-items:stretch}.cb-tijdlijn .cb-tl{width:100%}.cb-tijdlijn .cb-rij{justify-content:space-between}.cb-tl{list-style:none;margin:6px 0 0;padding:18px 2px 6px 6px;justify-content:flex-start;display:flex;gap:0;overflow-x:auto;position:relative;scrollbar-width:thin}
+.cb-clubtijdlijn{margin-bottom:16px;text-align:left}.cb-clubtijdlijn .cb-tl{width:100%}.cb-clubtijdlijn .cb-rij{justify-content:space-between}.cb-tl{list-style:none;margin:6px 0 0;padding:18px 2px 6px 6px;justify-content:flex-start;display:flex;gap:0;overflow-x:auto;position:relative;scrollbar-width:thin}
 .cb-tl li{position:relative;flex:0 0 140px;padding:30px 12px 0 4px;display:grid;align-content:start;gap:2px}
 .cb-tl li::before{content:"";position:absolute;left:0;right:0;top:40px;height:3px;background:rgb(var(--op) / .12)}
 .cb-tl li i{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.72rem;background:#83A5F2;color:#14224C;margin:-2px 0 6px;box-shadow:0 0 0 3px var(--kaart, #fff)}
@@ -1280,7 +1280,7 @@ html.cb-volopen{overflow:hidden}
 .cb-tv.vol .cb-bediening{width:100%;max-width:1180px;justify-content:center;flex:none}
 .cb-tv.vol .cb-knop{background:#14224C;color:#FBF6F1;border-color:rgba(251,246,241,.4)}
 .cb-tv.vol .cb-knop[aria-pressed="true"]{background:#F2D649;color:#14224C;border-color:#F2D649}
-.cb-tv.vol .cb-tijdlijn{flex:1 1 140px;min-width:110px}
+.cb-tv.vol .cb-schuif{flex:1 1 140px;min-width:110px}
 @media(min-width:900px){.cb-tv.vol .cb-bediening{flex-wrap:nowrap}.cb-tv.vol .cb-knop{white-space:nowrap}}
 .cb-lens .cb-tvstats{transform:translate(-50%,-50%) scale(var(--vols,1))}
 @media(min-width:721px){
@@ -2216,13 +2216,6 @@ html.cb-volopen{overflow:hidden}
 .cb-scheids.toont.rood .cb-skaart{background:#E5372B}
 @media (prefers-reduced-motion:reduce){.cb-skaart{transition:none}}
 /* (v761) tactiek: plan voorop, drie grote knoppen en wat het doet tegen de tegenstander */
-.cb-plantitel i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#204ECF;color:#fff;font-style:normal;font-size:.72rem;margin-right:6px}
-.cb-plankaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
-.cb-plankaarten button{display:grid;gap:1px;text-align:left;min-height:52px;padding:6px 10px;border:2px solid var(--ink);border-radius:12px;background:var(--kaart);color:var(--ink);font:inherit;cursor:pointer}
-.cb-plankaarten button b{font-size:.86rem;font-weight:600}
-.cb-plankaarten button small{font-size:.72rem;color:var(--zacht)}
-.cb-plankaarten button[aria-pressed="true"]{background:#204ECF;border-color:#14224C;color:#fff;box-shadow:0 3px 0 #14224C}
-.cb-plankaarten button[aria-pressed="true"] small{color:#fff}
 .cb-stap2{display:block;margin-top:14px}
 .cb-snelkop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
 .cb-snelkop b{font-weight:600;font-size:.9rem;color:var(--ink)}
@@ -2235,20 +2228,6 @@ html.cb-volopen{overflow:hidden}
 .cb-tktegen p.sterk{background:rgba(131,165,242,.24)}
 .cb-tktegen p.zwak{background:rgba(242,103,73,.2)}
 .cb-tktegen p b{font-weight:600}
-/* (v762) tactiek breed onder het veld */
-.cb-tkbreed{display:grid;gap:10px;margin-top:6px;padding-top:16px;border-top:1.5px solid var(--rand)}
-.cb-tkbreed h3{margin:0}
-.cb-tkbreed .cb-plannen{margin-top:0;gap:8px}
-.cb-tkbreed .cb-plankaarten{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
-.cb-tkbreed .cb-plankaarten button{grid-template-columns:1fr;gap:8px;padding:10px;border-width:1.5px;border-color:var(--rand);border-radius:14px;transition:transform .15s ease,border-color .15s ease}
-.cb-tkbreed .cb-plankaarten button:hover{border-color:#83A5F2;transform:translateY(-1px)}
-.cb-tkbreed .cb-plankaarten button span{display:grid;gap:1px}
-.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{background:var(--kaart);color:var(--ink);border:2.5px solid #204ECF;box-shadow:0 3px 0 #204ECF;padding:9px}
-.cb-tkbreed .cb-plankaarten button[aria-pressed="true"] small{color:var(--zacht)}
-.cb-tkbreed .cb-plankaarten button{min-height:60px;align-content:center}
-.cb-tkbreed .cb-kasttabs{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;border-bottom:0;padding-bottom:0}
-.cb-tkbreed .cb-kasttabs button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--rand);font-size:.82rem}
-.cb-tkbreed .cb-kasttabs button[aria-selected="true"]{background:#14224C;border-color:#14224C;color:#FBF6F1;box-shadow:none}
 .cb-snelvak{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:start}
 .cb-snelvak .cb-thuisuit,.cb-snelvak .cb-tkkost,.cb-fijnvak .cb-thuisuit{grid-column:1 / -1}
 .cb-snelvak .cb-snelveld,.cb-fijnvak > .cb-veld:not(.cb-thuisuit){padding:12px;border-radius:14px;background:rgb(var(--op) / .05);border:1.5px solid var(--rand);height:100%;box-sizing:border-box}
@@ -2256,15 +2235,7 @@ html.cb-volopen{overflow:hidden}
 .cb-snelvak .cb-tkkost{margin:0}
 .cb-tkonder{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 24px;align-items:start;padding-top:6px}
 .cb-tkonder .cb-tkmeters,.cb-tkonder .cb-tktegen{margin-top:6px}
-@media (prefers-reduced-motion: reduce){.cb-tkbreed .cb-plankaarten button{transition:none}.cb-tkbreed .cb-plankaarten button:hover{transform:none}}
-@media (max-width:560px){.cb-tkbreed .cb-plankaarten{grid-template-columns:1fr 1fr;gap:6px}.cb-tkbreed .cb-plankaarten button{min-height:52px;padding:8px 10px}.cb-tkbreed .cb-plankaarten button[aria-pressed="true"]{padding:7px 9px}}
 .cb-fijnvak .cb-fijnnoot{grid-column:1 / -1;margin:0}
-.cb-tkbreed .cb-kastvak .cb-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
-.cb-tkbreed .cb-snelvak .cb-seg{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
-.cb-tkbreed .cb-kastvak .cb-seg button{min-width:0;padding:4px 8px;font-size:.82rem;line-height:1.15}
-.cb-tkbreed .cb-fijnvak{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-.cb-tkbreed .cb-fijnvak .cb-seg{grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
-.cb-tkbreed .cb-fijnvak .cb-seg button{padding:4px;font-size:.8rem}
 /* (v764) opstelling in drie kolommen: tactiek links, veld in het midden, wedstrijdplan rechts */
 .cb-opst.cb-opst3{grid-template-columns:minmax(0,1fr) 340px}
 .cb-opst3 > .cb-links{grid-column:1;grid-row:2}
@@ -2279,12 +2250,12 @@ html.cb-volopen{overflow:hidden}
 .cb-tkrij label > span{font-weight:600;font-size:.82rem;color:var(--zacht)}
 .cb-tkrij select,.cb-tklijst select{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:600 .9rem Poppins,sans-serif}
 .cb-tkrij .cb-klein{font-size:.74rem}
-.cb-tijdlijn{list-style:none;margin:0;padding:0;display:grid;gap:14px}
-.cb-tijdlijn li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;position:relative}
-.cb-tijdlijn li + li::before{content:"";position:absolute;left:25px;top:-14px;height:14px;width:2px;background:var(--rand)}
-.cb-tijdlijn .cb-min{display:grid;place-items:center;align-self:start;min-height:32px;border-radius:8px;border:1.5px solid var(--rand);font:600 .76rem Poppins,sans-serif;color:var(--zacht)}
-.cb-tijdlijn li > div{display:grid;gap:6px;min-width:0}
-.cb-tijdlijn strong{font-weight:600;font-size:.95rem;color:var(--ink)}
+.cb-planlijst{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.cb-planlijst li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;position:relative}
+.cb-planlijst li + li::before{content:"";position:absolute;left:25px;top:-14px;height:14px;width:2px;background:var(--rand)}
+.cb-planlijst .cb-min{display:grid;place-items:center;align-self:start;min-height:32px;border-radius:8px;border:1.5px solid var(--rand);font:600 .76rem Poppins,sans-serif;color:var(--zacht)}
+.cb-planlijst li > div{display:grid;gap:6px;min-width:0}
+.cb-planlijst strong{font-weight:600;font-size:.95rem;color:var(--ink)}
 .cb-wedplan{display:grid;gap:12px}
 .cb-effecten{display:grid;gap:10px}
 .cb-effectrij{margin:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -2441,3 +2412,479 @@ html.cb-volopen{overflow:hidden}
 @media (max-width:900px){
 .cb-opst3 .cb-links .cb-tkrij:has(#cbPlan){grid-column:1 / -1}
 }
+/* (v772) fouten en bijna-goals in de herhaling: een rode ring om wie de pass had moeten krijgen, handen op het hoofd bij rakelings naast */
+.cb-man.mis:not(.krijgt)::before{content:"";position:absolute;inset:-9px;z-index:1;pointer-events:none;border-radius:50%;border:3px dashed #F26749;box-shadow:0 0 0 1.5px rgba(11,16,41,.55),inset 0 0 0 1.5px rgba(11,16,41,.55)}
+.cb-man.baalt svg{transform:translateY(2px) scale(.94);filter:saturate(.5) brightness(.9)}
+.cb-man.baalt:not(.krijgt)::before{content:"";position:absolute;left:-7px;right:-7px;top:-8px;height:16px;z-index:1;pointer-events:none;background:radial-gradient(circle at 16% 55%,#FBF6F1 0 4.6px,#0B1029 4.9px 6.3px,transparent 6.6px),radial-gradient(circle at 84% 55%,#FBF6F1 0 4.6px,#0B1029 4.9px 6.3px,transparent 6.6px)}
+/* (v773) een schaar: het gezichtje wiebelt links en rechts vlak voor de dribbelaar erlangs gaat */
+.cb-man.schaar{z-index:3}.cb-man.schaar svg{animation:cb-schaar .2s ease-in-out 2 alternate}
+@keyframes cb-schaar{0%{transform:translateX(-4px) rotate(-6deg)}100%{transform:translateX(4px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.cb-man.schaar svg{animation:none}}
+/* (v774) juichen en balen na een goal: knieslide, vliegtuigje of vuist voor de schutter, een ster bij de high five, hangende hoofden; de scheidsrechter wijst na een overtreding */
+.cb-man.juicht.knie{z-index:3}.cb-man.juicht.knie svg{animation:cb-knie .45s ease-out both}
+@keyframes cb-knie{0%{transform:translateY(-5px)}100%{transform:translateY(5px) rotate(-18deg)}}
+.cb-man.juicht.vlieg{z-index:3}.cb-man.juicht.vlieg svg{animation:cb-vlieg .42s ease-in-out infinite alternate}
+@keyframes cb-vlieg{0%{transform:translateY(-2px) rotate(-20deg)}100%{transform:translateY(-2px) rotate(20deg)}}
+.cb-man.juicht.vuist{z-index:3}.cb-man.juicht.vuist svg{animation:cb-vuist .3s cubic-bezier(.3,1.5,.5,1) infinite alternate}
+@keyframes cb-vuist{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-9px) scale(1.12)}}
+.cb-man.juicht.vuist:not(.krijgt)::before{content:"";position:absolute;left:50%;top:-22px;width:15px;height:15px;margin-left:-7.5px;z-index:3;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l3 6.8 7.4.7-5.6 5 1.7 7.3L12 17.6l-6.5 3.8 1.7-7.3-5.6-5 7.4-.7z' fill='%23F2D649' stroke='%230B1029' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.cb-man.hangt svg{transform:translateY(3px) rotate(10deg) scale(.92);filter:saturate(.45) brightness(.88)}
+.cb-vijf{position:absolute;left:0;top:0;width:22px;height:22px;margin:-26px 0 0 -11px;z-index:4;pointer-events:none;opacity:0}
+.cb-vijf.aan{opacity:1}.cb-vijf::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l3 6.8 7.4.7-5.6 5 1.7 7.3L12 17.6l-6.5 3.8 1.7-7.3-5.6-5 7.4-.7z' fill='%23F2D649' stroke='%230B1029' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}.cb-vijf.aan::before{animation:cb-vijf .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes cb-vijf{from{transform:scale(.2) rotate(-40deg)}}
+.cb-scheids.wijst::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:14px;margin-top:-7px;transform-origin:0 50%;transform:rotate(var(--wr,0deg));z-index:3;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 14'%3E%3Cpath d='M15 5H25V1.5L32.5 7 25 12.5V9H15z' fill='%23F2D649' stroke='%230B1029' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (prefers-reduced-motion:reduce){.cb-man.juicht.knie svg{animation:none;transform:translateY(5px) rotate(-18deg)}.cb-man.juicht.vlieg svg,.cb-man.juicht.vuist svg,.cb-vijf.aan::before{animation:none}}
+/* (v772) kreet breekt af op een smal veld: nooit breder dan het veld, lange namen gaan naar een tweede regel */
+.cb-lens .cb-roep,.cb-3dst .cb-roep{width:max-content;max-width:92%;box-sizing:border-box;text-align:center}
+@media(max-width:720px){.cb-lens .cb-roep,.cb-3dst .cb-roep{white-space:normal;line-height:1.25;border-radius:16px;padding:5px 12px;overflow-wrap:anywhere}}
+/* (review ronde 1) de erelijst blijft binnen de telefoon: lange woorden in een medaille breken af */
+.cb-medailles li{min-width:0}.cb-medailles b,.cb-medailles small{overflow-wrap:break-word;hyphens:auto;max-width:100%}
+/* (r1b) rondleiding weg op een ander scherm; bankspelers die niet kunnen spelen; knoppen met prijs eronder */
+.cb-ronde[hidden]{display:none}
+.cb-bankkop{grid-column:1 / -1;margin:8px 0 0;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--zacht)}
+.cb-knop2{flex-direction:column;gap:0;line-height:1.15;padding-top:4px;padding-bottom:4px}
+.cb-knop2 small{font-size:.86em;font-weight:500;opacity:.85}
+.cb-deel .cb-knop2{min-height:44px;font-size:.78rem}
+.cb-naartrain{justify-self:start;text-align:left;margin-top:4px}
+/* (r1b) blessure in de selectie op een regel: Geblesseerd en hoe lang nog; de datum staat in de title */
+.cb-selrij .cb-uit{display:flex;flex-wrap:wrap;align-items:center;justify-self:start;gap:2px 6px;padding:3px 8px 3px 3px}
+.cb-selrij .cb-uit-ico{width:20px;height:20px;font-size:.8rem;border-radius:6px}
+.cb-selrij .cb-uit-wat small{display:none}
+.cb-selrij .cb-uit em{display:inline-flex;align-items:baseline;gap:3px;padding-left:0;border-left:0;font-size:.7rem;letter-spacing:0;text-transform:none;white-space:nowrap}
+.cb-selrij .cb-uit em b{font-size:.84rem}
+/* (r1b) scorebalk: makers groter en heel; eindbord op de telefoon zonder afgebroken woorden */
+.cb-bugm{max-width:45%;font-size:.72rem}
+.cb-bugm b.cb-bugmk{font-weight:inherit;white-space:nowrap}
+@media(min-width:721px){.cb-lens .cb-bugm{font-size:calc(.72rem * var(--vols,1))}}
+@media(max-width:720px){
+  .cb-bugm{font-size:.64rem;max-width:62%}
+  .cb-lens:has(.cb-tvstats:not([hidden])) .cb-bugm{visibility:hidden}
+  .cb-tvstats{width:min(340px,92%)}
+  .cb-tv-stand{gap:8px}
+  .cb-tv-stand span{overflow-wrap:normal;word-break:normal;hyphens:auto;font-size:clamp(.7rem,3.4vw,.9rem)}
+  .cb-tv-mvp{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 8px}
+  .cb-tv-mvp span{display:contents}
+  .cb-tv-mvp small{grid-column:1 / -1;grid-row:1}
+  .cb-tv-mvp b{white-space:normal;overflow-wrap:normal;word-break:normal}
+}
+/* (r1b) bewaard of nog niet */
+.cb-sterbewaard{font-weight:600;color:var(--ink)}
+.cb-nietbewaard{font-weight:600;color:var(--ink)}
+.cb-nietbewaard::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#EA9836;vertical-align:1px}
+/* (r2) een begeleider: de startstappen in Wat nu?, over de hele breedte */
+@media(min-width:721px){.cb-huiskop:has(> .cb-watnu-start){grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb-huiskop > .cb-watnu-start{grid-column:1/-1;border-color:rgba(242,103,73,.55)}
+.cb-watnu-sub{font-weight:600;color:var(--zacht);margin-left:6px}
+.cb-watnu .cb-startlijst{margin-bottom:12px}
+.cb-watnu .cb-startlijst li{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px;padding:12px;border-top:0;font-size:inherit;color:inherit}
+.cb-watnu .cb-startlijst li .cb-klein{font-size:.8rem}
+.cb-watnu-startvoet{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+/* (r2) wat haast heeft eerst, de rest ingeklapt */
+.cb-huiskop{align-items:start}
+.cb-watnu-meer{margin-top:10px}
+.cb-watnu-meer > summary{cursor:pointer;font-size:.84rem;font-weight:600;color:var(--ink);padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px;border-top:1px solid var(--rand)}
+.cb-watnu-meer > summary::-webkit-details-marker{display:none}
+.cb-watnu-meer > summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.cb-watnu-meer[open] > summary::before{transform:rotate(45deg)}
+.cb-watnu-eerst.stil{background:rgb(var(--op) / .05);box-shadow:inset 0 0 0 1.5px var(--rand)}
+.cb-watnu-eerst.stil .cb-watnu-groot{font-size:.95rem;font-weight:500}
+/* (r2) het groeiblok als een regel onder de taken */
+.cb-watnu .cb-groei{margin:12px 0 0;padding:8px 12px}
+.cb-groei details > summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.cb-groei details > summary::-webkit-details-marker{display:none}
+.cb-groei details > summary .cb-groei-kop{margin:0}
+.cb-groei-kort{font-size:.78rem;color:var(--zacht)}
+.cb-groei-kort::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.cb-groei details[open] > summary .cb-groei-kort::after{transform:rotate(225deg)}
+.cb-groei details[open] .cb-groei-cijfers{margin-top:8px}
+.cb-groei .cb-groei-regel{margin-top:6px}
+/* (r2) een venster per bezoek: de rest als kaartje bovenaan Wat nu? */
+.cb-watnu-later{display:grid;gap:6px;margin:0 0 12px}
+.cb-watnu-later p{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgb(var(--op) / .05);border:1px solid var(--rand);font-size:.84rem;color:var(--ink)}
+.cb-watnu-later p .cb-knop{flex:none}
+/* (r2) rood alleen voor echte actie: nieuws en kansen rustig blauw, op de telefoon een open ringetje */
+.cb-tabreden.cb-tabreden-rustig{background:#83A5F2;color:#14224C}
+@media(max-width:720px){
+  .cb-tabs .cb-tabreden.cb-tabreden-rustig{background:#14224C;box-shadow:inset 0 0 0 2px #83A5F2,0 0 0 2px #14224C}
+  .cb-sub button:not([aria-selected="true"]) .cb-tabreden.cb-tabreden-rustig{background:transparent;box-shadow:inset 0 0 0 2px #83A5F2}
+  .cb-watnu-meer > summary,.cb-groei details > summary{min-height:44px;align-items:center}
+  .cb-watnu-later p{flex-wrap:wrap}
+  .cb-watnu-startvoet .cb-knop{min-height:44px}
+}
+/* (r2) startstappen compact op smalle schermen: alleen de stap die nu aan de beurt is met uitleg */
+.cb-watnu-dringend{margin-top:12px}
+@media(max-width:860px){
+  .cb-watnu .cb-startlijst li:not(.nu) .cb-klein{display:none}
+  .cb-watnu .cb-startlijst li:not(.nu):not(.af) > div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+  .cb-watnu .cb-startlijst li:not(.nu) > div > b{align-self:center}
+  .cb-watnu .cb-startlijst li:not(.nu){align-items:center;padding:8px 12px}
+}
+@media(max-width:720px){
+  .cb-watnu-later p{flex-wrap:nowrap;font-size:.8rem}
+  .cb-watnu-later p > span{min-width:0}
+}
+
+/* (r2) keuzes bovenaan op een smal scherm: bod en voorstellen boven de veiling, een rij om te springen */
+.cb-trspring{display:none}
+.cb-volbanner{border-color:rgba(234,152,54,.6);background:rgba(234,152,54,.08);display:grid;gap:10px}
+.cb-volbanner p{margin:0;font-size:.86rem;line-height:1.45;color:var(--ink)}
+.cb-volknoppen{display:flex;flex-wrap:wrap;gap:8px}
+.cb-volknoppen:empty{display:none}
+.cb-mrij .cb-koopknoppen .cb-knop:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:1180px){
+  .cb-transfer > .cb-kol{display:contents}
+  .cb-transfer .cb-bod,.cb-transfer .cb-vskaart:has(.cb-vsvraag){order:-2}
+  .cb-transfer .cb-trspring{order:-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+  .cb-trspring button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid var(--rand);background:rgb(var(--op) / .05);color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+  .cb-trspring button:hover{border-color:var(--ink)}
+  .cb-transfer .cb-veilingen,#cbMarkt,#cbAndere,#cbSelectie{scroll-margin-top:72px}
+  .cb-standscherm.cb-vspopen > .cb-kol{display:contents}
+  .cb-standscherm.cb-vspopen .cb-voorspel{order:-1}
+}
+@media(max-width:720px){
+  .cb-volknoppen .cb-knop{min-height:44px;flex:1 1 auto}
+}
+/* (r2) de wedstrijd: wat er in Verslag en Cijfers komt, voor het begint */
+.cb-verslag li.cb-verslagleeg{display:block;background:transparent;padding:4px 0;color:var(--zacht)}
+#cbCijfers .cb-verslagleeg{margin:0}
+/* (r2) telefoon: Volledig scherm als rond knopje rechtsboven in het beeld */
+.cb-lens .cb-volhoek{position:absolute;top:8px;right:8px;z-index:60;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:0;line-height:0;display:grid;place-items:center;background:rgba(14,20,48,.72);border:1.5px solid rgba(251,246,241,.55);color:#FBF6F1;box-shadow:0 4px 12px rgba(5,8,26,.45)}
+.cb-lens .cb-volhoek::before{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.cb-lens .cb-volhoek[aria-pressed="true"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E")}
+.cb-lens .cb-volhoek:hover,.cb-lens .cb-volhoek:focus-visible{background:#204ECF}
+@media(max-width:360px){.cb-lens .cb-volhoek{top:46px}}
+/* (r2) de krant: sneller bij het eerste artikel. Stijl blijft, alleen compacter */
+.kr-teller{gap:8px;padding:10px 16px;margin-bottom:12px}
+.kr-teller p{align-items:baseline;font-size:.88rem}
+.kr-teller p b{font-size:1.05rem}
+.kr-teller p small{font-size:.76rem;color:#C9D3F0}
+.kr-boven .kr-archieflink{margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.kr-boven .kr-archieflink:hover{background:none;color:#204ECF}
+.kr-boven .kr-archieflink:focus-visible{outline:3px solid #F26749;outline-offset:2px}
+.kr-kop{margin-bottom:12px;padding-bottom:8px}
+@media(max-height:800px),(max-width:720px){
+  .kr-kop h2{font-size:clamp(1.7rem,3.6vw,2.4rem)}
+  .kr-motto{font-size:1.15rem;margin-top:2px}
+}
+@media(max-width:720px){
+  .kr-boven .kr-archieflink{min-height:44px;padding:0 6px}
+  .kr-boven{margin-bottom:4px;padding-bottom:2px}
+  .kr-teller p{justify-content:flex-start;gap:2px 10px}
+}
+
+/* ---------- (r3) woorden en navigatie ---------- */
+/* wedstrijdplan: rust en plan B onder een kop, met een zin over de volgorde */
+.cb-planlijst li.cb-planom > span{display:block}
+.cb-planlijst li.cb-planom strong{font-size:.9rem}
+.cb-planlijst li.cb-planom .cb-klein{line-height:1.45}
+/* specialisten: je keuze speelt niet */
+.cb-specniet{display:block;margin-top:4px;font-size:.8rem;font-weight:600;color:var(--okertekst,#EA9836);line-height:1.4}
+/* nodigkaart: er is een betere speler te koop */
+.cb-nodigvak.beter{border-color:rgba(234,152,54,.55)}.cb-nodigvak.beter em{color:var(--okertekst,#EA9836)}
+/* bod: wat zelf verkopen oplevert */
+.cb-zelfverkoop{display:block;margin:6px 0 0;font-size:.84rem;color:var(--zacht);line-height:1.45}
+.cb-zelfverkoop b{color:var(--okertekst,#EA9836);font-weight:600;white-space:nowrap}
+.cb-vsvraag .cb-zelfverkoop{margin:4px 0}
+/* scherm Training onder Team */
+.cb-trainscherm{display:grid;gap:14px}
+.cb-trainscherm > h2{margin:0}
+.cb-trainintro,.cb-trainvoet{margin:0;max-width:72ch}
+.cb-trainbouw{grid-template-columns:minmax(0,560px)}
+/* stadionkaart: naam geven (niet cb-stadionnaam: dat is het bord in de wedstrijd) */
+.cb-naamgeven{justify-self:start;align-self:start;text-align:left}
+@media(max-width:720px){
+  .cb-naamgeven,.cb-trainvoet .cb-link{min-height:44px}
+  .cb-trainbouw{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- (r3) tabs op een rij, een rustige kop, een ingang voor uitleg, tikdoelen ---------- */
+/* C3/UX-13: de kop van de stand: divisie in de h2, het seizoen eronder, de lijst met divisies naast de h2 */
+.cb-standtitel{display:grid;gap:2px;min-width:0}
+.cb-divkop{display:block;width:fit-content;max-width:100%}
+.cb-divkop > h2{margin:0}
+.cb-divkop > .cb-divlijst{top:calc(100% + 6px);left:-10px}
+@media(max-width:720px){.cb-divkop > .cb-divlijst{left:0;width:calc(100vw - 24px);max-width:440px;min-width:0;box-sizing:border-box}.cb-divkop .cb-divopt{white-space:normal;min-height:44px}}
+.cb-standsub{margin:0;font-size:.84rem;color:var(--zacht)}
+/* C7: een veegrij vervaagt rechts zolang er nog tabs buiten beeld staan */
+.cb-binnentabs.cb-veegmeer,.cb-binnentabs.cb-veegterug{--vl:0px;--vr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--vl),#000 calc(100% - var(--vr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--vl),#000 calc(100% - var(--vr)),transparent)}
+.cb-binnentabs.cb-veegmeer{--vr:44px}.cb-binnentabs.cb-veegterug{--vl:36px}
+@media(max-width:720px){
+  .cb-standkop .cb-binnentabs{gap:6px}
+  .cb-standkop .cb-binnentabs button{padding:0 12px}
+  .cb-binnentabs.cb-bksoorten{flex-wrap:wrap;overflow:visible}
+  .cb-binnentabs.cb-bksoorten.cb-veegmeer,.cb-binnentabs.cb-bksoorten.cb-veegterug{-webkit-mask-image:none;mask-image:none}
+}
+/* C11/UX-05: op de laptop een stip in de subrij, de balk op een regel en vast bovenaan bij scrollen */
+@media(min-width:721px){
+  .cb-sub button:not([aria-selected="true"]) .cb-tabreden{width:10px;height:10px;padding:0;font-size:0;line-height:0;border-radius:50%;flex:none}
+  .cb-sub button:not([aria-selected="true"]) .cb-tabreden.cb-tabreden-rustig{background:transparent;box-shadow:inset 0 0 0 2px #83A5F2}
+  .cb-navbalk{position:sticky;top:0;z-index:70;background-color:var(--kaart);background-image:linear-gradient(rgb(var(--op) / .06),rgb(var(--op) / .06));box-shadow:0 10px 18px -14px rgba(0,0,0,.6)}
+  html:has(.cb-navbalk){scroll-padding-top:76px}
+  .cb-transfer .cb-veilingen,#cbMarkt,#cbAndere,#cbSelectie{scroll-margin-top:8px}
+}
+@media(min-width:1024px){
+  .cb-navbalk{flex-wrap:nowrap}
+  .cb-navbalk .cb-tabs{flex-wrap:nowrap;min-width:0;flex:0 1 auto}
+  .cb-navbalk .cb-tabs button{min-width:0;flex:0 1 auto;padding:0 16px}
+  .cb-navbalk .cb-tabnaam{flex:none}
+  .cb-navbalk .cb-tabs .cb-tabreden{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .cb-navbalk .cb-sub{flex:none;flex-wrap:nowrap}
+  .cb-navbalk .cb-sub button{padding:0 14px}
+}
+/* NAV-14: Zo werkt het ook op de telefoon, als rond vraagteken naast je munten; de seizoenstrook is te zien als knop */
+.cb-hulpknop .cb-hulptekst{display:inline;width:auto;height:auto;border-radius:0;background:none;color:inherit;font:inherit}
+@media(max-width:720px){
+  .cb-balk{grid-template-columns:minmax(0,1fr) auto auto}
+  .cb-balk>.cb-hulpknop{display:inline-grid;place-items:center;grid-row:1;grid-column:3;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
+  .cb-hulpknop span[aria-hidden]{width:26px;height:26px;font-size:.9rem}
+  .cb-hulpknop .cb-hulptekst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .cb-balk .cb-seizoenchip{min-height:44px;position:relative;padding-right:30px}
+  .cb-balk .cb-seizoenchip::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;margin-top:-5px;border-right:2px solid var(--zacht);border-bottom:2px solid var(--zacht);transform:rotate(-45deg)}
+}
+/* UX-09/TR-13: tikdoelen */
+.cb-vink{min-height:40px}
+.cb-vink input{width:22px;height:22px;flex:none}
+.cb-kv-vol .cb-link,.cb-volbanner .cb-link{min-height:40px;white-space:normal;text-align:left}
+.cb-ronde .cb-link,.cb-ronde .cb-knop{min-height:40px}
+@media(max-width:720px){
+  .cb-vink{min-height:44px}
+  .cb-ronde .cb-link,.cb-ronde .cb-knop{min-height:44px}
+  .cb-ronde .cb-link{padding:0 8px;margin-left:-8px}
+  .cb-vsp .cb-seg{gap:6px}
+  .cb-vsp .cb-seg button{min-width:44px}
+  #cb-club .cb-stalen.klein input.cb-kleurkies{width:44px;height:44px}
+}
+/* OP-11/QA-12: tactieknaam boven de keuze, zodat de keuze heel blijft; de scoutopdracht mag afbreken */
+@media (min-width:901px){
+  .cb-opst3 .cb-links .cb-tklijst:first-child .cb-tkrij label{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+/* NAV-14: in Zo werkt het staan rondleiding en updates op de telefoon in beeld, niet achter een veegrij */
+@media(max-width:720px){.cb-uitlegvenster .cb-kasttabs{flex-wrap:wrap;overflow:visible;row-gap:2px}.cb-uitlegvenster .cb-kasttabs .cb-link{min-height:44px;padding:0 8px}}
+.cb-opst3 .cb-tegentegel small,.cb-opst3 .cb-opststats>.cb-tegentegel small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+
+/* ---------- (r4) de wedstrijd rustiger: kreten in niveaus, herhaling, bediening, analyse na het eindsignaal ---------- */
+/* routinekreten: klein, zonder ballon, met een schaduw zodat ze op het veld leesbaar blijven */
+.cb-roep.klein,.cb-lens .cb-roep.klein,.cb-3dst .cb-roep.klein{background:none;border:0;box-shadow:none;color:#FBF6F1;padding:2px 8px;font-size:.74rem;font-weight:600;letter-spacing:.02em;text-shadow:0 1px 2px #05081A,0 0 8px rgba(5,8,26,.9)}
+@media(min-width:721px){.cb-lens .cb-roep.klein{font-size:calc(.76rem * var(--vols,1))}}
+/* het label Herhaling: groter, zodat niemand denkt dat er nog een goal valt */
+.cb-lens .cb-herhaal{padding:6px 14px;font-size:.95rem;letter-spacing:.14em;border-radius:8px;box-shadow:0 4px 14px rgba(5,8,26,.5)}
+.cb-lens .cb-herhaal::before{width:9px;height:9px}
+@media(min-width:721px){.cb-lens .cb-herhaal{font-size:calc(.95rem * var(--vols,1))}}
+@media(max-width:720px){.cb-lens .cb-herhaal{font-size:.8rem;padding:4px 10px;top:58px;right:8px}}
+/* geluid naast Pauze, met een luidspreker die de stand laat zien */
+.cb-geluidknop{display:inline-flex;align-items:center;gap:6px}
+.cb-geluidknop[hidden]{display:none}
+.cb-geluidknop::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5v5h4l5 4v-13l-5 4z' fill='black'/%3E%3Cpath d='M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5v5h4l5 4v-13l-5 4z' fill='black'/%3E%3Cpath d='M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11'/%3E%3C/svg%3E") center/contain no-repeat}
+.cb-geluidknop[aria-pressed="false"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5v5h4l5 4v-13l-5 4z' fill='black'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5v5h4l5 4v-13l-5 4z' fill='black'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E")}
+@media(max-width:720px){.cb-bediening .cb-geluidknop{width:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;font-size:0;gap:0}}
+/* snelheid: drie knoppen in het menu Meer */
+.cb-snelseg{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.cb-snelseg>span{margin-right:auto;padding-left:2px;font-size:.78rem;font-weight:600;color:var(--zacht)}
+.cb-snelseg button{min-height:36px;padding:0 10px}
+.cb-tv.vol .cb-snelseg>span{color:#C9D2EE}
+.cb-tv.vol .cb-snelseg button{color:#FBF6F1;border-color:rgba(251,246,241,.4)}
+.cb-tv.vol .cb-snelseg button[aria-pressed="true"]{background:#F2D649;color:#14224C;border-color:#F2D649}
+@media(max-width:720px){.cb-snelseg button{min-height:44px;min-width:52px}}
+/* terugkijken: de analyse staat ingeklapt tot het eindsignaal */
+.cb-nawedmeer>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:44px;box-sizing:border-box;padding:12px 16px;border-radius:18px;background:var(--kaart);border:1.5px solid var(--rand);cursor:pointer;list-style:none}
+.cb-nawedmeer>summary::-webkit-details-marker{display:none}
+.cb-nawedmeer>summary b{font:600 1rem Poppins,sans-serif;color:var(--ink)}
+.cb-nawedmeer>summary span{font-size:.8rem;color:var(--zacht)}
+.cb-nawedmeer>summary::after{content:"";align-self:center;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--link);border-bottom:2px solid var(--link);transform:rotate(45deg) translateY(-2px)}
+.cb-nawedmeer[open]>summary::after{transform:rotate(-135deg)}
+.cb-nawedmeer>summary:hover{background:rgb(var(--op) / .05)}
+.cb-nawedmeer>*:not(summary){margin-top:14px}
+.cb-nawedmeer>div:empty{display:none}
+#cbNaWed>details+*{margin-top:14px}
+/* de tijdlijn: goals en kaarten zijn aan te klikken, met een groter klikvlak dan het streepje zelf */
+.cb-schuif i.mk-goal,.cb-schuif i.mk-kaart{pointer-events:auto;cursor:pointer}
+.cb-schuif i.mk-goal::before,.cb-schuif i.mk-kaart::before{content:"";position:absolute;left:50%;top:50%;width:16px;height:30px;transform:translate(-50%,-50%)}
+.cb-schuif i.mk-goal:hover,.cb-schuif i.mk-kaart:hover{outline:2px solid #FBF6F1;outline-offset:1px}
+@media(max-width:720px){.cb-schuif i.mk-goal::before,.cb-schuif i.mk-kaart::before{width:14px;height:44px}}
+
+/* ---------- (r4) het digibord: vaste kop, grotere tekst, een grote startknop ---------- */
+.cb-bordmodus .cb-bordkop{position:sticky;top:0;z-index:80;align-items:center;margin:0 -12px 6px;padding:8px 12px;background:var(--kaart);border-bottom:1.5px solid var(--rand);border-radius:0 0 14px 14px;box-shadow:0 8px 20px rgba(5,8,26,.35)}
+.cb-bordmodus .cb-bordkop h1{font-size:clamp(1.3rem,2.2vw,2rem)}
+@media(min-width:721px){
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-bug{font-size:calc(.72rem * var(--vols,1) * 1.35)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-bug b{font-size:calc(.86rem * var(--vols,1) * 1.35)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-bugm{font-size:calc(.72rem * var(--vols,1) * 1.3);top:calc(10px + 44px * var(--vols,1))}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-comm{font-size:calc(.86rem * var(--vols,1) * 1.35)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-comm.goal{font-size:calc(.95rem * var(--vols,1) * 1.35)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-roep{font-size:calc(.95rem * var(--vols,1) * 1.3)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-roep.goal{font-size:calc(1.2rem * var(--vols,1) * 1.3)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-roep.klein{font-size:calc(.76rem * var(--vols,1) * 1.3)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-naamkaart{font-size:calc(.72rem * var(--vols,1) * 1.3)}
+  .cb-bordmodus .cb-tv:not(.vol) .cb-lens .cb-herhaal{font-size:calc(.95rem * var(--vols,1) * 1.2)}
+}
+.cb-bordstart{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);z-index:62;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:90%;padding:16px 18px;border-radius:18px;background:rgba(11,16,41,.9);border:2px solid rgba(251,246,241,.25);box-shadow:0 16px 40px rgba(5,8,26,.6)}
+.cb-bordstart .cb-knop.cb-groot{width:auto;min-height:60px;padding:0 30px;font-size:1.25rem}
+.cb-bordstart .cb-knop.cb-rand{background:transparent;color:#FBF6F1;border-color:rgba(251,246,241,.45)}
+.cb-tv.vol .cb-bordstart{display:none}
+/* bordlinks voor leerlingen: een kleine tekstlink met een bordje, geen grote knop */
+.cb-kol>a.cb-live.cb-bordlink,a.cb-live.cb-bordlink,#cb-beker a.cb-bk-live.cb-bordlink,a.cb-lot-bordlink.cb-bordlink{display:inline-flex;align-items:center;align-self:flex-end;justify-content:flex-end;gap:6px;width:auto;max-width:100%;min-height:32px;padding:2px;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--link);font-size:.8rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#cb-beker a.cb-bk-live.cb-bordlink{margin:-4px 0 4px !important}
+a.cb-lot-bordlink.cb-bordlink{margin-left:8px}
+a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;border-radius:0;box-shadow:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='12' rx='1.5'/%3E%3Cpath d='M8 18h8M12 14v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='12' rx='1.5'/%3E%3Cpath d='M8 18h8M12 14v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.cb-kol>a.cb-live.cb-bordlink:hover,a.cb-live.cb-bordlink:hover,#cb-beker a.cb-bk-live.cb-bordlink:hover,a.cb-lot-bordlink.cb-bordlink:hover{background:none;color:var(--ink)}
+@media(max-width:720px){.cb-kol>a.cb-live.cb-bordlink,a.cb-live.cb-bordlink,#cb-beker a.cb-bk-live.cb-bordlink,a.cb-lot-bordlink.cb-bordlink{min-height:44px}}
+
+/* ---------- (r4) nieuwe club op de telefoon: compacter voorbeeld, de startknop blijft onderaan in beeld ---------- */
+@media(max-width:720px){
+  #cbMaak{position:sticky;bottom:10px;z-index:20;box-shadow:0 0 0 4px var(--kaart),0 10px 26px rgba(5,8,26,.55)}
+  .cb-toneel{padding:12px 10px;gap:4px}
+  .cb-toneel .cb-hand{font-size:1.2rem}
+  .cb-toneelclub{margin:0}
+  .cb-toneelclub svg{max-height:80px}
+  .cb-toneelnaam{font-size:1.2rem}
+  .cb-toneelsub{font-size:.78rem}
+  .cb-toneelkrijg{margin-top:4px}
+  .cb-toneelkrijg li{padding:3px 4px;font-size:.66rem}
+  .cb-toneelkrijg b{font-size:1.02rem}
+}
+
+/* ---------- (r4) munten deze week in Zo werkt het ---------- */
+.cb-muntweeksom{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 0;padding:8px 12px;border-radius:10px;background:rgb(var(--op) / .05);border:1px solid var(--rand)}
+.cb-muntweeksom b{color:var(--ink)}
+.cb-muntweekuitleg{margin:6px 0 0}
+/* (r4) opstelling: chips in plaats van tegels, de assistent als een regel, wisselregels ingeklapt, meters links */
+.cb-opstchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cb-chip{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 7px;min-width:0;min-height:34px;box-sizing:border-box;padding:4px 10px;border-radius:10px;border:1.5px solid var(--rand);background:rgb(var(--op) / .05);font-size:.72rem;line-height:1.25;color:var(--zacht)}
+.cb-chip b{font-size:.95rem;font-weight:700;color:var(--ink)}
+.cb-chip small{font-size:.68rem;color:var(--zacht)}
+.cb-chip-gem{border-color:rgba(234,152,54,.45);background:rgba(234,152,54,.07)}
+.cb-chip-tegen{border-color:rgba(242,103,73,.4);background:rgba(242,103,73,.06)}
+.cb-chip-fit{border-color:rgba(131,165,242,.5);background:rgba(131,165,242,.08)}
+.cb-chiplinies{display:inline-flex;flex-wrap:wrap;gap:2px 10px;padding-left:9px;border-left:1.5px solid var(--rand)}
+.cb-chiplinies b{font-size:.8rem;margin-left:2px}
+.cb-chip-vorm .cb-vormlijn{display:none}
+.cb-chip-vorm .cb-vormgetal{font-size:.68rem;color:var(--zacht)}
+.cb-chip-fit .cb-meter{width:56px;height:6px;flex:none}
+.cb-opst3 .cb-gemzonder{margin:6px 0 0}
+.cb-assistwrap{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0;padding:4px 6px 4px 12px;border-radius:12px;background:rgba(234,152,54,.1);box-shadow:inset 0 0 0 1.5px rgba(234,152,54,.45)}
+.cb-assistwrap > .cb-assist{flex:1 1 0;min-width:0;margin:0;padding:0;background:none;box-shadow:none}
+.cb-assistwrap > .cb-assist[open]{flex-basis:100%;padding-bottom:6px}
+.cb .cb-assistwrap > .cb-assist summary{margin:0;padding:0;min-height:40px;justify-content:flex-start}
+.cb-assistwrap .cb-assist summary b{flex:none;white-space:nowrap}
+.cb-assistkort{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem;color:var(--ink2)}
+.cb-assistwrap .cb-assist summary i{margin-left:auto}
+.cb-assist[open] .cb-assistkort,.cb-assistwrap:has(> .cb-assist[open]) > .cb-assistsnel{display:none}
+.cb-assistwrap > .cb-assistsnel{flex:none;margin:0}
+.cb-wieregels{margin-top:10px;padding-top:4px;border-top:1px solid var(--rand)}
+.cb-wieregels > summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;min-height:40px;cursor:pointer;list-style:none}
+.cb-wieregels > summary::-webkit-details-marker{display:none}
+.cb-wieregels > summary b{font-size:.88rem;font-weight:600;color:var(--ink)}
+.cb-wieregels > summary small{flex:1 1 auto;font-size:.74rem;color:var(--zacht)}
+.cb-wieregels > summary i{flex:none;width:9px;height:9px;margin-right:4px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.cb-wieregels[open] > summary i{transform:rotate(-135deg)}
+.cb-wieregels > summary:focus-visible{outline:2px solid #EA9836;outline-offset:2px;border-radius:8px}
+.cb-wievoor{margin:2px 0 8px}
+.cb-links > .cb-mmeters .cb-tkmeters{margin-top:0}
+.cb-mmsamen{margin:10px 0 0}
+@media (max-width:900px){.cb-opst3[data-mtab="tactiek"] > .cb-links > .cb-mmeters{order:-1}}
+@media (max-width:720px){
+.cb .cb-assistwrap > .cb-assist summary,.cb-wieregels > summary{min-height:44px}
+.cb-assistwrap > .cb-assistsnel{min-height:44px}
+}
+@media (max-width:520px){
+.cb-chiplinies,.cb-assistkort{display:none}
+.cb-opstchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cb-chip{padding:4px 8px}
+.cb-chip-tegen small{flex-basis:100%}
+}
+.cb-chip .cb-vormrij{display:inline-flex;gap:3px;margin:0}
+.cb-chip .cb-vormrij i{width:18px;height:18px;font-size:.62rem;flex:none}
+@media (min-width:521px){.cb-opst3 .cb-formrij{grid-template-columns:210px minmax(0,1fr)}.cb-opst3 .cb-formkies{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.cb-opst3 .cb-formkies > span{margin:0}}
+@media (min-width:521px){
+.cb-opstchips > .cb-chip-gem{flex:1 1 100%}
+.cb-opstchips > .cb-chip:not(.cb-chip-gem){flex:1 1 0;align-content:center}
+.cb-opstchips > .cb-chip-tegen{flex-grow:1.5}
+.cb-chip-tegen small{flex-basis:100%}
+.cb-chip-fit .cb-meter{width:44px}
+}
+@media (min-width:901px){.cb-links > .cb-mmeters .cb-tkmeter{grid-template-columns:minmax(0,1fr) auto;row-gap:3px}.cb-links > .cb-mmeters .cb-tkbalk2{grid-column:1 / -1;grid-row:2}}
+@media (max-width:900px){.cb-opst3[data-mtab="tactiek"] > .cb-rechts{display:none}}
+/* (r4) clubhuis: de bouwkaarten op de telefoon samen onder Bouwen; erelijst: oudere seizoenen ingeklapt */
+.cb-bouwvak > summary{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;min-height:56px;padding:8px 16px;border-radius:16px;border:1.5px solid var(--rand);background:var(--kaart);cursor:pointer;list-style:none}
+.cb-bouwvak > summary::-webkit-details-marker{display:none}
+.cb-bouwvak > summary b{font-size:1rem;font-weight:600;color:var(--ink)}
+.cb-bouwvak > summary small{flex:1 1 180px;font-size:.74rem;color:var(--zacht)}
+.cb-bouwvak > summary em{font-style:normal;font-weight:600;color:var(--okertekst, #EA9836)}
+.cb-bouwvak > summary i{flex:none;width:9px;height:9px;margin-left:auto;margin-right:4px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.cb-bouwvak[open] > summary{margin-bottom:14px}
+.cb-bouwvak[open] > summary i{transform:rotate(-135deg)}
+.cb-bouwvak > summary:focus-visible{outline:2px solid #EA9836;outline-offset:2px}
+@media (min-width:721px){.cb-bouwvak > summary{display:none}}
+.cb-gsmeer{margin-top:8px}
+/* (r4) transfers: markt en andere clubs korter, divisie als keuzelijst, regels ingeklapt */
+.cb-markt:not(.zoekt) .cb-mrij.cb-mvouw{display:none}
+.cb-markt.zoekt + .cb-marktalle{display:none}
+.cb-marktalle{margin-top:10px;align-self:flex-start}
+.cb-vskies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;max-width:560px;margin:6px 0 4px}
+.cb-vskies:not(:has(.cb-vsdivkies)){grid-template-columns:minmax(0,360px)}
+.cb-vskies .cb-vsclubs,.cb-vskies .cb-vsdivkies{margin:0;max-width:none}
+.cb-vskies select{width:100%;min-height:42px}
+.cb .cb-vslijst{max-height:none;overflow:visible;padding-right:0}
+.cb-vsregels{margin:4px 0 10px}
+.cb-vsregels .cb-vsregel{margin:6px 0 0}
+@media (max-width:720px){
+.cb-vskies{grid-template-columns:minmax(0,1fr)}
+.cb-vskies select{min-height:44px}
+.cb-marktalle{min-height:44px;width:100%}
+.cb-vsregels > summary{min-height:44px;display:flex;align-items:center}
+}
+.cb-markt .cb-mrij[hidden]{display:none}
+/* (r4) bekers: nog niet gelote rondes als een regel, de poules van de Kerstbeker ingeklapt */
+.cb-bk-nogrij{margin:0;padding:8px 12px;border-radius:10px;border:1.5px dashed rgb(var(--op) / .18);font-size:.78rem;color:var(--zacht)}
+.cb-poules-eigen{grid-template-columns:minmax(0,560px)}
+.cb-allepoules{margin:4px 0 14px}
+.cb-allepoules > summary{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--link);list-style:none}
+.cb-allepoules > summary::-webkit-details-marker{display:none}
+.cb-allepoules > summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 4px}
+.cb-allepoules[open] > summary::before{transform:rotate(45deg)}
+.cb-allepoules > summary:focus-visible{outline:2px solid #EA9836;outline-offset:2px;border-radius:8px}
+@media (max-width:720px){.cb-allepoules > summary{min-height:44px}}
+.cb-bk-volg{margin:8px 0;padding:8px 12px;border-radius:10px;background:rgb(var(--op) / .05);font-size:.82rem;color:var(--ink2)}.cb-bk-volg b{color:var(--ink)}
+
+/* ---------- (r5) nalopen na de review ---------- */
+/* de lens stapelt alleen binnen zichzelf: het knopje, de intro en het bordvlak liggen niet meer over de subtabs, de onderbalk of het menu Meer */
+.cb-lens{isolation:isolate}
+/* het knopje volledig scherm op de telefoon wijkt voor de intro en het eindbord (in volledig scherm blijft het staan) */
+.cb-tv:not(.vol) .cb-lens:has(> .cb-intro3d:not(.weg)) > .cb-volhoek,.cb-tv:not(.vol) .cb-lens:has(> .cb-tvstats:not([hidden])) > .cb-volhoek{visibility:hidden}
+/* makersregel: op een groot scherm alle makers, op de telefoon +N en de laatste twee */
+.cb-bugm .cb-bugmk + .cb-bugmk::before{content:"\00b7\00a0"}
+.cb-bugm .cb-bugmeer{display:none}
+@media(max-width:720px){
+  .cb-bugm .cb-bugmk.vroeg{display:none}
+  .cb-bugm .cb-bugmeer{display:inline}
+  .cb-bugm .cb-bugmeer::before{content:none}
+}
+/* spelers van andere clubs: twee keuzelijsten over de hele kaartbreedte */
+@media(min-width:721px){.cb-vskies:has(.cb-vsdivkies){max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* trainingsscherm: op een breed scherm het complex naast de trainingsvelden */
+@media(min-width:1100px){
+  .cb-trainscherm{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);align-items:start}
+  .cb-trainscherm > h2,.cb-trainscherm > .cb-trainintro,.cb-trainscherm > .cb-trainvoet{grid-column:1 / -1}
+  .cb-trainscherm > .cb-trainbouw{grid-template-columns:minmax(0,1fr)}
+}
+/* krant: de punt gaat mee met de link Eerdere kranten */
+.kr-archiefstuk{white-space:nowrap}
+/* telefoon: tikdoelen van 44 px en sprongen die niet onder de sticky subtabs vallen */
+@media(max-width:720px){
+  html:has(.cb-navbalk){scroll-padding-top:64px}
+  .cb-navbalk .cb-sub button,.cb-sub button{min-height:44px}
+  .cb .cb-meer > summary{display:flex;align-items:center;min-height:44px;padding-block:0}
+  .cb-wmenu > summary{min-height:44px}
+  .cb-marktzoek input,#cbSetNaam{min-height:44px}
+  .cb-mrij{padding-right:48px}
+  .cb-mrij .cb-ster{min-width:44px;min-height:44px;top:0;right:0}
+}
+/* telefoon 400 px of smaller: de eerste taak iets kleiner, zodat de knop eerder in beeld staat */
+@media(max-width:400px){.cb-watnu-eerst .cb-watnu-groot{font-size:clamp(1rem,4.6vw,1.08rem);line-height:1.35}}
+/* telefoon 360 px of smaller: een lange clubnaam over twee regels in plaats van onder de munten door */
+@media(max-width:360px){
+  .cb-balk > .cb-club{margin-right:0;max-width:100%}
+  .cb-balk .cb-club b{white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+}
+/* (r5) op een smal scherm staat Eerdere kranten op een eigen regel, zonder losse punt */
+@media(max-width:400px){.kr-archiefstuk{display:block}.kr-archiefpunt{display:none}}

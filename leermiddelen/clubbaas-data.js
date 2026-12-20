@@ -157,7 +157,8 @@
   /* is er rond t een speelmoment geweest (voor het alarm: hoogstens drie uur geleden)? */
   function netGeweest(t, lijst){ return speeldagenRond(t, lijst).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && (lijst || !vakantieVan(x)); }); }
   /* de naam van een bekerronde, naar het aantal clubs dat nog meedoet */
-  function bekerRonde(clubs){ return clubs <= 2 ? 'finale' : clubs <= 4 ? 'halve finale' : clubs <= 8 ? 'kwartfinale' : clubs <= 16 ? 'achtste finale' : clubs <= 32 ? 'zestiende finale' : 'eerste ronde'; }
+  /* nr: het rondenummer vanaf 0. Boven 32 clubs heten de rondes eerste, tweede, derde ronde (de rondes met meer clubs komen altijd eerst) */
+  function bekerRonde(clubs, nr){ return clubs <= 2 ? 'finale' : clubs <= 4 ? 'halve finale' : clubs <= 8 ? 'kwartfinale' : clubs <= 16 ? 'achtste finale' : clubs <= 32 ? 'zestiende finale' : (['eerste', 'tweede', 'derde', 'vierde', 'vijfde', 'zesde'][nr | 0] || 'eerste') + ' ronde'; }
 
   /* ---------- de regels ---------- */
   var REGELS = {
