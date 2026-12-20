@@ -1629,8 +1629,7 @@
     var zAttr = function(z){ return z[0].indexOf('talent:') === 0 ? 'data-talentkies="' + esc(z[0].slice(7)) + '"' : 'data-advies="' + z[0] + '"'; };
     var adviesHtml = !zorgen.length ? '<div class="cb-advies2"><b>Je assistent</b><span>' + esc(advies[0]) + '</span></div>' :
       '<div class="cb-assistwrap"><details class="cb-advies2 let cb-zorgen cb-assist"' + (ls('cb-assist') === 'open' || (ls('cb-assist') !== 'dicht' && zorgen[0][0] === 'geschorst') ? ' open' : '') + '><summary><b>Je assistent · ' + zorgen.length + (zorgen.length > 1 ? ' punten' : ' punt') + '</b><span class="cb-assistkort">' + esc(zorgen[0][1]) + '</span><i aria-hidden="true"></i></summary><ul>' + zorgen.map(function(z, n){
-        return '<li><span>' + esc(z[1]) + '</span><button type="button" class="cb-knop ' + (n ? 'cb-rand' : 'cb-oker') + ' cb-smal" ' + zAttr(z) + '>' + z[2] + '</button></li>'; }).join('') + '</ul></details>' +
-      '<button type="button" class="cb-knop cb-oker cb-smal cb-assistsnel" ' + zAttr(zorgen[0]) + '>' + zorgen[0][2] + '</button></div>';
+        return '<li><span>' + esc(z[1]) + '</span><button type="button" class="cb-knop ' + (n ? 'cb-rand' : 'cb-oker') + ' cb-smal" ' + zAttr(z) + '>' + z[2] + '</button></li>'; }).join('') + '</ul></details></div>';
     var set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek;
     function keuzes(lijst){ return lijst.map(function(k){
       var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
@@ -1770,7 +1769,7 @@
       '<div class="cb-pwform"><label><span>Minuut</span><select id="cbPwMin">' + [46, 55, 60, 65, 70, 75, 80, 85].map(function(m){ return '<option value="' + m + '"' + (m === pwKeus.m ? ' selected' : '') + '>' + m + '\'</option>'; }).join('') + '</select></label>' +
       '<label><span>Eruit</span><select id="cbPwUit">' + pwUit.map(function(s){ return '<option value="' + esc(s.id) + '"' + (s === pwUitNu ? ' selected' : '') + '>' + esc(s.naam) + ' (' + s.kw + ')</option>'; }).join('') + '</select></label>' +
       '<label><span>Erin</span><select id="cbPwIn">' + (pwMag.length ? pwOpt(pwZelf) + (pwAnder.length ? '<optgroup label="Andere linie">' + pwOpt(pwAnder) + '</optgroup>' : '') : '<option value="">' + (pwDoel ? 'Geen fitte keeper op de bank' : 'Niemand op de bank') + '</option>') + '</select></label>' +
-      '<button type="button" class="cb-knop" id="cbPwBij"' + (pwMag.length ? '' : ' disabled') + '>Wissel plannen</button></div>';
+      '<button type="button" class="cb-knop cb-oker" id="cbPwBij"' + (pwMag.length ? '' : ' disabled') + '>Wissel plannen</button></div>';
     /* (r3) een zin over wat er in de rust en na een uur gebeurt, en welke voorgaat */
     var ALSZIN = { altijd: '', voor: ' als je voor staat', gelijk: ' bij een gelijke stand', achter: ' als je achter staat' };
     var rustNaam = wp.rust ? (C.PLANNEN.filter(function(p){ return p[0] === wp.rust.plan; })[0] || [0, ''])[1] : '';
