@@ -667,9 +667,9 @@ window.CBSPELER = function(ctx){
       if (ring[1] === u2) return { k1: u2, k2: u1, patroon: 'effen' };
       return { k1: c.k1, k2: c.k2, patroon: c.patroon };
     }), GEEL = { k1: '#F2D649', k2: '#14224C', patroon: 'effen' }, KEEPER = [null, null];
-    /* de keeper in het keeperstenue van zijn club; lijkt dat te veel op een van de veldtenues of op de andere keeper, dan geel, groen of oranje */
+    /* (v778) de keeper in het keeperstenue van zijn club, minder streng nagekeken (afstand 0,1 in plaats van 0,2); lijkt dat bijna precies op een van de veldtenues of op de andere keeper, dan geel, groen of oranje */
     [w.thuis, w.uit].forEach(function(c, k){
-      var ver = function(a, b){ return !C.kleurAfstand || C.kleurAfstand(a, b) > 0.2; }, kan = [{ k1: c.keeK1, k2: c.keeK2 || '#14224C', patroon: c.keePat || 'effen' }, GEEL, { k1: '#2FA36B', k2: '#14224C', patroon: 'effen' }, { k1: '#EA9836', k2: '#14224C', patroon: 'effen' }];
+      var ver = function(a, b){ return !C.kleurAfstand || C.kleurAfstand(a, b) > 0.1; }, kan = [{ k1: c.keeK1, k2: c.keeK2 || '#14224C', patroon: c.keePat || 'effen' }, GEEL, { k1: '#2FA36B', k2: '#14224C', patroon: 'effen' }, { k1: '#EA9836', k2: '#14224C', patroon: 'effen' }];
       KEEPER[k] = kan.filter(function(q){ return q.k1 && ver(q.k1, kits[0].k1) && ver(q.k1, kits[1].k1) && (!k || ver(q.k1, KEEPER[0].k1)); })[0] || GEEL;
     });
     st.kitVan = function(k, i){ return i === 0 ? KEEPER[k] : kits[k]; };

@@ -293,6 +293,9 @@
     });
   }
   document.addEventListener('scroll', function(e){ if (e.target && e.target.classList && e.target.classList.contains('cb-binnentabs')) veegRand(); }, true);
+  /* (v778) de menubalk krijgt de klasse vast zodra hij bovenaan blijft staan, zodat hij dan als kop vastzit aan de bovenrand */
+  (function(){ var tik = false; function kijk(){ tik = false; var nb = document.querySelector('.cb-navbalk'); if (!nb) return; var v = nb.getBoundingClientRect().top <= 12.5 && window.scrollY > 0; if (nb.classList.contains('vast') !== v) nb.classList.toggle('vast', v); }
+    window.addEventListener('scroll', function(){ if (!tik){ tik = true; requestAnimationFrame(kijk); } }, { passive: true }); window.addEventListener('resize', kijk); })();
   window.addEventListener('resize', function(){ veegRand(); });
   function tabsInBeeld(sec){
     [$('cbTabs'), $('cbSub')].forEach(function(nav){
