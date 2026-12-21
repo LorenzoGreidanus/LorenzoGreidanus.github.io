@@ -71,6 +71,7 @@
   /* (r1) een koop- of bouwknop: wat je doet, en klein eronder wat het kost */
   function knopRegels(wat, onder){ return '<span>' + wat + '</span><small>' + onder + '</small>'; }
   var MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  var MAANDKORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
   function tijdTekst(t){ var d = new Date(t); return ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()] + ' om ' + d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); }
   function melding(t){ var m = $('cbMelding'); m.textContent = t; m.hidden = !t; clearTimeout(melding.k); melding.k = setTimeout(function(){ m.hidden = true; }, 4000); }
 
@@ -204,7 +205,7 @@
     });
   });
   var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
-  function dagKort(t){ var d = new Date(t); return DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + MAAND[d.getMonth()].slice(0, 3); }
+  function dagKort(t){ var d = new Date(t); return DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDKORT[d.getMonth()]; }
   function uurTekst(t){ var d = new Date(t); return d.getHours() + '.' + String(d.getMinutes()).padStart(2, '0'); }
   function watTekst(wat){ var m = /^tr\.(\w+)$/.exec(wat); if (m){ var t = C.TRAINING.filter(function(x){ return x.id === m[1]; })[0]; return 'Training ' + (t ? t.naam.toLowerCase() : m[1]); } return wat === 'complex' ? 'Trainingscomplex' : wat === 'stadion' ? 'Stadion' : wat === 'medisch' ? 'Medische staf' : wat === 'academie' ? 'Academie' : wat; }
   /* een gezichtje met de ring van zijn plek; spelers van je eigen club dragen het clubshirt (de keeper het keepersshirt) */
@@ -1551,7 +1552,8 @@
         .sort(function(a, c){ return (b.kw - c.s.kw) - (b.kw - a.s.kw) || c.past - a.past; }).slice(0, 5)
         .map(function(x){ return '<button type="button" class="cb-vglrij" data-ruil="' + x.i + '|' + b.id + '"' + (weg(b) ? ' disabled' : '') + '>' + gezicht(x.s.naam, 28, x.p.pos) + '<span><b>Voor ' + esc(x.s.naam) + '</b><small>' + pastTekst(x.past) + ' · ' + esc(x.s.naam.split(' ').slice(-1)[0]) + ' is ' + fitAftrap(x.s) + '% fit</small></span><span class="cb-vglkw">' + x.s.kw + verschil(b.kw, x.s.kw) + '</span></button>'; });
     }
-    return '<div class="cb-vergelijk"><div class="cb-rij"><b>' + kop + '</b><button type="button" class="cb-link" data-vglweg="1">Sluiten</button></div>' +
+    var spId = gekozen.veld ? opst.basis[gekozen.i] : gekozen.id;
+    return '<div class="cb-vergelijk"><div class="cb-rij"><b>' + kop + '</b><span class="cb-vglknoppen"><button type="button" class="cb-link" data-spkaart="' + esc(spId) + '">Spelerskaart</button><button type="button" class="cb-link" data-vglweg="1">Sluiten</button></span></div>' +
       (rijen.length ? '<div class="cb-vgllijst">' + rijen.join('') + '</div><span class="cb-klein">Het getal is de kwaliteit, met het verschil erachter. Klik om te wisselen.</span>' : '<span class="cb-klein">Er is niemand die hier goed past.</span>') + '</div>';
   }
   /* 5. bewaarde opstellingen */
@@ -2004,6 +2006,7 @@
     }, 500);
   }
   $('cb-opstelling').addEventListener('click', function(e){
+    if (e.target.closest('[data-spkaart]')) return;
     var ulK = e.target.closest('#cbTkUitleg');
     if (ulK){ var aan = !tkUitlegAan(); ls('cb-tkuitleg', aan ? 'aan' : 'uit'); ulK.setAttribute('aria-pressed', String(aan)); var o4 = ulK.closest('.cb-opst3'); if (aan) o4.setAttribute('data-uitleg', '1'); else o4.removeAttribute('data-uitleg'); return; }
     var mtK = e.target.closest('.cb-mtabs [data-mtab]');
@@ -2763,6 +2766,7 @@
     tekenTransfers();
   }
   $('cb-transfers').addEventListener('click', function(e){
+    if (e.target.closest('[data-spkaart]')) return;
     var bi = e.target.closest('[data-bied]');
     if (bi){
       var vid = bi.getAttribute('data-bied'), inp = $('cbBod_' + vid), bedrag = Math.floor(+(inp && inp.value) || 0);
@@ -3122,6 +3126,8 @@
     d.showModal();
     var f = d.querySelector('[data-uitlegtab="' + wat + '"]'); if (f) f.focus({ preventScroll: true });
   }
+  /* (v779) de spelerskaart: een tik op een speler (naam of gezichtje) in je selectie, op de markt of bij een andere club */
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-spkaart]'); if (!b || !club) return; e.preventDefault(); later(function(L){ L.spelerskaart(b.getAttribute('data-spkaart'), b.getAttribute('data-spbron') || 'eigen', b); }); });
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-uitleg]'); if (b && club) toonUitleg(b.getAttribute('data-uitleg')); if (e.target.closest('[data-updates]')) setTimeout(function(){ watIsNieuw(true); }, 0); });
   /* ---------- de rondleiding: langs de vijf plekken en de knop met uitleg (opnieuw via "rondleiding") ---------- */
   var RONDE = [['[data-g="huis"]', 'Je clubhuis', 'Bovenaan staat wat je nu het beste kunt doen. Hier train je je elftal en bouw je je stadion en trainingscomplex uit.'],
@@ -3833,7 +3839,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '1e6f88bc';
+  var LATER_V = '21e6c050';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);
@@ -3876,6 +3882,7 @@
     KITS: { get: function(){ return KITS; }, set: function(v){ KITS = v; } },
     LINIE: { get: function(){ return LINIE; }, set: function(v){ LINIE = v; } },
     MAAND: { get: function(){ return MAAND; }, set: function(v){ MAAND = v; } },
+    MAANDKORT: { get: function(){ return MAANDKORT; } },
     MUZ: { get: function(){ return MUZ; }, set: function(v){ MUZ = v; } },
     PRESETS: { get: function(){ return PRESETS; }, set: function(v){ PRESETS = v; } },
     PROFS: { get: function(){ return PROFS; }, set: function(v){ PROFS = v; } },
