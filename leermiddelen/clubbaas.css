@@ -2886,3 +2886,10 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 }
 /* (r5) op een smal scherm staat Eerdere kranten op een eigen regel, zonder losse punt */
 @media(max-width:400px){.kr-archiefstuk{display:block}.kr-archiefpunt{display:none}}
+/* (v775) geen gaten: Wat nu links over twee rijen, wedstrijd en elftal rechts onder elkaar; bouwkaarten even hoog met de knop onderaan */
+@media (min-width:1181px){.cb-huiskop:has(> .cb-huiswed):not(:has(> .cb-watnu-start)){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+.cb-huiskop:has(> .cb-huiswed) > .cb-watnu:not(.cb-watnu-start){grid-row:span 2;align-self:stretch}}
+.cb-huiskop > .cb-huiswed,.cb-huiskop > .cb-elftal{align-self:stretch}
+.cb-bouw{align-items:stretch}
+.cb-bouw > .cb-bouwkaart > .cb-stadionplaat{flex:1 1 auto;display:flex;align-items:center;justify-content:center}
+.cb-bouw > .cb-bouwkaart > .cb-stadionplaat svg{width:100%}
