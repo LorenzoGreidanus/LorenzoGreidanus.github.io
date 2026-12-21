@@ -4826,6 +4826,20 @@ export class Clubbaas extends DurableObject {
       await this.meld(id, { s: "kerstvoorspeld", goed, van, munten: goed * R.kerstPoule });
     }
   }
+  /* (v777) de vergelijking tussen poules: zijn de poules ongelijk (3 en 4 clubs), dan tellen in een poule van 4 de uitslagen tegen de nummer 4 niet mee, zoals bij een EK of WK; zo heeft elke club evenveel wedstrijden */
+  kerstVgl(k){
+    const uit = {}, min = Math.min(...k.groepen.map(g => g.ids.length)), leeg = () => ({ p: 0, dv: 0, dt: 0 });
+    k.groepen.forEach(g => {
+      const stand = this.kerstStand(k, g), laatste = g.ids.length > min ? stand.slice(min) : [];
+      g.ids.forEach(id => { uit[id] = laatste.length && laatste.indexOf(id) < 0 ? leeg() : Object.assign(leeg(), k.st[id] || {}); });
+      if (!laatste.length) return;
+      (g.rondes || []).forEach(r => r.forEach(w => {
+        if (!w[2] || !w[2].s || laatste.indexOf(w[0]) >= 0 || laatste.indexOf(w[1]) >= 0) return;
+        [[w[0], 0], [w[1], 1]].forEach(([id, z]) => { const v = w[2].s[z], t = w[2].s[1 - z], x = uit[id]; if (!x) return; x.dv += v; x.dt += t; x.p += v > t ? 3 : v === t ? 1 : 0; });
+      }));
+    });
+    return uit;
+  }
   kerstStand(k, g){
     return g.ids.slice().sort((a, b) => { const x = k.st[a], y = k.st[b]; return y.p - x.p || (y.dv - y.dt) - (x.dv - x.dt) || y.dv - x.dv || (a < b ? -1 : 1); });
   }
@@ -4848,7 +4862,7 @@ export class Clubbaas extends DurableObject {
       /* de knock-out: na de poules de loting naar plek in de poule, daarna de winnaars */
       if (!k.ko.length){
         const plekken = [];
-        k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: k.st[id] })));
+        const vgl = this.kerstVgl(k); k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: vgl[id] })));
         plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
         const door = plekken.slice(0, k.q).map(x => x.id), eerste = [];
         for (let i = 0; i < door.length / 2; i++) eerste.push({ a: door[i], b: door[door.length - 1 - i] });
@@ -4944,7 +4958,7 @@ export class Clubbaas extends DurableObject {
     /* (v607) wie er nu voor staat om door te gaan: dezelfde volgorde als bij de knock-out (plek in de poule, dan punten, saldo, goals) */
     const doorNu = new Set(); let pouleKlaar = true, pouleBegonnen = false;
     { const plekken = [];
-      k.groepen.forEach(g => { this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: k.st[id] || { p: 0, dv: 0, dt: 0 } })); g.rondes.forEach(r => r.forEach(w => { if (w[2]) pouleBegonnen = true; else pouleKlaar = false; })); });
+      const vgl = this.kerstVgl(k); k.groepen.forEach(g => { this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: vgl[id] || { p: 0, dv: 0, dt: 0 } })); g.rondes.forEach(r => r.forEach(w => { if (w[2]) pouleBegonnen = true; else pouleKlaar = false; })); });
       plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
       if (pouleBegonnen) plekken.slice(0, k.q).forEach(x => doorNu.add(x.id)); }
     const groepen = [];
@@ -6399,7 +6413,7 @@ export class Clubbaas extends DurableObject {
         if (!ronde){
           /* de eerste knock-outronde wordt pas bij het spelen vastgelegd: hier dezelfde berekening, zonder iets te bewaren */
           const plekken = [];
-          k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: k.st[id] })));
+          const vgl = this.kerstVgl(k); k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: vgl[id] })));
           plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
           const door = plekken.slice(0, k.q).map(x => x.id); ronde = [];
           for (let i = 0; i < door.length / 2; i++) ronde.push({ a: door[i], b: door[door.length - 1 - i] });
