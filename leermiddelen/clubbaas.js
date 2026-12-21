@@ -1761,7 +1761,11 @@
     var wpBezet = {}; wpLijst.forEach(function(x){ wpBezet[x.uit] = wpBezet[x.in] = 1; });
     var ALS = [['', 'Niets veranderen'], ['altijd', 'Altijd'], ['voor', 'Als ik voor sta'], ['gelijk', 'Bij een gelijke stand'], ['achter', 'Als ik achter sta']];
     var rustHtml = '<div class="cb-tkrij"><label><span>In de rust</span><select id="cbRustAls">' + ALS.map(function(a){ return '<option value="' + a[0] + '"' + ((wp.rust ? wp.rust.als : '') === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label>' +
-      (wp.rust ? '<label><span>Schakel over naar</span><select id="cbRustPlan">' + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === wp.rust.plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' : '<span class="cb-klein">Je speelt na de rust door zoals je begon.</span>') + '</div>';
+      (wp.rust ? '<label><span>Schakel over naar</span><select id="cbRustPlan">' + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === wp.rust.plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + (function(){ var sets = (club.opstSets || []), heeft = false, o = sets.map(function(x, n){ var sel = wp.rust.plan === 'eigen' && wp.rust.naam === x.naam; if (sel) heeft = true; return '<option value="set:' + n + '"' + (sel ? ' selected' : '') + '>' + esc(x.naam) + ' (bewaard)</option>'; }).join('');
+        if (wp.rust.plan === 'eigen' && !heeft) o += '<option value="eigen" selected>' + esc(wp.rust.naam || 'Bewaarde tactiek') + ' (bewaard)</option>';
+        return (o ? '<optgroup label="Je bewaarde opstellingen">' + o + '</optgroup>' : ''); })() + '</select></label>' +
+        (wp.rust.plan === 'eigen' ? '<span class="cb-klein">Je neemt de tactiek van deze opstelling over. Formatie en spelers blijven zoals ze zijn.</span>' : (club.opstSets || []).length ? '' : '<span class="cb-klein">Bewaar een opstelling hieronder om ook je eigen tactiek te kunnen kiezen.</span>')
+        : '<span class="cb-klein">Je speelt na de rust door zoals je begon.</span>') + '</div>';
     var wpRijen = wpLijst.slice().sort(function(a, b){ return a.m - b.m; }).map(function(x){ var a = speler(x.uit), b = speler(x.in);
       return '<li><b class="cb-min">' + x.m + '\'</b><div class="cb-pwrij"><span><strong>' + esc(a.naam) + '</strong> eruit, <strong>' + esc(b.naam) + '</strong> erin</span><button type="button" class="cb-pwweg" data-pwweg="' + esc(x.uit) + '" aria-label="Wissel van ' + esc(a.naam) + ' schrappen">×</button></div></li>'; }).join('');
     var pwUit = opst.basis.map(speler).filter(function(s){ return s && !wpBezet[s.id]; }), pwIn = wpIn.filter(function(s){ return !wpBezet[s.id]; });
@@ -1777,7 +1781,7 @@
       '<button type="button" class="cb-knop cb-oker" id="cbPwBij"' + (pwMag.length ? '' : ' disabled') + '>Wissel plannen</button></div>';
     /* (r3) een zin over wat er in de rust en na een uur gebeurt, en welke voorgaat */
     var ALSZIN = { altijd: '', voor: ' als je voor staat', gelijk: ' bij een gelijke stand', achter: ' als je achter staat' };
-    var rustNaam = wp.rust ? (C.PLANNEN.filter(function(p){ return p[0] === wp.rust.plan; })[0] || [0, ''])[1] : '';
+    var rustNaam = wp.rust ? (wp.rust.plan === 'eigen' ? 'de tactiek van ' + (wp.rust.naam || 'je bewaarde opstelling') : (C.PLANNEN.filter(function(p){ return p[0] === wp.rust.plan; })[0] || [0, ''])[1]) : '';
     var omZin = (wp.rust ? 'In de rust schakel je over naar ' + rustNaam + (ALSZIN[wp.rust.als] || '') + '.' : 'In de rust blijft je tactiek gelijk.') + ' ' +
       ({ aanvallen: 'Na een uur ga je aanvallen als je achter staat.', verdedigen: 'Na een uur ga je verdedigen als je voor staat.', beide: 'Na een uur ga je aanvallen als je achter staat en verdedigen als je voor staat.' }[set.planB] || 'Na een uur blijft je tactiek gelijk.') +
       (wp.rust && set.planB && set.planB !== 'geen' ? ' Plan B komt bovenop wat je in de rust koos.' : '');
@@ -2008,7 +2012,7 @@
   $('cb-opstelling').addEventListener('click', function(e){
     if (e.target.closest('[data-spkaart]')) return;
     var ulK = e.target.closest('#cbTkUitleg');
-    if (ulK){ var aan = !tkUitlegAan(); ls('cb-tkuitleg', aan ? 'aan' : 'uit'); ulK.setAttribute('aria-pressed', String(aan)); var o4 = ulK.closest('.cb-opst3'); if (aan) o4.setAttribute('data-uitleg', '1'); else o4.removeAttribute('data-uitleg'); return; }
+    if (ulK){ var aan = !tkUitlegAan(); ls('cb-tkuitleg', aan ? 'aan' : 'uit'); ulK.setAttribute('aria-pressed', String(aan)); var o4 = ulK.closest('.cb-opst3'); if (o4){ if (aan) o4.setAttribute('data-tkuitleg', '1'); else o4.removeAttribute('data-tkuitleg'); } return; }
     var mtK = e.target.closest('.cb-mtabs [data-mtab]');
     if (mtK){ opstMTab = mtK.getAttribute('data-mtab'); var o3 = mtK.closest('.cb-opst3'); o3.setAttribute('data-mtab', opstMTab); [].forEach.call(o3.querySelectorAll('.cb-mtabs [data-mtab]'), function(b){ b.setAttribute('aria-selected', String(b === mtK)); }); var r3 = o3.getBoundingClientRect(); if (r3.top < 0) window.scrollBy(0, r3.top - 4); return; }
     var pwW = e.target.closest('[data-pwweg]'), pwB = e.target.closest('#cbPwBij');
@@ -2105,7 +2109,7 @@
     if (e.target.id === 'cbPwUit'){ pwKeus.uit = e.target.value; tekenOpstelling(); focusNa('#cbPwUit'); return; }
     if (e.target.id === 'cbPwMin'){ pwKeus.m = +e.target.value; return; }
     if (e.target.id === 'cbRustAls'){ opst.wedplan.rust = e.target.value ? { als: e.target.value, plan: (opst.wedplan.rust && opst.wedplan.rust.plan) || C.PLANNEN[0][0] } : null; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbRustAls'); return; }
-    if (e.target.id === 'cbRustPlan'){ if (opst.wedplan.rust) opst.wedplan.rust.plan = e.target.value; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbRustPlan'); return; }
+    if (e.target.id === 'cbRustPlan'){ var rr = opst.wedplan.rust; if (rr){ var vs = /^set:(\d+)$/.exec(e.target.value), st = vs && (club.opstSets || [])[+vs[1]]; if (st){ rr.plan = 'eigen'; rr.naam = st.naam; rr.tk = C.rustTk(st.tactiek); } else if (e.target.value !== 'eigen'){ rr.plan = e.target.value; delete rr.naam; delete rr.tk; } } tekenOpstelling(); bewaarOpstelling(); focusNa('#cbRustPlan'); return; }
     if (e.target.id === 'cbPlan'){ var pp2 = C.PLANNEN.filter(function(x){ return x[0] === e.target.value; })[0]; if (pp2){ Object.assign(opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, pp2[3]); tkAnim = true; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbPlan'); } return; }
     if (e.target.id === 'cbApartUit'){ opst.tactiekUit = e.target.checked ? C.tactiek(opst.tactiek) : null; opst.bewerk = e.target.checked ? 'uit' : 'thuis'; tekenOpstelling(); bewaarOpstelling(); focusNa('#cbApartUit'); }
     else if (e.target.id === 'cbGeheim'){ opst.geheim = e.target.checked; bewaarOpstelling(); }
@@ -3839,7 +3843,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '21e6c050';
+  var LATER_V = '7859c13e';
   var laterWacht = [], laterBezig = false;
   function later(f){
     if (window.CBLATER) return f(window.CBLATER);

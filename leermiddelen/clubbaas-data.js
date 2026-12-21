@@ -116,7 +116,15 @@
   var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst'], ['2027-02-21', '2027-03-01', 'voorjaar']];
   /* extra transferperiodes buiten het gewone venster: [van, tot, kopen vanaf] in Nederlandse tijd.
      Voor kopen vanaf kun je alleen kijken en verkopen; kopen en bieden kan daarna. */
-  var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00', '2026-12-07T09:00']];
+  var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00', '2026-12-07T09:00'],
+    /* (v780) de transferweek van 12 tot en met 19 januari 2027: de eerste dag alleen voor clubs met de inhaalregeling (vierde veld),
+       daarna voor iedereen, met elke dag nieuwe spelers. Hij vervangt het venster halverwege het seizoen (MIDDENWEG). */
+    ['2027-01-13T08:00', '2027-01-19T16:00', '', '2027-01-12T08:00']];
+  /* in deze periode (dagen, Nederlandse tijd) gaat de markt halverwege het seizoen niet open: een extra transferperiode vervangt hem */
+  var MIDDENWEG = [['2027-01-12', '2027-02-01']];
+  function middenWeg(t){ var d = dagVan(t); return MIDDENWEG.some(function(v){ return d >= v[0] && d < v[1]; }); }
+  /* de extra transferperiodes als tijden: { van, tot, inhaal } (inhaal = vanaf wanneer clubs met de inhaalregeling er al in mogen, of 0) */
+  function extraLijst(){ return MARKTEXTRA.map(function(e){ return { van: lokaal(e[0]), tot: lokaal(e[1]), inhaal: e[3] ? lokaal(e[3]) : 0 }; }); }
   function lokaal(s){ var x = Date.parse(s + ':00Z'); return x - verschil(x); }
   /* de loting van de Kerstbeker: een week voor de vakantie om 0.00, tenzij hier een ander moment staat (Nederlandse tijd) */
   var KERSTLOTING = { '2026-12-19': '2026-12-11T12:00' };
@@ -284,10 +292,12 @@
     marktMidden: function(clubs){ return Math.max(8, clubs); },              /* zoveel nieuwe spelers als de markt halverwege opengaat */
     marktMax: function(clubs){ return Math.max(30, 3 * clubs); },           /* daarboven gaan de oudste spelers van de markt */
     marktTop: 75,                       /* eenmalig per divisie: van elke positie een speler van 75 of beter op de markt */
-    /* de gewone markt volgt de divisie: van 8 onder tot 6 boven het gemiddelde van de clubs in die divisie */
-    marktOnder: 8, marktBoven: 6,
+    /* (v780) de gewone markt volgt de divisie: van 3 onder tot 6 boven het teamgemiddelde (basiself) van de clubs in die divisie */
+    marktOnder: 3, marktBoven: 6,
+    /* (v780) een nieuwe speler onder de hamer: van 3 onder tot 10 boven dat gemiddelde */
+    veilOnder: 3, veilBoven: 10,
     /* vaste kwaliteit voor nieuwe spelers op de markt, per divisie: [van, tot en met]. Andere divisies volgen het gemiddelde. */
-    marktVast: { 1: [75, 80], 2: [70, 75] },
+    marktVast: {},                      /* (v780) leeg: elke divisie volgt nu het gemiddelde */
     veilKwLaag: 79,                     /* onder de hoogste divisie is een speler onder de hamer hoogstens 79 */
     /* veilingen: elke dag dat de markt open is een paar sterke spelers onder de hamer, tot 16.00 uur */
     tunePrijs: 150,
@@ -463,6 +473,9 @@
     ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Sterk tegen een ploeg die hoog druk zet.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' }],
     ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
   ];
+  /* (v780) een eigen tactiek voor na de rust: alleen geldige keuzes, de rest uit In balans */
+  var RUSTDELEN = ['stijl', 'druk', 'via', 'linie', 'tempo', 'breedte'];
+  function rustTk(t){ var uit = {}, b = PLANNEN[0][3]; t = t && typeof t === 'object' ? t : {}; RUSTDELEN.forEach(function(k){ var v = String(t[k] || ''); uit[k] = TACTIEK[k].keuzes.some(function(x){ return x[0] === v; }) ? v : b[k]; }); return uit; }
   function welkPlan(t){ var tk = tactiek(t); return (PLANNEN.filter(function(p){ return Object.keys(p[3]).every(function(k){ return tk[k] === p[3][k]; }); })[0] || [''])[0]; }
 
   /* ---------- spelers ---------- */
@@ -997,13 +1010,13 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
+  g.CLUBBAAS = { RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
     zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
-    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

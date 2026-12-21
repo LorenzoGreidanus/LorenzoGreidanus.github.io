@@ -3008,9 +3008,17 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-ag-c.s-beker{background:#EA9836;color:#14224C}
 .cb-ag-c.s-super{background:#83A5F2;color:#14224C}
 .cb-ag-c.s-kerst{background:#F26749;color:#14224C}
-.cb-ag-c.s-veil{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.2px var(--zacht)}
+
 .cb-ag-c.oud{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--agk,var(--zacht))}
 .cb-ag-c.oud.s-comp{--agk:#204ECF}.cb-ag-c.oud.s-beker{--agk:#EA9836}.cb-ag-c.oud.s-super{--agk:#83A5F2}.cb-ag-c.oud.s-kerst{--agk:#F26749}
+/* (v780) veiling en transfermarkt als effen kleur, net als de wedstrijden */
+.cb-ag-c.s-veil{background:#FBF6F1;color:#14224C}
+.cb-ag-c.s-markt{background:#FCDED6;color:#14224C}
+.cb-ag-c.oud.s-veil{--agk:#FBF6F1}
+.cb-ag-c.oud.s-markt{--agk:#FCDED6}
+:root[data-theme="light"] .cb .cb-ag-c.s-veil{background:#14224C;color:#FBF6F1}:root[data-theme="light"] .cb .cb-ag-c.s-markt{box-shadow:inset 0 0 0 1px #F26749}
+:root[data-theme="light"] .cb .cb-ag-c.oud.s-veil{--agk:#14224C}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .cb .cb-ag-c.s-veil{background:#14224C;color:#FBF6F1}:root:not([data-theme="dark"]) .cb .cb-ag-c.s-markt{box-shadow:inset 0 0 0 1px #F26749}:root:not([data-theme="dark"]) .cb .cb-ag-c.oud.s-veil{--agk:#14224C}}
 .cb-ag-meer{font-size:.62rem;font-style:normal;font-weight:600;color:var(--zacht);padding-left:3px}
 .cb-ag-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:.72rem;color:var(--zacht)}
 .cb-ag-leg span{display:inline-flex;align-items:center;gap:6px}.cb-ag-leg .cb-ag-c{width:14px;height:12px;padding:0;justify-content:center;border-radius:4px}
@@ -3036,3 +3044,24 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
   .cb-ag-nav h3{min-width:0;flex:1;text-align:left}
   .cb-ag-nav .cb-ag-pijl:first-child{order:2}.cb-ag-nav .cb-ag-pijl:nth-of-type(2){order:3}.cb-ag-vandaag{order:1;margin-left:0}
 }
+
+
+/* (v780) de transfermarkt in de agenda: omlijnd in oker, met een kraampje */
+
+
+.cb-programma li.cb-ag-markt{background:transparent;box-shadow:inset 0 0 0 1px rgb(234 152 54 / .55)}
+.cb-programma li.cb-ag-markt .ronde,.cb-programma li.cb-ag-markt .cb-ag-veilteken{display:grid;place-items:center;color:#EA9836}
+.cb-programma li.cb-ag-markt .tegen b{color:var(--ink)}
+.cb-programma li.cb-ag-markt.gespeeld .tegen b{color:var(--zacht)}
+
+/* (v780) meerdaagse gebeurtenis als doorlopende balk: tussen de vakjes door, rond aan begin en eind */
+.cb-ag-balk{display:flex;align-items:center;height:18px;padding:0 6px;margin:0 -7px;font:600 .7rem/1 Poppins,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;position:relative;z-index:1;background:#FCDED6;color:#14224C}
+.cb-ag-balk span{overflow:hidden;text-overflow:ellipsis}
+.cb-ag-balk.begin{margin-left:0;border-top-left-radius:5px;border-bottom-left-radius:5px}
+.cb-ag-balk.eind{margin-right:0;border-top-right-radius:5px;border-bottom-right-radius:5px}
+.cb-ag-balk.zacht{background:repeating-linear-gradient(135deg,#FCDED6 0 5px,rgb(252 222 214 / .55) 5px 10px)}
+.cb-ag-balk.oud{opacity:.55}
+:root[data-theme="light"] .cb .cb-ag-balk{box-shadow:inset 0 1px 0 #F26749,inset 0 -1px 0 #F26749}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .cb .cb-ag-balk{box-shadow:inset 0 1px 0 #F26749,inset 0 -1px 0 #F26749}}
+.cb-ag-balk.begin:not(.eind){overflow:visible;z-index:2}
+.cb-ag-balk.begin:not(.eind) span{overflow:visible;text-overflow:clip}

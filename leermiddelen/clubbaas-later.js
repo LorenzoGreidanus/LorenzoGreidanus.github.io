@@ -950,6 +950,17 @@
           '<text x="' + (L + w + 5).toFixed(1) + '" y="' + (y + 13) + '" class="w">' + komma(x.a) + '</text>';
       });
       if (g.gem > lo && g.gem < hi){ var gx = L + (g.gem - lo) / Math.max(1, hi - lo) * B3; uit = '<path d="M' + gx.toFixed(1) + ' ' + (top - 2) + 'V' + (H - 8) + '" stroke="#F26749" stroke-width="1.5" stroke-dasharray="4 3" opacity=".7"/>' + uit; }
+    } else if (g.type === 'doelen'){
+      /* (v780) de seizoensdoelen: per club het gekozen doel als label, en of de club met de plek van nu op koers ligt */
+      var KL = { kampioen: ['#D4A93A', '#14224C'], promotie: ['#204ECF', '#FFFFFF'], boven: ['#AFC0EA', '#14224C'], handhaven: ['#E4E8F3', '#14224C'] }, BD = 104, KX = L + BD + 10;
+      leg = '<text x="' + L + '" y="17">seizoensdoel</text>' + (g.koers ? '<text x="' + KX + '" y="17">nu</text>' : '');
+      g.rijen.forEach(function(x, i){
+        var y = top + i * rij, ik = x.naam === mijn, dl = K.C.doel(x.k), kl = KL[x.k] || ['#E4E8F3', '#14224C'];
+        uit += '<text x="' + (L - 8) + '" y="' + (y + 13) + '" text-anchor="end"' + (ik ? ' font-weight="700" style="fill:#14224C"' : '') + '>' + x.plek + '. ' + K.esc(kort(x.naam)) + '</text>' +
+          (dl ? '<rect x="' + L + '" y="' + (y + 3) + '" width="' + BD + '" height="14" rx="7" fill="' + kl[0] + '"/><text x="' + (L + BD / 2) + '" y="' + (y + 13.5) + '" text-anchor="middle" font-weight="700" style="fill:' + kl[1] + '">' + K.esc(dl[1]) + '</text>'
+            : '<rect x="' + (L + 0.75) + '" y="' + (y + 3.75) + '" width="' + (BD - 1.5) + '" height="12.5" rx="6.25" fill="none" stroke="#8A93AD" stroke-width="1.5" stroke-dasharray="3 2"/><text x="' + (L + BD / 2) + '" y="' + (y + 13.5) + '" text-anchor="middle" style="fill:#5B6687">geen doel</text>') +
+          (g.koers && dl ? '<text x="' + KX + '" y="' + (y + 13.5) + '" font-weight="700" style="fill:' + (x.ok ? '#1D7A4A' : '#C2412A') + '">' + (x.ok ? '\u2713 op koers' : 'nog niet') + '</text>' : '');
+      });
     } else if (g.type === 'stijgers'){
       var mid = L + (W - L) / 2, half = (W - L) / 2 - 22;
       leg = '<text x="' + (mid - 6) + '" y="17" text-anchor="end" fill="#F26749">gezakt</text><text x="' + (mid + 6) + '" y="17" fill="#204ECF">gestegen</text>';
@@ -973,7 +984,7 @@
     }
     var band = ''; g.rijen.forEach(function(x, i){ if (x.naam === mijn) band = '<rect x="0" y="' + (top + i * rij) + '" width="' + W + '" height="' + rij + '" rx="5" fill="#F2D649" opacity=".45"/>'; });
     return '<figure class="kr-foto kr-grafiek"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + K.esc(a.kop) + '">' + band + leg + uit + '</svg>' +
-      '<figcaption>' + (g.type === 'sterkte' ? 'De top drie is goud. De stippellijn is het gemiddelde van de divisie. ' : '') + (band ? 'Jouw club heeft een gele achtergrond. ' : '') + '<i>Bron: Clubbaas Courant</i></figcaption></figure>';
+      '<figcaption>' + (g.type === 'sterkte' ? 'De top drie is goud. De stippellijn is het gemiddelde van de divisie. ' : '') + (g.type === 'doelen' ? (g.koers ? 'Op koers: met de plek van nu haal je je doel. ' : 'Het getal is de plek in de stand. ') : '') + (band ? 'Jouw club heeft een gele achtergrond. ' : '') + '<i>Bron: Clubbaas Courant</i></figcaption></figure>';
   }
   var WOORDLIJST = Object.keys(K.WOORDEN).sort(function(a, b){ return b.length - a.length; });
   var WOORDRE = new RegExp('(^|[^A-Za-z\u00C0-\u017F-])(' + WOORDLIJST.map(function(w){ return w.replace(/[-]/g, '\\-'); }).join('|') + ')(?![A-Za-z\u00C0-\u017F])', 'gi');
@@ -1048,8 +1059,8 @@
     var dicht = !vol && (a.tekst || []).length, sl = K.esc(K.artSleutel(a));
     var beeld = '';
     if (a.clubs && a.score) beeld = '<div class="kr-uitslag">' + K.C.logoSvg(a.clubs[0].logo, a.clubs[0].k1, a.clubs[0].k2, groot ? 44 : 30, '', a.clubs[0].vorm, a.clubs[0].letters) + '<b>' + a.score[0] + ' - ' + a.score[1] + '</b>' + (a.pens ? '<small class="kr-ns">' + a.pens[0] + '-' + a.pens[1] + ' ns</small>' : '') + K.C.logoSvg(a.clubs[1].logo, a.clubs[1].k1, a.clubs[1].k2, groot ? 44 : 30, '', a.clubs[1].vorm, a.clubs[1].letters) + '</div>';
-    var soort = a.soort === 'voorbeschouwing' ? (a.alle ? 'Voorbeschouwing' + (a.beker ? ' ' + a.beker : '') : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : a.soort === 'column' ? 'Column' : a.soort === 'fotoweek' ? 'Foto van de week' : a.soort === 'poll' || a.soort === 'pollLive' ? 'Lezersvraag' : a.soort === 'cartoon' ? 'Cartoon' : a.soort === 'grafiek' ? 'Grafiek van de week' : a.soort === 'ziekenboeg' ? 'Ziekenboeg en schorsingen' : a.soort === 'talent' ? 'Talent van de week' : a.soort === 'vorm' ? 'In vorm, uit vorm' : a.soort === 'titel' ? 'Titelstrijd' : a.soort === 'record' ? 'Record' : a.soort === 'regel' ? 'De regel uitgelegd' : a.soort === 'brieven' ? 'Ingezonden brieven' : a.soort === 'gerucht' ? 'Het gerucht' : 'Nieuws';
-    var foto = a.soort === 'cartoon' ? cartoonBeeld(a) : a.soort === 'grafiek' ? grafiekBeeld(a) : a.soort === 'column' ? columnBeeld(a) : a.soort === 'fotoweek' ? doelFilm(a, true) : a.soort === 'poll' || a.soort === 'pollLive' ? pollBeeld(a) : a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.komt ? indelingBeeld(a) : a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? (a.poules ? pouleBeeld(a) : vooruitBeeld(a)) : persFoto(a), film = groot ? doelFilm(a) : '';
+    var soort = a.soort === 'voorbeschouwing' ? (a.alle ? 'Voorbeschouwing' + (a.beker ? ' ' + a.beker : '') : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik') : a.soort === 'verslag' && a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : a.soort === 'verslag' ? 'Wedstrijdverslag' : a.soort === 'overzicht' ? 'Speelronde ' + a.ronde : a.soort === 'beker' ? (a.beker === 'Play-offs' ? 'Play-offs' : 'Beker') : a.soort === 'svw' ? 'Speler van de week' : a.soort === 'elftal' ? 'Elftal van de week' : a.soort === 'transfer' ? 'Transfermarkt' : a.soort === 'voorspel' ? 'Voorspelspel' : a.soort === 'column' ? 'Column' : a.soort === 'fotoweek' ? 'Foto van de week' : a.soort === 'poll' || a.soort === 'pollLive' ? 'Lezersvraag' : a.soort === 'cartoon' ? 'Cartoon' : a.soort === 'grafiek' ? 'Grafiek van de week' : a.soort === 'doelen' ? 'Seizoensdoelen' : a.soort === 'ziekenboeg' ? 'Ziekenboeg en schorsingen' : a.soort === 'talent' ? 'Talent van de week' : a.soort === 'vorm' ? 'In vorm, uit vorm' : a.soort === 'titel' ? 'Titelstrijd' : a.soort === 'record' ? 'Record' : a.soort === 'regel' ? 'De regel uitgelegd' : a.soort === 'brieven' ? 'Ingezonden brieven' : a.soort === 'gerucht' ? 'Het gerucht' : 'Nieuws';
+    var foto = a.soort === 'cartoon' ? cartoonBeeld(a) : a.soort === 'grafiek' || a.soort === 'doelen' ? grafiekBeeld(a) : a.soort === 'column' ? columnBeeld(a) : a.soort === 'fotoweek' ? doelFilm(a, true) : a.soort === 'poll' || a.soort === 'pollLive' ? pollBeeld(a) : a.soort === 'overzicht' ? scoreBord(a) : a.soort === 'voorspel' ? voorspelBeeld(a) : a.soort === 'beker' ? (a.komt ? indelingBeeld(a) : a.poules ? pouleBeeld(a) : bekerBeeld(a)) : a.soort === 'elftal' ? elftalBeeld(a) : a.soort === 'voorbeschouwing' ? (a.poules ? pouleBeeld(a) : vooruitBeeld(a)) : persFoto(a), film = groot ? doelFilm(a) : '';
     /* in de opener en het leesscherm het filmpje en de foto naast elkaar; in een kaart alleen de foto (of het filmpje als er geen foto is) */
     if (a.soort === 'fotoweek') film = '';
     if (!groot && !foto && a.film) foto = doelFilm(a);
@@ -1058,12 +1069,12 @@
     var gedaan = lvKan(a) ? lvGedaan(a) : null, vraag = lvOpen(a) ? '<span class="kr-munt">' + (a.soort === 'grafiek' ? 'Grafiekvraag' : 'Leesvraag') + ': ' + lvWaard(a) + ' munten</span>' : gedaan ? '<span class="kr-gedaan">Gelezen en beantwoord</span>' : '';
     if (dicht && groot) return '<article class="kr-art kr-hoofd kr-trek">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + beeld + media + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' +
       '<div class="kr-trek-voet"><button type="button" class="kr-lees-knop" data-krantopen="' + sl + '">Lees het verhaal</button><small>' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' + vraag + '</div></article>';
-    if (dicht) return '<article class="kr-art kr-dicht kr-kaart' + (gedaan ? ' kr-klaar' : '') + (a.soort === 'grafiek' ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' +
+    if (dicht) return '<article class="kr-art kr-dicht kr-kaart' + (gedaan ? ' kr-klaar' : '') + (a.soort === 'grafiek' || a.soort === 'doelen' ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + beeld + (a.soort === 'grafiek' || a.soort === 'doelen' ? foto : '') + '<p class="kr-intro">' + K.esc(a.intro) + '</p>' +
       '<div class="kr-kaart-voet"><small class="kr-tijd">' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' + vraag + '</div><button type="button" class="kr-verder" data-krantopen="' + sl + '">Lees het verhaal</button></article>';
     var mis = !gedaan && lvKan(a) && a.soort !== 'grafiek' ? lvMis(a) : null, hint = mis && mis.h >= 0 ? mis.h : -1, gb = {};
     var tekst = [a.intro].concat(a.tekst || []).map(function(p, i){ return '<p class="' + (i === 0 ? 'kr-intro' : '') + (i === hint ? ' kr-hint' : '') + '">' + metWoorden(K.esc(p), gb) + '</p>'; }).join('');
     if (vol) woordenNu = gb;
-    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (vol ? ' kr-vol' : '') + (!groot && a.soort === 'grafiek' ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + (vol ? '<small class="kr-tijd">' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' : '') + beeld + media +
+    return '<article class="kr-art' + (groot ? ' kr-hoofd' : '') + (vol ? ' kr-vol' : '') + (!groot && (a.soort === 'grafiek' || a.soort === 'doelen') ? ' kr-breed' : '') + '">' + labels + '<h3>' + K.esc(a.kop) + '</h3>' + (vol ? '<small class="kr-tijd">' + leesTijd(a) + ' · ' + K.dagKort(a.t) + '</small>' : '') + beeld + media +
       (!vol && (a.intro || (a.tekst || []).length) && !/^(poll|pollLive|voorspel|voorspelLive)$/.test(a.soort) ? voorleesKnop(a) : '') + tekst + citatenHtml(a) + mvdwHtml(a) + leesHtml(a) +
       (a.naarStand ? '<button type="button" class="kr-kijk" data-naar="stand">Zelf voorspellen</button>' : '') +
       (a.wed && a.film && a.film.m ? '<button type="button" class="kr-kijk" data-kijk="' + K.esc(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '|' + (+a.film.m) + '">' + (a.film.s === 'goal' ? 'Bekijk deze goal' : 'Bekijk dit moment') + '</button>' : '') +
@@ -1488,15 +1499,35 @@
       }
     }
     veil.forEach(function(v){ uit.push({ dag: K.C.dagVan(v.t), t: v.t, soort: 'veil', v: v, chip: K.uurTekst(v.t) }); });
+    /* (v780) de transfermarkt: wanneer een extra transferperiode opengaat en dichtgaat, met de inhaaldag ervoor */
+    var balken = [];
+    (K.C.extraLijst ? K.C.extraLijst() : []).forEach(function(e){
+      if (e.tot <= nu - 864e5 * 31) return;
+      var meer = e.tot - e.van > 864e5, ik = vn.inhaalIk || vn.verleng;
+      /* (v780) in de kalender als balk: de inhaaldag apart, daarna een doorlopende balk tot de laatste dag */
+      if (e.inhaal) balken.push({ van: K.C.dagVan(e.inhaal), tot: K.C.dagVan(e.inhaal), soort: 'markt', tekst: 'inhalers', zacht: true });
+      balken.push({ van: K.C.dagVan(e.van), tot: K.C.dagVan(e.tot), soort: 'markt', tekst: meer ? 'transfermarkt' : 'markt ' + K.uurTekst(e.van) });
+      if (e.inhaal) uit.push({ balk: true, dag: K.C.dagVan(e.inhaal), t: e.inhaal, soort: 'markt', m: { t: e.inhaal, kop: 'Transfermarkt open voor inhalers', sub: ik ? 'Jouw club heeft de inhaalregeling: jij mag vandaag al kopen en verkopen.' : 'Vandaag alleen voor clubs met de inhaalregeling. Morgen mag iedereen.', open: e.inhaal, dicht: e.van }, chip: K.uurTekst(e.inhaal) });
+      uit.push({ balk: true, dag: K.C.dagVan(e.van), t: e.van, soort: 'markt', m: { t: e.van, kop: meer ? 'Transfermarkt open voor iedereen' : 'Extra transferdag', sub: meer ? 'Open tot en met ' + K.dagKort(e.tot) + ' ' + K.uurTekst(e.tot) + ' uur, met elke dag nieuwe spelers.' : 'Open tot ' + K.uurTekst(e.tot) + ' uur.', open: e.van, dicht: e.tot }, chip: K.uurTekst(e.van) });
+      if (meer) uit.push({ balk: true, dag: K.C.dagVan(e.tot), t: e.tot, soort: 'markt', m: { t: e.tot, kop: 'Transfermarkt gaat dicht', sub: 'Na ' + K.uurTekst(e.tot) + ' uur kun je niet meer kopen of verkopen.', dicht: e.tot, eind: true }, chip: 'dicht' });
+    });
     uit.sort(function(a, b){ return a.t - b.t; });
-    return { lijst: uit, zonder: zonder, volgende: volgende };
+    return { lijst: uit, zonder: zonder, volgende: volgende, balken: balken };
   }
   function agMaandStart(dag){ return dag.slice(0, 7) + '-01'; }
-  function agLi(x){ return x.soort === 'veil' ? veilLi(x.v) : x.beker ? bekerLi(x.r, !!x.eerst) : compLi(x.r, !!x.eerst); }
+  /* (v780) een regel voor de transfermarkt in de agenda */
+  function marktLi(m){
+    var nu = K.nu(), nuOpen = m.open && m.open <= nu && m.dicht > nu, voorbij = m.eind ? m.t <= nu : m.dicht <= nu;
+    var uit = voorbij ? '<span class="cb-pr-waar">voorbij</span>' : nuOpen ? '<button type="button" class="cb-link" data-naar="transfers">naar de markt</button>' : '<span class="cb-pr-waar">komt nog</span>';
+    return '<li class="cb-ag-markt' + (voorbij ? ' gespeeld' : '') + '"><span class="ronde">' + marktSvg(16) + '</span><span class="wanneer"><b>' + K.dagKort(m.t) + '</b>' + K.uurTekst(m.t) + ' uur</span><span class="tegen"><span class="cb-ag-veilteken">' + marktSvg(15) + '</span><span class="cb-pr-naam"><b>' + K.esc(m.kop) + '</b><small class="cb-klein">' + K.esc(m.sub) + '</small></span></span><span class="uit">' + uit + '</span></li>';
+  }
+  function marktSvg(n){ return '<svg width="' + n + '" height="' + n + '" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.5 4 2.5h8l1.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6.5v7h10v-7M6.5 13.5v-4h3v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; }
+  function agLi(x){ return x.soort === 'markt' ? marktLi(x.m) : x.soort === 'veil' ? veilLi(x.v) : x.beker ? bekerLi(x.r, !!x.eerst) : compLi(x.r, !!x.eerst); }
   function agChip(x){
     var r = x.r || {}, tk = x.beker ? r.tegen : r;
-    var logo = x.soort === 'veil' ? hamerSvg(11) : tk && tk.logo ? K.C.logoSvg(tk.logo, tk.k1, tk.k2, 12, '', tk.vorm, tk.letters) : '';
-    return '<i class="cb-ag-c s-' + x.soort + (x.t <= K.nu() && x.soort !== 'veil' ? ' oud' : '') + '">' + logo + '<span>' + K.esc(x.chip) + '</span></i>';
+    /* (v780) wedstrijden met het logo van de tegenstander; veiling en transfermarkt alleen als kleur (zie de legenda) */
+    var logo = x.soort !== 'markt' && x.soort !== 'veil' && tk && tk.logo ? K.C.logoSvg(tk.logo, tk.k1, tk.k2, 12, '', tk.vorm, tk.letters) : '';
+    return '<i class="cb-ag-c s-' + x.soort + (x.t <= K.nu() ? ' oud' : '') + '">' + logo + '<span>' + K.esc(x.chip) + '</span></i>';
   }
   function mijnProgramma(l){
     agL = l;
@@ -1524,10 +1555,14 @@
     for (i = 0; i < leeg; i++) cel += '<span class="cb-ag-cel leeg" aria-hidden="true"></span>';
     for (i = 1; i <= nDagen; i++){
       d = agMaand + '-' + agPad(i);
-      var its = perDag[d] || [], toon = its.slice(0, 3);
+      var its = perDag[d] || [], losse = its.filter(function(x){ return !x.balk; }), toon = losse.slice(0, 3);
+      /* (v780) een gebeurtenis van meer dagen loopt als balk door: tekst aan het begin en op elke maandag */
+      var bk = (A.balken || []).filter(function(b){ return b.van <= d && d <= b.tot; }).map(function(b){
+        var begin = d === b.van || agWd(d) === 0, eind = d === b.tot || agWd(d) === 6;
+        return '<i class="cb-ag-balk s-' + b.soort + (b.zacht ? ' zacht' : '') + (begin ? ' begin' : '') + (eind ? ' eind' : '') + (b.tot < vandaag ? ' oud' : '') + '"><span>' + (begin ? K.esc(b.tekst) : '&nbsp;') + '</span></i>'; }).join('');
       var label = agDagTekst(d, true) + (d === vandaag ? ', vandaag' : '') + (its.length ? ': ' + its.map(function(x){ return AG_SOORT[x.soort]; }).join(', ') : ': niets');
       cel += '<button type="button" class="cb-ag-cel' + (d === vandaag ? ' vandaag' : '') + (d === agDag ? ' gekozen' : '') + (its.length ? ' heeft' : '') + (d < vandaag ? ' voorbij' : '') + '" data-agdag="' + d + '" aria-pressed="' + (d === agDag) + '" aria-label="' + K.esc(label) + '">' +
-        '<span class="nr">' + i + '</span>' + (its.length ? '<span class="cb-ag-evs">' + toon.map(agChip).join('') + (its.length > 3 ? '<i class="cb-ag-meer">+' + (its.length - 3) + '</i>' : '') + '</span>' : '') + '</button>';
+        '<span class="nr">' + i + '</span>' + (bk || losse.length ? '<span class="cb-ag-evs">' + bk + toon.map(agChip).join('') + (losse.length > 3 ? '<i class="cb-ag-meer">+' + (losse.length - 3) + '</i>' : '') + '</span>' : '') + '</button>';
     }
     var rest = (7 - (leeg + nDagen) % 7) % 7;
     for (i = 0; i < rest; i++) cel += '<span class="cb-ag-cel leeg" aria-hidden="true"></span>';
@@ -1558,7 +1593,7 @@
     }
     if (!weken) weken = '<p class="cb-klein cb-ag-niets">In deze maand speel je niet en is er geen veiling.</p>';
     /* legenda */
-    var leg = '<p class="cb-ag-leg"><span><i class="cb-ag-c s-comp"></i>competitie</span><span><i class="cb-ag-c s-beker"></i>Klassenbeker</span>' + (lijst.some(function(x){ return x.soort === 'super'; }) ? '<span><i class="cb-ag-c s-super"></i>Supercup</span>' : '') + '<span><i class="cb-ag-c s-kerst"></i>Kerstbeker</span><span><i class="cb-ag-c s-veil">' + hamerSvg(10) + '</i>veiling (hamer)</span></p>';
+    var leg = '<p class="cb-ag-leg"><span><i class="cb-ag-c s-comp"></i>competitie</span><span><i class="cb-ag-c s-beker"></i>Klassenbeker</span>' + (lijst.some(function(x){ return x.soort === 'super'; }) ? '<span><i class="cb-ag-c s-super"></i>Supercup</span>' : '') + '<span><i class="cb-ag-c s-kerst"></i>Kerstbeker</span><span><i class="cb-ag-c s-veil"></i>veiling</span>' + (lijst.some(function(x){ return x.soort === 'markt'; }) ? '<span><i class="cb-ag-c s-markt"></i>transfermarkt</span>' : '') + '</p>';
     /* de eerstvolgende wedstrijd met aftelklok */
     var vlg = A.volgende ? '<div class="cb-ag-volgende"><span class="cb-klein">Eerstvolgende wedstrijd</span><ol class="cb-programma cb-bekerprog">' + agLi(A.volgende) + '</ol></div>' : '';
     var erP = K.eigenRondes(l), gespeeld = erP ? erP.gesp : l.ronde || 0, totP = erP ? erP.tot : K.rondes();
@@ -1826,7 +1861,10 @@
       '<div class="cb-rij"><button type="button" class="cb-knop cb-rand" data-bod="0">Weigeren</button><button type="button" class="cb-knop cb-oker" data-bod="1">Verkopen voor ' + K.munt(t.bod.prijs) + '</button></div></div>' : '';
     var filters = [['alles', 'Alles'], ['KEE', 'Keepers'], ['VER', 'Verdedigers'], ['MID', 'Middenvelders'], ['AAN', 'Aanvallers']];
     if ((K.marktLijst || []).some(isTalent) || K.marktFilter === 'talent') filters.push(['talent', 'Talenten']);
-    var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij ' + K.R.middenRondes + ' speelrondes open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + K.R.transferTot + '.') + '</p>' :
+    /* (v780) een transferweek die nog komt: van tot en met, en de inhaaldag ervoor */
+    var weekKomt = !open && vn.opentExtra && vn.extraTot && vn.extraTot - vn.opent > 864e5;
+    var inhaalZin = weekKomt && vn.inhaal ? (vn.inhaalIk ? ' Jouw club heeft de inhaalregeling: jij mag er al op ' + K.dagKort(vn.inhaal) + ' vanaf ' + K.uurTekst(vn.inhaal) + ' uur in.' : ' Op ' + K.dagKort(vn.inhaal) + ' mogen alleen clubs met de inhaalregeling er al in.') : '';
+    var markt = !open ? '<p class="cb-klein">De transfermarkt is dicht. ' + (weekKomt ? 'Van ' + K.dagKort(vn.opent) + ' tot en met ' + K.dagKort(vn.extraTot) + ' is hij open, met elke dag nieuwe spelers.' + inhaalZin : vn.weer === 'midden' ? 'Halverwege het seizoen gaat hij ' + K.R.middenRondes + ' speelrondes open, met nieuwe spelers.' : 'Hij gaat weer open na de laatste speelronde van het seizoen en blijft open tot en met speelronde ' + K.R.transferTot + '.') + '</p>' :
       !K.marktLijst ? K.skelet('rijen') :
       (function(){
         var rijen = marktSorteer(K.marktLijst, vandaag, per), MAX = 8, vouw = !marktAlle && rijen.length > MAX + 2;
@@ -1842,8 +1880,8 @@
       '<p class="cb-klein">De markt is voor iedereen in je divisie hetzelfde, en elke speler bestaat maar een keer: wie hem het eerst koopt, heeft hem. Verkopen levert ' + Math.round(K.R.verkoop * 100) + '% van de waarde op; de speler komt dan op de markt van je divisie.</p></div>';
     K.$('cb-transfers').innerHTML = '<div class="cb-transfer"><div class="cb-kol">' + trSpring(open) + volBanner() + veilKaart(vn) +
       '<section class="cb-kaart"><div class="cb-rij"><h2>Waar heb je spelers nodig?</h2><span class="cb-klein">met je formatie ' + K.esc(t.formatie) + ' · klik om op de markt te zoeken</span></div>' + nodigKaart(per) + '</section>' +
-      '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '" id="cbMarkt"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.verleng ? 'extra transferdagen voor jouw club, open tot ' + K.tijdTekst(vn.dicht) + ' uur' : vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.totDag ? 'open tot ' + K.tijdTekst(vn.totDag) + ' uur' : vn.midden ? 'halverwege open tot en met speelronde ' + vn.tot : 'open tot en met speelronde ' + vn.tot) + (vn.verleng ? '' : ' · elke dag nieuwe spelers') : vn.opentExtra && vn.opent ? 'dicht tot ' + K.tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
-      (!open && vn.opent && vn.opent > K.nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + K.duur(vn.opent - K.nu()) + '</b><small>' + K.tijdTekst(vn.opent) + ' uur' + (vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
+      '<section class="cb-kaart' + (open ? '' : ' cb-dicht') + '" id="cbMarkt"><div class="cb-rij"><h2>Transfermarkt</h2><span class="cb-klein" style="color:#EA9836;font-weight:600">' + (open ? (vn.verleng ? 'extra transferdagen voor jouw club, open tot ' + K.tijdTekst(vn.dicht) + ' uur' : vn.extra ? 'extra transferdag, open tot ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur' : vn.totDag ? 'open tot ' + K.tijdTekst(vn.totDag) + ' uur' : vn.midden ? 'halverwege open tot en met speelronde ' + vn.tot : 'open tot en met speelronde ' + vn.tot) + (vn.verleng ? '' : ' · elke dag nieuwe spelers') : weekKomt ? 'transferweek ' + K.dagKort(vn.opent).replace(/^[a-z]+ /, '') + ' t/m ' + K.dagKort(vn.extraTot).replace(/^[a-z]+ /, '') : vn.opentExtra && vn.opent ? 'dicht tot ' + K.tijdTekst(vn.opent).replace(/ om .*/, '') : vn.weer === 'midden' ? 'dicht tot halverwege het seizoen' : 'dicht tot het volgende seizoen') + '</span></div>' +
+      (!open && vn.opent && vn.opent > K.nu() ? '<div class="cb-dichtklok cb-opentklok"><span>De transfermarkt gaat weer open over</span><b data-eind="' + vn.opent + '">' + K.duur(vn.opent - K.nu()) + '</b><small>' + K.tijdTekst(vn.opent) + ' uur' + (weekKomt ? ': de transferweek, tot en met ' + K.dagKort(vn.extraTot) + ' ' + K.uurTekst(vn.extraTot) + ' uur.' : vn.opentExtra ? ': een extra transferdag.' : ', na ' + (vn.weer === 'midden' ? 'de speelronde halverwege het seizoen' : 'de laatste speelronde van het seizoen') + '.') + '</small></div>' : '') +
       (K.club.achter && K.club.achter.korting ? '<div class="cb-inhaal"><b>Inhaalregeling</b><p>De elf van ' + K.esc(K.club.naam) + ' is gemiddeld ' + String(K.club.achter.verschil).replace('.', ',') + ' punten zwakker dan die van je klasgenoten in de divisie. Daarom koop je spelers op de markt met ' + Math.round(K.club.achter.korting * 100) + '% korting, en laat elke ' + K.R.inhaalPer + ' goede antwoorden je zwakste basisspeler een punt groeien.</p></div>' : '') +
       (open && K.C.koopVanaf(K.nu()) ? '<div class="cb-dichtklok cb-opentklok"><span>Kopen en bieden kan over</span><b data-eind="' + K.C.koopVanaf(K.nu()).t + '">' + K.duur(K.C.koopVanaf(K.nu()).t - K.nu()) + '</b><small>Om ' + K.C.koopVanaf(K.nu()).uur + ' uur. Tot die tijd kun je rondkijken, spelers volgen en verkopen.</small></div>' : '') +
       (open && vn.dicht && vn.dicht > K.nu() ? '<div class="cb-dichtklok"><span>De transfermarkt sluit over</span><b data-eind="' + vn.dicht + '">' + K.duur(vn.dicht - K.nu()) + '</b><small>' + K.dagKort(vn.dicht) + ' om ' + new Date(vn.dicht).getHours() + '.' + String(new Date(vn.dicht).getMinutes()).padStart(2, '0') + ' uur. Daarna kun je geen spelers meer kopen of verkopen tot de markt weer opengaat.</small></div>' : '') +
@@ -2196,7 +2234,7 @@
     } else if (!vol){
       lijf += '<div class="cb-spk-getallen twee">' + getal(w, 'wedstrijd', 'wedstrijden') + getal(g, 'doelpunt', 'doelpunten') + '</div>';
     } else {
-      lijf += '<div class="cb-spk-getallen">' + getal(w, 'wedstrijd', 'wedstrijden') + getal(g, 'doelpunt', 'doelpunten', false, car.og && car.og <= g ? 'waarvan ' + car.og + ' van eerder' : '') + getal(car.a || 0, 'assist', 'assists') +
+      lijf += '<div class="cb-spk-getallen">' + getal(w, 'wedstrijd', 'wedstrijden') + getal(g, 'doelpunt', 'doelpunten', false, car.og && car.og <= g ? 'waarvan ' + car.og + (car.hv ? ' uit de clubrecords' : ' van eerder') : '') + getal(car.a || 0, 'assist', 'assists') +
         (car.cn ? getal(spCijfer(car.c / car.cn / 10), '', 'gemiddeld cijfer') : '<div class="cb-spk-getal"><b class="klein">nog geen</b><span>gemiddeld cijfer</span></div>') + '</div>';
       lijf += '<div class="cb-spk-duo">' + (car.b ? '<div class="cb-spk-beste"><b class="cb-spk-cijfer">' + spCijfer(car.b.c) + '</b><span><b>Beste cijfer</b><small>' + (car.b.tg ? 'tegen ' + K.esc(car.b.tg) : '') + (car.b.t ? ' op ' + K.dagKort(car.b.t) : '') + '</small></span></div>' :
         '<div class="cb-spk-beste leeg"><b class="cb-spk-cijfer">?</b><span><b>Beste cijfer</b><small>na zijn volgende wedstrijd</small></span></div>') +
@@ -2212,7 +2250,9 @@
         return '<li' + (laatst && nu ? ' class="nu"' : '') + '><b>' + K.esc(c.n || 'een club') + '</b><small>' + wanneer + (c.h ? ' · gehuurd' : '') + (laatst && nu ? ' · nu' : '') + '</small></li>';
       }).join('') + '</ol>';
     }
-    if (vol && car.s) lijf += '<p class="cb-spk-noot">Wedstrijden, assists, kaarten en cijfers tellen vanaf ' + spDatum(car.s) + '.' + (car.og ? (car.og === 1 ? ' Het doelpunt' : ' De ' + car.og + ' doelpunten') + ' van daarvoor bij deze club ' + (car.og === 1 ? 'is' : 'zijn') + ' meegeteld.' : '') + ' Oefenwedstrijden tellen niet mee.</p>';
+    /* (v780) herbouwd uit alle bewaarde wedstrijden */
+    if (vol && car.hv) lijf += '<p class="cb-spk-noot">Geteld over alle seizoenen; oefenwedstrijden tellen niet mee.' + (car.og ? (car.og === 1 ? ' Eén doelpunt komt' : ' ' + car.og + ' doelpunten komen') + ' uit de clubrecords, omdat ' + (car.og === 1 ? 'die wedstrijd niet bewaard is.' : 'die wedstrijden niet bewaard zijn.') : '') + '</p>';
+    else if (vol && car.s) lijf += '<p class="cb-spk-noot">Wedstrijden, assists, kaarten en cijfers tellen vanaf ' + spDatum(car.s) + '.' + (car.og ? (car.og === 1 ? ' Het doelpunt' : ' De ' + car.og + ' doelpunten') + ' van daarvoor bij deze club ' + (car.og === 1 ? 'is' : 'zijn') + ' meegeteld.' : '') + ' Oefenwedstrijden tellen niet mee.</p>';
     else if (z.club && (w || g)) lijf += '<p class="cb-spk-noot">Van spelers van andere clubs zie je alleen wedstrijden en doelpunten.</p>';
     var oud = document.getElementById('cbSpk'); if (oud){ if (oud.open) oud.close(); if (oud.parentNode) oud.parentNode.removeChild(oud); }
     var d = document.createElement('dialog');
