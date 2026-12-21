@@ -2893,3 +2893,9 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-bouw{align-items:stretch}
 .cb-bouw > .cb-bouwkaart > .cb-stadionplaat{flex:1 1 auto;display:flex;align-items:center;justify-content:center}
 .cb-bouw > .cb-bouwkaart > .cb-stadionplaat svg{width:100%}
+/* (v776) poules: kaarten per rij even hoog met de voorspelling onderaan, en de uitslag of datum in elke regel op dezelfde plek en even breed */
+.cb-poules{align-items:stretch}
+.cb-poule{display:flex;flex-direction:column}
+.cb-poule > .cb-pl-vsp{margin-top:auto}
+.cb-poule .cb-kp-weds button,.cb-poule .cb-kp-komt{grid-template-columns:minmax(0,1fr) 5rem minmax(0,1fr)}
+.cb-poule .cb-kp-weds .cb-pl-score,.cb-poule .cb-kp-weds .cb-pl-dag{justify-self:stretch;min-width:0;box-sizing:border-box}
