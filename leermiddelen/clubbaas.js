@@ -2416,7 +2416,7 @@
       window.addEventListener('resize', opMaat); document.addEventListener('fullscreenchange', opVol);
       if (window.CBVOLAAN) zet(true);
     })();
-    intro3d = CBINTRO.speel($('cbLens'), { thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 7 : stadionEcht(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
+    intro3d = CBINTRO.speel($('cbLens'), { laad3d: met3d, thuis: w.thuis, uit: w.uit, ring: ring, namen: [kies(0), kies(1)], gezicht: gezicht, sets: w.kerst ? KERSTGOALS : null, goalKop: w.kerst ? function(s, wie){ var x = KERSTGOALS[s] && KERSTGOALS[s].ploeg[wie]; return x ? (x.logo ? C.logoSvg(x.logo.logo, x.logo.k1, x.logo.k2, 64, '', x.logo.vorm) : '') + '<span><small>Doelpunt</small>' + esc(x.naam) + '</span>' : ''; } : null, ronde: ronde, titel: soort, tag: soort + ' · de mooiste doelpunten', niv: w.kerst ? 7 : stadionEcht(w), kerst: !!w.kerst, kort: !w.kerst, audio: a, opst: [0, 1].map(function(k){ return (elf[k] || []).slice(0, 11).map(function(x){ return { naam: x.naam, pos: x.pos }; }); }),
       kaart: '<div class="cbi-affiche"><span class="rond">' + esc(soort) + (ronde ? ' · ' + esc(ronde) : '') + '</span><div class="duel"><div class="club' + lang(w.thuis) + '" style="--k:' + esc(w.thuis.k1 || '#F26749') + '">' + metSterren(logo(w.thuis, 120), C.sterVan(w.thuis), 120, w.thuis.k2) + '<span>' + esc(w.thuis.naam) + '</span></div><div class="club u' + lang(w.uit) + '" style="--k:' + esc(w.uit.k1 || '#EA9836') + '">' + metSterren(logo(w.uit, 120), C.sterVan(w.uit), 120, w.uit.k2) + '<span>' + esc(w.uit.naam) + '</span></div><b class="tegen">VS</b></div><span class="stad"><i>Straks</i>' + esc(w.thuis.stadionNaam || 'Stadion van ' + w.thuis.naam) + '</span></div>',
       opLanden: landen ? function(x){ introUit(); return landen(x); } : null, opKlaar: function(x){ intro3d = null; introUit(); lotMuziekStop(); daarna(x); } });
     /* (v749) schermvullend vult de intro het hele scherm (klasse cb-introbezig); vlak voor de landing krijgt het veld zijn eigen maat terug.
@@ -2464,6 +2464,8 @@
       return;
     }
     $('cb-wedstrijd').innerHTML = skelet('wedstrijd');
+    /* de intro en de goals van dichtbij tekenen met clubbaas-3d.js: dat laadt alvast, terwijl de wedstrijd nog onderweg is */
+    if (!k.oefen) met3d(function(){});
     api(k.oefen ? '/oefen' + (k.sl ? '?sl=' + encodeURIComponent(k.sl) : '') : '/wedstrijd?dag=' + encodeURIComponent(k.dag) + '&div=' + k.div + '&m=' + k.m).then(function(w){
       if (!w.sim){ $('cb-wedstrijd').innerHTML = '<div class="cb-kaart"><h2>Deze wedstrijd is er niet meer</h2><p class="cb-klein">' + esc(w.fout || '') + '</p></div>'; return; }
       wed = w; wedKeuze = k; (kan('2.2') ? metUitleg : function(g){ g(); })(function(){}); metSpeler(function(){ if (wed === w && scherm === 'wedstrijd') toonWedstrijd(); });
