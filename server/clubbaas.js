@@ -35,7 +35,7 @@ import { vies } from "./naamfilter.js";
 import { laadVragen, laadTopo, VRAAGVAKKEN } from "./stadvragen.js";
 import { veiligSvg } from "./kamer.js";
 import { magMunten, noteerVak, vakInfo, weekVan } from "./vakregels.js";
-import { laadOpen, kanOpen, openVraag, keurOpen, kenmerk, rekenHulp, antwoordVorm } from "./typen-server.js";
+import { laadOpen, kanOpen, openVraag, openJuist, keurOpen, kenmerk, rekenHulp, antwoordVorm } from "./typen-server.js";
 import CLUBBAAS from "../leermiddelen/clubbaas-data.js";
 import CBMOTOR from "../leermiddelen/clubbaas-motor.js";
 import { geldig as pushGeldig, openbaar as pushOpenbaar, stuur as pushStuur } from "./push.js";
@@ -2478,7 +2478,7 @@ export class Clubbaas extends DurableObject {
         if (!this.open[vak]) this.open[vak] = {};
       } else {
         if (!this.vragen[vak]) this.vragen[vak] = await laadVragen(this.env, url.searchParams.get("o") || "", vak);
-        if (!this.open[vak]) this.open[vak] = await laadOpen(this.env, url.searchParams.get("o") || "", vak);
+        await this.zorgOpen(vak, url);
         bank = this.vragen[vak]; delen = Object.keys(bank.delen || {}).map(t => [t, bank.delen[t]]);
       }
       /* een vraag die nog openstaat, komt terug: wegklikken helpt niet (een andere kaart kiezen mag wel) */
@@ -2550,10 +2550,18 @@ export class Clubbaas extends DurableObject {
     if (p === "/antwoord"){
       const v = tm.vraag;
       if (!v || o.token !== v.token) return json({ fout: "deze vraag is al beantwoord" }, 409);
+      /* de goede antwoorden van open vragen staan alleen in het geheugen. Is het object tussen de vraag en het antwoord ingeslapen, dan
+         eerst opnieuw laden: anders telt een goed antwoord als fout. Lukt dat niet, dan blijft de vraag staan. */
+      if (v.open){
+        await this.zorgOpen(v.vak, url);
+        if (tm.vraag !== v) return json({ fout: "deze vraag is al beantwoord" }, 409);
+        if (v.vo && v.vt !== v.vo && !Object.keys(this.open[v.vak] || {}).length) return json({ fout: "nakijken lukt nu even niet, probeer het zo nog een keer" }, 503);
+      }
       tm.vraag = null;
       /* een open vraag kijkt de server na met dezelfde regels als typen.js */
       const invoer = String(o.tekst == null ? "" : o.tekst).slice(0, 80);
       const keur = v.open ? keurOpen({ v: v.vo || v.vt, o: v.o, g: v.g, t: v.tp }, invoer, v.vak, this.open[v.vak] || {}) : null;
+      const juist = v.open ? openJuist({ v: v.vo || v.vt, o: v.o, g: v.g }, this.open[v.vak]) : v.o[v.g];
       const goed = v.open ? keur.goed : (o.keuze | 0) === v.g;
       /* bij een fout gekozen antwoord: wat de leerling koos, en als die er is de zin die zegt waarom dat niet klopt */
       let koos, waaromNiet;
@@ -2682,7 +2690,7 @@ export class Clubbaas extends DurableObject {
       }
       this.afronden();
       await this.bewaarClub(true);
-      return json({ record, goed, juist: v.o[v.g], uitleg: v.u, koos, waarom: waaromNiet, munten, sneller, talent, inhaal, kamp, zwak: !!v.zwak, zwakKlaar, her: !!v.her, weekDoel, eenheid: !!(keur && keur.eenheid), geblokt: goed && !mag, weekBonus: bonus, dagVol: tm.dag.m >= R.dagMax, open: !!v.open, bijna: !!(keur && keur.bijna), wacht, reeks: tm.foutReeks || 0, club: this.publiek() });
+      return json({ record, goed, juist, uitleg: v.u, koos, waarom: waaromNiet, munten, sneller, talent, inhaal, kamp, zwak: !!v.zwak, zwakKlaar, her: !!v.her, weekDoel, eenheid: !!(keur && keur.eenheid), geblokt: goed && !mag, weekBonus: bonus, dagVol: tm.dag.m >= R.dagMax, open: !!v.open, bijna: !!(keur && keur.bijna), wacht, reeks: tm.foutReeks || 0, club: this.publiek() });
     }
     if (p === "/opstelling"){
       const formatie = C.FORMATIES[o.formatie] ? o.formatie : tm.formatie;
@@ -7261,6 +7269,11 @@ export class Clubbaas extends DurableObject {
       } catch (e){}
     }
     return gala;
+  }
+  /* de open antwoorden van een vak in het geheugen; een mislukte (lege) lading wordt niet onthouden */
+  async zorgOpen(vak, url){
+    if (this.open[vak] && (vak === "topo" || Object.keys(this.open[vak]).length)) return;
+    this.open[vak] = vak === "topo" ? {} : await laadOpen(this.env, url.searchParams.get("o") || "", vak);
   }
   async seizoenKlaar(nu){
     const lg = this.lg, nrs = Object.keys(lg.divs).map(Number).sort((a, b) => a - b);

@@ -27,6 +27,8 @@ export async function laadOpen(env, origin, vak){
 }
 
 function versie(q, lijst){ return (lijst && lijst[kenmerk(q.v + "|" + q.o[q.g])]) || null; }
+/* het goede antwoord om te laten zien: bij een vraag die voor de open versie herschreven is, hoort het antwoord van die versie */
+export function openJuist(q, lijst){ const o = versie(q, lijst); return o && o.v && Array.isArray(o.a) && o.a[0] ? o.a[0] : q.o[q.g]; }
 export function openVraag(q, lijst){ const o = versie(q, lijst); return o && o.v ? o.v : q.v; }
 
 export function norm(t, vak){
