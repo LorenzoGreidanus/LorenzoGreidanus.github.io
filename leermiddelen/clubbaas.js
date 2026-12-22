@@ -385,6 +385,7 @@
       '<button type="button" class="cb-tel cb-seizoenchip" data-uitleg="seizoen" title="' + (er ? 'Jouw club speelt dit seizoen ' + er.tot + ' competitiewedstrijden. Klik voor de kalender.' : 'De kalender van dit seizoen') + '"><div><span>Seizoen ' + (l.seizoen || 1) + (l.vakantie ? ' · vakantie' : '') + '</span><b>' + (er ? er.gesp + ' van ' + er.tot + ' gespeeld' : 'Ronde ' + ronde + ' van ' + rondes()) + '</b></div><div class="cb-meter" aria-hidden="true"><i style="width:' + pct + '%;background:#F26749"></i></div></button>' +
       (versieNieuw ? '<button type="button" class="cb-tel cb-bijwerk" data-bijwerk title="Er is een nieuwe versie van Clubbaas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9L19 9M19 4v5h-5M19 12a7 7 0 0 1-12 4.9L5 15M5 20v-5h5" fill="none" stroke="#204ECF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Nieuw</b><small>werk bij</small></span></button>' : '') +
       (club.cadeau && !club.cadeau.open ? '<button type="button" class="cb-tel cb-pakje" data-cadeau title="Het kerstcadeau van vandaag ligt nog klaar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 6.5h18V10H3z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6.5V20M12 6.5C10 6.5 8 5.5 8 4s2.5-.5 4 2.5C13.5 3.5 16 2.5 16 4s-2 2.5-4 2.5z" fill="none" stroke="#F2D649" stroke-width="1.6" stroke-linejoin="round"/></svg><div><b>Cadeau</b><span>pak uit</span></div></button>' : '') +
+      (C.UPDATES.length ? '<button type="button" class="cb-knop cb-rand cb-smal cb-roadknop" data-roadmap title="Wat komt er nieuw in Clubbaas, en wanneer?">Roadmap</button>' : '') +
       '<button type="button" class="cb-knop cb-rand cb-smal cb-hulpknop" data-uitleg="munten" title="Zo werkt het: uitleg en rondleiding"><span aria-hidden="true">?</span><span class="cb-hulptekst">Zo werkt het</span></button>';
   }
 
@@ -3319,7 +3320,7 @@
     d.id = 'cbUitlegVenster'; d.className = 'cb-update cb-uitlegvenster'; d.setAttribute('aria-labelledby', 'cbUitlegKop');
     function teken(){
       d.innerHTML = '<div class="cb-rij"><h2 id="cbUitlegKop">Zo werkt Clubbaas</h2><button type="button" class="cb-knop cb-rand cb-smal" data-uitlegdicht="1">Sluiten</button></div>' +
-        '<div class="cb-kasttabs" role="tablist"><button type="button" role="tab" data-uitlegtab="munten" aria-selected="' + (wat === 'munten') + '">Munten</button><button type="button" role="tab" data-uitlegtab="seizoen" aria-selected="' + (wat === 'seizoen') + '">Seizoen</button><button type="button" class="cb-link" data-rondleiding="1" data-uitlegdicht="1">rondleiding</button><button type="button" class="cb-link" data-updates="1" data-uitlegdicht="1">updates</button></div>' +
+        '<div class="cb-kasttabs" role="tablist"><button type="button" role="tab" data-uitlegtab="munten" aria-selected="' + (wat === 'munten') + '">Munten</button><button type="button" role="tab" data-uitlegtab="seizoen" aria-selected="' + (wat === 'seizoen') + '">Seizoen</button><button type="button" class="cb-link" data-rondleiding="1" data-uitlegdicht="1">rondleiding</button><button type="button" class="cb-link" data-roadmap>roadmap</button><button type="button" class="cb-link" data-updates="1" data-uitlegdicht="1">updates</button></div>' +
         '<div class="cb-uitleginhoud">' + (wat === 'seizoen' ? seizoenUitleg() : muntenUitleg()) + '</div>';
     }
     teken();
@@ -3396,8 +3397,27 @@
   function volgendeUpdate(){ return C.UPDATES.filter(function(u){ var t = C.updateT(u.id); return t > nu() && t < Infinity; }).sort(function(a, b){ return C.updateT(a.id) - C.updateT(b.id); })[0] || null; }
   function roadmapRegel(){
     var u = volgendeUpdate();
-    return '<p class="cb-roadmap">' + (u ? 'Volgende update: <b>' + esc(u.naam) + '</b>, ' + updDag(C.updateT(u.id)) + '. ' : '') + '<a href="clubbaas-updates.html">Bekijk de roadmap</a></p>';
+    return '<p class="cb-roadmap">' + (u ? 'Volgende update: <b>' + esc(u.naam) + '</b>, ' + updDag(C.updateT(u.id)) + '. ' : '') + '<button type="button" class="cb-link" data-roadmap>Bekijk de roadmap</button></p>';
   }
+  /* de roadmap in het spel zelf: dezelfde updates als op clubbaas-updates.html. De eerstvolgende staat open, de rest klapt open */
+  function roadmapVenster(van){
+    if ($('cbRoadmap') || !C.UPDATES.length) return;
+    var v = volgendeUpdate(), d = document.createElement('dialog');
+    var n = v ? Math.round((Date.parse(C.dagVan(C.updateT(v.id))) - Date.parse(C.dagVan(nu()))) / 864e5) : 0;
+    d.id = 'cbRoadmap'; d.className = 'cb-update cb-roadvenster'; d.setAttribute('aria-labelledby', 'cbRoadKop');
+    d.innerHTML = '<div class="cb-rij"><h2 id="cbRoadKop">Wat komt er nieuw?</h2><button type="button" class="cb-knop cb-rand cb-smal" data-roaddicht>Sluiten</button></div>' +
+      (v ? '<p class="cb-roadtel"><span>De volgende update is <b>' + esc(v.naam) + '</b>.</span><strong>' + (n <= 0 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Nog ' + n + ' dagen') + '</strong></p>' : '') +
+      '<div class="cb-roadlijst">' + C.UPDATES.map(function(u){
+        var t = C.updateT(u.id), open = t <= nu(), eerst = v && v.id === u.id;
+        return '<details class="' + (open ? 'al' : eerst ? 'eerst' : '') + '"' + (eerst ? ' open' : '') + '><summary><i aria-hidden="true">' + esc(u.id) + '</i><span><b>' + esc(u.naam) + '</b><small>' + (t === Infinity ? 'nog geen datum' : t ? updDag(t) : 'nu te spelen') + '</small></span><em>' + (open ? 'Zit in het spel' : t === Infinity ? 'Komt later' : eerst ? 'Eerstvolgende' : 'Gepland') + '</em></summary><p>' + esc(u.kort) + '</p>' + updateLijst(u.punten) + '</details>';
+      }).join('') + '</div><p class="cb-roadvoet">De datums zijn een planning. Werkt iets nog niet goed genoeg, dan komt het later.</p>';
+    document.body.appendChild(d);
+    var weg = function(){ d.remove(); if (van && van.isConnected) van.focus({ preventScroll: true }); };
+    d.addEventListener('click', function(e){ if (e.target === d || e.target.closest('[data-roaddicht]')) d.close(); });
+    d.addEventListener('close', weg);
+    d.showModal(); d.querySelector('[data-roaddicht]').focus({ preventScroll: true }); d.scrollTop = 0;
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-roadmap]'); if (b) roadmapVenster(b); });
   var UPDATE_OUD = { id: 'v771', titel: 'Echter voetbal en een rustiger clubhuis', punten: [
     ['⚽', 'Meer echte momenten', 'In de herhaling zie je nu ook fouten van spelers: een pass die net te ver is, een slechte aanname, iemand die uitglijdt of een keeper die de bal loslaat. En mooie acties: een schaar, een panna, langs twee man, een sliding als laatste redmiddel, paal en lat, rakelings naast en een dubbele redding. Elke helft krijgt de mooiste kans een herhaling.'],
     ['🧭', 'Overzichtelijker', 'Het clubhuis, de transfers en de opstelling zijn korter: wat je zelden nodig hebt, klap je open. Wat nu? laat al je taken zien, met de belangrijkste eerst. Rood betekent dat je iets moet doen, blauw dat er iets nieuws is. Training heeft een eigen scherm onder Team.'],
