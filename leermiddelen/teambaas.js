@@ -23,7 +23,7 @@
   }
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e){ return null; } }
 
-  var team = null, liga = null, scherm = 'hq', race = null;
+  var team = null, liga = null, scherm = 'hq', race = null, stratVuil = [false, false];
   var VAKKEN = [['reken', 'Rekenen'], ['ned', 'Nederlands'], ['eng', 'Engels'], ['wis', 'Wiskunde'], ['ges', 'Geschiedenis'], ['aard', 'Aardrijkskunde'], ['bio', 'Biologie'], ['burg', 'Mens en maatschappij'], ['eco', 'Economie']];
   var NIVEAUS = [[1, 'vmbo-bb'], [2, 'vmbo-kgt'], [3, 'havo'], [4, 'vwo']];
   var WATNAAM = { motor: 'Motor', aero: 'Aerodynamica', accu: 'Batterij', betrouw: 'Betrouwbaarheid', hq: 'Hoofdkwartier', snel: 'snelheid', inhalen: 'inhalen', constant: 'constant rijden' };
@@ -38,6 +38,26 @@
   function munt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   /* het verschil tussen de klok van de server en die van deze computer */
   var klokVerschil = 0;
+  /* een antwoord van de server overnemen, maar een strategie die nog niet bewaard is blijft staan */
+  function zetTeam(t){
+    if (team) [0, 1].forEach(function(i){ if (stratVuil[i]) t.c[i].strat = team.c[i].strat; });
+    team = t;
+  }
+  /* de volgende race en zijn baan: na de race op zondagavond is dat al die van de week erna */
+  function volgendeRace(){ return liga && liga.volgende ? liga.volgende : T.volgendeRace(Date.now() + klokVerschil); }
+  function herhaalTekst(b){ return b.status === 'afgelast' ? 'deze race ging dit jaar niet door, dus rijden wij hem in de winter' : 'een eerdere baan opnieuw'; }
+  /* een scherm opnieuw tekenen zonder dat het toetsenbord zijn plek kwijtraakt */
+  function metFocus(sec, f){
+    var a = document.activeElement, wie = '';
+    if (a && a !== document.body && $(sec).contains(a)){
+      if (a.id) wie = '#' + a.id;
+      else { wie = Array.prototype.filter.call(a.attributes, function(x){ return /^data-/.test(x.name); }).map(function(x){ return '[' + x.name + '="' + x.value + '"]'; }).join(''); if (wie) wie = a.tagName.toLowerCase() + wie; }
+    }
+    f();
+    var n = wie && $(sec).querySelector(wie);
+    if (n && n.disabled) n = n.parentNode.querySelector('button:not([disabled])');
+    if (n) n.focus({ preventScroll: true });
+  }
 
   /* ---------- een baan tekenen ----------
      De baan in lagen, zoals een echt circuit van boven: uitloopstrook, curbs in de bochten
@@ -140,7 +160,7 @@
     e.preventDefault();
     var nr = +f.getAttribute('data-hernoem') + 1, naam = $('tbCrNaam').value;
     api('/coureur', { nr: nr, naam: naam }).then(function(j){
-      if (j.team){ team = j.team; hernoem = -1; tekenBalk(); tekenHq(); melding('De naam van je coureur is aangepast.'); }
+      if (j.team){ zetTeam(j.team); hernoem = -1; tekenBalk(); tekenHq(); melding('De naam van je coureur is aangepast.'); }
       else melding(j.fout || 'Dat lukte niet.');
     });
   });
@@ -155,6 +175,18 @@
     var nav = $('tbTabs'), a = nav.querySelector('[aria-selected="true"]');
     if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += (a.getBoundingClientRect().left - nav.getBoundingClientRect().left) - (nav.clientWidth - a.offsetWidth) / 2;
     var s = $(sec); if (s && s.getBoundingClientRect().top < nav.offsetHeight) window.scrollTo(0, window.scrollY + s.getBoundingClientRect().top - nav.offsetHeight - 10);
+  }
+  /* op de achtergrond verversen: hetzelfde scherm opnieuw, zonder te scrollen; een half getypte naam blijft staan */
+  function ververs(){
+    if (scherm === 'race') return tekenRace();
+    if (scherm === 'stand') return tekenStand();
+    if (scherm === 'hq') tekenHqOpnieuw();
+  }
+  function tekenHqOpnieuw(){
+    var oud = $('tbCrNaam'), naam = oud ? oud.value : null, van = oud ? oud.selectionStart : 0, tot = oud ? oud.selectionEnd : 0;
+    helmen.forEach(function(h){ h.stop(); }); helmen = [];
+    metFocus('tb-hq', tekenHq);
+    var nieuw = $('tbCrNaam'); if (nieuw && naam !== null){ nieuw.value = naam; if (document.activeElement === nieuw) nieuw.setSelectionRange(van, tot); }
   }
   function naar(s, extra){
     scherm = s; ls('tb-scherm', s);
@@ -197,8 +229,7 @@
     return '<button type="button" class="tb-knop tb-oker" data-up="' + wat + '"' + (vol || arm ? ' disabled' : '') + ' title="' + (vol ? 'Alle werkplaatsen zijn bezet' : arm ? 'Niet genoeg munten' : '') + '">' + (wat === 'hq' ? 'Niveau ' + naar : 'Naar ' + naar) + ' · ' + munt(k.munten) + ' · ' + duur(k.tijd) + '</button>';
   }
   function tekenHq(){
-    var t = team, nu = Date.now() + klokVerschil, wk = T.baanVanWeek(nu), b = wk.baan;
-    var volgende = liga ? liga.volgende : T.volgendeRace(nu);
+    var t = team, nu = Date.now() + klokVerschil, volgende = volgendeRace(), wk = T.baanVanWeek(volgende), b = wk.baan;
     var stand = liga && liga.teams ? liga.teams : [], mij = stand.findIndex(function(x){ return x.id === 'jij'; });
     var rij = stand.slice(Math.max(0, mij - 1), Math.max(0, mij - 1) + 3);
     var c = t.c.map(function(cr, i){
@@ -218,10 +249,11 @@
       if (j){ var pct = Math.max(0, Math.min(100, 100 - 100 * (j.eind - nu) / Math.max(1, j.duur)));
         jobs += '<div class="tb-job"><div class="tb-job-kop"><b>Werkplaats ' + (i + 1) + ' · ' + esc(watTekst(j.wat)) + ' ' + j.naar + '</b><span data-eind="' + j.eind + '">' + duur(j.eind - nu) + '</span></div><div class="tb-meter"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
           '<button type="button" class="tb-knop tb-blauw" data-naar="vragen" data-job="' + j.id + '">Versnellen met vragen</button></div>';
-      } else jobs += '<div class="tb-job tb-vrij">Werkplaats ' + (i + 1) + ' is vrij. Kies hiernaast een upgrade.</div>';
+      } else jobs += '<div class="tb-job tb-vrij">Werkplaats ' + (i + 1) + ' is vrij. Kies een upgrade voor je auto of je coureurs.</div>';
     }
     var nieuws = (t.nieuws || []).slice(0, 3).map(function(n){
       if (n.s === 'race') return '<li>Race gereden: ' + n.plekken.map(function(p, k){ return 'coureur ' + (k + 1) + ' ' + (p ? 'P' + p : 'viel uit'); }).join(', ') + '. +' + n.punten + ' punten, +' + n.munten + ' munten.</li>';
+      if (n.s === 'seizoen') return '<li>Seizoen ' + n.seizoen + ' is klaar: je team werd ' + n.plek + 'e in divisie ' + n.div + ' met ' + n.punten + ' punten. ' + (n.naar < n.div ? 'Je gaat omhoog naar divisie ' + n.naar + '!' : n.naar > n.div ? 'Je gaat omlaag naar divisie ' + n.naar + '.' : n.plek === 1 && n.div === 1 ? 'Je bent kampioen!' : 'Je blijft in divisie ' + n.div + '.') + '</li>';
       if (n.s === 'klaar') return '<li>Klaar: ' + esc(watTekst(n.wat)) + ' is nu niveau ' + n.naar + '.</li>';
       return '';
     }).join('');
@@ -229,7 +261,7 @@
       '<section class="tb-kol" aria-label="Volgende race">' +
         '<div class="tb-kaart"><div class="tb-rij"><h3>Race ' + ((liga ? liga.race : 0) + 1) + ' van ' + R.seizoen + '</h3><span class="tb-klein">' + raceTijdTekst(volgende) + '</span></div>' +
         '<div class="tb-minibaan">' + baanSvg(b, 280, 150, { kleur: '#EA9836', gloed: true, breed: 6 }) + '</div>' +
-        '<b>' + esc(b.plaats) + ', ' + esc(b.land) + '</b><span class="tb-klein">' + (b.lengte / 1000).toFixed(3).replace('.', ',') + ' km · ' + T.RONDEN + ' ronden' + (wk.herhaling ? ' · deze week geen echte race: een eerdere baan opnieuw' : '') + '</span>' +
+        '<b>' + esc(b.plaats) + ', ' + esc(b.land) + '</b><span class="tb-klein">' + (b.lengte / 1000).toFixed(3).replace('.', ',') + ' km · ' + T.RONDEN + ' ronden' + (wk.herhaling ? ' · ' + herhaalTekst(b) : '') + '</span>' +
         karakter(b) + '<div class="tb-aftel"><b id="tbAftel">' + duur(volgende - nu) + '</b><span>tot de start</span></div>' +
         '<button type="button" class="tb-knop tb-rand" data-naar="strategie">Banden en pitstops kiezen</button></div>' +
         '<div class="tb-kaart"><div class="tb-rij"><h3>Divisie ' + (t.div || 1) + '</h3><button type="button" class="tb-link" data-naar="stand">hele stand</button></div>' +
@@ -249,7 +281,7 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-up]'); if (!b || b.disabled) return;
     b.disabled = true;
-    api('/upgrade', { wat: b.getAttribute('data-up') }).then(function(j){ if (j.team){ team = j.team; tekenBalk(); tekenHq(); } else melding(j.fout || 'Dat lukte niet.'); });
+    api('/upgrade', { wat: b.getAttribute('data-up') }).then(function(j){ if (j.team){ zetTeam(j.team); tekenBalk(); } else melding(j.fout || 'Dat lukte niet.'); if (scherm === 'hq') tekenHqOpnieuw(); });
   });
   function melding(t){ var m = $('tbMelding'); m.textContent = t; m.hidden = !t; clearTimeout(melding.k); melding.k = setTimeout(function(){ m.hidden = true; }, 4000); }
 
@@ -281,15 +313,34 @@
       '<div class="tb-kaart"><div class="tb-rij"><span>Vandaag verdiend</span><b>' + team.dag + ' / ' + R.dagMax + '</b></div><div class="tb-meter"><i style="width:' + Math.min(100, team.dag / R.dagMax * 100) + '%;background:#EA9836"></i></div>' +
         '<div class="tb-rij" style="margin-top:10px"><span>Betrouwbaarheid</span><b>' + b + '%</b></div><div class="tb-meter"><i style="width:' + b + '%"></i></div></div>' +
       '</aside><section class="tb-kaart tb-vraagvak" id="tbVraag" aria-live="polite"><p class="tb-klein">Even een vraag ophalen...</p></section></div>';
-    $('tbVak').addEventListener('change', function(){ ls('tb-vak', this.value); nieuweVraag(); });
-    $('tbNiv').addEventListener('change', function(){ ls('tb-niv', this.value); nieuweVraag(); });
-    if ($('tbJob')) $('tbJob').addEventListener('change', function(){ versnelJob = this.value; tekenVragen('stil'); });
+    $('tbVak').addEventListener('change', function(){ ls('tb-vak', this.value); vraag = null; metFocus('tb-vragen', function(){ tekenVragen('stil'); }); });
+    $('tbNiv').addEventListener('change', function(){ ls('tb-niv', this.value); vraag = null; metFocus('tb-vragen', function(){ tekenVragen('stil'); }); });
+    if ($('tbJob')) $('tbJob').addEventListener('change', function(){ versnelJob = this.value; metFocus('tb-vragen', function(){ tekenVragen('stil'); }); });
     if (vraag && vraag.vak === vak && !vraag.klaar) toonVraag(); else nieuweVraag();
   }
+  /* aftellen op een knop; daarna doet hij het weer (na een fout antwoord wacht de server even) */
+  function telAf(knop, ms, tekst, klaar){
+    var eind = Date.now() + ms;
+    knop.disabled = true;
+    (function tel(){
+      if (!knop.isConnected) return;
+      var r = Math.ceil((eind - Date.now()) / 1000);
+      if (r > 0){ knop.textContent = tekst + ' over ' + r + ' s'; setTimeout(tel, 250); return; }
+      knop.disabled = false; knop.textContent = tekst;
+      if (klaar) klaar(); else if (!document.activeElement || document.activeElement === document.body) knop.focus({ preventScroll: true });
+    })();
+  }
+  var vraagNr = 0, vraagFocus = false;
   function nieuweVraag(){
-    var vak = ls('tb-vak') || 'reken', niv = +(ls('tb-niv') || 2);
+    var nr = ++vraagNr, vak = ls('tb-vak') || 'reken', niv = +(ls('tb-niv') || 2);
     $('tbVraag').innerHTML = '<p class="tb-klein">Even een vraag ophalen...</p>';
     api('/vraag?vak=' + vak + '&niv=' + niv).then(function(j){
+      if (nr !== vraagNr) return;   /* er is alweer een andere vraag gekozen */
+      if (j.wacht){
+        $('tbVraag').innerHTML = '<p>Je vorige antwoord was fout. Lees de volgende vraag straks rustig.</p><button type="button" class="tb-knop tb-room" id="tbWacht">Volgende vraag</button>';
+        telAf($('tbWacht'), j.wacht, 'Volgende vraag', function(){ if (nr === vraagNr) nieuweVraag(); });
+        return;
+      }
       if (!j.token){ $('tbVraag').innerHTML = '<p>' + esc(j.fout || 'Er kwam geen vraag.') + '</p><button type="button" class="tb-knop tb-rand" id="tbOpnieuw">Opnieuw</button>'; $('tbOpnieuw').onclick = nieuweVraag; return; }
       vraag = j; toonVraag();
     });
@@ -297,42 +348,66 @@
   function toonVraag(){
     var v = vraag, naam = (VAKKEN.filter(function(x){ return x[0] === v.vak; })[0] || [0, ''])[1];
     $('tbVraag').innerHTML = '<div class="tb-rij"><span class="tb-label">' + esc(naam) + (v.deel ? ' · ' + esc(v.deel) : '') + '</span></div>' +
-      '<p class="tb-vraag">' + esc(v.v) + '</p>' + (v.svg ? '<div class="tb-vraagbeeld">' + v.svg + '</div>' : '') +
+      (v.nog ? '<p class="tb-klein">Maak eerst deze vraag af. Daarna krijg je vragen op het niveau dat je koos.</p>' : '') +
+      '<p class="tb-vraag" tabindex="-1">' + esc(v.v) + '</p>' + (v.svg ? '<div class="tb-vraagbeeld">' + v.svg + '</div>' : '') +
       '<div class="tb-opties">' + v.o.map(function(o, i){ return '<button type="button" class="tb-optie" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b>' + esc(o) + '</button>'; }).join('') + '</div><div id="tbUitleg"></div>';
     $('tbVraag').querySelectorAll('[data-k]').forEach(function(b){ b.addEventListener('click', kies); });
+    if (vraagFocus){ vraagFocus = false; $('tbVraag').querySelector('.tb-vraag').focus({ preventScroll: true }); }
   }
   function kies(e){
     var b = e.currentTarget, k = +b.getAttribute('data-k'), v = vraag;
     if (v.klaar) return; v.klaar = true;
     $('tbVraag').querySelectorAll('[data-k]').forEach(function(x){ x.disabled = true; });
     api('/antwoord', { token: v.token, keuze: k, job: versnelJob }).then(function(j){
-      if (j.team){ team = j.team; tekenBalk(); }
+      if (j.team){ zetTeam(j.team); tekenBalk(); }
+      if (vraag !== v || !$('tbUitleg')) return;   /* intussen een ander vak of scherm */
+      if (typeof j.goed !== 'boolean'){
+        /* geen oordeel van de server: niets goed of fout kleuren. Zonder verbinding mag het nog een keer. */
+        var nogEens = j._status === 0 || j._status === 429 || j._status >= 500;
+        $('tbUitleg').innerHTML = '<div class="tb-uitleg fout"><div><b>Je antwoord is niet nagekeken</b><p>' + esc(j.fout || 'Dat lukte even niet.') + '</p></div><button type="button" class="tb-knop tb-room" id="tbVolgende">' + (nogEens ? 'Opnieuw kiezen' : 'Volgende vraag') + '</button></div>';
+        $('tbVolgende').addEventListener('click', function(){ vraagFocus = true; if (nogEens){ v.klaar = false; toonVraag(); } else tekenVragen('stil'); });
+        $('tbVolgende').focus({ preventScroll: true });
+        return;
+      }
       if (j.weekBonus) melding('Weekbonus gehaald: +' + j.weekBonus + ' munten! Je hebt deze week ' + R.weekVakken + ' vakken geoefend.');
       $('tbVraag').querySelectorAll('[data-k]').forEach(function(x){ var tekst = x.textContent.slice(1); if (tekst === j.juist) x.classList.add('goed'); else if (+x.getAttribute('data-k') === k) x.classList.add('fout'); });
       var kop = j.goed ? 'Goed!' + (j.munten ? ' +' + j.munten + ' munten' : j.geblokt ? ' (geen munten: met dit vak verdiende je gisteren de meeste munten)' : j.dagVol ? ' (je munten voor vandaag zijn op)' : '') + (j.sneller ? ', ' + Math.round(j.sneller / 60000) + ' minuten sneller' : '') : 'Helaas, het was: ' + j.juist;
       $('tbUitleg').innerHTML = '<div class="tb-uitleg ' + (j.goed ? 'goed' : 'fout') + '"><div><b>' + esc(kop) + '</b>' + (j.uitleg ? '<p>' + esc(j.uitleg) + '</p>' : '') + '</div><button type="button" class="tb-knop tb-room" id="tbVolgende">Volgende vraag</button></div>';
-      $('tbVolgende').addEventListener('click', function(){ tekenVragen('stil'); });
-      $('tbVolgende').focus({ preventScroll: true });
+      $('tbVolgende').addEventListener('click', function(){ vraagFocus = true; tekenVragen('stil'); });
+      if (j.wacht) telAf($('tbVolgende'), j.wacht, 'Volgende vraag'); else $('tbVolgende').focus({ preventScroll: true });
       var jt = $('tbJobTijd'), jb = team && team.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt) jt.textContent = jb ? duur(jb.eind - Date.now() - klokVerschil) : 'Klaar!';
     });
   }
 
   /* ---------- strategie ---------- */
-  var bewaarStrat = [null, null];
+  /* een keuze wordt na een halve tel bewaard; komt er tijdens het bewaren nog een klik, dan gaat die daarna */
+  var bewaarStrat = [null, null], stratBezig = [false, false], stratNr = [0, 0], stratMis = [0, 0];
+  function stratTekst(t){ var x = $('tbStratBewaard'); if (x) x.textContent = t; }
+  function stuurStrat(i){
+    if (stratBezig[i] || !team) return;
+    var nr = stratNr[i]; stratBezig[i] = true;
+    api('/strategie', { nr: i + 1, strat: team.c[i].strat }).then(function(j){
+      stratBezig[i] = false;
+      if (nr !== stratNr[i]){ clearTimeout(bewaarStrat[i]); stuurStrat(i); return; }
+      if (j.team){ stratVuil[i] = false; stratMis[i] = 0; team.c[i].strat = j.team.c[i].strat; if (!stratVuil[1 - i]) stratTekst('Bewaard. Zo rijden ze de volgende race.'); return; }
+      if (++stratMis[i] < 6){ stratTekst('Nog niet bewaard. We proberen het zo opnieuw.'); bewaarStrat[i] = setTimeout(function(){ stuurStrat(i); }, 5000); }
+      else { stratTekst('Je strategie is nog niet bewaard. Kijk of je verbinding hebt; we proberen het elke minuut.'); if (stratMis[i] === 6) melding(j.fout || 'Bewaren lukte niet.'); bewaarStrat[i] = setTimeout(function(){ stuurStrat(i); }, 60000); }
+    });
+  }
   function tekenStrategie(){
     var t = team;
     var kaarten = t.c.map(function(cr, i){
-      var s = T.strategie(cr.strat), rt = T.rondetijden(s, T.baanVanWeek(Date.now() + klokVerschil).baan), tot = rt.reduce(function(a, b){ return a + b; }, 0);
+      var s = T.strategie(cr.strat), rt = T.rondetijden(s, T.baanVanWeek(volgendeRace()).baan), tot = rt.reduce(function(a, b){ return a + b; }, 0);
       var grens = [0].concat(s.stops.map(function(p){ return p.ronde; })).concat([T.RONDEN]), banden = [s.start].concat(s.stops.map(function(p){ return p.band; }));
       function knoppen(gekozen, doel){ return ['Z', 'M', 'H'].map(function(b){ return '<button type="button" class="tb-band' + (gekozen === b ? ' aan' : '') + '" style="--band:' + T.BAND[b].kleur + '" data-strat="' + i + '" data-doel="' + doel + '" data-band="' + b + '" aria-pressed="' + (gekozen === b) + '" aria-label="' + T.BAND[b].naam + '">' + b + '</button>'; }).join(''); }
       return '<article class="tb-kaart tb-strat" style="border-color:' + (i ? t.k2 : t.k1) + '"><div class="tb-rij"><h3>' + esc(cr.naam) + '</h3><span class="tb-klein">verwachte tijd <b class="tb-tijd">' + Math.floor(tot / 60) + ':' + (tot % 60).toFixed(1).padStart(4, '0').replace('.', ',') + '</b></span></div>' +
         '<div class="tb-stints" aria-label="' + banden.map(function(b, k){ return T.BAND[b].naam + ' tot ronde ' + grens[k + 1]; }).join(', ') + '">' + banden.map(function(b, k){ var n = grens[k + 1] - grens[k]; return '<span style="flex:' + n + ';background:' + T.BAND[b].kleur + '">' + T.BAND[b].naam + ' · ' + n + '</span>'; }).join('') + '</div>' +
         '<div class="tb-stratrij"><div><span class="tb-klein">Start op</span><div class="tb-banden">' + knoppen(s.start, 'start') + '</div></div>' +
         s.stops.map(function(p, k){ return '<div><span class="tb-klein">Pitstop ' + (k + 1) + '</span><div class="tb-banden"><button type="button" class="tb-plus" data-strat="' + i + '" data-doel="r' + k + '" data-d="-1" aria-label="Een ronde eerder">−</button><b class="tb-ronde">ronde ' + p.ronde + '</b><button type="button" class="tb-plus" data-strat="' + i + '" data-doel="r' + k + '" data-d="1" aria-label="Een ronde later">+</button>' + knoppen(p.band, 'b' + k) + '</div></div>'; }).join('') +
-        '<div><span class="tb-klein">Pitstops</span><div class="tb-banden"><button type="button" class="tb-knop tb-rand tb-smal" data-strat="' + i + '" data-doel="erbij"' + (s.stops.length >= 2 ? ' disabled' : '') + '>+ stop</button><button type="button" class="tb-knop tb-rand tb-smal" data-strat="' + i + '" data-doel="eraf"' + (s.stops.length <= 1 ? ' disabled' : '') + '>− stop</button></div></div>' +
+        '<div><span class="tb-klein">Pitstops</span><div class="tb-banden"><button type="button" class="tb-knop tb-rand tb-smal" data-strat="' + i + '" data-doel="erbij"' + (s.stops.length >= 2 ? ' disabled' : s.stops[s.stops.length - 1].ronde + 3 >= T.RONDEN ? ' disabled title="Zet je pitstop eerst eerder in de race"' : '') + '>+ stop</button><button type="button" class="tb-knop tb-rand tb-smal" data-strat="' + i + '" data-doel="eraf"' + (s.stops.length <= 1 ? ' disabled' : '') + '>− stop</button></div></div>' +
         '<label class="tb-vink"><input type="checkbox" data-strat="' + i + '" data-doel="sc"' + (s.sc ? ' checked' : '') + '> Binnenkomen bij safety car</label></div></article>';
     }).join('');
-    var wb = T.baanVanWeek(Date.now() + klokVerschil).baan, rtb = T.profiel(wb).rondetijd, lo = Math.floor(rtb - 2), hi = lo + 6;
+    var wb = T.baanVanWeek(volgendeRace()).baan, rtb = T.profiel(wb).rondetijd, lo = Math.floor(rtb - 2), hi = lo + 6;
     var lijnen = t.c.map(function(cr){ return T.rondetijden(cr.strat, wb).map(function(x, j){ var y = 170 - (Math.min(hi, Math.max(lo, x > rtb + 12 ? hi : x)) - lo) / 6 * 150; return (40 + j * (330 / (T.RONDEN - 1))).toFixed(1) + ',' + y.toFixed(1); }).join(' '); });
     var b = T.besteEenStop();
     $('tb-strategie').innerHTML = '<div class="tb-stratscherm"><div class="tb-kol"><h2>Strategie voor de volgende race</h2>' + kaarten + '</div><aside class="tb-kol">' +
@@ -341,7 +416,7 @@
         '<polyline points="' + lijnen[0] + '" fill="none" stroke="' + t.k1 + '" stroke-width="2.5"/><polyline points="' + lijnen[1] + '" fill="none" stroke="' + t.k2 + '" stroke-width="2.5" stroke-dasharray="6 4"/></svg>' +
         '<p class="tb-klein">Elke ronde op dezelfde banden gaat iets langzamer. Een pitstop kost ' + T.PIT + ' seconden, onder de safety car maar ' + T.PIT_SC + '. Je moet minstens twee soorten banden gebruiken.</p></div>' +
       '<div class="tb-kaart tb-advies"><h3>Advies van je ingenieur</h3>' + (t.hq >= R.ingenieur ? '<p>Met een stop is ' + T.BAND[b.s.start].naam + ' tot ronde ' + b.s.stops[0].ronde + ' en dan ' + T.BAND[b.s.stops[0].band].naam + ' het snelst.</p>' : '<p class="tb-klein">Dit advies krijg je met een hoofdkwartier op niveau ' + R.ingenieur + '.</p>') + '</div>' +
-      '<div class="tb-kaart tb-klein" id="tbStratBewaard" aria-live="polite">Je keuzes worden vanzelf bewaard.</div></aside></div>';
+      '<div class="tb-kaart tb-klein" id="tbStratBewaard" aria-live="polite">' + (stratVuil[0] || stratVuil[1] ? 'Je laatste keuze is nog niet bewaard.' : 'Je keuzes worden vanzelf bewaard.') + '</div></aside></div>';
   }
   function wijzigStrat(i, doel, el){
     var s = T.strategie(team.c[i].strat);
@@ -352,11 +427,13 @@
     else if (doel === 'eraf') s.stops.pop();
     else if (/^b\d$/.test(doel)) s.stops[+doel[1]].band = el.getAttribute('data-band');
     else if (/^r\d$/.test(doel)){ var k = +doel[1], d = +el.getAttribute('data-d'), lo = k ? s.stops[k - 1].ronde + 1 : 1, hi = s.stops[k + 1] ? s.stops[k + 1].ronde - 1 : T.RONDEN - 1; s.stops[k].ronde = Math.max(lo, Math.min(hi, s.stops[k].ronde + d)); }
-    team.c[i].strat = T.strategie(s);
-    tekenStrategie();
-    $('tbStratBewaard').textContent = 'Even bewaren...';
+    var netjes = T.strategie(s);
+    if (JSON.stringify(netjes.stops.map(function(p){ return p.band; })) !== JSON.stringify(s.stops.map(function(p){ return p.band; }))) melding('Je moet twee soorten banden gebruiken, daarom is een van je banden aangepast.');
+    team.c[i].strat = netjes; stratVuil[i] = true; stratNr[i]++; stratMis[i] = 0;
+    metFocus('tb-strategie', tekenStrategie);
+    stratTekst('Even bewaren...');
     clearTimeout(bewaarStrat[i]);
-    bewaarStrat[i] = setTimeout(function(){ api('/strategie', { nr: i + 1, strat: team.c[i].strat }).then(function(j){ if (j.team){ team.c[i].strat = j.team.c[i].strat; var x = $('tbStratBewaard'); if (x) x.textContent = 'Bewaard. Zo rijden ze de volgende race.'; } else melding(j.fout || 'Bewaren lukte niet.'); }); }, 500);
+    bewaarStrat[i] = setTimeout(function(){ stuurStrat(i); }, 500);
   }
   $('tb-strategie').addEventListener('click', function(e){ var b = e.target.closest('[data-strat]'); if (!b || b.disabled || b.type === 'checkbox') return; wijzigStrat(+b.getAttribute('data-strat'), b.getAttribute('data-doel'), b); });
   $('tb-strategie').addEventListener('change', function(e){ var b = e.target.closest('input[data-strat]'); if (b) wijzigStrat(+b.getAttribute('data-strat'), 'sc', b); });
@@ -374,6 +451,7 @@
     if (race && race.week === wk.week && race.div === wk.div) return startRace();
     $('tb-race').innerHTML = '<div class="tb-kaart tb-leeg"><h2>De race laden...</h2></div>';
     api('/race?week=' + encodeURIComponent(wk.week) + '&div=' + wk.div).then(function(j){
+      if (scherm !== 'race') { if (j.sim) race = j; return; }
       if (!j.sim){ $('tb-race').innerHTML = '<div class="tb-kaart tb-leeg"><h2>De race is er niet</h2><p>' + esc(j.fout || '') + '</p></div>'; return; }
       race = j; startRace();
     });
@@ -435,8 +513,8 @@
         '<path d="' + lijn(pitLijn.slice(14, 47).map(function(q, i){ var u = (14 + i) / 60, f = P0 + (P1 - P0) * u, n = g.normaal(f); return [q[0] - n[0] * kant * 11, q[1] - n[1] * kant * 11]; })) + '" fill="none" stroke="#83A5F2" stroke-width="2.5" stroke-dasharray="1 0"/>' +
         garages.map(garageSvg).join('');
     $('tb-race').innerHTML = '<div class="tb-racescherm"><section class="tb-baanvak" aria-label="De baan met alle auto\'s als stippen">' +
-      '<div class="tb-racekop"><h2>Race · ' + esc(b.plaats) + ', ' + esc(b.land) + '</h2><span class="tb-klein">divisie ' + r.div + ' · gereden ' + raceTijdTekst(r.gereden) + (r.herhaling ? ' · een eerdere baan opnieuw' : '') + '</span></div>' +
-      '<div class="tb-lichten" id="tbLichten" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="tb-racekop"><h2>Race · ' + esc(b.plaats) + ', ' + esc(b.land) + '</h2><span class="tb-klein">divisie ' + r.div + ' · gereden ' + raceTijdTekst(r.gereden) + (r.herhaling ? ' · ' + herhaalTekst(b) : '') + '</span></div>' +
+      '<div class="tb-lichtplek"><div class="tb-lichten" id="tbLichten" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>' +
       '<div class="tb-baan" id="tbBaan" style="width:' + W + 'px;height:' + H + 'px"><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' +
         '<defs><pattern id="tbGrond" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="rgba(131,165,242,.07)"/></pattern></defs>' +
         '<rect width="' + W + '" height="' + H + '" fill="url(#tbGrond)"/>' +
@@ -481,7 +559,9 @@
     function uit(i, t){ var u = info.per[i].uit; return u && t >= u[0] ? u[1] : ''; }
     function scNu(t){ return info.sc.some(function(s){ return t >= s[0] && (s[1] == null || t < s[1]); }); }
     function geelNu(t){ return info.geel.filter(function(x){ return t >= x[0] && t < x[1]; }).map(function(x){ return x[2]; }); }
-    var NAAM = function(i){ var a = sim.autos[i], e = deel[a.t]; return a.t === eigen ? 'jouw ' + e.c[a.nr - 1].naam : e.naam + ' ' + a.nr; };
+    var NAAM = function(i){ var a = sim.autos[i], e = deel[a.t]; return esc(a.t === eigen ? 'jouw ' + e.c[a.nr - 1].naam : e.naam + ' ' + a.nr); };
+    /* wie binnen is, staat op de plek van de officiele uitslag; de tijden in de gebeurtenissen zijn afgerond */
+    var plekVan = {}, tijdVan = {}; sim.uitslag.forEach(function(u, k){ plekVan[u.a] = k; tijdVan[u.a] = u.tijd; });
     var finishT = {}; sim.gebeurt.forEach(function(e){ if (e.s === 'finish') finishT[e.a] = e.t; });
     var eersteFinish = Math.min.apply(null, Object.keys(finishT).map(function(k){ return finishT[k]; }).concat([eind]));
     var vorigeLog = '', vorigeVlag = '';
@@ -493,7 +573,7 @@
       var orde = sim.autos.map(function(a, i){ return i; }).sort(function(x, y){
         var ux = uit(x, t), uy = uit(y, t); if (!!ux !== !!uy) return ux ? 1 : -1;
         var fx = finishT[x] != null && t >= finishT[x], fy = finishT[y] != null && t >= finishT[y];
-        if (fx && fy) return finishT[x] - finishT[y]; if (fx !== fy) return fx ? -1 : 1;
+        if (fx && fy) return plekVan[x] - plekVan[y]; if (fx !== fy) return fx ? -1 : 1;
         return pos(y, t) - pos(x, t);
       });
       var leider = orde[0], pl = pos(leider, t);
@@ -523,7 +603,7 @@
         teken.n = teken.n || 1;
         $('tbRaceStand').innerHTML = orde.map(function(i, k2){
           var a = sim.autos[i], e = deel[a.t], u = uit(i, t), mijn = a.t === eigen, bnd = band(i, t);
-          var gat = u ? (u === 'crash' ? 'crash' : 'pech') : pitStand(i, t) >= 0 ? 'pitstop' : k2 === 0 ? 'leider' : '+' + Math.max(0, (pl - pos(i, t)) * ronde).toFixed(1) + ' s';
+          var gat = u ? (u === 'crash' ? 'crash' : 'pech') : pitStand(i, t) >= 0 ? 'pitstop' : k2 === 0 ? 'leider' : '+' + Math.max(0, finishT[i] != null && t >= finishT[i] ? tijdVan[i] - tijdVan[leider] : (pl - pos(i, t)) * ronde).toFixed(1).replace('.', ',') + ' s';
           return '<li class="' + (mijn ? 'mijn' : '') + (u ? ' uit' : '') + (!u && otNu(i, t) ? ' ot' : '') + '"><span>' + (u ? '-' : k2 + 1) + '</span><i style="background:' + (a.nr === 1 ? e.k1 : e.k2) + '"></i><b>' + esc(e.naam) + ' ' + a.nr + '</b><em class="tb-bandje" style="--band:' + T.BAND[bnd].kleur + '">' + bnd + '</em><small>' + gat + '</small></li>';
         }).join('');
         var eigenB = sim.autos.map(function(a, i){ return i; }).filter(function(i){ return sim.autos[i].t === eigen; });
@@ -573,7 +653,7 @@
       return '<tr class="' + (x.id === 'jij' ? 'mijn' : '') + zone + '"><td>' + (i + 1) + '</td><td><span class="tb-standteam">' + (x.embleem ? T.embleemSvg(x.embleem, x.k1, x.k2 || '#FBF6F1', 22, x.naam) : '<i class="tb-bol" style="background:' + x.k1 + '"></i>') + esc(x.naam) + (x.bot ? ' <small class="tb-klein">(vult aan)</small>' : '') + '</span>' + '</td><td class="r">' + x.punten + '</td></tr>';
     }).join('') + '</tbody></table>';
     var uitslag = '<p class="tb-klein">Na de eerste race zie je hier de uitslag.</p>';
-    if (race && race.sim){
+    if (race && race.sim && liga && liga.laatste && race.week === liga.laatste.week && race.div === liga.laatste.div){
       uitslag = '<table class="tb-tabel"><thead><tr><th>Plek</th><th>Coureur</th><th>Team</th><th class="r">Punten</th></tr></thead><tbody>' + race.sim.uitslag.map(function(u){
         var e = race.deelnemers[u.t], pt = u.plek && u.plek <= R.punten.length ? R.punten[u.plek - 1] : 0;
         return '<tr class="' + (u.t === race.eigen ? 'mijn' : '') + (u.uit ? ' uitv' : '') + '"><td>' + (u.plek || '-') + '</td><td><i class="tb-bol" style="background:' + (u.nr === 1 ? e.k1 : e.k2) + '"></i>' + esc(e.c[u.nr - 1].naam) + '</td><td>' + esc(e.naam) + '</td><td class="r">' + (u.uit ? (u.uit === 'crash' ? 'crash' : 'motorpech') : pt) + '</td></tr>';
@@ -608,7 +688,7 @@
     $('tbVizier').onclick = function(){ garageOpen = !garageOpen; if (garageHelm) garageHelm.open(garageOpen); this.textContent = garageOpen ? 'Vizier dicht' : 'Vizier open'; this.setAttribute('aria-pressed', garageOpen); };
     $('tbHelmBewaar').onclick = function(){
       var knop = this; knop.disabled = true;
-      api('/helm', { nr: garageNr + 1, helm: garageOntwerp }).then(function(j){ if (j.team){ team = j.team; tekenBalk(); melding(j.kosten ? 'Gekocht en opgeslagen.' : 'Opgeslagen.'); garageOntwerp = null; tekenGarage(); } else { melding(j.fout || 'Opslaan lukte niet.'); knop.disabled = false; } });
+      api('/helm', { nr: garageNr + 1, helm: garageOntwerp }).then(function(j){ if (j.team){ zetTeam(j.team); tekenBalk(); melding(j.kosten ? 'Gekocht en opgeslagen.' : 'Opgeslagen.'); garageOntwerp = null; if (scherm === 'garage') garageOpnieuw(); } else { melding(j.fout || 'Opslaan lukte niet.'); knop.disabled = false; } });
     };
   }
   /* een eigen kleur naast de snelle keuzes: een kleurkiezer van het apparaat */
@@ -629,10 +709,10 @@
       '<div class="tb-teamkeus">' + rij('Eerste kleur', 'k1') + rij('Tweede kleur', 'k2') +
       '<div class="tb-veld"><span>Vorm</span>' + keus(T.EMVORMEN, 'vorm') + '</div><div class="tb-veld"><span>Teken</span>' + keus(T.EMTEKENS, 'teken') + '</div>' +
       '<div class="tb-veld"><span>Naam</span><div class="tb-vakjes tb-drie">' + namen.map(function(x){ return '<button type="button" class="tb-vakje' + (e.naam === x[0] ? ' aan' : '') + '" data-em="naam" data-w="' + x[0] + '" aria-pressed="' + (e.naam === x[0]) + '"><b>' + x[1] + '</b></button>'; }).join('') + '</div></div>' +
-      '<p class="tb-fout" id="tbTeamFout" hidden></p><div class="tb-rij tb-opslaanbalk"><span class="tb-klein">' + (anders ? 'Nog niet opgeslagen' : 'Zo ziet iedereen je team in de stand en de race') + '</span><button type="button" class="tb-knop tb-blauw" id="tbTeamBewaar"' + (anders ? '' : ' disabled') + '>Opslaan</button></div>' +
+      '<p class="tb-fout" id="tbTeamFout" hidden></p><div class="tb-rij tb-opslaanbalk"><span class="tb-klein">' + (anders ? 'Nog niet opgeslagen' : 'Zo ziet iedereen je team in de stand') + '</span><button type="button" class="tb-knop tb-blauw" id="tbTeamBewaar"' + (anders ? '' : ' disabled') + '>Opslaan</button></div>' +
       '</div></div></section>';
   }
-  function garageOpnieuw(){ var open = garageOpen; helmen.forEach(function(x){ x.stop(); }); helmen = []; garageOpen = open; tekenGarage(); }
+  function garageOpnieuw(){ helmen.forEach(function(x){ x.stop(); }); helmen = []; metFocus('tb-garage', tekenGarage); }
   $('tb-garage').addEventListener('change', function(e){
     var i = e.target.closest('[data-eigen]'); if (!i) return;
     var k = i.value.toUpperCase(), sl = i.getAttribute('data-sl');
@@ -646,13 +726,13 @@
       var f = $('tbTeamFout');
       if (teamOntwerp.k1 === teamOntwerp.k2){ f.textContent = 'Kies twee verschillende kleuren.'; f.hidden = false; return; }
       e.target.closest('#tbTeamBewaar').disabled = true;
-      api('/uiterlijk', teamOntwerp).then(function(j){ if (j.team){ team = j.team; teamOntwerp = null; tekenBalk(); melding('Je team is opgeslagen.'); garageOpnieuw(); } else { f.textContent = j.fout || 'Opslaan lukte niet.'; f.hidden = false; $('tbTeamBewaar').disabled = false; } });
+      api('/uiterlijk', teamOntwerp).then(function(j){ if (j.team){ zetTeam(j.team); teamOntwerp = null; tekenBalk(); melding('Je team is opgeslagen.'); if (scherm === 'garage') garageOpnieuw(); } else { melding(j.fout || 'Opslaan lukte niet.'); if ($('tbTeamBewaar')) $('tbTeamBewaar').disabled = false; } });
       return;
     }
-    var g = e.target.closest('[data-gnr]'); if (g){ garageNr = +g.getAttribute('data-gnr'); garageOntwerp = null; helmen.forEach(function(x){ x.stop(); }); helmen = []; tekenGarage(); return; }
+    var g = e.target.closest('[data-gnr]'); if (g){ garageNr = +g.getAttribute('data-gnr'); garageOntwerp = null; garageOpnieuw(); return; }
     var b = e.target.closest('[data-helm]'); if (!b || b.disabled) return;
     garageOntwerp[b.getAttribute('data-helm')] = b.getAttribute('data-w');
-    var open = garageOpen; helmen.forEach(function(x){ x.stop(); }); helmen = []; garageOpen = open; tekenGarage();
+    garageOpnieuw();
   });
 
   /* ---------- circuits ---------- */
@@ -699,12 +779,17 @@
   }
 
   /* ---------- laden en de klok ---------- */
+  /* lukt het laden niet, dan vanzelf opnieuw: na 5, 15, 60 seconden, en daarna elke minuut */
+  var laadMis = 0, laadNa = 0, laadKlok = null;
+  function laadWacht(){ return [5000, 15000, 60000][Math.min(laadMis++, 2)]; }
   function laad(){
+    clearTimeout(laadKlok);
     return api('').then(function(j){
       if (j._status === 401){ tekenInloggen(); return; }
       if (j.nieuw){ tekenNieuw(); return; }
-      if (!j.team){ $('tbStart').hidden = false; $('tbStart').innerHTML = '<div class="tb-kaart tb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Probeer het zo nog eens.') + '</p></div>'; $('tbInhoud').hidden = true; return; }
-      team = j.team; liga = j.liga; klokVerschil = (team.nu || Date.now()) - Date.now();
+      if (!j.team){ $('tbStart').hidden = false; $('tbStart').innerHTML = '<div class="tb-kaart tb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Dat lukte niet.') + ' De pagina probeert het zo vanzelf opnieuw.</p><button type="button" class="tb-knop tb-oker" id="tbLaadOpnieuw">Nu opnieuw proberen</button></div>'; $('tbInhoud').hidden = true; $('tbLaadOpnieuw').onclick = function(){ this.disabled = true; laad(); }; laadKlok = setTimeout(laad, laadWacht()); return; }
+      laadMis = 0;
+      zetTeam(j.team); liga = j.liga; klokVerschil = (team.nu || Date.now()) - Date.now();
       $('tbStart').hidden = true; $('tbInhoud').hidden = false;
       tekenBalk();
       var s = ls('tb-scherm'); naar(SCHERMEN.some(function(x){ return x[0] === s; }) ? s : 'hq', 'stil');
@@ -718,13 +803,16 @@
     var a = $('tbAftel'); if (a && liga) a.textContent = duur(liga.volgende - nu);
     var jt = $('tbJobTijd'), jb = team.jobs.filter(function(x){ return x.id === versnelJob; })[0]; if (jt && jb) jt.textContent = duur(jb.eind - nu);
     var klaar = team.jobs.some(function(j){ return j.eind <= nu; }), race = liga && liga.volgende && liga.volgende <= nu - 5000;
-    if ((klaar || race || (seinNieuw && kalm())) && !laad.bezig){
+    if ((klaar || race || (seinNieuw && kalm())) && !laad.bezig && Date.now() >= laadNa){
       var sein = seinNieuw; seinNieuw = false; laad.bezig = true;
       api('').then(function(j){
-        laad.bezig = false; if (!j.team) return;
-        team = j.team; liga = j.liga; tekenBalk();
+        laad.bezig = false;
+        if (j._status === 401){ team = null; stopRace(); tekenInloggen(); return; }
+        if (!j.team){ seinNieuw = seinNieuw || sein; laadNa = Date.now() + laadWacht(); return; }
+        laadMis = 0; laadNa = 0;
+        zetTeam(j.team); liga = j.liga; tekenBalk();
         /* na een seintje van de directe lijn ook het scherm waar je bent opnieuw tekenen (de stand, het hoofdkwartier) */
-        if (scherm === 'hq' || (sein && (scherm === 'stand' || scherm === 'race'))) naar(scherm, 'stil');
+        if (scherm === 'hq' || (sein && (scherm === 'stand' || scherm === 'race'))) ververs();
       });
     }
   }, 1000);
@@ -738,6 +826,13 @@
   function kalm(){
     var typt = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     return scherm !== 'vragen' && !(scherm === 'race' && race) && !typt && !document.querySelector('dialog[open]');
+  }
+  /* iets wat bij herladen weg zou zijn: een ontwerp dat nog niet is opgeslagen, een halve naam, een strategie onderweg */
+  function onbewaard(){
+    if (!team) return false;
+    if (hernoem >= 0 || stratVuil[0] || stratVuil[1]) return true;
+    if (teamOntwerp && (teamOntwerp.k1 !== team.k1 || teamOntwerp.k2 !== team.k2 || JSON.stringify(teamOntwerp.embleem) !== JSON.stringify(T.embleemOk(team.embleem)))) return true;
+    return !!garageOntwerp && ['basis', 'streep', 'accent', 'patroon', 'vizier'].some(function(k){ return garageOntwerp[k] !== team.c[garageOntwerp.nr].helm[k]; });
   }
   function versieKijk(pauze){
     if (versieNieuw || Date.now() - versieT < (pauze || 20000)) return;
@@ -769,11 +864,11 @@
     if (!team) return;
     lijnOpen();
     if (!wsLijn || wsLijn.readyState !== 1) versieKijk(600000);
-    if (versieNieuw && kalm() && document.visibilityState === 'visible' && Date.now() - laatstBezig > 60000){ versieNieuw = false; location.reload(); }
+    if (versieNieuw && kalm() && !onbewaard() && document.visibilityState === 'visible' && Date.now() - laatstBezig > 60000){ versieNieuw = false; location.reload(); }
   }, 5000);
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState !== 'visible') return;
-    if (versieNieuw && kalm()){ versieNieuw = false; location.reload(); } else versieKijk(120000);
+    if (versieNieuw && kalm() && !onbewaard()){ versieNieuw = false; location.reload(); } else versieKijk(120000);
   });
   laad().then(function(){ versieKijk(); lijnOpen(); });
 })();

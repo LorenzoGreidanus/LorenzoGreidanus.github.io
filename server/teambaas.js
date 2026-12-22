@@ -36,6 +36,8 @@ import TEAMBAAS from "../leermiddelen/teambaas-data.js";
 const T = TEAMBAAS, R = T.REGELS;
 /* een team zonder gebruik is na twee jaar weg (net als een account); met het account gaat hij meteen mee */
 const TERMIJN = 730 * 24 * 3600 * 1000;
+/* zoveel weken blijven de herhalingen van de races staan */
+const RACES_BEWAREN = 6;
 function json(o, status){ return new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }); }
 function willekeur(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); }
 /* een toevalsgenerator met een zaadje: dezelfde race geeft altijd dezelfde uitkomst */
@@ -133,8 +135,10 @@ export function simuleer(deelnemers, zaad, baan){
         }
       }
       a.vNu = v;
+      const vorig = a.p;
       a.p += v * dt;
-      if (a.p >= RONDEN){ a.p = RONDEN; a.klaar = t + dt; otKlaar(a); noteer("finish", ai); }
+      /* het moment op de streep zelf, niet de halve seconde waarin het viel: anders beslist bij gelijke stand de volgorde van de lijst */
+      if (a.p >= RONDEN){ a.klaar = t + dt * (RONDEN - vorig) / (a.p - vorig); a.p = RONDEN; otKlaar(a); noteer("finish", ai); }
       voorIdx = ai;
     });
     t += dt;
@@ -154,6 +158,18 @@ export function simuleer(deelnemers, zaad, baan){
 /* ============================================================================
    HET TEAM
    ============================================================================ */
+/* de lopende upgrades die op moment t klaar zijn, alvast in een momentopname verwerken: wie na zijn aankoop niet meer
+   langskomt, rijdt zo toch met de nieuwe onderdelen (de liga krijgt anders pas bij het volgende bezoek een nieuwe opname) */
+function bijgewerkt(s, t){
+  const klaar = (s.jobs || []).filter(j => j.eind <= t);
+  if (!klaar.length) return s;
+  const n = Object.assign({}, s, { c: s.c.map(c => Object.assign({}, c)) });
+  klaar.forEach(j => zetNiveau(n, j.wat, j.naar));
+  n.gemiddeld = gemiddeldVan(n);
+  if (typeof n.betr === "number") n.uitval = R.uitval(n.betr, n.betrouw);
+  return n;
+}
+function gemiddeldVan(tm){ return (tm.motor + tm.aero + tm.c[0].snel + tm.c[1].snel) / 4; }
 const START_C = () => ({ snel: 3, inhalen: 3, constant: 3 });
 function nieuwTeam(id, naam, k1, k2){
   return { id, naam, k1, k2, munten: R.startMunten, hq: 1, motor: 1, aero: 1, accu: 1, betrouw: 1,
@@ -174,9 +190,13 @@ function prijs(wat, naar){ return wat === "hq" ? R.hq(naar) : /^c[12]\./.test(wa
 /* wat in de race telt, voor de liga */
 function snap(tm){
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, embleem: T.embleemOk(tm.embleem), motor: tm.motor, aero: tm.aero, accu: tm.accu || 1, betrouw: tm.betrouw,
-    uitval: R.uitval(R.betrouw(tm.hist), tm.betrouw), gemiddeld: (tm.motor + tm.aero + tm.c[0].snel + tm.c[1].snel) / 4,
+    uitval: R.uitval(R.betrouw(tm.hist), tm.betrouw), betr: R.betrouw(tm.hist), gemiddeld: gemiddeldVan(tm),
+    jobs: tm.jobs.map(j => ({ wat: j.wat, naar: j.naar, eind: j.eind })),
     c: tm.c.map(c => ({ naam: c.naam, snel: c.snel, inhalen: c.inhalen, constant: c.constant, helm: c.helm, strat: c.strat })) };
 }
+
+/* wat de pagina van een vraag krijgt: nooit het goede antwoord */
+function vraagUit(v){ const uit = { token: v.token, v: v.v, o: v.o, vak: v.vak, n: v.n, deel: v.deel || "" }; if (v.svg) uit.svg = v.svg; return uit; }
 
 export class Teambaas extends DurableObject {
   constructor(ctx, env){
@@ -256,17 +276,34 @@ export class Teambaas extends DurableObject {
     const tm = await this.laadTeam();
     if (p === "/weg") return json(await this.weg());
     if (p === "/termijn"){ if (tm && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + TERMIJN); return json({ ok: true }); }
+    /* de liga vraagt een verse momentopname (eenmalig, zie alarm) */
+    if (p === "/snap") return json({ snap: tm ? snap(tm) : null });
     if (tm) await this.houdVast();
     if (p === "/lees"){
       if (!tm) return json({ nieuw: true });
       let veranderd = this.afronden();
+      /* een team dat bij het starten de liga niet bereikte, komt alsnog in een divisie */
+      if (!tm.div){
+        try { const d = await this.naarLiga("inschrijven", snap(tm)); if (d.div && !tm.div){ tm.div = d.div; tm.laatsteWeek = d.week || ""; veranderd = true; } }
+        catch (e){ console.warn("teambaas: alsnog inschrijven mislukt", e && e.message); }
+      }
       /* de munten van races die er sinds het vorige bezoek zijn gereden */
       if (tm.div){
         try {
-          const u = await this.naarLiga("uitslag", { id: tm.id, sinds: tm.laatsteWeek });
+          const u = await this.naarLiga("uitslag", { id: tm.id, sinds: tm.laatsteWeek, seizoen: tm.laatsteSeizoen || 0 });
           (u.lijst || []).forEach(x => {
+            /* twee bezoeken tegelijk (laptop en telefoon) vragen dezelfde uitslag op: elke race telt een keer */
+            if (tm.laatsteWeek && x.week <= tm.laatsteWeek) return;
             tm.munten += x.munten; tm.laatsteWeek = x.week; if (x.zege) tm.zeges++;
             tm.nieuws.unshift({ t: Date.now(), s: "race", week: x.week, plekken: x.plekken, punten: x.punten, munten: x.munten });
+            veranderd = true;
+          });
+          /* een afgelopen seizoen: op welke plek je eindigde en naar welke divisie je gaat */
+          (u.einden || []).forEach(x => {
+            if (x.seizoen <= (tm.laatsteSeizoen || 0)) return;
+            tm.laatsteSeizoen = x.seizoen;
+            tm.einden = (tm.einden || []).concat([x]).slice(-20);
+            tm.nieuws.unshift({ t: Date.now(), s: "seizoen", seizoen: x.seizoen, div: x.div, naar: x.naar, plek: x.plek, punten: x.punten });
             veranderd = true;
           });
           if (u.div && u.div !== tm.div){ tm.div = u.div; veranderd = true; }
@@ -283,9 +320,14 @@ export class Teambaas extends DurableObject {
       const naam = String(o.naam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
       if (naam.length < 2 || vies(naam)) return json({ fout: "kies een andere teamnaam" }, 400);
       const k1 = T.kleurOk(o.k1) ? o.k1 : "#F26749", k2 = T.kleurOk(o.k2) && o.k2 !== k1 ? o.k2 : (k1 === "#204ECF" ? "#F26749" : "#204ECF");
-      this.tm = nieuwTeam(String(o.id || "").slice(0, 80), naam, k1, k2);
-      const d = await this.naarLiga("inschrijven", snap(this.tm));
-      this.tm.div = d.div || 1; this.tm.laatsteWeek = d.week || "";
+      /* pas bewaren als de liga het team heeft: anders bestaat er een team dat nergens meedoet */
+      const nieuw = nieuwTeam(String(o.id || "").slice(0, 80), naam, k1, k2);
+      let d = null;
+      try { d = await this.naarLiga("inschrijven", snap(nieuw)); } catch (e){ console.warn("teambaas: inschrijven mislukt", e && e.message); }
+      if (!d || !d.div) return json({ fout: "dat lukte even niet, probeer het zo nog eens" }, 503);
+      if (this.tm) return json({ fout: "je hebt al een team" }, 409);
+      this.tm = nieuw;
+      this.tm.div = d.div; this.tm.laatsteWeek = d.week || ""; this.tm.laatsteSeizoen = (d.seizoen || 1) - 1;
       await this.bewaarTeam(true);
       return json({ team: this.publiek() });
     }
@@ -302,13 +344,20 @@ export class Teambaas extends DurableObject {
       if (tm.munten < k.munten) return json({ fout: "niet genoeg munten" }, 409);
       tm.munten -= k.munten;
       tm.jobs.push({ id: willekeur(6), wat, naar, start: Date.now(), eind: Date.now() + k.tijd, duur: k.tijd });
-      await this.bewaarTeam(false);
+      await this.bewaarTeam(true);
       return json({ team: this.publiek() });
     }
     if (p === "/vraag"){
       let vak = String(url.searchParams.get("vak") || "reken"), niv = Math.max(1, Math.min(4, parseInt(url.searchParams.get("niv"), 10) || 2));
       if (VRAAGVAKKEN.indexOf(vak) < 0) vak = "reken";
+      /* na een fout antwoord eerst even wachten: gokken wordt traag (zoals in Clubbaas) */
+      if ((tm.wachtTot || 0) > Date.now()) return json({ wacht: tm.wachtTot - Date.now() });
+      /* een vraag die nog openstaat, komt terug: herladen of een ander niveau kiezen helpt niet */
+      if (tm.vraag && tm.vraag.vak === vak && tm.vraag.v && Date.now() - tm.vraag.t < 3600000) return json(Object.assign(vraagUit(tm.vraag), { nog: tm.vraag.niv !== niv }));
+      /* kiest de leerling tijdens het laden al een ander vak, dan telt alleen het laatste verzoek */
+      const beurt = this.vraagBeurt = (this.vraagBeurt || 0) + 1;
       if (!this.vragen[vak]) this.vragen[vak] = await laadVragen(this.env, url.searchParams.get("o") || "", vak);
+      if (beurt !== this.vraagBeurt) return json({ fout: "je koos intussen een andere vraag" }, 409);
       const alle = this.vragen[vak].filter(q => !q.vlag && (!q.svg || veiligSvg(q.svg)));
       let lijst = alle.filter(q => (q.n | 0) === niv);
       if (lijst.length < 20) lijst = alle.filter(q => (q.n | 0) <= niv);
@@ -317,11 +366,9 @@ export class Teambaas extends DurableObject {
       const q = lijst[Math.floor(Math.random() * lijst.length)];
       const volgorde = q.o.map((x, i) => i);
       for (let i = volgorde.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)), h = volgorde[i]; volgorde[i] = volgorde[k]; volgorde[k] = h; }
-      tm.vraag = { token: willekeur(10), g: volgorde.indexOf(q.g), o: volgorde.map(i => q.o[i]), u: q.u || "", n: Math.max(1, Math.min(4, q.n | 0 || niv)), t: Date.now(), vak };
+      tm.vraag = { token: willekeur(10), g: volgorde.indexOf(q.g), o: volgorde.map(i => q.o[i]), u: q.u || "", n: Math.max(1, Math.min(4, q.n | 0 || niv)), t: Date.now(), vak, niv, v: q.v, deel: (this.vragen[vak].delen || {})[q.t] || "", svg: q.svg || "" };
       await this.bewaarTeam(false);
-      const uit = { token: tm.vraag.token, v: q.v, o: tm.vraag.o, vak, n: tm.vraag.n, deel: (this.vragen[vak].delen || {})[q.t] || "" };
-      if (q.svg) uit.svg = q.svg;
-      return json(uit);
+      return json(vraagUit(tm.vraag));
     }
     if (p === "/antwoord"){
       const v = tm.vraag;
@@ -329,6 +376,9 @@ export class Teambaas extends DurableObject {
       tm.vraag = null;
       const goed = (o.keuze | 0) === v.g;
       tm.hist = (tm.hist + (goed ? "1" : "0")).slice(-30);
+      let wacht = 0;
+      if (goed) tm.foutReeks = 0;
+      else { tm.foutReeks = (tm.foutReeks || 0) + 1; wacht = R.foutWacht[Math.min(tm.foutReeks, R.foutWacht.length) - 1] * 1000; tm.wachtTot = Date.now() + wacht; }
       const vandaag = T.dagVan(Date.now());
       if (tm.dag.d !== vandaag) tm.dag = { d: vandaag, m: 0 };
       let munten = 0, sneller = 0, bonus = 0;
@@ -343,7 +393,7 @@ export class Teambaas extends DurableObject {
       }
       this.afronden();
       await this.bewaarTeam(true);
-      return json({ goed, juist: v.o[v.g], uitleg: v.u, munten, sneller, geblokt: goed && !mag, weekBonus: bonus, dagVol: tm.dag.m >= R.dagMax, team: this.publiek() });
+      return json({ goed, juist: v.o[v.g], uitleg: v.u, munten, sneller, geblokt: goed && !mag, weekBonus: bonus, dagVol: tm.dag.m >= R.dagMax, wacht, team: this.publiek() });
     }
     if (p === "/strategie"){
       const nr = o.nr === 2 ? 1 : 0;
@@ -419,9 +469,9 @@ export class Teambaas extends DurableObject {
   }
   async bewaarLiga(){ await this.ctx.storage.put("liga", this.lg); }
   /* teams die een divisie aanvullen tot tien: ongeveer zo sterk als de echte teams erin */
-  async bots(div){
-    const d = this.lg.divs[div], mensen = [];
-    for (const id of d.teams){ const s = await this.ctx.storage.get("snap:" + id); if (s) mensen.push(s); }
+  async bots(div, t){
+    const d = this.lg.divs[div], mensen = [], moment = t || Date.now();
+    for (const id of d.teams){ const s = await this.ctx.storage.get("snap:" + id); if (s) mensen.push(bijgewerkt(s, moment)); }
     const gem = mensen.length ? mensen.reduce((a, s) => a + s.gemiddeld, 0) / mensen.length : 2;
     const uit = [], bezet = mensen.map(s => String(s.naam).toLowerCase());
     /* computerteams krijgen een heldere kleur (geen nachtblauw of zwart op de donkere baan) en nooit de naam van een echt team */
@@ -439,7 +489,7 @@ export class Teambaas extends DurableObject {
     const lg = await this.laadLiga();
     if (p === "/inschrijven"){
       const id = String(o.id || "");
-      for (const k of Object.keys(lg.divs)) if (lg.divs[k].teams.indexOf(id) >= 0) return json({ div: +k, week: lg.weken[lg.weken.length - 1] || "" });
+      for (const k of Object.keys(lg.divs)) if (lg.divs[k].teams.indexOf(id) >= 0) return json({ div: +k, week: lg.weken[lg.weken.length - 1] || "", seizoen: lg.seizoen });
       /* de laagste divisie met plek, anders een nieuwe onderaan */
       const nrs = Object.keys(lg.divs).map(Number).sort((a, b) => b - a);
       let div = nrs.filter(n => lg.divs[n].teams.length < R.perDivisie)[0];
@@ -447,7 +497,7 @@ export class Teambaas extends DurableObject {
       lg.divs[div].teams.push(id); lg.divs[div].punten[id] = 0;
       await this.ctx.storage.put("snap:" + id, o);
       await this.bewaarLiga();
-      return json({ div, week: lg.weken[lg.weken.length - 1] || "" });
+      return json({ div, week: lg.weken[lg.weken.length - 1] || "", seizoen: lg.seizoen });
     }
     if (p === "/uit"){
       const id = String(o.id || "");
@@ -456,6 +506,8 @@ export class Teambaas extends DurableObject {
         d.teams = d.teams.filter(x => x !== id); delete (d.punten || {})[id];
       }
       await this.ctx.storage.delete("snap:" + id);
+      (lg.einden || []).forEach(e => { delete e.teams[id]; });
+      await this.wisUitRaces(id);
       await this.bewaarLiga();
       return json({ ok: true });
     }
@@ -466,15 +518,16 @@ export class Teambaas extends DurableObject {
     }
     if (p === "/stand"){
       const div = +o.div || 1, d = lg.divs[div];
-      const nu = Date.now(), wk = T.baanVanWeek(nu);
-      const uit = { div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, race: lg.race, races: R.seizoen, volgende: T.volgendeRace(nu), baan: wk.baan.id, herhaling: wk.herhaling, teams: [], laatste: null };
+      const nu = Date.now(), volgende = T.volgendeRace(nu), wk = T.baanVanWeek(volgende);
+      const uit = { div, divisies: Object.keys(lg.divs).length, seizoen: lg.seizoen, race: lg.race, races: R.seizoen, volgende, baan: wk.baan.id, herhaling: wk.herhaling, teams: [], laatste: null };
       if (d){
         const { mensen, bots } = await this.bots(div);
         mensen.forEach(s => uit.teams.push({ id: s.id === o.id ? "jij" : "", naam: s.naam, k1: s.k1, k2: s.k2, embleem: T.embleemOk(s.embleem), punten: d.punten[s.id] || 0 }));
         bots.forEach(b => uit.teams.push({ id: "", naam: b.naam, k1: b.k1, k2: b.k2, embleem: b.embleem, punten: (d.botPunten || {})[b.id] || 0, bot: true }));
         uit.teams.sort((a, b) => b.punten - a.punten);
         const laatst = lg.weken[lg.weken.length - 1];
-        if (laatst) uit.laatste = { week: laatst, div };
+        /* wie net van divisie wisselde, kijkt de race terug van de divisie waarin hij reed */
+        if (laatst){ const res = await this.ctx.storage.get("res:" + laatst), x = res && res[o.id]; uit.laatste = { week: laatst, div: (x && x.div) || div }; }
       }
       return json(uit);
     }
@@ -487,7 +540,8 @@ export class Teambaas extends DurableObject {
         const res = await this.ctx.storage.get("res:" + w);
         if (res && res[id]) lijst.push(Object.assign({ week: w }, res[id]));
       }
-      return json({ lijst, div: mijnDiv });
+      const einden = (lg.einden || []).filter(e => e.seizoen > (+o.seizoen || 0) && e.teams[id]).map(e => Object.assign({ seizoen: e.seizoen }, e.teams[id]));
+      return json({ lijst, div: mijnDiv, einden });
     }
     if (p === "/race"){
       const r = await this.ctx.storage.get("race:" + url.searchParams.get("week") + ":" + (+url.searchParams.get("div") || 1));
@@ -511,19 +565,39 @@ export class Teambaas extends DurableObject {
       }
       this.lg.termijn = 1; await this.bewaarLiga();
     }
-    try { await this.rijden(Date.now(), false); } catch (e){ console.error("teambaas: race mislukt", e && e.stack || e); }
+    /* eenmalig: de momentopnamen van voor deze versie kennen de lopende upgrades nog niet */
+    if (!this.lg.snapJobs){
+      for (const k of Object.keys(this.lg.divs)) for (const id of this.lg.divs[k].teams.slice()){
+        try {
+          const r = await (await this.env.TEAMBAAS.get(this.env.TEAMBAAS.idFromName("t:" + id)).fetch("https://team/snap", { method: "POST", body: "{}" })).json();
+          if (r.snap && r.snap.id === id) await this.ctx.storage.put("snap:" + id, r.snap);
+        } catch (e){ console.warn("teambaas: momentopname niet opgehaald", e && e.message); }
+      }
+      this.lg.snapJobs = 1; await this.bewaarLiga();
+    }
+    /* rijden kan alleen na het startmoment. Mislukt het, dan de half bijgewerkte stand vergeten en het elke minuut
+       opnieuw proberen, tot drie uur na de start. */
+    const start = T.raceVanWeek(Date.now() - 3600000);
+    if (start <= Date.now() + 5000){
+      try { await this.rijden(Date.now(), false); }
+      catch (e){
+        console.error("teambaas: race mislukt", e && e.stack || e);
+        this.lg = null;
+        if (Date.now() - start < 3 * 3600000){ await this.ctx.storage.setAlarm(Date.now() + 60000); return; }
+      }
+    }
     this.seinen();
     await this.ctx.storage.setAlarm(T.volgendeRace(Date.now() + 60000));
   }
   /* de race van deze week in elke divisie; daarna de stand, de munten en na het seizoen promotie en degradatie */
   async rijden(nu, test){
-    const lg = this.lg, week = T.weekVan(nu - 3600000) + (test ? "-t" + (lg.weken.length + 1) : "");
+    const lg = this.lg, week = T.weekVan(nu - 3600000) + (test ? "-t" + (1 + Math.max(0, ...lg.weken.map(w => +(w.split("-t")[1] || 0)))) : "");
     if (lg.weken.indexOf(week) >= 0) return;
     const wk = T.baanVanWeek(nu - 3600000), res = {};
     for (const k of Object.keys(lg.divs)){
       const div = +k, d = lg.divs[div];
       if (!d.teams.length) continue;
-      const { mensen, bots } = await this.bots(div), deel = mensen.concat(bots);
+      const { mensen, bots } = await this.bots(div, test ? nu : T.raceVanWeek(nu - 3600000)), deel = mensen.concat(bots);
       const uit = simuleer(deel, hash(week + ":" + div), wk.baan);
       const teams = {};
       uit.uitslag.forEach((u, i) => {
@@ -544,19 +618,52 @@ export class Teambaas extends DurableObject {
     }
     await this.ctx.storage.put("res:" + week, res);
     lg.weken.push(week); if (lg.weken.length > 30){ const oud = lg.weken.shift(); await this.ctx.storage.delete("res:" + oud); }
+    /* de herhalingen zelf (zo'n 90 kB per divisie) blijven zes weken */
+    const weg = lg.weken[lg.weken.length - 1 - RACES_BEWAREN];
+    if (weg) for (const k of Object.keys(lg.divs)) await this.ctx.storage.delete("race:" + weg + ":" + k);
     lg.race++;
     if (lg.race >= R.seizoen) this.seizoenKlaar();
     await this.bewaarLiga();
   }
+  /* een gewist account: zijn kenmerk en de zelfgekozen namen ook uit de bewaarde races halen */
+  async wisUitRaces(id){
+    for (const w of this.lg.weken){
+      const res = await this.ctx.storage.get("res:" + w); if (!res || !res[id]) continue;
+      const sleutel = "race:" + w + ":" + res[id].div, r = await this.ctx.storage.get(sleutel);
+      delete res[id]; await this.ctx.storage.put("res:" + w, res);
+      const i = r ? r.ids.indexOf(id) : -1; if (i < 0) continue;
+      const leeg = "weg:" + willekeur(8), ruil = x => { if (x.team === id) x.team = leeg; };
+      r.ids[i] = leeg; r.sim.autos.forEach(ruil); r.sim.uitslag.forEach(ruil);
+      const e = r.deelnemers[i]; e.naam = "Oud team"; e.c.forEach((c, k) => { c.naam = "Coureur " + (k + 1); });
+      await this.ctx.storage.put(sleutel, r);
+    }
+  }
+  /* Het einde van een seizoen: eerst voor elke divisie bepalen wie omhoog en omlaag gaat, dan pas verplaatsen. Anders telt
+     een team dat net zakte in zijn nieuwe divisie als laatste (nul punten) en zakt het meteen nog een keer. */
   seizoenKlaar(){
     const lg = this.lg, nrs = Object.keys(lg.divs).map(Number).sort((a, b) => a - b);
+    const pt = (n, id) => lg.divs[n].punten[id] || 0, naar = {}, wissels = [];
     for (let i = 1; i < nrs.length; i++){
-      const boven = lg.divs[nrs[i - 1]], onder = lg.divs[nrs[i]];
-      const op = onder.teams.slice().sort((a, b) => (onder.punten[b] || 0) - (onder.punten[a] || 0)).slice(0, R.promotie);
-      const neer = boven.teams.slice().sort((a, b) => (boven.punten[a] || 0) - (boven.punten[b] || 0)).slice(0, Math.min(R.promotie, op.length));
-      boven.teams = boven.teams.filter(x => neer.indexOf(x) < 0).concat(op);
-      onder.teams = onder.teams.filter(x => op.indexOf(x) < 0).concat(neer);
+      const b = nrs[i - 1], o = nrs[i];
+      const op = lg.divs[o].teams.slice().sort((x, y) => pt(o, y) - pt(o, x)).slice(0, R.promotie);
+      const neer = lg.divs[b].teams.filter(x => !naar[x]).sort((x, y) => pt(b, x) - pt(b, y)).slice(0, Math.min(R.promotie, op.length));
+      op.forEach(id => { naar[id] = b; }); neer.forEach(id => { naar[id] = o; });
+      wissels.push({ b, o, op, neer });
     }
+    /* de eindstand bewaren, met de computerteams erbij zoals in de stand; elk team haalt zijn regel op bij het volgende bezoek */
+    const einde = { seizoen: lg.seizoen, teams: {} };
+    nrs.forEach(n => {
+      const d = lg.divs[n], bots = [];
+      for (let i = 0; i < R.perDivisie - d.teams.length; i++) bots.push((d.botPunten || {})["bot:" + n + ":" + i] || 0);
+      const alle = d.teams.map(id => pt(n, id)).concat(bots);
+      d.teams.forEach(id => { const p = pt(n, id); einde.teams[id] = { div: n, naar: naar[id] || n, plek: 1 + alle.filter(x => x > p).length, punten: p }; });
+    });
+    lg.einden = (lg.einden || []).concat([einde]).slice(-4);
+    wissels.forEach(w => {
+      const boven = lg.divs[w.b], onder = lg.divs[w.o];
+      boven.teams = boven.teams.filter(x => w.neer.indexOf(x) < 0).concat(w.op);
+      onder.teams = onder.teams.filter(x => w.op.indexOf(x) < 0).concat(w.neer);
+    });
     nrs.forEach(n => { const d = lg.divs[n]; d.punten = {}; d.teams.forEach(id => { d.punten[id] = 0; }); d.botPunten = {}; });
     lg.seizoen++; lg.race = 0;
   }

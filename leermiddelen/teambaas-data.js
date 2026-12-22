@@ -142,6 +142,7 @@
     versnel: 10 * 60000,                /* (oud: tien minuten voor iedereen) */
     weekVakken: 5, weekBonus: 100,      /* weekbonus: in vijf verschillende vakken een vraag goed (server/vakregels.js) */
     startMunten: 200,
+    foutWacht: [3, 10, 20, 30],         /* seconden wachten na 1, 2, 3, 4 of meer fouten op rij, net als in Clubbaas */
     /* munten per auto na de race, naar de plek (1 tot 20); uitgevallen: 10 */
     raceMunten: function(plek){ return plek ? Math.max(20, 120 - (plek - 1) * 5) : 10; },
     /* het hoofdkwartier: hoe hoog onderdelen en coureurs mogen, en hoeveel werkplaatsen */
