@@ -356,48 +356,21 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
   background:radial-gradient(ellipse at 50% 18%,#202B5E,#0E1430 72%)}
 .cb-veldvak.cb-3d{transform:rotateX(32deg);transform-origin:50% 100%;transform-style:preserve-3d;overflow:visible;background:transparent;border-radius:0}
 .cb-veldvak.cb-3d>svg{border-radius:4px;box-shadow:0 0 0 4px #1A224D,0 0 0 6px #0B1029}
-.cb-wand{position:absolute;pointer-events:none;backface-visibility:hidden}
-.cb-3dst{--d:64px;--dc:calc(var(--d) * .53)}.cb-3dst.niv4{--d:74px}.cb-3dst.niv5{--d:86px}
-.cb-wand.n{left:calc(var(--dc) * -1);right:calc(var(--dc) * -1);bottom:100%;height:var(--d);transform-origin:50% 100%;transform:rotateX(-58deg);clip-path:polygon(0 0,100% 0,calc(100% - var(--dc)) 100%,var(--dc) 100%)}
-.cb-wand.z{left:calc(var(--dc) * -1);right:calc(var(--dc) * -1);top:100%;height:var(--d);transform-origin:50% 0;transform:rotateX(58deg);clip-path:polygon(var(--dc) 0,calc(100% - var(--dc)) 0,100% 100%,0 100%)}
-.cb-wand.w{top:calc(var(--dc) * -1);bottom:calc(var(--dc) * -1);right:100%;width:var(--d);transform-origin:100% 50%;transform:rotateY(58deg);clip-path:polygon(0 0,100% var(--dc),100% calc(100% - var(--dc)),0 100%)}
-.cb-wand.o{top:calc(var(--dc) * -1);bottom:calc(var(--dc) * -1);left:100%;width:var(--d);transform-origin:0 50%;transform:rotateY(-58deg);clip-path:polygon(0 var(--dc),100% 0,100% 100%,0 calc(100% - var(--dc)))}
-.cb-wand.n{background:
-    linear-gradient(to top,var(--bg) 0,var(--bg) 1.2%,#F26749 1.2%,#EA9836 3.6%,var(--bg) 3.6%,var(--bg) 5.5%,transparent 5.5%),
-    linear-gradient(rgb(var(--diep2) / .42),rgb(var(--diep2) / .42)),
-    radial-gradient(circle at 3px 3px,var(--t1) 1px,transparent 1.5px) 0 0/10px 8px,
-    radial-gradient(circle at 3px 3px,var(--t2) .95px,transparent 1.4px) 5px 4px/20px 16px,
-    repeating-linear-gradient(to top,rgb(var(--diep) / .28) 0 1px,transparent 1px 8px),
-    linear-gradient(to top,var(--vlak1) 0,var(--lijn1) 70%,var(--bg) 92%,var(--bg))}
-.cb-wand.z{background:
-    linear-gradient(to bottom,var(--bg) 0,var(--bg) 1.2%,#F26749 1.2%,#EA9836 3.6%,var(--bg) 3.6%,var(--bg) 5.5%,transparent 5.5%),
-    linear-gradient(rgb(var(--diep2) / .42),rgb(var(--diep2) / .42)),
-    radial-gradient(circle at 3px 3px,var(--t1) 1px,transparent 1.5px) 0 0/10px 8px,
-    radial-gradient(circle at 3px 3px,var(--t2) .95px,transparent 1.4px) 5px 4px/20px 16px,
-    repeating-linear-gradient(to bottom,rgb(var(--diep) / .28) 0 1px,transparent 1px 8px),
-    linear-gradient(to bottom,var(--vlak1) 0,var(--lijn1) 70%,var(--bg) 92%,var(--bg))}
-.cb-wand.w{background:
-    linear-gradient(to left,var(--bg) 0,var(--bg) 1.2%,#F26749 1.2%,#EA9836 3.6%,var(--bg) 3.6%,var(--bg) 5.5%,transparent 5.5%),
-    linear-gradient(rgb(var(--diep2) / .42),rgb(var(--diep2) / .42)),
-    radial-gradient(circle at 3px 3px,var(--t1) 1px,transparent 1.5px) 0 0/10px 8px,
-    radial-gradient(circle at 3px 3px,var(--t2) .95px,transparent 1.4px) 5px 4px/20px 16px,
-    repeating-linear-gradient(to left,rgb(var(--diep) / .28) 0 1px,transparent 1px 8px),
-    linear-gradient(to left,var(--vlak1) 0,var(--lijn1) 70%,var(--bg) 92%,var(--bg))}
-.cb-wand.o{background:
-    linear-gradient(to right,var(--bg) 0,var(--bg) 1.2%,#F26749 1.2%,#EA9836 3.6%,var(--bg) 3.6%,var(--bg) 5.5%,transparent 5.5%),
-    linear-gradient(rgb(var(--diep2) / .42),rgb(var(--diep2) / .42)),
-    radial-gradient(circle at 3px 3px,var(--t1) 1px,transparent 1.5px) 0 0/10px 8px,
-    radial-gradient(circle at 3px 3px,var(--t2) .95px,transparent 1.4px) 5px 4px/20px 16px,
-    repeating-linear-gradient(to right,rgb(var(--diep) / .28) 0 1px,transparent 1px 8px),
-    linear-gradient(to right,var(--vlak1) 0,var(--lijn1) 70%,var(--bg) 92%,var(--bg))}
 .cb-3dst .cb-man,.cb-3dst .cb-bal,.cb-3dst .cb-spoor{backface-visibility:hidden}
+/* snelheid: de gezichtjes op het veld ademen niet (nog geen halve pixel) en knipperen via de klasse knipt (knipper() in clubbaas-speler.js); een
+   doorlopende animatie in 23 tekeningen kostte de helft van elk beeld. De overgang van de opacity staat alleen aan bij het vervagen (vaagt).
+   will-change houdt het gezichtje op een eigen laag: zonder wordt het bij inzoomen waziger */
+.cb-3dst .cb-man .av-alles,.cb-3dst .cb-man .av-ogen{animation:none}.cb-3dst .cb-man .av-alles{will-change:transform}
+.cb-3dst .cb-man.knipt .av-ogen{animation:cb-knipt .414s linear;animation-delay:0s!important}
+@keyframes cb-knipt{0%,100%{transform:scaleY(1)}38.9%{transform:scaleY(.06)}}
+.cb-3dst .cb-man,.cb-3dst .cb-msch{transition:none}.cb-3dst .cb-man.vaagt,.cb-3dst .cb-msch.vaagt{transition:opacity .4s}
+@media(prefers-reduced-motion:reduce){.cb-3dst .cb-man.vaagt{transition:none}.cb-3dst .cb-man.knipt .av-ogen{animation:none}}
 /* de spelers zitten in een eigen vak zonder maat, in hetzelfde vlak als het gras: Safari tekent ze dan niet.
    Het vak krijgt de maat van het veld en een plek in de stapel (z-index), net als de bal: op een iPhone getest.
    Geen transform erop: dan snijdt Chrome de spelers af. */
 .cb-3dst #cbMannen{position:absolute;inset:0;z-index:1;pointer-events:none}.cb-3dst #cbMannen .cb-man{pointer-events:auto}
 .cb-3dst .cb-roep{top:30px;z-index:6}.cb-3dst .cb-herhaal{z-index:6}
-.cb-stadion.juich .cb-wand{animation:cb-juich .32s ease-in-out infinite alternate}
-/* het getekende stadion: de vlakken uit CSS zijn niet meer nodig */
+/* het getekende stadion staat op een doek (tekenStadion); de lege vlakken in de pagina (cb-wand) tekenen niets */
 .cb-doek{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .cb-3dst .cb-wand{display:none}
 .cb-3dst,.cb-3dst.niv1,.cb-3dst.niv2{background:radial-gradient(ellipse at 50% 12%,#1C2659,#0B1029 75%)}
@@ -406,13 +379,7 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 @media(prefers-reduced-motion:reduce){.cb-stadion.juich .cb-doek{animation:none}}
 /* het niveau van het stadion, net als in het clubhuis: 1 hoofdtribune, 2 tweede tribune, 3 rondom (voor lager), 4 daken, 5 hoger, lichtmasten en scorebord */
 .cb-3dst.niv1,.cb-3dst.niv2{background:radial-gradient(ellipse at 50% 30%,#1B2556,#0E1430 72%)}
-.cb-3dst.niv1 .cb-wand.z,.cb-3dst.niv1 .cb-wand.w,.cb-3dst.niv1 .cb-wand.o,.cb-3dst.niv2 .cb-wand.z,.cb-3dst.niv2 .cb-wand.o{display:none}
-/* daken: een witte rand aan de bovenkant van elke tribune met schaduw op de bovenste rijen */
-.cb-3dst.niv4 .cb-wand::after,.cb-3dst.niv5 .cb-wand::after{content:"";position:absolute;background:linear-gradient(var(--dakrichting,180deg),#F3F5FC,#C7D0EA);box-shadow:0 0 0 1px #0B1029,0 0 14px 4px rgba(11,16,41,.55)}
-.cb-wand.n::after{left:0;right:0;top:0;height:13%;--dakrichting:180deg}.cb-wand.z::after{left:0;right:0;bottom:0;height:22%;--dakrichting:0deg}
-.cb-wand.w::after{top:0;bottom:0;left:0;width:16%;--dakrichting:90deg}.cb-wand.o::after{top:0;bottom:0;right:0;width:16%;--dakrichting:270deg}
 .cb-3dst .cb-mast{display:none}.cb-3dst.niv5 .cb-mast{display:block}
-@media(max-width:720px){.cb-3dst{--d:38px}.cb-3dst.niv4{--d:44px}.cb-3dst.niv5{--d:50px}}
 .cb-tribunes .n{clip-path:polygon(0 0,100% 0,calc(100% - var(--pz)) var(--pt),var(--pz) var(--pt))}
 .cb-tribunes .z{clip-path:polygon(0 100%,100% 100%,calc(100% - var(--pz)) calc(100% - var(--pz)),var(--pz) calc(100% - var(--pz)))}
 .cb-tribunes .w{clip-path:polygon(0 0,var(--pz) var(--pt),var(--pz) calc(100% - var(--pz)),0 100%)}
@@ -804,6 +771,21 @@ html.cb-lot-open{overflow:hidden}
 .cb-pat b{font-size:.68rem;font-weight:600;text-align:center}.cb-pat small{font-size:.64rem;color:var(--zacht)}.cb-pat svg{display:block}
 .cb-pat[aria-pressed="true"]{border-color:var(--link);background:rgba(131,165,242,.18)}
 .cb-logos{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cb-huisrust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.cb-huismeer{margin-top:14px}.cb-huismeer>summary{min-height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border:1.5px solid var(--rand);border-radius:14px;background:var(--kaart);font-weight:600;cursor:pointer;list-style:none}.cb-huismeer>summary::-webkit-details-marker{display:none}.cb-huismeer>summary::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.cb-huismeer[open]>summary::before{transform:rotate(45deg)}
+.cb .cb-bouwscherm{display:block}.cb .cb-bouwscherm>.cb-bouw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}.cb .cb-bouwscherm > .cb-bouw > .cb-bouwkaart > .cb-stadionplaat{flex:none;height:170px}.cb-bouwscherm .cb-stadionplaat svg{height:100%}.cb-bouwscherm .cb-bouw>.cb-kaart>.cb-knop:last-child{margin-top:auto}.cb-bouwscherm .cb-trainintro{margin:4px 0 14px}
+@media(max-width:1000px){.cb .cb-bouwscherm>.cb-bouw{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.cb .cb-bouwscherm>.cb-bouw{grid-template-columns:minmax(0,1fr)}}.cb-huismeer[open]>summary{margin-bottom:8px}
+.v22 .cb-klein{font-size:.875rem}.v22 small{font-size:max(.75rem,12px)}
+.cb-jeugd{width:min(860px,calc(100vw - 24px))}.cb-jeugdrij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.cb-jeugdkaart{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border:2px solid rgba(251,246,241,.22);border-radius:16px;background:#1E2C5E;text-align:center;cursor:pointer}.cb-jeugdkaart,.cb-jeugd .cb-jeugdkaart b,.cb-jeugd .cb-jeugdkaart span,.cb-jeugd .cb-jeugdkaart small{color:#FBF6F1}.cb-jeugdkaart[aria-pressed="true"]{border-color:#EA9836;background:#3A3A5C}.cb-jeugdkaart:disabled{opacity:.6;cursor:default}.cb-jeugdkaart span{font-size:.85rem}
+.cb-jeugdbalk{position:relative;width:100%;height:8px;border-radius:4px;background:rgba(251,246,241,.2);overflow:hidden}.cb-jeugdbalk i,.cb-jeugdbalk em{position:absolute;top:0;bottom:0;background:#83A5F2}.cb-jeugdbalk em{background:#EA9836}
+@media(max-width:720px){.cb-huisrust{grid-template-columns:minmax(0,1fr)}.cb-jeugdrij{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb-roadmap{margin:0;font-size:.875rem;color:var(--ink2)}.cb-roadmap a{display:inline-block;padding:10px 0;color:var(--link,#204ECF);font-weight:600}
+.cb-vraagvoet{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}.cb-vraagvoet[hidden]{display:none}
+/* (2.0) op een smal scherm: eerst je keuze, dan de vraag, dan pas de doelen */
+@media(max-width:1180px){.cb-vragen>.cb-kol{display:contents}.cb-vragen>.cb-kol>*{order:3}.cb-vragen>.cb-kol>:first-child{order:1}.cb-vragen>.cb-vraagvak{order:2}}
+.cb-vraagnog{margin:0;padding:10px 14px;border-radius:12px;background:rgba(131,165,242,.18);font-size:.9rem}.cb-vraag:focus,.cb-uitlegtekst:focus{outline:none}
+@media(max-width:560px){.cb-uitleg{flex-direction:column;align-items:stretch}}
+.cb-uitleg.weetniet{background:rgba(131,165,242,.12)}.cb-winst{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:.9rem;font-weight:600}.cb-winst li::before{content:'+ ';color:#EA9836}
 .cb-melding{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:#FBF6F1;color:#14224C;font-weight:600;padding:12px 20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .cb h2:focus,.cb h3:focus{outline:none}
 @media(max-width:1180px){.cb-huis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cb-huis>.cb-midden{grid-column:1/-1;order:-1}.cb-opst,.cb-wed,.cb-vragen,.cb-transfer,.cb-clubscherm,.cb-standscherm{grid-template-columns:minmax(0,1fr)}}
@@ -996,6 +978,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-dichtklok b{white-space:nowrap}
 @media(max-width:720px){
   .cb{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .cb-melding{bottom:calc(80px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 32px)}
   .cb-navbalk .cb-tabs,.cb-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-radius:0;overflow:visible;background:#14224C;box-shadow:0 -6px 20px -8px rgba(11,16,41,.5)}
   .cb-tabs button{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:4px 2px;border-radius:12px;color:#C9D3F2;font-size:.68rem;font-weight:600;white-space:nowrap;background:transparent}
   .cb-tabs button[aria-selected="true"]{background:rgba(251,246,241,.12);color:#FBF6F1}
@@ -1265,7 +1248,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-pof{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #F2D649;opacity:0;z-index:3;pointer-events:none}
 .cb-pof.ga{animation:cb-pof .4s ease-out}
 @keyframes cb-pof{0%{opacity:.95;scale:.3}100%{opacity:0;scale:1.7}}
-.cb-msch{position:absolute;left:0;top:0;width:26px;height:10px;margin:9px 0 0 -13px;border-radius:50%;background:radial-gradient(ellipse,rgba(6,9,26,.55) 0 35%,transparent 72%);pointer-events:none;will-change:transform;transition:opacity .4s}
+.cb-msch{position:absolute;left:0;top:0;width:26px;height:10px;margin:9px 0 0 -13px;border-radius:50%;background:radial-gradient(ellipse,rgba(6,9,26,.55) 0 35%,transparent 72%);pointer-events:none}
 #cbSchotL{stroke:#F2D649;stroke-width:3;stroke-linecap:round;opacity:0}
 .cb-lens::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 50% 58%,transparent 56%,rgba(6,9,26,.4) 100%)}
 .cb-3dst .cb-bal{background:radial-gradient(circle at 30% 34%,#14224C 0 17%,transparent 19%),radial-gradient(circle at 72% 64%,#14224C 0 14%,transparent 16%),#FBF6F1}
@@ -1416,7 +1399,7 @@ html.cb-volopen{overflow:hidden}
 .cb-bal,.cb-3dst .cb-bal{width:14px;height:14px;margin:-7px 0 0 -7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='16' cy='16' r='14.6'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FBF6F1'/%3E%3Cg clip-path='url(%23c)' stroke='%2314224C' stroke-width='1.1' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath fill='%2314224C' d='M12.7 10.3L19.3 10.3L20.8 5.2L16.0 2.7L11.2 5.2ZM22.6 16.0L19.3 21.7L22.9 25.5L27.5 22.7L27.7 17.2ZM12.7 21.7L9.4 16.0L4.3 17.2L4.5 22.7L9.1 25.5ZM25.8 6.2L29.4 12.4L30.6 12.4L26.4 5.2ZM19.6 29.4L12.4 29.4L11.9 30.4L20.1 30.4ZM2.6 12.4L6.2 6.2L5.6 5.2L1.4 12.4Z'/%3E%3Cpath fill='none' d='M19.3 10.3L22.6 16.0L19.3 21.7L12.7 21.7L9.4 16.0L12.7 10.3ZM16.0 2.7L16.0 1.0M20.8 5.2L25.8 6.2M11.2 5.2L6.2 6.2M27.5 22.7L29.0 23.5M22.9 25.5L19.6 29.4M27.7 17.2L29.4 12.4M4.5 22.7L3.0 23.5M4.3 17.2L2.6 12.4M9.1 25.5L12.4 29.4'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='15.1' fill='none' stroke='%2314224C' stroke-width='1.8'/%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:0 2px 5px rgba(5,8,26,.45)}
 /* (v598) de tribunes groeien mee met het veld: in volledig scherm en op het digibord bleven ze even klein als op een laptop */
 .cb-lens{container-type:inline-size}
-@media(min-width:721px){.cb-lens .cb-stadion.cb-3dst{perspective:max(1100px,139.24cqw)}.cb-lens .cb-3dst{--d:max(64px,8.1cqw)}.cb-lens .cb-3dst.niv4{--d:max(74px,9.37cqw)}.cb-lens .cb-3dst.niv5{--d:max(86px,10.9cqw)}}
+@media(min-width:721px){.cb-lens .cb-stadion.cb-3dst{perspective:max(1100px,139.24cqw)}}
 /* (v600) de bal in het doel: de mazen van het net lopen over de bal */
 .cb-bal.innet::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(0deg,rgba(251,246,241,.85) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(251,246,241,.85) 0 1px,transparent 1px 4px)}
 .cb-bal.innet{box-shadow:none;filter:brightness(.88)}
@@ -1737,6 +1720,20 @@ html.cb-volopen{overflow:hidden}
 .cb-weekdoel.gehaald{border-color:rgba(131,165,242,.5)}
 .cb-weekdoel .cb-meter{width:auto;margin:6px 0}
 .cb-wdkies{display:flex;gap:8px;align-items:center}
+/* (2.0) de doelen bij de vragen: een kaart, per doel een regel die openklapt */
+.cb-doelen h3{margin:0 0 4px}
+.cb-doelen details+details{border-top:1px solid var(--rand)}
+.cb-doelen summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;cursor:pointer;list-style:none;color:var(--ink);font-size:.88rem}
+.cb-doelen summary::-webkit-details-marker{display:none}
+.cb-doelen summary b{font:600 .82rem Poppins,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.cb-doelen summary b::after{content:'';display:inline-block;width:6px;height:6px;margin-left:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg) translate(-2px,-2px)}
+.cb-doelen details[open]>summary b::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.cb-doelen summary .cb-meter{grid-column:1/-1;display:block;width:auto;margin:0}.cb-doelen summary .cb-meter i{display:block}
+.cb-doelen summary:focus-visible{outline:2px solid #F26749;outline-offset:2px;border-radius:6px}
+.cb-doelen details>.cb-kaart{padding:2px 0 12px;margin:0;border:0;background:none;box-shadow:none}
+.cb-doelen details>.cb-kaart>.cb-rij:first-child,.cb-doelen details>.cb-kaart>h3,.cb-doelen details>.cb-kaart>.cb-meter,.cb-doelen .cb-kamp-stip{display:none}
+.cb .cb-vraagvoor{margin-left:auto;color:var(--ink);border-color:rgb(var(--op) / .35)}
+.cb .cb-vraagvoor:hover{background:rgb(var(--op) / .1);color:var(--ink)}
+.cb .cb-vraagvoor[aria-pressed="true"]{background:#F26749;border-color:#F26749;color:#14224C}
 .cb-wdkies select{flex:1;min-width:0;min-height:40px;border-radius:10px;border:2px solid rgb(var(--op) / .25);background:var(--kaart);color:var(--ink);font:inherit;padding:4px 8px}
 /* de Derbybeker en de laatste derby's */
 .cb-rv-beker{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(131,165,242,.14);font-size:.82rem}
@@ -3065,5 +3062,58 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .cb .cb-ag-balk{box-shadow:inset 0 1px 0 #F26749,inset 0 -1px 0 #F26749}}
 .cb-ag-balk.begin:not(.eind){overflow:visible;z-index:2}
 .cb-ag-balk.begin:not(.eind) span{overflow:visible;text-overflow:clip}
-/* de uitleg na een vraag: op de telefoon staat de knop onder de tekst */
-@media(max-width:560px){.cb-uitleg{flex-direction:column;align-items:stretch}}
+/* (2.0) het schooljaar boven de agenda, geplande speeldagen en vakanties */
+.cb-jaar{container-type:inline-size;display:grid;gap:8px}
+.cb-jaar .cb-rij{margin:0}.cb-jaar h3{margin:0;font:600 .95rem Poppins,sans-serif}
+.cb-jr-baan{position:relative;height:58px;margin-top:16px}
+.cb-jr-blok{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 10px;border:1px solid var(--rand);border-radius:10px;background:var(--kaart);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden;font:inherit}
+.cb-jr-blok b{font:600 .84rem Poppins,sans-serif;white-space:nowrap}.cb-jr-blok small{font-size:.7rem;color:var(--zacht);white-space:nowrap}
+.cb-jr-blok.nu{background:#204ECF;border-color:#204ECF;color:#FBF6F1}.cb-jr-blok.nu small{color:#FBF6F1}
+.cb-jr-blok.klaar{opacity:.65}
+.cb-jr-blok:hover{border-color:var(--ink)}.cb-jr-blok:focus-visible{outline:2px solid #F26749;outline-offset:2px}
+.cb-jr-vak{position:absolute;bottom:0;height:7px;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(135deg,#EA9836 0 4px,#FCDED6 4px 8px)}
+.cb-jr-vakleg{display:inline-block;width:18px;height:7px;border-radius:4px;vertical-align:1px;background:repeating-linear-gradient(135deg,#EA9836 0 4px,#FCDED6 4px 8px)}
+.cb-jr-hier{position:absolute;top:-6px;width:2px;height:12px;border-radius:2px;background:#F26749;pointer-events:none;font-style:normal}
+.cb-jr-hier span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font:600 .66rem Poppins,sans-serif;color:var(--ink)}
+.cb-ag-cel.vak{background:repeating-linear-gradient(135deg,rgb(var(--op) / .07) 0 6px,rgb(var(--op) / .025) 6px 12px)}
+.cb-ag-c.s-plan{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px #83A5F2}
+.cb-ag-c.s-sz,.cb-ag-c.s-nieuw{background:#14224C;color:#FBF6F1;box-shadow:inset 0 0 0 1px #83A5F2}
+.cb-ag-weekveil .cb-ag-c{flex:none;width:14px;height:14px;padding:0;margin-top:2px}
+.cb-ag-c.s-vak{background:repeating-linear-gradient(135deg,#EA9836 0 4px,#FCDED6 4px 8px)}
+.cb .cb-ag-balk.s-vak{background:transparent;color:var(--zacht);box-shadow:none}
+.cb-programma li.cb-ag-vast{background:transparent;box-shadow:inset 0 0 0 1px var(--rand)}
+.cb-programma li.cb-ag-vast .ronde{display:grid;place-items:center}.cb-ag-vast .ronde .cb-ag-c{width:14px;height:14px;padding:0}
+.cb-programma li.cb-ag-vast .tegen b{color:var(--ink)}
+@container (max-width:520px){.cb-jr-blok{padding:0 6px}.cb-jr-blok b{font-size:.72rem}.cb-jr-blok small span{display:none}}
+
+/* ---------- (2.1) Clubbaas in 3D: je stadion in een venster en de goals van dichtbij ---------- */
+.cb .cb-3dkknop{align-self:flex-start}.cb-3dkknop[aria-busy="true"]{opacity:.6;cursor:progress}
+.cb-3dk{width:min(1080px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--kaart);color:var(--ink);box-shadow:0 0 0 1px var(--rand),0 24px 60px rgba(0,0,0,.45)}
+.cb-3dk[open]{display:flex;flex-direction:column}
+.cb-3dk::backdrop{background:rgba(11,16,41,.66)}
+.cb-3dk-kop{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px 12px 20px}
+.cb .cb-3dk-kop h2{margin:0;font-size:1.2rem;font-weight:600;overflow-wrap:anywhere}
+.cb-3dk .cb-3dk-kop .cb-knop{min-height:44px;flex:none}
+.cb-3dk-beeld{position:relative;height:min(560px,calc(100dvh - 210px));min-height:240px;background:#CFDCF8}
+.cb-3dk-beeld canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}.cb-3dk-beeld canvas.vast{cursor:grabbing}
+.cb .cb-3dk-beeld canvas:focus-visible{outline:none}
+.cb-3dk-beeld:has(canvas:focus-visible)::after{content:"";position:absolute;inset:0;border:3px solid #EA9836;pointer-events:none}
+.cb-3dk-tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:999px;background:rgba(20,34,76,.86);color:#FBF6F1;font-size:.84rem;font-weight:600;pointer-events:none;transition:opacity .4s}.cb-3dk-tip.weg{opacity:0}
+.cb-3dk-voet{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:12px 14px 14px 20px}
+.cb-3dk-wat{display:grid;gap:2px;margin-right:auto;min-width:0}.cb-3dk-wat b{font-size:.98rem;font-weight:600}.cb-3dk-wat span{font-size:.86rem;color:var(--zacht)}
+.cb-3dk-seg{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:rgb(var(--op) / .08)}
+.cb-3dk-seg button,.cb-3dk-knoppen button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 .86rem Poppins,sans-serif;cursor:pointer}
+.cb-3dk-seg button{padding:0 16px}.cb-3dk-seg button[aria-pressed="true"]{background:var(--kies);color:var(--kiesinkt)}
+.cb-3dk-knoppen{display:inline-flex;gap:6px}.cb-3dk-knoppen button{display:inline-flex;align-items:center;gap:6px;padding:0 12px;box-shadow:inset 0 0 0 1.5px rgb(var(--op) / .24)}.cb-3dk-knoppen button:hover{background:rgb(var(--op) / .08)}
+.cb-3dk-plat{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;height:100%;box-sizing:border-box;padding:16px;background:#0E1430;color:#FBF6F1;text-align:center}.cb-3dk-plat p{margin:0;font-size:.95rem}.cb-3dk-plat .cb-stadionplaat{min-height:0;background:none}.cb-3dk-plat .cb-stadionplaat svg{width:100%;height:100%;max-height:none}
+.cb-3dk.plat .cb-3dk-knoppen{display:none}
+@media(max-width:720px){
+  .cb-3dk{width:100%;height:100dvh;max-height:none;border-radius:0;margin:0}.cb-3dk-kop{padding:8px 10px 8px 14px}.cb .cb-3dk-kop h2{font-size:1.05rem}
+  .cb-3dk-beeld{flex:1;height:auto;min-height:0}.cb-3dk-voet{padding:12px 12px max(14px,env(safe-area-inset-bottom));gap:12px}.cb-3dk-wat{width:100%}
+  .cb-3dk-seg{width:100%}.cb-3dk-seg button{flex:1}.cb-3dk-knoppen{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cb-3dk-knoppen button{flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;font-size:.74rem}
+}
+@media(prefers-reduced-motion:reduce){.cb-3dk-tip{transition:none}}
+/* het beeld over de herhaling van een goal; ligt onder de balken, de stand en het commentaar. Is het dicht, dan hoeft het veld eronder niet getekend te worden */
+.cb-3dk-goal{position:absolute;inset:0;z-index:3;width:100%;height:100%;display:block;pointer-events:none;opacity:0}
+.cb-lens.cb-3dkaan>.cb-stadion{visibility:hidden}.cb-lens.cb-3dkaan>.cb-stadion *{visibility:hidden!important;animation:none!important}
+.cb-lens.cb-3dkaan::after{background:radial-gradient(ellipse at 50% 55%,transparent 62%,rgba(6,9,26,.26) 100%)}

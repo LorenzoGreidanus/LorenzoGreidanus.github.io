@@ -1,0 +1,68 @@
+/* Clubbaas (update 2.2): uitleg bij een uitslag, fitheid vooruit en de eregalerij (clubbaas-uitleg.js).
+   Kleuren komen uit de tokens op .cb, zodat licht en donker vanzelf kloppen. Het veld blijft altijd blauw. */
+
+/* waarom deze uitslag */
+.cu-oorzaken{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cb-waarom .cu-oorzaken li{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);font-size:.88rem;line-height:1.45;color:var(--ink)}
+.cu-kop{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+.cu-kop i{font-style:normal;font-weight:600;font-size:.76rem;padding:2px 9px;border-radius:999px;color:#14224C;background:#83A5F2}
+.cu-oorzaken .tegen .cu-kop i{background:#F26749}
+.cu-kop small{font-size:.76rem;color:var(--zacht)}
+.cu-doe{font-size:.82rem;color:var(--zacht)}
+.cu-los{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink)}
+.cu-kans{font-size:.84rem}
+.cu-noot{margin:0;font-size:.76rem;line-height:1.45;color:var(--zacht)}
+.cu-nog{display:grid;gap:10px;padding-top:12px;border-top:1.5px solid var(--rand)}
+.cu-nog[hidden]{display:none}
+.cu-nog .cb-knop{justify-self:start}
+.cu-blokken{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.cu-blokken li{min-height:40px;border-radius:8px;display:grid;place-content:center;text-align:center;color:#14224C;line-height:1.15}
+.cu-blokken b{font-size:.84rem;font-weight:700}
+.cu-blokken small{font-size:.7rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cu-blokken .w{background:#83A5F2}.cu-blokken .g{background:#EA9836}.cu-blokken .v{background:#F26749}
+.cu-blokken .leeg{border:1.5px dashed var(--rand)}
+.cu-slot{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink)}.cu-slot:empty{display:none}
+
+/* fitheid vooruit */
+.cu-fit{display:grid;gap:10px;padding:12px;border-radius:14px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink)}
+.cu-fitkop{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:.88rem}.cu-fitkop span{font-size:.78rem;color:var(--zacht)}
+.cu-fit ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cu-fit li{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:rgb(var(--op) / .05);min-width:0}
+.cu-fit li span,.cu-fit li small{font-size:.76rem;color:var(--zacht)}.cu-fit li b{font-size:1.1rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.cu-fit li i{display:block;height:6px;border-radius:3px;background:rgb(var(--op) / .14);overflow:hidden}
+.cu-fit li u{display:block;height:100%;background:#83A5F2}.cu-fit .gaat u{background:#EA9836}.cu-fit .moe u{background:#F26749}
+.cu-rust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:.8rem;color:var(--zacht)}.cu-rust span{flex:1 1 180px}
+
+/* de eregalerij */
+.cu-ere .cb-gz{width:fit-content;height:fit-content;aspect-ratio:1;overflow:visible}
+.cu-ere{gap:14px}
+.cu-erein{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);grid-template-rows:auto 1fr;gap:14px 18px;align-items:start}
+.cu-veld{grid-row:1;position:relative;background:#204ECF;border-radius:14px;aspect-ratio:105/68;overflow:hidden}
+.cu-veld svg.lig,.cu-veld svg.sta{position:absolute;inset:0;width:100%;height:100%}.cu-veld .sta{display:none}
+.cu-veld>svg path,.cu-veld>svg ellipse{fill:none;stroke:#83A5F2;stroke-width:1.5px;opacity:.55;vector-effect:non-scaling-stroke}
+.cu-man{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;width:112px;text-align:center}
+.cu-man b{font-size:.76rem;font-weight:600;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#14224C;color:#FBF6F1;border-radius:6px;padding:1px 7px}
+.cu-man small{font-size:.75rem;line-height:1.2;color:#FBF6F1;white-space:nowrap}
+.cu-man small u{text-decoration:none}.cu-man small u+u::before{content:', '}
+.cu-man .cb-gz svg{width:36px;height:36px}
+.cu-man.oud .cb-gz{outline:2px dashed #FBF6F1;outline-offset:1px;border-radius:50%}
+.cu-man.vrij i{width:44px;height:44px;border-radius:50%;border:2px dashed #83A5F2}.cu-man.vrij b{font-weight:500}
+.cu-lijst{grid-column:2;grid-row:1/3;list-style:none;margin:0;padding:0;display:grid}
+.cu-lijst li{display:grid;grid-template-columns:38px minmax(0,1fr) auto 34px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rand);font-size:.84rem;color:var(--ink)}
+.cu-lijst li:last-child{border-bottom:0}
+.cu-pos{font-size:.74rem;color:var(--zacht);text-decoration:none}
+.cu-wie{display:grid;min-width:0}.cu-wie b{font-weight:600;overflow-wrap:anywhere}.cu-wie small,.cu-cijf{font-size:.75rem;line-height:1.4;color:var(--zacht)}
+.cu-cijf{text-align:right;white-space:nowrap}.cu-lijst em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.cu-records{grid-column:1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-self:start}
+.cu-records li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);color:var(--ink)}
+.cu-records span:not(.cb-gz){display:grid;min-width:0}.cu-records small{font-size:.75rem;color:var(--zacht)}.cu-records b{font-size:.86rem;font-weight:600;overflow-wrap:anywhere}
+.cu-records .cb-gz{justify-self:start}.cu-records em{grid-column:2;font-style:normal;font-size:.84rem}
+@media(max-width:1000px){.cu-erein{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.cu-lijst,.cu-records{grid-column:1;grid-row:auto}}
+@media(max-width:620px){
+  .cu-veld{aspect-ratio:68/100;margin:0 -4px}.cu-veld .lig{display:none}.cu-veld .sta{display:block}
+  .cu-man{left:var(--oy);top:var(--ox);width:78px;gap:2px}.cu-man .cb-gz svg{width:36px;height:36px}.cu-man.vrij i{width:36px;height:36px}
+  .cu-man b{font-size:.72rem;padding:1px 5px}.cu-man small{font-size:.72rem}.cu-man small u{display:block}.cu-man small u+u::before{content:none}
+  .cu-records{grid-template-columns:minmax(0,1fr)}.cu-records li{grid-template-columns:auto minmax(0,1fr) auto}.cu-records em{grid-column:3}
+  .cu-lijst li{grid-template-columns:34px minmax(0,1fr) auto 28px;gap:8px}
+  .cu-fit li{padding:8px}
+}

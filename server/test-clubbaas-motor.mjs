@@ -1,0 +1,154 @@
+/* Test voor de voetbalmotor van Clubbaas, zonder server:
+
+     node server/test-clubbaas-motor.mjs                    alles
+     node server/test-clubbaas-motor.mjs --vast             alleen de vaste wedstrijden (snel)
+     node server/test-clubbaas-motor.mjs --nieuw            vaste uitkomsten bijschrijven voor versies die nog ontbreken
+     node server/test-clubbaas-motor.mjs --vast --motor=C:/pad/motor-v9.js --versie=9     een oude kopie van de motor vergelijken
+
+   1. Vaste wedstrijden. Een gespeelde wedstrijd wordt niet als film bewaard: de herhaling rekent hem opnieuw uit met de
+      motorversie van toen. Elke versie van OUDSTE tot en met NIEUWST moet daarom precies hetzelfde blijven spelen. De uitkomsten
+      staan als kenmerk in test-clubbaas-vast.json. Wijkt er iets af, dan is een oude versie veranderd: maak dan een nieuwe
+      motorversie. Bestaande kenmerken worden nooit overschreven, ook niet met --nieuw.
+      Zolang de nieuwste versie nog niet live staat, mag je zijn eigen regels met de hand uit het bestand halen.
+   2. De brug van de server (speelMotor in clubbaas.js): dezelfde ploegen geven dezelfde uitkomst, voor de huidige versie.
+   3. Herhaalbaarheid: twee keer dezelfde invoer geeft twee keer dezelfde wedstrijd.
+   4. De balans, met vaste zaden en ruime grenzen: doelpunten, gelijke spelen, verwachte goals en een sterkere ploeg. Staat er een
+      nieuwere versie klaar (NIEUWST hoger dan VERSIE), dan ook voor die versie, met de verdeling van de goals over de linies.
+
+   Sluit af met code 1 als er iets niet klopt. */
+import { register, createRequire } from "node:module";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n){
+  if (s === "cloudflare:workers") return { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true };
+  return n(s, c); }`), import.meta.url);
+
+const arg = process.argv.slice(2), heeft = x => arg.indexOf(x) >= 0;
+const waarde = x => { const a = arg.filter(y => y.startsWith(x + "="))[0]; return a ? a.slice(x.length + 1) : ""; };
+const vereis = createRequire(import.meta.url), C = vereis("../leermiddelen/clubbaas-data.js"), MOTOR = vereis("../leermiddelen/clubbaas-motor.js");
+const VAST = fileURLToPath(new URL("./test-clubbaas-vast.json", import.meta.url));
+const fouten = []; let n = 0;
+const klopt = (ok, tekst) => { n++; if (!ok) fouten.push(tekst); return ok; };
+const begin = Date.now(), sec = () => ((Date.now() - begin) / 1000).toFixed(1) + " s";
+
+/* een eigen toevalsreeks: de invoer mag nooit meebewegen met een wijziging in het spel zelf */
+function reeks(z){ let s = z >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rond = (x, d) => typeof x === "number" ? (Math.round(x * d) / d || 0) : x;
+/* getallen in een heel object afronden, zodat het kenmerk niet aan de laatste cijfers van een kommagetal hangt */
+const netjes = x => JSON.stringify(x, (k, v) => typeof v === "number" ? rond(v, 1000) : v);
+const kenmerk = t => createHash("sha256").update(t).digest("hex").slice(0, 16);
+
+/* ---------- 1. de vaste wedstrijden ---------- */
+/* Deze lijsten staan hier uitgeschreven: komt er in het spel een formatie of een keuze bij, dan blijft deze invoer gelijk. */
+const FORM = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2", "4-4-2 ruit"], LINIES = { "4-3-3": "KVVVVMMMAAA", "4-4-2": "KVVVVMMMMAA", "4-2-3-1": "KVVVVMMMMMA", "3-5-2": "KVVVMMMMMAA", "5-3-2": "KVVVVVMMMAA", "4-4-2 ruit": "KVVVVMMMMAA" };
+const POS = { K: "KEE", V: "VER", M: "MID", A: "AAN" };
+const KEUZE = { stijl: ["verdedigend", "gebalanceerd", "aanvallend"], druk: ["laag", "midden", "hoog"], via: ["midden", "vleugels", "lang"], linie: ["diep", "midden", "hoog"], tempo: ["rustig", "normaal", "snel"],
+  breedte: ["smal", "normaal", "breed"], planB: ["geen", "aanvallen", "verdedigen", "beide"], wissels: ["geen", "normaal", "vroeg", "vijf"], dekking: ["zone", "man"], tackelen: ["voorzichtig", "normaal", "hard"] };
+function invoer(nr){
+  const r = reeks(9000 + nr * 17), uit = { zaad: 4242 + nr * 101, formatie: [FORM[nr % 6], FORM[(nr * 2 + 1) % 6]], clubs: ["Thuis", "Uit"], verlenging: nr % 2 === 1, ploeg: [{}, {}] };
+  uit.tk = [0, 1].map(() => { const t = {}; Object.keys(KEUZE).forEach(k => { t[k] = KEUZE[k][Math.floor(r() * KEUZE[k].length)]; }); return t; });
+  uit.elf = uit.formatie.map(f => LINIES[f].split("").map((q, i) => ({ naam: "S" + i, pos: POS[q], kw: 58 + Math.floor(r() * 28), fit: 65 + Math.floor(r() * 36), pf: r() < 0.2 ? 0.9 : 1 })));
+  uit.bank = [0, 1].map(() => ["KEE", "VER", "MID", "MID", "AAN"].map((q, i) => ({ naam: "B" + i, pos: q, kw: 60 + Math.floor(r() * 16), fit: 100, pf: 1 })));
+  if (nr === 2){ uit.ploeg[0] = { aan: 1.04, ver: 1, sh: 1.25, cap: 5, penSp: 9, shSp: 6, nw: [3], nwBank: [], plan: [{ m: 60, i: 6, bi: 2 }], rust: { als: "altijd", tk: { stijl: "aanvallend", druk: "hoog" } } }; uit.ploeg[1] = { aan: 1, ver: 1.04, sh: 1, cap: 4, penSp: 10, shSp: 7, nw: [], nwBank: [], eerst: [4, 1] }; }
+  return uit;
+}
+const VASTE = 3;
+/* alleen de velden die zeggen wat er gebeurde: een extra veld erbij (alleen informatie voor het verslag) is geen andere wedstrijd */
+const EV = ["t", "s", "k", "i", "naar", "nk", "x", "y", "x1", "y1", "uit", "sh", "xg", "bi", "m"], MOM = ["m", "s", "k", "sp", "as", "bi", "naam", "xg", "blok", "pad", "stand"];
+/* score: de cijfers. gebeurtenissen: alles wat de motor opschrijft en wat het verslag ervan maakt. beelden: waar iedereen staat, om de 97 tellen */
+function afdruk(M, inv){
+  const V = M.wedstrijd(inv), MO = V.MO, beeld = [];
+  for (let f = 0; f < MO.n; f += 97){ for (let i = 0; i < 22; i++) beeld.push(rond(MO.PX[f * 22 + i], 10), rond(MO.PY[f * 22 + i], 10)); beeld.push(rond(MO.BX[f], 10), rond(MO.BY[f], 10), rond(MO.BH[f], 10), MO.HO[f]); }
+  return { stand: MO.score.join("-") + (V.verlengd ? " nv" : ""), score: kenmerk(netjes([MO.score, MO.schoten, MO.opDoel, MO.xg, V.bezit, V.verlengd, MO.eindFit, MO.n])), gebeurtenissen: kenmerk(netjes([MO.ev.map(e => EV.map(k => e[k])), V.momenten.map(e => MOM.map(k => e[k]))])), beelden: kenmerk(beeld.join()) };
+}
+const metKop = o => o && o.versies ? o : { uitleg: "Kenmerken van vaste wedstrijden per motorversie. Gemaakt met: node server/test-clubbaas-motor.mjs --nieuw. Nooit met de hand aanpassen: een versie die live staat, moet altijd precies zo blijven spelen.", node: process.version, versies: {}, server: {} };
+let vast = null; try { vast = existsSync(VAST) ? JSON.parse(readFileSync(VAST, "utf8")) : null; } catch (e){ console.log("test-clubbaas-vast.json is niet te lezen: " + e.message); process.exit(1); }
+if (!vast && !heeft("--nieuw")){ console.log("test-clubbaas-vast.json ontbreekt. Maak het met: node server/test-clubbaas-motor.mjs --nieuw"); process.exit(1); }
+vast = metKop(vast);
+const anders = waarde("--motor") ? vereis(waarde("--motor")) : MOTOR, alleen = +waarde("--versie") || 0;
+if (alleen && !vast.versies[alleen]){ console.log("versie " + alleen + " staat niet in test-clubbaas-vast.json"); process.exit(1); }
+/* de nieuwste versie die de motor kan spelen; die mag al klaarstaan terwijl VERSIE nog de oude is */
+const NIEUWST = MOTOR.NIEUWST || MOTOR.VERSIE;
+let bij = [], gelijk = 0;
+for (let v = MOTOR.OUDSTE; v <= NIEUWST; v++){
+  if (alleen && v !== alleen) continue;
+  const nieuw = Array.from({ length: VASTE }, (_, i) => afdruk(anders, Object.assign(invoer(i), { C, v }))), oud = vast.versies[v];
+  if (!oud){
+    if (heeft("--nieuw") && anders === MOTOR){ vast.versies[v] = nieuw; bij.push("versie " + v); } else klopt(false, "versie " + v + " heeft nog geen vaste wedstrijden: draai een keer met --nieuw");
+    continue;
+  }
+  nieuw.forEach((x, i) => ["score", "gebeurtenissen", "beelden"].forEach(k => { if (klopt(oud[i] && oud[i][k] === x[k], "versie " + v + ", vaste wedstrijd " + (i + 1) + ": " + k + " veranderd (stand was " + (oud[i] || {}).stand + ", is " + x.stand + ")")) gelijk++; }));
+}
+/* een versie die niet meer bestaat, kan ook niet meer worden nagespeeld */
+if (!alleen) Object.keys(vast.versies).forEach(v => klopt(+v >= MOTOR.OUDSTE && +v <= NIEUWST, "versie " + v + " staat bij de vaste wedstrijden, maar de motor speelt hem niet meer"));
+console.log("vaste wedstrijden: versie " + (alleen || MOTOR.OUDSTE + " tot en met " + NIEUWST) + ", " + gelijk + " kenmerken gelijk (" + sec() + ")");
+
+/* een nieuwe versie gaat pas aan als de aanroeper erom vraagt: zonder v speelt de motor VERSIE */
+if (!alleen && anders === MOTOR){ const x = Object.assign(invoer(0), { C }), a = netjes(afdruk(MOTOR, x)); klopt(a === netjes(afdruk(MOTOR, Object.assign({}, x, { v: MOTOR.VERSIE }))), "zonder versie speelt de motor niet versie " + MOTOR.VERSIE); if (NIEUWST > MOTOR.VERSIE) klopt(a !== netjes(afdruk(MOTOR, Object.assign({}, x, { v: NIEUWST }))), "versie " + NIEUWST + " speelt hetzelfde als versie " + MOTOR.VERSIE); }
+
+/* ---------- 2 en 3. de brug van de server, en twee keer hetzelfde ---------- */
+const ROL = { KEE: "K", VER: "CV", MID: "CM", AAN: "SP" };
+/* een club zoals de server hem kent (de momentopname) */
+function club(naam, formatie, kw, zaad, extra){
+  const r = reeks(zaad), pl = C.plekken(formatie), sp = (i, rol, pos) => ({ id: naam + i, naam: naam + " " + i, rol, pos, kw: Math.round(kw + (r() - 0.5) * 8), fitW: 80 + Math.floor(r() * 21) });
+  return Object.assign({ id: naam, naam, formatie, stadion: 1, tr: { snelheid: 2, schieten: 2, passen: 2, verdedigen: 2, keepen: 2 }, tactiek: { stijl: "gebalanceerd", druk: "midden", via: "midden" },
+    elf: pl.map((p, i) => sp(i, p.rol, p.pos)), bank: ["KEE", "VER", "MID", "MID", "AAN"].map((q, i) => sp(11 + i, ROL[q], q)) }, extra || {});
+}
+if (anders === MOTOR){
+  const { speelMotor } = await import("./clubbaas.js");
+  const A = () => club("Rood", "4-3-3", 71, 11, { specialisten: { aanvoerder: "Rood5", strafschop: "Rood9" }, focus: "aanval", eersteWissel: ["Rood15"], wedplan: { rust: { als: "achter", plan: "volgas" }, wissels: [{ m: 65, uit: "Rood7", in: "Rood13" }] } }), B = () => club("Blauw", "4-4-2", 70, 12, { geheim: true, tactiekUit: { stijl: "verdedigend", druk: "laag", via: "lang" }, nietWissel: ["Blauw4"] });
+  const speel = (z, o) => { const x = speelMotor(A(), B(), z, C.REGELS.thuisVoordeel(3), o); return netjes([x.score, x.schoten, x.xg, x.bezit, x.elf, x.bank, x.tactiek, x.gespeeld, x.moeKost, x.motor, x.momenten.map(e => MOM.map(k => e[k]))]); };
+  const een = [speel(77, { vorm: ["wwv", "vg"] }), speel(78, { verlenging: true })], twee = [speel(77, { vorm: ["wwv", "vg"] }), speel(78, { verlenging: true })];
+  klopt(een[0] === twee[0] && een[1] === twee[1], "dezelfde invoer geeft een andere wedstrijd");
+  klopt(een[0] !== een[1], "een ander zaad geeft dezelfde wedstrijd");
+  const sl = een.map(kenmerk), v = MOTOR.VERSIE; vast.server = vast.server || {};
+  if (vast.server[v]) sl.forEach((x, i) => klopt(vast.server[v][i] === x, "speelMotor maakt van dezelfde ploegen een andere wedstrijd (versie " + v + ", wedstrijd " + (i + 1) + "): de invoer voor de motor of C is veranderd"));
+  else if (heeft("--nieuw")){ vast.server[v] = sl; bij.push("speelMotor van versie " + v); }
+  else klopt(false, "speelMotor heeft voor versie " + v + " nog geen kenmerk: draai een keer met --nieuw");
+  console.log("speelMotor: twee keer dezelfde invoer nagespeeld (" + sec() + ")");
+
+  /* ---------- 4. de balans ---------- */
+  if (!heeft("--vast") && !heeft("--nieuw")){
+    /* over vier andere reeksen (1320 wedstrijden, versie 10) was het gemiddelde 2,76 goals en 30% gelijk; bij 300 wedstrijden is de
+       toevallige afwijking ongeveer 0,1 goal, dus een nieuwe motorversie die net buiten de grens valt: eerst met meer zaden nameten */
+    /* speelMotor speelt VERSIE; voor een versie die al klaarstaat geven we het nummer hier zelf aan de motor mee */
+    const echt = MOTOR.wedstrijd;
+    for (let vNu = MOTOR.VERSIE; vNu <= NIEUWST; vNu++){
+      MOTOR.wedstrijd = o => echt(Object.assign({}, o, { v: vNu }));
+      const N = 300, F = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2"], tel = { goals: 0, xg: 0, gelijk: 0, thuis: 0, linie: {} };
+      for (let i = 0; i < N; i++){
+        const x = speelMotor(club("Rood", F[i % 4], 70, 50000 + i), club("Blauw", F[(i >> 2) % 4], 70, 90000 + i), C.hash("p" + i), C.REGELS.thuisVoordeel(1));
+        tel.goals += x.score[0] + x.score[1]; tel.xg += x.xg[0] + x.xg[1]; if (x.score[0] === x.score[1]) tel.gelijk++; if (x.score[0] > x.score[1]) tel.thuis++;
+        x.momenten.forEach(e => { if (e.s === "goal"){ const q = x.elf[e.k][e.sp].pos; tel.linie[q] = (tel.linie[q] || 0) + 1; } });
+      }
+      const g = tel.goals / N, xg = tel.xg / N, d = 100 * tel.gelijk / N;
+      klopt(g >= 2.5 && g <= 3.1, "versie " + vNu + ", doelpunten per wedstrijd: " + g.toFixed(2) + ", hoort tussen 2,5 en 3,1");
+      klopt(d >= 21 && d <= 34, "versie " + vNu + ", gelijke spelen: " + d.toFixed(1) + "%, hoort tussen 21 en 34%");
+      klopt(Math.abs(xg - g) <= 0.45, "verwachte goals " + xg.toFixed(2) + " passen niet bij de doelpunten " + g.toFixed(2));
+      console.log("balans versie " + vNu + ": " + N + " gelijke wedstrijden, " + g.toFixed(2) + " goals, " + xg.toFixed(2) + " verwacht, " + d.toFixed(0) + "% gelijk, thuis wint " + (100 * tel.thuis / N).toFixed(0) + "% (" + sec() + ")");
+      const deel = q => Math.round(100 * (tel.linie[q] || 0) / Math.max(1, tel.goals));
+      if (vNu >= 11) klopt(deel("MID") >= 22 && deel("MID") <= 48, "goals van middenvelders: " + deel("MID") + "%, hoort in versie 11 tussen 22 en 48% (vier formaties samen)");
+      console.log("goals per linie: aanval " + deel("AAN") + "%, middenveld " + deel("MID") + "%, verdediging " + deel("VER") + "%");
+      /* tien punten beter: om en om thuis en uit. Gemeten over 1500 wedstrijden per versie: 56% winst in versie 10 en 59% in versie 11; bij 120 wedstrijden is de toevallige afwijking 4,5% */
+      const M = 120; let win = 0, verlies = 0;
+      for (let i = 0; i < M; i++){
+        const s = club("Sterk", "4-3-3", 76, 1500 + i), z = club("Zwak", "4-3-3", 66, 1900 + i), k = i % 2, x = speelMotor(k ? z : s, k ? s : z, C.hash("sterk:" + i), C.REGELS.thuisVoordeel(1)).score, v2 = x[k] - x[1 - k];
+        if (v2 > 0) win++; else if (v2 < 0) verlies++;
+      }
+      klopt(win >= 0.47 * M && win >= 2 * verlies, "versie " + vNu + ", een ploeg die tien punten beter is, wint " + win + " en verliest " + verlies + " van de " + M);
+      console.log("tien punten beter: " + win + " gewonnen, " + (M - win - verlies) + " gelijk, " + verlies + " verloren van de " + M + " (" + sec() + ")");
+    }
+    MOTOR.wedstrijd = echt;
+  }
+}
+if (bij.length && !fouten.length){
+  const t = JSON.stringify(vast, null, 1).replace(/\n {4,}/g, " ").replace(/\n {3}(?=[}\]])/g, " ");
+  writeFileSync(VAST, t + "\n"); console.log("bijgeschreven in test-clubbaas-vast.json: " + bij.join(", "));
+}
+if (fouten.length){
+  console.log("Niet goed:\n- " + fouten.join("\n- "));
+  if (vast.node && vast.node !== process.version) console.log("Let op: de kenmerken zijn gemaakt met Node " + vast.node + ", dit is " + process.version + ".");
+  process.exit(1);
+}
+console.log("Motor: alles klopt (" + n + " controles)");

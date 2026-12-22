@@ -49,7 +49,17 @@
   var EXTRADAGEN = ['2027-01-13', '2027-01-27', '2027-02-10'];
   /* Komen er clubs bij, dan krijgt een divisie meer speelrondes en past het seizoen niet meer. De liga plant dan zelf
      speeldagen bij (om 12.00 uur) en geeft ze door met zetExtra. SEIZOENKLAAR: de laatste dag waarop een seizoen nog speelt */
-  var EXTRAMEER = [], SEIZOENKLAAR = { 1: '2027-02-20' };
+  /* ---------- (2.0) de speelkalender ----------
+     Vier competities per schooljaar: hoogstens 14 clubs per divisie (vanaf seizoen 2), dus 26 speelrondes en een dag voor de play-offs, op
+     di, do en za en waar nodig een maandag of woensdag. Dit schooljaar begon pas eind november: daarom drie. van: de eerste week waarin het
+     seizoen kan beginnen, tot: de laatste dag waarop het nog speelt. jaar 2027-2028 is een planning; kijk de vakanties dan nog eens na. */
+  var SEIZOENEN = [
+    { nr: 1, jaar: '2026-2027', van: '2026-11-28', tot: '2027-02-20' }, { nr: 2, jaar: '2026-2027', van: '2027-03-01', tot: '2027-04-22' }, { nr: 3, jaar: '2026-2027', van: '2027-05-10', tot: '2027-07-03' },
+    { nr: 4, jaar: '2027-2028', van: '2027-08-30', tot: '2027-11-06' }, { nr: 5, jaar: '2027-2028', van: '2027-11-08', tot: '2028-01-29' }, { nr: 6, jaar: '2027-2028', van: '2028-01-31', tot: '2028-04-15' }, { nr: 7, jaar: '2027-2028', van: '2028-04-17', tot: '2028-07-08' }
+  ];
+  /* zoveel echte clubs passen er hoogstens in een divisie */
+  function maxDivisie(seizoen){ return (seizoen || 1) >= 2 ? 14 : 16; }
+  var EXTRAMEER = [], SEIZOENKLAAR = {}; SEIZOENEN.forEach(function(s){ SEIZOENKLAAR[s.nr] = s.tot; });
   /* (v739) het beoordelingsgesprek van de manager (burgerschap). Na elk toernooi scoort de leerling zichzelf op zes
      onderdelen (1 tot 4), ziet wat het spel zelf zag en kiest een leerdoel. Een gesprek staat drie weken open. */
   var GESPREK_DELEN = [
@@ -64,7 +74,9 @@
   var GESPREKKEN = [
     { id: 'g-2026-12-klassenbeker', titel: 'Na de Klassenbeker', vanaf: '2026-12-18T10:30:00+01:00' },
     { id: 'g-2027-01-kerstbeker', titel: 'Na de Kerstbeker', vanaf: '2027-01-04T08:00:00+01:00' },
-    { id: 'g-2027-02-seizoen', titel: 'Na het seizoen', vanaf: '2027-02-22T08:00:00+01:00' }
+    { id: 'g-2027-02-seizoen', titel: 'Na het seizoen', vanaf: '2027-02-22T08:00:00+01:00' },
+    { id: 'g-2027-05-seizoen', titel: 'Na seizoen 2', vanaf: '2027-05-10T08:00:00+02:00' },
+    { id: 'g-2027-07-seizoen', titel: 'Na seizoen 3', vanaf: '2027-08-30T08:00:00+02:00' }
   ];
   /* rem tegen doorklikken: is dit een echte zin van minstens min woorden? Leeg is goed. */
   function gesprekZin(tekst, min){
@@ -81,6 +93,40 @@
     GESPREKKEN.forEach(function(g){ var t = Date.parse(g.vanaf); if (nu >= t && nu < t + 21 * 864e5) uit = g; });
     return uit;
   }
+  /* ---------- (2.0) het updateschema ----------
+     Clubbaas 2.0 komt in vier updates. De code staat al klaar; een onderdeel gaat vanzelf aan op t. updateAan(id) zegt of het zover is,
+     op de server en op de pagina. In beheer kan een update eerder aan, uit of naar een andere dag (lg.inst.updates, doorgegeven met zetUpdates).
+     Iedereen ziet het schema op leermiddelen/clubbaas-updates.html. Teksten: gewoon Nederlands, voor leerlingen. */
+  var UPDATES = [
+    { id: '2.0', t: Date.UTC(2026, 11, 22, 15), naam: 'Sterker en sneller', kort: 'Betere vragen, een vloeiende herhaling en een nieuwe agenda.', punten: [
+      ['\u2753', 'Vragen die blijven hangen', 'Had je een vraag fout, dan komt hij na twee dagen en na een week nog eens terug. Weet je het echt niet? Kies dan Ik weet het niet en lees de uitleg.'],
+      ['\u2705', 'Klaar voor vandaag', 'Wat nu? laat zien wat je vandaag moet doen. Is alles af, dan ben je klaar. De rest is extra.'],
+      ['\u26BD', 'Vloeiende herhaling', 'De wedstrijd loopt soepeler, ook op een oudere laptop, en het stadion is scherper.'],
+      ['\uD83D\uDCC5', 'Een agenda voor het hele schooljaar', 'Je ziet je volgende wedstrijden, alle competities van dit schooljaar en de vakanties. Blader vooruit tot de zomer.'],
+      ['\uD83C\uDFC6', 'Vier competities per schooljaar', 'Vanaf seizoen 2 heeft een divisie hoogstens 14 clubs en duurt een competitie korter. Dit schooljaar volgen er nog twee, volgend schooljaar zijn het er vier. In de stand zie je wat dat voor jouw plek betekent.'],
+      ['\uD83C\uDFAF', 'Al je doelen bij elkaar', 'Bij de vragen staan je doelen in een kaart. Je kunt een vraag ook laten voorlezen.']] },
+    { id: '2.0.1', t: Date.UTC(2027, 0, 3, 23), naam: 'Pupil van de week', kort: 'Elke week komt er een groot talent onder de hamer.', punten: [
+      ['\u2B50', 'Elke week een nieuw talent', 'Van maandag tot vrijdag 12.00 uur kunnen clubs uit divisie 1, 2 en 3 bieden. De eerste pupil komt op maandag 4 januari.'],
+      ['\uD83E\uDD2B', 'E\u00E9n geheim bod', 'Je biedt \u00E9\u00E9n keer, minstens 150 munten, en niemand ziet hoeveel. Het hoogste bod wint. Win je niet, dan krijg je je munten terug.'],
+      ['\uD83D\uDCC8', 'Hij groeit als hij speelt', 'De pupil begint met kwaliteit 60 tot 65 en kan doorgroeien tot 78 of hoger. Dan moet je hem wel laten spelen.']] },
+    { id: '2.1', t: Date.UTC(2027, 0, 8, 13), naam: 'Clubbaas in 3D', kort: 'Draai je eigen stadion rond en bekijk goals van achter het doel.', punten: [
+      ['\uD83C\uDFDF\uFE0F', 'Je stadion in 3D', 'Draai je stadion rond en bekijk alvast het volgende niveau.'],
+      ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.']] },
+    { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Rustiger en duidelijker', kort: 'Een korter clubhuis, uitleg bij je uitslag en een eregalerij.', punten: [
+      ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt. Bouwen doe je op een eigen scherm bij Team.'],
+      ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
+      ['\uD83C\uDFC5', 'Eregalerij', 'Je beste elf aller tijden, ook met spelers die al weg zijn.']] },
+    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, en middenvelders die vaker scoren.', punten: [
+      ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
+      ['\u2699\uFE0F', 'Gevaarlijker middenveld', 'Middenvelders komen vaker voor het doel en scoren meer.']] }
+  ], UPDATEINST = {};
+  function zetUpdates(x){ UPDATEINST = x && typeof x === 'object' ? x : {}; }
+  /* wanneer een update opengaat: de dag uit het schema of die uit beheer; Infinity als hij uit staat */
+  function updateT(id){
+    var u = UPDATES.filter(function(x){ return x.id === id; })[0], i = UPDATEINST[id] || {}; if (!u) return Infinity;
+    return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
+  }
+  function updateAan(id, t){ return (t == null ? Date.now() : t) >= updateT(id); }
   function zetExtra(l){ EXTRAMEER = (Array.isArray(l) ? l : []).filter(function(s){ return /^\d{4}-\d\d-\d\d$/.test(s) && EXTRADAGEN.indexOf(s) < 0; }); }
   /* de speeldagen van de competitie na t, tot en met de dag tot */
   function speeldagenTot(t, tot){ var uit = [], x = t; for (var i = 0; i < 200; i++){ x = volgendeWedstrijd(x + 60000); if (dagVan(x) > tot) break; uit.push(dagVan(x)); } return uit; }
@@ -91,7 +137,7 @@
     if (kort <= 0) return uit;
     for (var d = Date.parse(dagVan(t) + 'T12:00:00Z') + DAG; new Date(d).toISOString().slice(0, 10) <= tot; d += DAG){
       var s = new Date(d).toISOString().slice(0, 10), wd = (new Date(d).getUTCDay() + 6) % 7;
-      if (al.indexOf(s) >= 0 || vakantieVan(lokaal(s + 'T12:00'))) continue;
+      if (al.indexOf(s) >= 0 || lokaal(s + 'T12:00') < VANAF || vakantieVan(lokaal(s + 'T12:00'))) continue;
       if (wd === 0 || wd === 2) kand[0].push(s); else if (wd === 4) kand[1].push(s);
     }
     kand.forEach(function(k){ var n = Math.min(kort - uit.length, k.length); for (var j = 0; j < n; j++) uit.push(k[Math.min(k.length - 1, Math.floor((j + 0.5) * k.length / n))]); });
@@ -113,7 +159,10 @@
      In de kerstvakantie speelt iedereen op de gewone speeldagen de Kerstbeker. */
   /* [eerste dag, de dag erna (die telt niet meer mee), soort]. Voorjaarsvakantie 2027: zaterdag 20 februari wordt nog gespeeld,
      de eerste speeldag daarna is dinsdag 2 maart */
-  var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst'], ['2027-02-21', '2027-03-01', 'voorjaar']];
+  /* regio Noord; de meivakantie duurt op deze school twee weken. De zomer begint hier na de laatste speeldag van seizoen 3. */
+  var VAKANTIES = [['2026-12-19', '2027-01-04', 'kerst'], ['2027-02-21', '2027-03-01', 'voorjaar'], ['2027-04-24', '2027-05-10', 'mei'], ['2027-07-04', '2027-08-30', 'zomer'],
+    ['2027-10-16', '2027-10-25', 'herfst'], ['2027-12-25', '2028-01-10', 'kerst'], ['2028-02-19', '2028-02-28', 'voorjaar'], ['2028-04-29', '2028-05-15', 'mei'], ['2028-07-09', '2028-08-28', 'zomer']];
+  function vakNaam(soort){ return ({ kerst: 'kerstvakantie', voorjaar: 'voorjaarsvakantie', mei: 'meivakantie', zomer: 'zomervakantie', herfst: 'herfstvakantie' })[soort] || 'vakantie'; }
   /* extra transferperiodes buiten het gewone venster: [van, tot, kopen vanaf] in Nederlandse tijd.
      Voor kopen vanaf kun je alleen kijken en verkopen; kopen en bieden kan daarna. */
   var MARKTEXTRA = [['2026-12-07T08:00', '2026-12-07T16:00', '2026-12-07T09:00'],
@@ -143,7 +192,16 @@
   }
   function volgendeRuw(t){ return speeldagenRond(t).filter(function(x){ return x > t; })[0]; }
   /* de eerstvolgende wedstrijd na t (niet in een vakantie), en de wedstrijd daarna */
-  function volgendeWedstrijd(t){ var x = t; for (var i = 0; i < 40; i++){ x = volgendeRuw(x); if (!vakantieVan(x)) return x; } return x; }
+  /* (2.0) tussen twee seizoenen ligt de competitie stil: voor VANAF (het begin van het lopende seizoen) is er geen speeldag. De server zet hem
+     per seizoen en geeft hem mee als liga.vanaf. Een seizoen dat nog niet in SEIZOENEN staat, begint pas na de zomer. */
+  var VANAF = 0;
+  function zetVanaf(t){ VANAF = t > 0 && isFinite(t) ? t : 0; }
+  function seizoenVanaf(nr){
+    var s = SEIZOENEN.filter(function(x){ return x.nr === nr; })[0], l = SEIZOENEN[SEIZOENEN.length - 1];
+    if (s) return nr > 1 ? lokaal(s.van + 'T00:00') : 0;
+    return nr > l.nr && Date.now() > lokaal(l.tot + 'T00:00') - 30 * DAG ? lokaal('2028-08-28T00:00') : 0;
+  }
+  function volgendeWedstrijd(t){ var x = Math.max(t, VANAF - 1); for (var i = 0; i < 40; i++){ x = volgendeRuw(x); if (!vakantieVan(x)) return x; } return x; }
   /* de speeldagen van de Kerstbeker: de gewone speeldagen in de vakantie */
   function kerstDagen(v){
     var uit = [], x = Date.parse(v[0] + 'T00:00:00Z') - 2 * DAG;
@@ -171,7 +229,7 @@
   /* ---------- de regels ---------- */
   var REGELS = {
     perDivisie: 8,                      /* zoveel clubs speelt een divisie minstens (computerclubs vullen aan) */
-    maxDivisie: 16,                     /* zoveel echte clubs passen er hoogstens in een divisie */
+    maxDivisie: 16, verhuisPremie: 150, /* zoveel echte clubs passen er hoogstens in een divisie in seizoen 1 (daarna 14: C.maxDivisie); munten voor wie bij de nieuwe indeling doorschuift */
     rondes: 14,                         /* speelrondes per seizoen bij 8 clubs; de liga rekent het echte aantal uit */
     promotie: 2,                        /* zoveel gaan er omhoog en omlaag */
     doelOpenTot: '2026-12-12',          /* (v609) tot en met deze dag mag elke club zijn doel nog kiezen of wijzigen, ook na speelronde doelTot */
@@ -204,7 +262,10 @@
        herFactor keer zoveel op; af en toe (zwakKans) komt een vraag vanzelf uit je zwakste onderwerp van dat vak.
        Het weekdoel: weekDoelN goede antwoorden in een vak dat je zelf kiest (niet het vak dat je vorige week het meest
        deed) levert een keer weekDoelMunten op, bovenop het dagmaximum. */
-    zwakKans: 0.25, herKans: 0.4, herNa: 3, herFactor: 1.5, misMax: 30, weekDoelN: 15, weekDoelMunten: 120,
+    zwakKans: 0.25, herKans: 0.4, herNa: 3, herFactor: 1.5, misMax: 30,
+    /* (2.0) een vraag die fout ging, moet drie keer goed: vandaag, en dan zoveel dagen later opnieuw. 'Ik weet het niet' mag
+       weetNietMax keer op rij en geeft weetNietWacht seconden wachttijd */
+    herDagen: [2, 7], weetNietMax: 3, weetNietWacht: 3, weekDoelN: 15, weekDoelMunten: 120,
     /* (v717) persoonlijke records: een nieuw weekrecord (meer goede antwoorden dan in je beste week tot nu toe, als die
        minstens recordMin was) levert een keer recordMunten op, bovenop het dagmaximum. Na een vakantie: een welkomstcadeau
        van welkomMunten, en in de eerste welkomDagen mag je je seizoensdoel een keer bijstellen. */
@@ -470,7 +531,7 @@
     ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' }],
     ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' }],
     ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' }],
-    ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Sterk tegen een ploeg die hoog druk zet.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' }],
+    ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Lastig tegen Vol gas.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' }],
     ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
   ];
   /* (v780) een eigen tactiek voor na de rust: alleen geldige keuzes, de rest uit In balans */
@@ -1016,7 +1077,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

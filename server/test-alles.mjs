@@ -1,0 +1,37 @@
+/* Alle tests van Clubbaas en Teambaas in een keer, zonder server en zonder internet:
+
+     npm test
+
+   Kijkt eerst of elk script te lezen is, of LATER_V bij clubbaas-later.js past en of sw.js een versie heeft. Draait daarna de tests
+   naast elkaar (ongeveer een minuut). Sluit af met code 1 als er iets niet klopt: zet dan niets live. */
+import { spawn } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const wortel = fileURLToPath(new URL("..", import.meta.url)), lees = f => readFileSync(path.join(wortel, f)), begin = Date.now();
+const draai = arg => new Promise(klaar => {
+  const p = spawn(process.execPath, ["--no-warnings", ...arg], { cwd: wortel, windowsHide: true }); let uit = "";
+  p.stdout.on("data", d => { uit += d; }); p.stderr.on("data", d => { uit += d; }); p.on("error", e => klaar({ code: 1, uit: String(e) })); p.on("close", code => klaar({ code, uit }));
+});
+const fouten = [];
+const lijst = readdirSync(path.join(wortel, "leermiddelen")).filter(f => /^(clubbaas|teambaas).*\.js$/.test(f)).map(f => "leermiddelen/" + f)
+  .concat(["sw.js"], readdirSync(path.join(wortel, "server")).filter(f => /^(index|clubbaas|teambaas|vakregels|push).*\.js$/.test(f)).map(f => "server/" + f));
+(await Promise.all(lijst.map(async f => [f, await draai(["--check", f])]))).forEach(([f, r]) => { if (r.code) fouten.push(f + " is niet te lezen: " + (r.uit.match(/\w*Error: .*/) || [""])[0]); });
+/* de hash van clubbaas-later.js: op de site staan regeleinden zoals in git (LF), op Windows soms CRLF. Beide zijn goed. */
+const later = lees("leermiddelen/clubbaas-later.js"), md5 = b => createHash("md5").update(b).digest("hex").slice(0, 8);
+const staat = (/LATER_V = '(\w{8})'/.exec(lees("leermiddelen/clubbaas.js").toString()) || [])[1], mag = [md5(later), md5(Buffer.from(later.toString("utf8").replace(/\r\n/g, "\n")))];
+if (mag.indexOf(staat) < 0) fouten.push("LATER_V in clubbaas.js is " + staat + ", maar clubbaas-later.js heeft " + mag[0]);
+const versie = (/VERSIE = "(v\d+)"/.exec(lees("sw.js").toString()) || [])[1]; if (!versie) fouten.push("sw.js heeft geen VERSIE");
+
+const tests = [["kalender", "server/test-clubbaas.mjs"], ["vragen en bewaking", "server/test-clubbaas-vragen.mjs"], ["Teambaas", "server/test-teambaas.mjs"], ["motor", "server/test-clubbaas-motor.mjs"], ["seizoen", "server/test-clubbaas-seizoen.mjs"]]
+  .concat(readdirSync(path.join(wortel, "server")).filter(f => f === "test-clubbaas-uitleg.mjs").map(f => ["uitleg en eregalerij", "server/" + f]));
+await Promise.all(tests.map(async ([naam, f]) => {
+  const t = Date.now(), r = await draai([f]); console.log((r.code ? "FOUT  " : "goed  ") + naam + " (" + Math.round((Date.now() - t) / 1000) + " s)");
+  if (r.code) fouten.push(naam + ":\n" + r.uit.trim().split("\n").slice(-12).map(x => "    " + x.slice(0, 240)).join("\n"));
+}));
+console.log("Grootte (gzip): " + lijst.filter(f => /clubbaas/.test(f) && /^leer/.test(f)).concat("leermiddelen/clubbaas.css").map(f => path.basename(f) + " " + Math.round(gzipSync(lees(f)).length / 1000) + " kB").join(", "));
+if (fouten.length){ console.log("\nNiet goed:\n- " + fouten.join("\n- ")); process.exit(1); }
+console.log("\nAlles klopt voor " + versie + " (" + Math.round((Date.now() - begin) / 1000) + " s)");

@@ -840,6 +840,9 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <button class="knop" id="cbBekerZet" type="button">Zet</button>
       </div>
       <div id="cbBekerLijst" style="margin-top:8px"></div>
+      <h3 style="margin:18px 0 6px">Updates van Clubbaas 2.0</h3>
+      <p class="tip" style="margin:0 0 8px">Een update gaat vanzelf open op zijn dag. Zet hem hier eerder aan, uit of op een andere dag. De <a href="clubbaas-updates.html">roadmap</a> die iedereen ziet, past zich aan.</p>
+      <div id="cbUpdLijst" style="overflow-x:auto"></div>
       <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -1122,14 +1125,61 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     var log = (k.log || []).filter(function(x){ return k.nu - x.t < 14 * 864e5; }).reverse(), h = '';
     if (k.open && k.open.length) h += '<div class="kaart cbklok fout" role="alert"><strong>Let op: het speelmoment van ' + wan(k.open[0]) + ' is nog niet gespeeld</strong><p>Het is ' + min(k.nu - k.open[0]) + ' te laat. De server probeert het elke minuut opnieuw, tot drie uur na het moment. Blijft dit staan, laat het dan weten voordat de drie uur om zijn.</p></div>';
     if (log.length) h += '<details class="kaart cbklok"><summary>Klok: ' + log.length + (log.length === 1 ? ' melding' : ' meldingen') + ' in de laatste twee weken</summary><ul>' + log.map(function(x){
+      if (x.oud) return '<li>' + wan(x.t) + ': ' + x.oud + (x.oud === 1 ? ' wedstrijd is' : ' wedstrijden zijn') + ' met de oude berekening gespeeld.</li>';
+      if (x.mist) return '<li>' + wan(x.t) + ': bij ' + x.mist + (x.mist === 1 ? ' club' : ' clubs') + ' ontbreekt de uitslag van de speelronde.</li>';
       if (x.fout) return '<li>' + wan(x.t) + ': de ' + schoon(x.fout) + ' stopte met een fout (' + schoon(x.wat || '') + ').</li>';
       if (x.klok) return '<li>' + wan(x.t) + ': de klok stond verkeerd en is bij een bezoek goedgezet.</li>';
       return '<li>' + wan(x.t) + ': ' + min(x.laat) + ' te laat aan de beurt' + (x.klaar ? ', daarna alsnog gespeeld.' : k.nu - x.t > 3 * 3600000 ? ', <strong>niet gespeeld</strong>.' : ', nog bezig.') + '</li>'; }).join('') + '</ul></details>';
+    /* (2.0) een melding op dit apparaat als er iets misgaat, en welke onderdelen gebruikt worden */
+    var w = cbData.wacht || {};
+    if (w.sleutel && 'serviceWorker' in navigator && 'PushManager' in window) h += '<div class="kaart cbklok"><strong>Melding als een speelronde misgaat</strong><p>' + (w.n ? 'Aangemeld op ' + w.n + (w.n === 1 ? ' apparaat.' : ' apparaten.') : 'Nog geen apparaat aangemeld.') + ' Je krijgt dan meteen een bericht, ook als deze pagina dicht is.</p><button type="button" class="knop" id="cbWachtAan">Meld het op dit apparaat</button> <button type="button" class="knop stil" id="cbWachtUit">Niet meer op dit apparaat</button> <span id="cbWachtStatus" role="status"></span></div>';
+    var g = cbData.gebruik || {}, dg = Object.keys(g).sort().reverse();
+    if (dg.length){
+      var som = {}; dg.slice(0, 7).forEach(function(d){ Object.keys(g[d]).forEach(function(f){ som[f] = (som[f] || 0) + g[d][f]; }); });
+      var rijen = Object.keys(som).filter(function(f){ return f !== 'club'; }).sort(function(a, b){ return som[b] - som[a]; });
+      h += '<details class="kaart cbklok"><summary>Gebruik: welke onderdelen clubs openen</summary><p>Per dag telt elk onderdeel een keer per club mee. Er staan geen namen bij.</p><table><thead><tr><th>Onderdeel</th><th>Vandaag</th><th>Laatste 7 dagen</th></tr></thead><tbody>' +
+        ['club'].concat(rijen).map(function(f){ return '<tr><td>' + (f === 'club' ? '<strong>Actieve clubs</strong>' : schoon(f.replace('scherm:', 'scherm ').replace('doe:', 'gedaan: '))) + '</td><td>' + ((g[dg[0]] || {})[f] || 0) + '</td><td>' + (som[f] || 0) + '</td></tr>'; }).join('') + '</tbody></table></details>';
+    }
     el.innerHTML = h; el.hidden = !h;
+    if ($('cbWachtAan')){ $('cbWachtAan').addEventListener('click', function(){ cbWacht(true, w.sleutel); }); $('cbWachtUit').addEventListener('click', function(){ cbWacht(false, w.sleutel); }); }
+  }
+  /* (2.0) het updateschema: per update de dag, en knoppen om hem eerder aan, uit of op een andere dag te zetten */
+  function cbUpdTeken(){
+    var el = $('cbUpdLijst'), C = window.CLUBBAAS, i = (cbData.inst && cbData.inst.updates) || {}; if (!el) return;
+    if (!C){ if (!cbUpdTeken.laadt){ cbUpdTeken.laadt = true; var sc = document.createElement('script'); sc.src = 'clubbaas-data.js'; sc.onload = cbUpdTeken; document.head.appendChild(sc); } return; }
+    C.zetUpdates(i);
+    el.innerHTML = '<table><thead><tr><th>Update</th><th>Staat</th><th>Andere dag</th><th></th></tr></thead><tbody>' + C.UPDATES.map(function(u){
+      /* 2.0 zit in de code zelf en heeft geen schakelaar */
+      if (u.id === '2.0') return '<tr><td><strong>2.0</strong> ' + schoon(u.naam) + '</td><td>' + (C.updateT(u.id) <= Date.now() ? 'zit in het spel' : 'op de roadmap: ' + cbWanneer(u.t)) + '</td><td colspan="2"></td></tr>';
+      var x = i[u.id] || {}, t = C.updateT(u.id);
+      return '<tr><td><strong>' + schoon(u.id) + '</strong> ' + schoon(u.naam) + '</td><td>' + (x.uit ? 'uitgezet' : x.aan ? 'aangezet' : (t <= Date.now() ? 'open sinds ' : 'gaat open ') + cbWanneer(t) + (x.t ? ' (verzet)' : '')) + '</td>' +
+        '<td><label class="sronly" for="cbUpdT' + schoon(u.id) + '">Dag en tijd voor ' + schoon(u.naam) + '</label><input class="veld" type="datetime-local" id="cbUpdT' + schoon(u.id) + '"> <button class="knop stil" type="button" data-cbupd="t" data-id="' + schoon(u.id) + '">Zet</button></td>' +
+        '<td><button class="knop" type="button" data-cbupd="aan" data-id="' + schoon(u.id) + '">Nu aan</button> <button class="knop stil" type="button" data-cbupd="uit" data-id="' + schoon(u.id) + '">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbupd="weg" data-id="' + schoon(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbupd]'); if (!b) return;
+    var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbupd'), body = { id:id };
+    if (wat === 't'){ var v = $('cbUpdT' + id).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    cbRegelStuur({ update:body }, b, 'Update ' + id + (wat === 'aan' ? ' staat nu aan.' : wat === 'uit' ? ' staat nu uit.' : wat === 't' ? ' is verzet.' : ' volgt weer het schema.'));
+  });
+  function cbWacht(aan, sleutel){
+    var zeg = function(t){ if ($('cbWachtStatus')) $('cbWachtStatus').textContent = t; };
+    zeg('Even wachten...');
+    var stuur = function(b){ return haal('/api/beheer/clubbaas-wacht', { method:'POST', body:JSON.stringify(b) }).then(function(r){ if (!r.ok || r.j.fout) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); };
+    (aan ? Notification.requestPermission() : Promise.resolve('granted')).then(function(m){
+      if (m !== 'granted') throw new Error('Meldingen zijn in deze browser niet toegestaan.');
+      return navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; });
+    }).then(function(reg){
+      return reg.pushManager.getSubscription().then(function(sub){
+        if (!aan) return sub ? stuur({ uit:sub.endpoint }).then(function(){ zeg('Dit apparaat krijgt geen melding meer.'); }) : zeg('Dit apparaat was niet aangemeld.');
+        return (sub ? Promise.resolve(sub) : reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:sleutel })).then(function(s){ return stuur({ sub:s.toJSON() }); }).then(function(j){ zeg(j.gestuurd ? 'Aangemeld. Je krijgt nu een proefmelding.' : 'Aangemeld, maar de proefmelding kwam niet aan.'); });
+      });
+    }).catch(function(e){ zeg((e && e.message) || 'Dat lukte niet.'); });
   }
   function cbTeken(){
     if (!cbData) return;
-    cbNuTeken(); cbRegelTeken(); cbKlokTeken();
+    cbNuTeken(); cbRegelTeken(); cbUpdTeken(); cbKlokTeken();
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + ' title="divisie ' + d.div + '">' + d.div + ' · ' + schoon(cbDn(d.div)) + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
     if (!d || !d.clubs.length){ $('cbTegels').innerHTML = ''; $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; $('cbLeer').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }

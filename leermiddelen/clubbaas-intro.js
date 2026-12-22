@@ -488,7 +488,13 @@ window.CBINTRO = (function(){
   var VS_BORD = 'attribute vec3 p;attribute vec2 uv;attribute vec4 c;uniform mat4 m;varying vec2 t;varying vec4 k;void main(){gl_Position=m*vec4(p,1.);t=uv;k=c;}';
   var FS_BORD = 'precision mediump float;varying vec2 t;varying vec4 k;uniform sampler2D s;void main(){vec4 x=texture2D(s,t);gl_FragColor=vec4(x.rgb*k.rgb,x.a*k.a);if(gl_FragColor.a<.02)discard;}';
 
-  function kan(){ try { var c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } }
+  /* een browser staat maar een paar WebGL-beelden tegelijk toe: het proefbeeld gaat meteen weer weg en het antwoord blijft bewaard */
+  function laatLos(gl){ try { var x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e){} }
+  var kanHet = null;
+  function kan(){
+    if (kanHet === null){ try { var c = document.createElement('canvas'), g = c.getContext('webgl') || c.getContext('experimental-webgl'); kanHet = !!g; laatLos(g); } catch (e){ kanHet = false; } }
+    return kanHet;
+  }
 
   function speel(houder, o){
     o = o || {};
@@ -504,24 +510,30 @@ window.CBINTRO = (function(){
     { var os = el.querySelectorAll('.cbi-opst span'); os[0].textContent = thuis.naam || ''; os[1].textContent = uit.naam || ''; }
     houder.appendChild(el);
     var cv = el.querySelector('canvas'), gl = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl');
-    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar({ opst: opstGezien }); }
+    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); laatLos(gl); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar({ opst: opstGezien }); }
     if (!gl){ einde(); return { stop: einde, teken: function(){} }; }
+    /* raakt de videokaart het beeld kwijt (slaapstand, te weinig geheugen), dan houdt de intro gewoon op en begint de wedstrijd */
+    cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); einde(); });
     el.querySelector('.cbi-over').addEventListener('click', function(){ einde(); });
 
     function prog(vs, fs){
       var p = gl.createProgram();
       [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function(x){ var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); });
-      gl.linkProgram(p); return p;
+      gl.linkProgram(p); p.plekU = {}; p.plekA = {}; return p;
     }
+    /* de plek van een variabele in het programma: een keer opzoeken, daarna onthouden */
+    function plekU(p, naam){ return naam in p.plekU ? p.plekU[naam] : (p.plekU[naam] = gl.getUniformLocation(p, naam)); }
+    function plekA(p, naam){ return naam in p.plekA ? p.plekA[naam] : (p.plekA[naam] = gl.getAttribLocation(p, naam)); }
     function buf(data, dyn){ var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return b; }
-    function attr(p, naam, b, n){ var l = gl.getAttribLocation(p, naam); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); }
+    function attr(p, naam, b, n){ var l = plekA(p, naam); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); }
     var P1, P2, P3;
     try { P1 = prog(VS_VLAK, FS_VLAK); P2 = prog(VS_PUNT, FS_PUNT); P3 = prog(VS_BORD, FS_BORD); } catch (e){ einde(); return { stop: einde, teken: function(){} }; }
     var G = bouw(thuis.k1, thuis.k2 || '#FBF6F1', { niv: o.niv, kerst: o.kerst });
     var B = { pos: buf(G.pos), nor: buf(G.nor), col: buf(G.col), lpos: buf(G.lpos), lcol: buf(G.lcol), lnor: buf(new Float32Array(G.lpos.length).fill(0.577)), apos: buf(G.apos), acol: buf(G.acol), anor: buf(new Float32Array(G.apos.length).fill(0.577)), pt: buf(G.pt), pc: buf(G.pc), pp: buf(G.pp) };
     var MAXB = 48, bp = new Float32Array(MAXB * 18), bu = new Float32Array(MAXB * 12), bc = new Float32Array(MAXB * 24), Bp = buf(bp, true), Bu = buf(bu, true), Bc = buf(bc, true);
 
-    /* de plaat met de gezichtjes: vak 0 de bal, vak 1 een schaduw, daarna per ploeg acht gezichtjes met hun ring */
+    /* de plaat met de gezichtjes: vak 0 de bal, vak 1 een schaduw, daarna per ploeg acht gezichtjes met hun ring (de bal en die gezichtjes
+       horen bij de doelpunten: in de korte intro zijn ze er niet) */
     var VAK = 128, plaat = document.createElement('canvas'); plaat.width = 2048; plaat.height = 1024;
     var px = plaat.getContext('2d'), tex = gl.createTexture();
     /* welke ploegen de doelpunten maken: de wedstrijd zelf, of (o.sets) hooguit vier paren, een per doelpunt */
@@ -540,15 +552,17 @@ window.CBINTRO = (function(){
         }); });
       });
     }
-    function naarTex(){ gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plaat); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
+    /* elk geladen gezichtje maakt de plaat vuil; teken() stuurt hem dan een keer per beeld naar de videokaart */
+    var plaatVuil = true;
+    function naarTex(){ plaatVuil = false; gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plaat); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
     (function(){
       /* de bal van de wedstrijdherhaling (dezelfde tekening als .cb-bal), zodat intro en herhaling dezelfde bal hebben */
       var BAL = '<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'><defs><clipPath id=\'c\'><circle cx=\'16\' cy=\'16\' r=\'14.6\'/></clipPath></defs><circle cx=\'16\' cy=\'16\' r=\'15\' fill=\'#FBF6F1\'/><g clip-path=\'url(#c)\' stroke=\'#14224C\' stroke-width=\'1.1\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path fill=\'#14224C\' d=\'M12.7 10.3L19.3 10.3L20.8 5.2L16.0 2.7L11.2 5.2ZM22.6 16.0L19.3 21.7L22.9 25.5L27.5 22.7L27.7 17.2ZM12.7 21.7L9.4 16.0L4.3 17.2L4.5 22.7L9.1 25.5ZM25.8 6.2L29.4 12.4L30.6 12.4L26.4 5.2ZM19.6 29.4L12.4 29.4L11.9 30.4L20.1 30.4ZM2.6 12.4L6.2 6.2L5.6 5.2L1.4 12.4Z\'/><path fill=\'none\' d=\'M19.3 10.3L22.6 16.0L19.3 21.7L12.7 21.7L9.4 16.0L12.7 10.3ZM16.0 2.7L16.0 1.0M20.8 5.2L25.8 6.2M11.2 5.2L6.2 6.2M27.5 22.7L29.0 23.5M22.9 25.5L19.6 29.4M27.7 17.2L29.4 12.4M4.5 22.7L3.0 23.5M4.3 17.2L2.6 12.4M9.1 25.5L12.4 29.4\'/></g><circle cx=\'16\' cy=\'16\' r=\'15.1\' fill=\'none\' stroke=\'#14224C\' stroke-width=\'1.8\'/></svg>';
-      var bi = new Image(); bi.onload = function(){ px.clearRect(0, 0, VAK, VAK); px.drawImage(bi, 8, 8, 112, 112); if (!gestopt) naarTex(); };
-      bi.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BAL);
+      var bi = new Image(); bi.onload = function(){ px.clearRect(0, 0, VAK, VAK); px.drawImage(bi, 8, 8, 112, 112); plaatVuil = true; };
+      if (!o.kort) bi.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BAL);
       var s = px.createRadialGradient(VAK + 64, 64, 4, VAK + 64, 64, 60); s.addColorStop(0, 'rgba(4,8,30,.6)'); s.addColorStop(1, 'rgba(4,8,30,0)');
       px.fillStyle = s; px.fillRect(VAK, 0, VAK, VAK);
-      SETS.forEach(function(set, s){ [0, 1].forEach(function(k){
+      if (!o.kort) SETS.forEach(function(set, s){ [0, 1].forEach(function(k){
         for (var i = 0; i < 8; i++){
           var xy = vakXY(8 + s * 16 + k * 8 + i), kl = set.ring[k];
           px.fillStyle = kl; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 61, 0, 7); px.fill();
@@ -560,22 +574,21 @@ window.CBINTRO = (function(){
         px.fillStyle = (o.ring || [thuis.k1, uit.k1])[mn.k]; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 61, 0, 7); px.fill();
         px.fillStyle = '#FBF6F1'; px.beginPath(); px.arc(xy[0] + 64, xy[1] + 64, 50, 0, 7); px.fill();
       });
-      naarTex();
       /* de gezichtjes komen er een voor een bij, zodra de browser ze getekend heeft */
       if (!window.AVATAR || !AVATAR.svg) return;
       (OPST || []).forEach(function(mn){
         var svg = (o.gezicht && o.gezicht(mn.naam, mn.k, mn.kee ? 7 : 0, -1)) || AVATAR.svg(mn.naam, 100);
         if (svg.indexOf('xmlns') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
         var img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-        img.onload = function(){ var xy = vakXY(mn.vak); px.drawImage(img, xy[0] + 14, xy[1] + 14, 100, 100); URL.revokeObjectURL(url); if (!gestopt) naarTex(); };
+        img.onload = function(){ var xy = vakXY(mn.vak); px.drawImage(img, xy[0] + 14, xy[1] + 14, 100, 100); URL.revokeObjectURL(url); plaatVuil = true; };
         img.src = url;
       });
-      SETS.forEach(function(set, s){ [0, 1].forEach(function(k){
+      if (!o.kort) SETS.forEach(function(set, s){ [0, 1].forEach(function(k){
         for (var i = 0; i < 8; i++) (function(i){
           var naam = (set.namen && set.namen[k] && set.namen[k][i]) || (set.ploeg[k].naam + ' ' + i), svg = (o.gezicht && o.gezicht(naam, k, i, s)) || AVATAR.svg(naam, 100);
           if (svg.indexOf('xmlns') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
           var img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-          img.onload = function(){ var xy = vakXY(8 + s * 16 + k * 8 + i); px.drawImage(img, xy[0] + 14, xy[1] + 14, 100, 100); URL.revokeObjectURL(url); if (!gestopt) naarTex(); };
+          img.onload = function(){ var xy = vakXY(8 + s * 16 + k * 8 + i); px.drawImage(img, xy[0] + 14, xy[1] + 14, 100, 100); URL.revokeObjectURL(url); plaatVuil = true; };
           img.src = url;
         })(i);
       }); });
@@ -613,8 +626,8 @@ window.CBINTRO = (function(){
     function spoel(plaatje){
       if (!nb) return;
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      gl.useProgram(P3); gl.uniformMatrix4fv(gl.getUniformLocation(P3, 'm'), false, mat);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, plaatje); gl.uniform1i(gl.getUniformLocation(P3, 's'), 0);
+      gl.useProgram(P3); gl.uniformMatrix4fv(plekU(P3, 'm'), false, mat);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, plaatje); gl.uniform1i(plekU(P3, 's'), 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, Bp); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bp); gl.bindBuffer(gl.ARRAY_BUFFER, Bu); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bu); gl.bindBuffer(gl.ARRAY_BUFFER, Bc); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bc);
       attr(P3, 'p', Bp, 3); attr(P3, 'uv', Bu, 2); attr(P3, 'c', Bc, 4); gl.drawArrays(gl.TRIANGLES, 0, nb * 6);
       nb = 0;
@@ -700,8 +713,9 @@ window.CBINTRO = (function(){
         if (!land.mislukt){ lg = land.data ? zacht(klem((dl - land.d0) / (LT - 0.15 - land.d0), 0, 1)) : 0; t = LAND_E + Math.max(0, dl - LT); }
       }
       if (gestopt && !o.hand) return;
-      var b = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1);
+      var b = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(1.5, window.devicePixelRatio || 1);
       if (cv.width !== Math.round(b * dpr) || cv.height !== Math.round(h * dpr)){ cv.width = Math.round(b * dpr); cv.height = Math.round(h * dpr); }
+      if (plaatVuil) naarTex();
       gl.viewport(0, 0, cv.width, cv.height);
       var fase = t < T_DUIK ? 'buiten' : t < T_CLIPS ? 'duik' : t < T_SLOT ? 'clips' : 'slot', clip = null, tl = 0, kant = 1, fov = 0.8, c, licht = 1, opk = 1, nr = 0, voor = 0, flits = 0;
       if (fase === 'buiten') c = buiten(t);
@@ -745,16 +759,16 @@ window.CBINTRO = (function(){
       var m = maal(persp(fov, b / h, 0.5, 4000), cam.m); mat = m;
       gl.clearColor(0.055, 0.075, 0.22, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-      gl.useProgram(P1); gl.uniformMatrix4fv(gl.getUniformLocation(P1, 'm'), false, m); gl.uniform3fv(gl.getUniformLocation(P1, 'oog'), c.oog); gl.uniform1f(gl.getUniformLocation(P1, 'licht'), licht);
+      gl.useProgram(P1); gl.uniformMatrix4fv(plekU(P1, 'm'), false, m); gl.uniform3fv(plekU(P1, 'oog'), c.oog); gl.uniform1f(plekU(P1, 'licht'), licht);
       attr(P1, 'p', B.pos, 3); attr(P1, 'n', B.nor, 3); attr(P1, 'c', B.col, 4); gl.drawArrays(gl.TRIANGLES, 0, G.pos.length / 3);
       attr(P1, 'p', B.lpos, 3); attr(P1, 'n', B.lnor, 3); attr(P1, 'c', B.lcol, 4); gl.drawArrays(gl.LINES, 0, G.lpos.length / 3);
       /* de lichtbundels: opgeteld bij het beeld */
       gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
-      attr(P1, 'p', B.apos, 3); attr(P1, 'n', B.anor, 3); attr(P1, 'c', B.acol, 4); gl.uniform1f(gl.getUniformLocation(P1, 'licht'), 1); gl.drawArrays(gl.TRIANGLES, 0, G.apos.length / 3);
+      attr(P1, 'p', B.apos, 3); attr(P1, 'n', B.anor, 3); attr(P1, 'c', B.acol, 4); gl.uniform1f(plekU(P1, 'licht'), 1); gl.drawArrays(gl.TRIANGLES, 0, G.apos.length / 3);
       /* publiek, lampen, sneeuw en sterren */
       gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      gl.useProgram(P2); gl.uniformMatrix4fv(gl.getUniformLocation(P2, 'm'), false, m); gl.uniform1f(gl.getUniformLocation(P2, 'tijd'), t); gl.uniform1f(gl.getUniformLocation(P2, 'hoog'), cv.height);
-      gl.uniform1f(gl.getUniformLocation(P2, 'flits'), flits); gl.uniform3fv(gl.getUniformLocation(P2, 'oog'), c.oog);
+      gl.useProgram(P2); gl.uniformMatrix4fv(plekU(P2, 'm'), false, m); gl.uniform1f(plekU(P2, 'tijd'), t); gl.uniform1f(plekU(P2, 'hoog'), cv.height);
+      gl.uniform1f(plekU(P2, 'flits'), flits); gl.uniform3fv(plekU(P2, 'oog'), c.oog);
       attr(P2, 'p', B.pt, 3); attr(P2, 'c', B.pc, 4); attr(P2, 'q', B.pp, 3); gl.drawArrays(gl.POINTS, 0, G.pt.length / 3);
       /* de spelers en de bal van het doelpunt */
       nb = 0;

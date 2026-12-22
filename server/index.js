@@ -473,7 +473,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-gesprek|clubbaas-markt|clubbaas-inst)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -504,8 +504,17 @@ async function verdeel(req, env, ctx){
         const m = opdr && opdr.markt, b = opdr && opdr.beker, zet = {};
         if (m && typeof m === "object") zet.markt = { div: +m.div || 0, open: !!m.open, tot: +m.tot || 0, weg: m.weg ? 1 : 0 };
         if (b && typeof b === "object") zet.beker = { dag: String(b.dag || "").slice(0, 10), uur: +b.uur || 0, min: +b.min || 0, weg: b.weg ? 1 : 0 };
-        if (!zet.markt && !zet.beker) return json({ fout: "geen opdracht" }, 400);
+        const u = opdr && opdr.update;
+        if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0 };
+        if (!zet.markt && !zet.beker && !zet.update) return json({ fout: "geen opdracht" }, 400);
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
+      }
+      /* (2.0) een apparaat aanmelden voor een melding als er iets misgaat met een speelronde */
+      if (bm[1] === "clubbaas-wacht"){
+        if (req.method !== "POST") return json({ fout: "alleen POST" }, 405);
+        let opdr = {}; try { opdr = await leesJson(req); } catch (e){}
+        const s = opdr && opdr.sub;
+        return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-wacht", { method: "POST", body: JSON.stringify({ sub: s && typeof s === "object" ? { endpoint: s.endpoint, keys: s.keys } : undefined, uit: typeof (opdr && opdr.uit) === "string" ? opdr.uit.slice(0, 600) : undefined }) });
       }
       if (bm[1] === "clubbaas-eco") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-eco", { method: "POST", body: "{}" });
       /* (v739) de beoordelingsgesprekken (burgerschap) van alle clubs */

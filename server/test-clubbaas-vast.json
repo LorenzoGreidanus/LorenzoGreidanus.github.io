@@ -1,0 +1,52 @@
+{
+ "uitleg": "Kenmerken van vaste wedstrijden per motorversie. Gemaakt met: node server/test-clubbaas-motor.mjs --nieuw. Nooit met de hand aanpassen: een versie die live staat, moet altijd precies zo blijven spelen.",
+ "node": "v24.16.0",
+ "versies": {
+  "4": [
+   { "stand": "1-1", "score": "da9ec254775e2c77", "gebeurtenissen": "bd6f5e7a0f41e988", "beelden": "5eb7916352a87cf7" },
+   { "stand": "3-1", "score": "73605453720b9003", "gebeurtenissen": "f4c899e25f5c7a90", "beelden": "14979be0df9a0572" },
+   { "stand": "2-1", "score": "aa4798dde41f0a68", "gebeurtenissen": "5ca2e125dceabbbe", "beelden": "60ded9e370b90090" }
+  ],
+  "5": [
+   { "stand": "2-1", "score": "245caddd538055e1", "gebeurtenissen": "ea87085b5d6a38b8", "beelden": "c896a1383fef7037" },
+   { "stand": "1-4", "score": "91a3e54a9e3969dd", "gebeurtenissen": "d7056c1406a49d32", "beelden": "cbfd1815a5b5b34c" },
+   { "stand": "3-3", "score": "63fab577fd3cf521", "gebeurtenissen": "9a0486de7f45b42a", "beelden": "23cbe29686e16ae1" }
+  ],
+  "6": [
+   { "stand": "2-2", "score": "adda135f4351c28f", "gebeurtenissen": "eff91a25eeabdb05", "beelden": "3968d9025cf47a29" },
+   { "stand": "3-2 nv", "score": "b6bb2b8c6eb54849", "gebeurtenissen": "107bd467f4df799f", "beelden": "3281ad1abaa3bd7b" },
+   { "stand": "3-5", "score": "a10bea48be0f3aac", "gebeurtenissen": "a651d5882760ab96", "beelden": "957a1bbaef439550" }
+  ],
+  "7": [
+   { "stand": "2-2", "score": "143891cdaa0eb656", "gebeurtenissen": "d7b19702091eac05", "beelden": "3968d9025cf47a29" },
+   { "stand": "3-2 nv", "score": "b6bb2b8c6eb54849", "gebeurtenissen": "107bd467f4df799f", "beelden": "3281ad1abaa3bd7b" },
+   { "stand": "3-5", "score": "73f17f2b98c17130", "gebeurtenissen": "6e808ef910b284a3", "beelden": "957a1bbaef439550" }
+  ],
+  "8": [
+   { "stand": "0-0", "score": "510a74b450a2aeb1", "gebeurtenissen": "cd5f5e6008ef05eb", "beelden": "82ac6ecdba7c0626" },
+   { "stand": "1-0", "score": "9a3e691af9609853", "gebeurtenissen": "31cf3d26630e3ab0", "beelden": "75d7939f9cb40d76" },
+   { "stand": "4-4", "score": "d4a8f3e644a6b8fb", "gebeurtenissen": "7631839bd2b04046", "beelden": "01cc2fa5a0f51eb4" }
+  ],
+  "9": [
+   { "stand": "0-0", "score": "b4895d74727b280b", "gebeurtenissen": "5e802f66e2a7654e", "beelden": "aaf135e05f7a94bb" },
+   { "stand": "2-0", "score": "ac6e9bef681d0164", "gebeurtenissen": "497b4978c91bf7ad", "beelden": "5ebe0ea17c7f418d" },
+   { "stand": "3-1", "score": "7855de9dc971fc8f", "gebeurtenissen": "59f97111e43772b6", "beelden": "c0c4c2d6339e8d62" }
+  ],
+  "10": [
+   { "stand": "1-0", "score": "5aaedb8c9e29f5e6", "gebeurtenissen": "da06ea33cbe18c9f", "beelden": "6863e50c1b93e967" },
+   { "stand": "1-1 nv", "score": "519b4814cc856535", "gebeurtenissen": "5c367333b4e53b25", "beelden": "23d06c32a64a0272" },
+   { "stand": "2-0", "score": "6a45d1e1a610bdb1", "gebeurtenissen": "77c654f462f2a8b2", "beelden": "ae07ef124f12a5ab" }
+  ],
+  "11": [
+   { "stand": "0-1", "score": "021bd845a972b04c", "gebeurtenissen": "aced40ae81e05b86", "beelden": "34a48f301625c475" },
+   { "stand": "1-1 nv", "score": "19b635af30c3af3a", "gebeurtenissen": "0a429d5efeff9e78", "beelden": "4bdb4fb1e96ac781" },
+   { "stand": "5-2", "score": "c012541ac5a20d5e", "gebeurtenissen": "c44c1eb6a37055d7", "beelden": "aefaf4263dd21ac3" }
+  ]
+ },
+ "server": {
+  "10": [
+   "de64dc0bb3ed795d",
+   "7c81403b8d472489"
+  ]
+ }
+}
