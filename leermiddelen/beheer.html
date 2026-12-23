@@ -843,6 +843,9 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <h3 style="margin:18px 0 6px">Updates van Clubbaas 2.0</h3>
       <p class="tip" style="margin:0 0 8px">Een update gaat vanzelf open op zijn dag. Zet hem hier eerder aan, uit of op een andere dag. De <a href="clubbaas-updates.html">roadmap</a> die iedereen ziet, past zich aan.</p>
       <div id="cbUpdLijst" style="overflow-x:auto"></div>
+      <h3 style="margin:18px 0 6px">3D los aan of uit</h3>
+      <p class="tip" style="margin:0 0 8px">Loopt iets niet goed op de laptops op school? Zet dan alleen dat onderdeel uit. Een open pagina merkt het binnen een minuut. Het stadion en de goals gaan pas open met update 2.1, de intro staat nu al aan. Zonder de nieuwe intro zie je de oude. Zet je het stadion uit, dan zijn ook het stadion van de tegenstander en de som over de verbouwing weg.</p>
+      <div id="cbDeelLijst" style="overflow-x:auto"></div>
       <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -1138,7 +1141,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       var som = {}; dg.slice(0, 7).forEach(function(d){ Object.keys(g[d]).forEach(function(f){ som[f] = (som[f] || 0) + g[d][f]; }); });
       var rijen = Object.keys(som).filter(function(f){ return f !== 'club'; }).sort(function(a, b){ return som[b] - som[a]; });
       h += '<details class="kaart cbklok"><summary>Gebruik: welke onderdelen clubs openen</summary><p>Per dag telt elk onderdeel een keer per club mee. Er staan geen namen bij.</p><table><thead><tr><th>Onderdeel</th><th>Vandaag</th><th>Laatste 7 dagen</th></tr></thead><tbody>' +
-        ['club'].concat(rijen).map(function(f){ return '<tr><td>' + (f === 'club' ? '<strong>Actieve clubs</strong>' : schoon(f.replace('scherm:', 'scherm ').replace('doe:', 'gedaan: '))) + '</td><td>' + ((g[dg[0]] || {})[f] || 0) + '</td><td>' + (som[f] || 0) + '</td></tr>'; }).join('') + '</tbody></table></details>';
+        ['club'].concat(rijen).map(function(f){ return '<tr><td>' + (f === 'club' ? '<strong>Actieve clubs</strong>' : schoon(f.replace('scherm:', 'scherm ').replace('doe:', 'gedaan: ').replace('stadion:', '3D-stadion: '))) + '</td><td>' + ((g[dg[0]] || {})[f] || 0) + '</td><td>' + (som[f] || 0) + '</td></tr>'; }).join('') + '</tbody></table></details>';
     }
     el.innerHTML = h; el.hidden = !h;
     if ($('cbWachtAan')){ $('cbWachtAan').addEventListener('click', function(){ cbWacht(true, w.sleutel); }); $('cbWachtUit').addEventListener('click', function(){ cbWacht(false, w.sleutel); }); }
@@ -1156,7 +1159,15 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<td><label class="sronly" for="cbUpdT' + schoon(u.id) + '">Dag en tijd voor ' + schoon(u.naam) + '</label><input class="veld" type="datetime-local" id="cbUpdT' + schoon(u.id) + '"> <button class="knop stil" type="button" data-cbupd="t" data-id="' + schoon(u.id) + '">Zet</button></td>' +
         '<td><button class="knop" type="button" data-cbupd="aan" data-id="' + schoon(u.id) + '">Nu aan</button> <button class="knop stil" type="button" data-cbupd="uit" data-id="' + schoon(u.id) + '">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbupd="weg" data-id="' + schoon(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
+    var dl = i.delen || {};
+    $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, dicht = d[0] !== 'intro' && !C.updateAan('2.1');
+      return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra 2.1 open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cbdeel="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
   }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbdeel]'); if (!b) return;
+    var id = b.getAttribute('data-cbdeel'), zet = b.getAttribute('data-zet'), body = { deel:id }, naam = window.CLUBBAAS.LOSDELEN.filter(function(d){ return d[0] === id; })[0][1]; body[zet] = 1;
+    cbRegelStuur({ update:body }, b, naam + (zet === 'aan' ? ' staat nu aan.' : ' staat nu uit.'));
+  });
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbupd]'); if (!b) return;
     var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbupd'), body = { id:id };

@@ -2043,18 +2043,20 @@ window.CBSPELER = function(ctx){
     }
     /* (2.1) goals van dichtbij: aan of uit. 'uit' koos de kijker zelf, 'traag' zette de vangrail (dertig dagen). Minder beweging: de gewone herhaling */
     var D3 = null, d3Bezig = false;
+    /* de update is open en beheer zette dit onderdeel niet los uit */
+    function d3Open(){ return C.updateAan('2.1') && (!C.deelAan || C.deelAan('goals')); }
     function d3Keus(){ var v = ''; try { v = localStorage.getItem('cb-3dgoals') || ''; } catch (e){} return v === 'uit' ? 'uit' : /^traag:/.test(v) && Date.now() - (+v.slice(6) || 0) < 30 * 864e5 ? 'traag' : 'aan'; }
     function d3Dicht(){ if (D3) D3.eind(); var l = $('cbLens'); if (l) zetK(l, 'cb-3dkaan', false); st.d3T = 0; }
     function d3Weg(){ d3Dicht(); if (D3) D3.weg(); D3 = st.d3 = null; }
     function d3Start(){
-      if (D3 || d3Bezig || stil || !C.updateAan('2.1') || d3Keus() !== 'aan' || !segs.some(function(s){ return s.soort === 'herhaal' && s.mom && s.mom.s === 'goal'; })) return;
+      if (D3 || d3Bezig || stil || !d3Open() || d3Keus() !== 'aan' || !segs.some(function(s){ return s.soort === 'herhaal' && s.mom && s.mom.s === 'goal'; })) return;
       d3Bezig = true;
-      var maak = function(){ d3Bezig = false; if (ctx.huidig() !== st || !window.CB3D || !CB3D.kan() || d3Keus() !== 'aan') return; D3 = st.d3 = CB3D.goal({ niv: window.CBTESTNIV || (w.beker ? C.REGELS.bekerStadion : Math.max(1, Math.min(C.REGELS.stadionMax, w.thuis.stadion || 1))), k1: w.thuis.k1, k2: w.thuis.k2, naam: w.thuis.stadionNaam || w.thuis.naam, club: w.thuis.naam, logo: w.thuis.logo ? C.logoSvg(w.thuis.logo, w.thuis.k1, w.thuis.k2, 256, '', w.thuis.vorm, w.thuis.letters) : '', ring: ring }); D3.klaarzetten(); };
+      var maak = function(){ d3Bezig = false; if (ctx.huidig() !== st || !window.CB3D || !CB3D.kan() || d3Keus() !== 'aan') return; D3 = st.d3 = CB3D.goal({ niv: window.CBTESTNIV || (w.beker ? C.REGELS.bekerStadion : Math.max(1, Math.min(C.REGELS.stadionMax, w.thuis.stadion || 1))), k1: w.thuis.k1, k2: w.thuis.k2, naam: w.thuis.stadionNaam || w.thuis.naam, club: w.thuis.naam, logo: w.thuis.logo ? C.logoSvg(w.thuis.logo, w.thuis.k1, w.thuis.k2, 256, '', w.thuis.vorm, w.thuis.letters) : '', stoelen: w.thuis.stoelen, ring: ring }); D3.klaarzetten(); };
       if (window.CB3D) return maak();
       var el3 = document.createElement('script'); el3.src = 'clubbaas-3d.js'; el3.onload = maak; el3.onerror = function(){ d3Bezig = false; el3.remove(); }; document.head.appendChild(el3);
     }
     function d3Knop(){
-      var ls3 = document.querySelector('#cbMeer .cb-wmenulijst'); if (!ls3 || stil || !C.updateAan('2.1')) return;
+      var ls3 = document.querySelector('#cbMeer .cb-wmenulijst'); if (!ls3 || stil || !d3Open()) return;
       var b3 = $('cbGoal3d'); if (!b3){ b3 = document.createElement('button'); b3.type = 'button'; b3.id = 'cbGoal3d'; b3.className = 'cb-knop cb-rand cb-smal'; ls3.insertBefore(b3, $('cbEind'));
         b3.onclick = function(){ var aan3 = d3Keus() === 'aan'; try { if (aan3) localStorage.setItem('cb-3dgoals', 'uit'); else localStorage.removeItem('cb-3dgoals'); } catch (e){} st.d3M = null; if (aan3) d3Weg(); else d3Start(); d3Knop(); }; }
       var kz3 = d3Keus(); b3.setAttribute('aria-pressed', kz3 === 'aan'); b3.textContent = kz3 === 'aan' ? 'Goals in 3D: aan' : 'Goals in 3D: uit'; b3.title = kz3 === 'traag' ? 'Dit apparaat was te traag voor goals in 3D. Klik om het nog eens te proberen.' : 'De herhaling van een goal van dichtbij, in 3D';

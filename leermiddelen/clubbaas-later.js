@@ -1973,10 +1973,23 @@
   /* (r1) wijkt wat je kiest af van wat bewaard is? */
   function tenueAnders(x){
     var c = K.club, dl = K.C.vormDelen(c.vorm), r = K.C.rugOk(c.rug);
-    return JSON.stringify(x.tenues) !== JSON.stringify(c.tenues) || x.logo !== c.logo || x.vorm !== dl.vorm || x.vul !== dl.vul || x.extra !== dl.extra ||
+    return (x.stoelen || '') !== (c.stoelen || '') || JSON.stringify(x.tenues) !== JSON.stringify(c.tenues) || x.logo !== c.logo || x.vorm !== dl.vorm || x.vul !== dl.vul || x.extra !== dl.extra ||
       (x.symbool === 'letters' ? x.letters : '') !== (c.letters || '') || x.stadionNaam !== (c.stadionNaam || '') || x.sponsor !== (c.sponsor || '') || x.rug.naam !== r.naam || x.rug.nr !== r.nr;
   }
   function prijsLabel(prijs, sleutel){ return !prijs ? 'gratis' : heeft(sleutel) ? 'gekocht' : K.munt(prijs) + ' munten'; }
+  /* (2.1) een stukje tribune in jouw kleuren, met dezelfde verdeling als in 3D (stoel() in clubbaas-3d.js) */
+  function stoelSvg(soort, k1, k2){
+    var s = '<rect width="66" height="40" rx="6" fill="#222E6B"/>';
+    for (var r = 0; r < 6; r++) for (var i = 0; i < 12; i++){ var vak = Math.floor(i / 4), k = soort === 'strepen' ? ((5 - r) >> 1) % 2 : soort === 'twee' ? vak % 2 : -1;
+      s += '<rect x="' + (4 + i * 4.6 + vak * 2) + '" y="' + (4 + r * 5.6) + '" width="3.6" height="4" rx="1" fill="' + (k < 0 ? '#4A5AB2' : k ? K.esc(k2) : K.esc(k1)) + '"/>'; }
+    return '<svg viewBox="0 0 66 40" width="66" height="40" aria-hidden="true">' + s + '</svg>';
+  }
+  function stoelKeuze(x, k1, k2){
+    if (!K.C.STOELEN || !K.C.updateAan('2.1', K.nu())) return '';
+    return '<div class="cb-veld" role="group" aria-label="Stoelen in je stadion"><span>Stoelen in je stadion</span><div class="cb-patronen drie">' + K.C.STOELEN.map(function(s){ return tegel('data-lg="stoelen" data-w="' + s[0] + '"', (x.stoelen || 'effen') === s[0], stoelSvg(s[0], k1, k2), s[1], 0); }).join('') + '</div>' +
+      '<span class="cb-klein">Effen is altijd blauw. Strepen en twee kleuren krijgen de kleuren van je thuisshirt. Iedereen ziet je stoelen in 3D: in je stadion, bij goals en in de intro.</span>' +
+      (K.C.deelAan('stadion') ? '<button type="button" class="cb-knop cb-rand cb-smal cb-3dkknop" data-cb3d="proef">Bekijk in 3D</button>' : '') + '</div>';
+  }
   /* een keuzetegel met een plaatje, een naam en een prijs */
   function tegel(attr, aan, plaatje, naam, prijs, sleutel){ return '<button type="button" class="cb-pat" ' + attr + ' aria-pressed="' + !!aan + '">' + plaatje + '<b>' + naam + '</b><small>' + prijsLabel(prijs, sleutel) + '</small></button>'; }
   /* zelf een kleur kiezen: het kleurvenster van het apparaat */
@@ -2018,8 +2031,8 @@
     return '<div class="cb-veld"><span>Naam van je club</span><div class="cb-naamrij"><input id="cbClubNaam" maxlength="24" autocomplete="off" value="' + K.esc(K.club.naam) + '"' + (kanNaam ? '' : ' disabled') + '>' +
         '<button type="button" class="cb-knop cb-oker cb-smal" id="cbClubNaamBewaar"' + (kanNaam ? '' : ' disabled') + '>Naam wijzigen</button></div>' +
         '<span class="cb-klein">' + (K.club.naamVast ? 'Je docent heeft je clubnaam vastgezet.' : kanNaam ? 'Je kunt je clubnaam een keer per maand veranderen.' : 'Je hebt je clubnaam onlangs veranderd. Dat kan weer vanaf ' + K.tijdTekst(K.club.naamKan).replace(/ om .*/, '') + '.') + '</span></div>' +
-      '<label class="cb-veld"><span>Naam van je stadion</span><input id="cbStadionNaam" maxlength="28" autocomplete="off" value="' + K.esc(x.stadionNaam) + '" placeholder="bijvoorbeeld Het Valkennest"></label>' +
-      '<p class="cb-klein" style="margin:0">Je stadion in het clubhuis krijgt de kleuren van je thuisshirt. Je stadionnaam en sponsor bewaar je met Opslaan bij het voorbeeld.</p>' +
+      '<label class="cb-veld"><span>Naam van je stadion</span><input id="cbStadionNaam" maxlength="28" autocomplete="off" value="' + K.esc(x.stadionNaam) + '" placeholder="bijvoorbeeld Het Valkennest"></label>' + stoelKeuze(x, k1, k2) +
+      '<p class="cb-klein" style="margin:0">Je stadion in het clubhuis krijgt de kleuren van je thuisshirt. Wat je hier kiest, bewaar je met Opslaan bij het voorbeeld.</p>' +
       '<label class="cb-veld"><span>Sponsor op je shirts (' + (heeft('b:sponsor') ? 'gekocht' : K.munt(K.C.SPONSORPRIJS) + ' munten, een keer') + ')</span><input id="cbSponsor" maxlength="14" autocomplete="off" value="' + K.esc(x.sponsor) + '" placeholder="bijvoorbeeld Bakkerij Jan"></label>' +
       '<p class="cb-klein" style="margin:0">Verzin zelf een sponsor, zoals een bakker of garage uit je dorp. Laat het leeg voor geen sponsor.</p>';
   }
@@ -2042,7 +2055,7 @@
   function tekenClub(extra){
     if (!K.tenue){
       var dl = K.C.vormDelen(K.club.vorm);
-      K.tenue = { tenues: JSON.parse(JSON.stringify(K.club.tenues)), logo: K.club.logo, vorm: dl.vorm, vul: dl.vul, extra: dl.extra, letters: K.club.letters || '', stadionNaam: K.club.stadionNaam || '', sponsor: K.club.sponsor || '', rug: K.C.rugOk(K.club.rug), kit: 'thuis', zijde: 'voor', tab: 'kleuren', symbool: K.club.letters ? 'letters' : 'symbool' };
+      K.tenue = { tenues: JSON.parse(JSON.stringify(K.club.tenues)), logo: K.club.logo, vorm: dl.vorm, vul: dl.vul, extra: dl.extra, letters: K.club.letters || '', stadionNaam: K.club.stadionNaam || '', stoelen: K.club.stoelen || '', sponsor: K.club.sponsor || '', rug: K.C.rugOk(K.club.rug), kit: 'thuis', zijde: 'voor', tab: 'kleuren', symbool: K.club.letters ? 'letters' : 'symbool' };
     }
     if (extra === 'naam'){ K.tenue.tab = 'club'; K.tenue.zijde = 'voor'; setTimeout(function(){ var i = K.$('cbStadionNaam'); if (i){ i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } }, 80); }
     var x = K.tenue, kit = x.tenues[x.kit], kosten = tenueKosten(x), k1 = x.tenues.thuis.k1, k2 = x.tenues.thuis.k2, lt = x.symbool === 'letters' ? x.letters : '';

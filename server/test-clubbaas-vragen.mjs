@@ -55,6 +55,33 @@ klopt(a.tm.goedReeks === 0 && a.tm.reeksGoed === 0 && a.tm.munten === mv && a.tm
 klopt((await doe(a, "/weetniet", { token: a.tm.vraag.token })).fout && a.tm.vraag, "meer dan drie keer op rij kan");
 await antwoord(true); klopt(a.tm.wnReeks === 0, "na een antwoord telt de reeks niet opnieuw");
 
+/* de stille teller per vak en onderdeel (tm.kent), los van tm.zwak */
+{
+  const tm = a.tm, k0 = structuredClone(tm.kent.reken), som = k => k.n[0] + k.n[1], raak = async goed => { nu += 60000; tm.vraag = null; tm.wachtTot = 0; await vraag(1); const tp = tm.vraag.tp; if (goed === null) await doe(a, "/weetniet", { token: tm.vraag.token }); else await antwoord(goed); return tp; };
+  klopt(som(k0) === R.weetNietMax + 1 && k0.n[1] === R.weetNietMax && Object.values(k0.o).join("").replace(/0/g, "") === "1", "ik weet het niet telt niet als niet gekend: " + JSON.stringify(k0));
+  let tp = await raak(true); klopt(tm.kent.reken.n[0] === k0.n[0] + 1 && tm.kent.reken.o[tp].endsWith("1"), "een goed antwoord telt niet mee");
+  tp = await raak(false); klopt(tm.kent.reken.n[1] === k0.n[1] + 1 && tm.kent.reken.o[tp].endsWith("0"), "een fout antwoord telt niet mee");
+  tp = await raak(null); klopt(tm.kent.reken.n[1] === k0.n[1] + 2 && tm.kent.reken.o[tp].endsWith("0"), "ik weet het niet telt niet als fout in de teller");
+  for (let i = 0; i < 60; i++) await raak(i % 2 === 0);
+  klopt(som(tm.kent.reken) === som(k0) + 63 && Object.values(tm.kent.reken.o).every(x => x.length === 20 && /^[01]+$/.test(x)), "de teller is niet begrensd op 20: " + JSON.stringify(tm.kent));
+  tm.zwak = {}; const n1 = som(tm.kent.reken); await raak(true); klopt(som(tm.kent.reken) === n1 + 1 && Object.values(tm.kent.reken.o)[0].length === 20, "de teller hangt aan tm.zwak");
+  for (let i = 0; i < 50; i++) tm.kent.reken.o["oud" + i] = "1"; tp = await raak(true); klopt(Object.keys(tm.kent.reken.o).length === 40 && tm.kent.reken.o[tp] && !tm.kent.reken.o.oud0 && tm.kent.reken.o.oud49, "er blijven te veel onderdelen staan");
+  /* een club van voor deze teller, en niets hiervan naar de pagina */
+  delete tm.kent; tp = await raak(true); klopt(tm.kent.reken.n[0] === 1 && tm.kent.reken.o[tp] === "1", "een oude club krijgt geen teller"); klopt(!("kent" in (await lees(a, "/lees?licht=1")).club), "de teller gaat mee naar de pagina");
+  tm.foutReeks = 0; tm.wachtTot = 0; tm.vraag = null; tm.mis = {}; tm.misS = {}; tm.knie = 0; await vraag();
+}
+
+/* (2.1) de stoelen: gratis, gecontroleerd, en anderen zien ze */
+{
+  const tm = a.tm, kl = x => doe(a, "/kleding", Object.assign({ tenues: C.tenues(tm), logo: tm.logo }, x));
+  klopt(!("stoelen" in (await kl({})).club), "een oude club krijgt vanzelf stoelen");
+  const m0 = tm.munten; klopt((await kl({ stoelen: "strepen" })).club.stoelen === "strepen" && tm.munten === m0, "de stoelen bewaren lukt niet of kost munten");
+  klopt((await kl({ stoelen: "goud" })).fout && (await kl({ stoelen: { a: 1 } })).fout && tm.stoelen === "strepen", "een verkeerde keuze komt erdoor");
+  klopt((await kl({})).club.stoelen === "strepen", "een oude pagina wist de stoelen");
+  const L = obj("liga").lg, mij = L.divs[tm.div].clubs.find(c => c.id === "a") || L.divs[tm.div].clubs.a; klopt(!mij || JSON.stringify(mij).includes('"stoelen":"strepen"'), "de liga kent de stoelen niet");
+  klopt(!("stoelen" in (await kl({ stoelen: "effen" })).club), "terug naar effen lukt niet");
+}
+
 /* een open vraag waarbij de server tussen vraag en antwoord insliep: de lijst met goede antwoorden is dan weg uit het geheugen */
 {
   const { readFileSync } = await import("node:fs"), oud = a.env, oudO = a.open.ned, zin = "Vul de uitdrukking aan: als je iets in de gaten houdt, houd je een oogje in het ___.";
@@ -116,6 +143,15 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
   klopt((await doe(l, "/liga/beheer-inst", { update: { id: "2.1", uit: 1 } })).ok && C.updateT("2.1") === Infinity, "een update kan niet uit");
   const u = await (await M.behandel(new Request("https://x/api/clubbaas/updates"), env, new URL("https://x/api/clubbaas/updates"), { id: "" })).json(); klopt(u.updates["2.1"].uit === 1 && Object.keys(u).length === 1, "de roadmap is niet openbaar");
   await doe(l, "/liga/beheer-inst", { update: { id: "2.1", weg: 1 } }); klopt(C.updateT("2.1") < Infinity && (await doe(l, "/liga/beheer-inst", { update: { id: "9" } })).fout, "terug naar het schema lukt niet");
+}
+/* (2.1) losse onderdelen: aan zolang er niets staat, en ze reizen mee met het schema */
+{
+  const zet = u => doe(l, "/liga/beheer-inst", { update: u });
+  klopt(["stadion", "goals", "intro"].every(C.deelAan), "zonder keuze staat een onderdeel uit"); C.zetUpdates(undefined); klopt(C.deelAan("intro"), "zonder antwoord van de server staat de intro uit");
+  klopt((await zet({ deel: "intro", uit: 1 })).ok && !C.deelAan("intro") && C.deelAan("goals") && C.updateT("2.1") < Infinity, "de intro kan niet los uit");
+  console.warn = console.error = () => {}; const u = await lees(a, "/lees?licht=1"); Object.assign(console, stil); const o = await (await M.behandel(new Request("https://x/api/clubbaas/updates"), env, new URL("https://x/api/clubbaas/updates"), { id: "" })).json();
+  klopt(u.liga.updates.delen.intro === 0 && o.updates.delen.intro === 0, "de schakelaar gaat niet mee met de stand of het schema");
+  klopt((await zet({ deel: "intro", aan: 1 })).ok && C.deelAan("intro") && !l.lg.inst.updates.delen, "de intro kan niet meer aan"); klopt((await zet({ deel: "tribune", uit: 1 })).fout && (await zet({ deel: "goals" })).fout, "een onbekend onderdeel mag");
 }
 /* de noodroute is weg */
 klopt((await M.behandel(new Request("https://x/api/clubbaas/klokstatus"), env, new URL("https://x/api/clubbaas/klokstatus"), { id: "" })).status === 401, "klokstatus is nog open");

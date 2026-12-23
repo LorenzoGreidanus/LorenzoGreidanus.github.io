@@ -505,7 +505,7 @@ async function verdeel(req, env, ctx){
         if (m && typeof m === "object") zet.markt = { div: +m.div || 0, open: !!m.open, tot: +m.tot || 0, weg: m.weg ? 1 : 0 };
         if (b && typeof b === "object") zet.beker = { dag: String(b.dag || "").slice(0, 10), uur: +b.uur || 0, min: +b.min || 0, weg: b.weg ? 1 : 0 };
         const u = opdr && opdr.update;
-        if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0 };
+        if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0, deel: u.deel ? String(u.deel).slice(0, 12) : undefined };
         if (!zet.markt && !zet.beker && !zet.update) return json({ fout: "geen opdracht" }, 400);
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
       }

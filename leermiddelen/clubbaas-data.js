@@ -111,7 +111,10 @@
       ['\uD83D\uDCC8', 'Hij groeit als hij speelt', 'De pupil begint met kwaliteit 60 tot 65 en kan doorgroeien tot 78 of hoger. Dan moet je hem wel laten spelen.']] },
     { id: '2.1', t: Date.UTC(2027, 0, 8, 13), naam: 'Clubbaas in 3D', kort: 'Draai je eigen stadion rond en bekijk goals van achter het doel.', punten: [
       ['\uD83C\uDFDF\uFE0F', 'Je stadion in 3D', 'Draai je stadion rond en bekijk alvast het volgende niveau.'],
-      ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.']] },
+      ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
+      ['\uD83D\uDC40', 'Stadion van je tegenstander', 'Kijk je een wedstrijd terug? Draai dan ook het stadion van de thuisclub rond.'],
+      ['\uD83E\uDDEE', 'Loont de verbouwing?', 'Reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.'],
+      ['\uD83D\uDCBA', 'Kies je stoelen', 'Effen, strepen of twee kleuren. Het is gratis en iedereen ziet het.']] },
     { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Rustiger en duidelijker', kort: 'Een korter clubhuis, uitleg bij je uitslag en een eregalerij.', punten: [
       ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt. Bouwen doe je op een eigen scherm bij Team.'],
       ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
@@ -127,6 +130,13 @@
     return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
   }
   function updateAan(id, t){ return (t == null ? Date.now() : t) >= updateT(id); }
+  /* (2.1) drie onderdelen kunnen los uit, ook als de update open is: beheer bewaart dat in lg.inst.updates.delen ({ goals: 0 } is uit), zodat het
+     overal meereist waar het schema meegaat. Weet de pagina het (nog) niet, dan staan ze aan. De intro hoort niet bij een datum */
+  var LOSDELEN = [['stadion', 'Stadion in 3D'], ['goals', 'Goals in 3D'], ['intro', 'Nieuwe wedstrijdintro']];
+  function deelAan(id){ var d = UPDATEINST.delen; return !(d && d[id] === 0); }
+  /* (2.1) de stoelen in het stadion: gratis. Effen is de gewone tribune en wordt niet bewaard */
+  var STOELEN = [['effen', 'Effen'], ['strepen', 'Strepen'], ['twee', 'Twee kleuren']];
+  function stoelenOk(x){ return x === 'strepen' || x === 'twee' ? x : ''; }
   function zetExtra(l){ EXTRAMEER = (Array.isArray(l) ? l : []).filter(function(s){ return /^\d{4}-\d\d-\d\d$/.test(s) && EXTRADAGEN.indexOf(s) < 0; }); }
   /* de speeldagen van de competitie na t, tot en met de dag tot */
   function speeldagenTot(t, tot){ var uit = [], x = t; for (var i = 0; i < 200; i++){ x = volgendeWedstrijd(x + 60000); if (dagVan(x) > tot) break; uit.push(dagVan(x)); } return uit; }
@@ -1077,7 +1087,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, LOSDELEN: LOSDELEN, deelAan: deelAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

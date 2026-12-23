@@ -30,6 +30,7 @@
                                          geeft: waar het veld en de spelers van de herhaling in beeld staan. De camera glijdt naar precies dat beeld
                                          en de gezichtjes naar hun plek bij de aftrap, zodat de overgang niet te zien is. Mag ontbreken
        o.laad3d                          functie (klaar, mislukt) die clubbaas-3d.js laadt; zonder: de intro laadt het zelf
+       o.stoelen                         true: de stoelen die de thuisclub koos (update 2.1); zonder: de gewone blauwe
        o.oud                             true: altijd de oude weg (voor tests)
        o.hand                            true: niets loopt vanzelf, teken(t) zet het beeld op seconde t (voor tests)
 
@@ -650,7 +651,7 @@ window.CBINTRO = (function(){
       function(){ T = D.toneel(X); },
       function(){ muntB = D.munt(X); balB = X.buf(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1])); X.prog('munt', D.VM, D.FM); X.prog('bal', D.VB, D.FB); },
       function(){
-        var c = opt.thuis; G = D.bouw({ niv: opt.niv, k1: c.k1, k2: c.k2 || '#FBF6F1', naam: c.stadionNaam || c.naam, club: c.naam, logo: D.logo(c), klein: true, extra: spullen });
+        var c = opt.thuis; G = D.bouw({ niv: opt.niv, k1: c.k1, k2: c.k2 || '#FBF6F1', naam: c.stadionNaam || c.naam, club: c.naam, logo: D.logo(c), stoelen: opt.stoelen ? c.stoelen : '', klein: true, extra: spullen });
         G.stappen.push(function(){
           /* een van de reclameborden is van de beker */
           var g = opt.kerst && G.uit.tekstPlaat.getContext('2d'); if (g){ g.fillStyle = '#EA9836'; g.fillRect(130, 384, 764, 128); g.fillStyle = '#14224C'; g.font = '700 92px Poppins, system-ui, sans-serif'; g.fillText('KERSTBEKER', 512, 454); }
@@ -787,7 +788,7 @@ window.CBINTRO = (function(){
     }
     function begin3d(){
       if (modus !== 'wacht' || N || klaar) return; var D = window.CB3D && CB3D.deel;
-      try { if (D) N = maakNieuw(D, cv, { thuis: thuis, niv: nivN, kerst: o.kerst !== false, smal: (cv.clientWidth || 640) / (cv.clientHeight || 360) < 0.9, beker: !o.kort }); } catch (e){ N = null; }
+      try { if (D) N = maakNieuw(D, cv, { thuis: thuis, stoelen: o.stoelen, niv: nivN, kerst: o.kerst !== false, smal: (cv.clientWidth || 640) / (cv.clientHeight || 360) < 0.9, beker: !o.kort }); } catch (e){ N = null; }
       if (!N) return oud(); doelGezichten();
       if (o.hand){ while (bouwStap()); teken(0); }
     }

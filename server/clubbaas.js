@@ -487,11 +487,24 @@ function zetHerstel(tm, nu){
   for (const s of tm.spelers) if ((s.herst || 1) !== f){ s.fit = C.fitNu(s, nu); s.fitT = nu; if (f === 1) delete s.herst; else s.herst = f; iets = true; }
   return iets;
 }
+/* de stille teller per vak en onderdeel: nu nog zonder scherm (dat komt met update 2.2) en los van tm.zwak, dat fouten laat vervagen.
+   tm.kent[vak] = { n: [goed, fout], o: { onderdeel: "1101..." } }: per onderdeel de laatste KENT_LAATSTE antwoorden, nieuwste achteraan.
+   'Ik weet het niet' telt als niet gekend. Hoogstens KENT_DELEN onderdelen per vak: wat het langst niet geoefend is, valt af */
+const KENT_LAATSTE = 20, KENT_DELEN = 40;
+function kentTel(tm, v, goed){
+  if (!v.vak) return;
+  const k = (tm.kent = tm.kent || {})[v.vak] = tm.kent[v.vak] || { n: [0, 0], o: {} };
+  k.n[goed ? 0 : 1]++;
+  if (!v.tp) return;
+  const rij = ((k.o[v.tp] || "") + (goed ? "1" : "0")).slice(-KENT_LAATSTE);
+  delete k.o[v.tp]; k.o[v.tp] = rij;
+  Object.keys(k.o).slice(0, -KENT_DELEN).forEach(x => { delete k.o[x]; });
+}
 /* wat in de wedstrijd telt, voor de liga */
 function uiterlijk(tm){
   const tn = C.tenues(tm);
   /* staat de naam in het logo, dan gaan de clubnaam en het jaar van oprichting mee in de vorm */
-  return { vorm: C.vormVol(tm.vorm, tm.naam, new Date(tm.gemaakt || Date.now()).getFullYear()), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, keeK1: tn.keeper.k1, keeK2: tn.keeper.k2, keePat: tn.keeper.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug) };
+  return { vorm: C.vormVol(tm.vorm, tm.naam, new Date(tm.gemaakt || Date.now()).getFullYear()), letters: C.lettersOk(tm.letters), uitK1: tn.uit.k1, uitK2: tn.uit.k2, uitPat: tn.uit.patroon, keeK1: tn.keeper.k1, keeK2: tn.keeper.k2, keePat: tn.keeper.patroon, stadionNaam: tm.stadionNaam || "", sponsor: tm.sponsor || "", rug: C.rugOk(tm.rug), stoelen: C.stoelenOk(tm.stoelen) || undefined };
 }
 /* wanneer een huur begon: staat erbij sinds v654, anders uit het nieuwsbericht van de huur; 0 als het niet meer te vinden is */
 const huurSinds = (tm, sp) => (sp.huur && sp.huur.sinds) || ((tm.nieuws || []).filter(n => n.s === "gehuurd" && n.naam === sp.naam)[0] || {}).t || 0;
@@ -1812,7 +1825,7 @@ function zwakkePlekken(zwak, R){
     .filter(x => x.f >= R.zwakMin && x.g / (x.g + x.f) < 2 / 3)
     .sort((a, b) => a.g / (a.g + a.f) - b.g / (b.g + b.f) || b.f - a.f).slice(0, 3);
 }
-function kopVan(c){ return { ster: c.ster || null, naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
+function kopVan(c){ return { stoelen: c.stoelen || undefined, ster: c.ster || null, naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 }; }
 /* spelers van voor de echte posities hebben alleen een linie: geef ze een positie, de beste eerst */
 const ROLPATROON = { KEE: ["K"], VER: ["CV", "LA", "RA", "CV", "CV", "LA", "RA"], MID: ["CM", "VM", "AM", "CM", "AM", "VM", "CM"], AAN: ["SP", "LB", "RB", "SP", "LB", "RB"] };
 function geefRollen(spelers){
@@ -2621,6 +2634,7 @@ export class Clubbaas extends DurableObject {
       if (v.open) await this.zorgOpen(v.vak, url);
       if (tm.vraag !== v) return json({ fout: "deze vraag is al beantwoord" }, 409);
       if ((tm.wnReeks || 0) >= R.weetNietMax) return json({ fout: "je hebt dit al " + R.weetNietMax + " keer op rij gekozen. Probeer deze vraag zelf" }, 409);
+      kentTel(tm, v, false);
       tm.vraag = null; tm.wnReeks = (tm.wnReeks || 0) + 1; tm.goedReeks = 0; tm.reeksGoed = 0;
       tm.wachtTot = Date.now() + R.weetNietWacht * 1000;
       if (v.tp){ tm.zwak = tm.zwak || {}; const zk = v.vak + "|" + v.tp, z = tm.zwak[zk] || [0, 0, v.deel || ""]; z[1]++; z[3] = Date.now(); tm.zwak[zk] = z; }
@@ -2664,6 +2678,7 @@ export class Clubbaas extends DurableObject {
       if (goed) tm.foutReeks = 0;
       else { tm.foutReeks = (tm.foutReeks || 0) + 1; wacht = R.foutWacht[Math.min(tm.foutReeks, R.foutWacht.length) - 1] * 1000; tm.wachtTot = Date.now() + wacht; }
       tm.hist = (tm.hist + (goed ? "1" : "0")).slice(-30);
+      kentTel(tm, v, goed);
       /* per onderwerp goed en fout bijhouden: zo vindt de club je zwakke plek */
       if (v.tp){
         tm.zwak = tm.zwak || {};
@@ -2880,6 +2895,9 @@ export class Clubbaas extends DurableObject {
       /* de rug: naam en nummer op de achterkant van de shirts */
       const rug = o.rug === undefined ? C.rugOk(tm.rug) : C.rugOk(o.rug);
       if (rug.naam && vies(rug.naam)) return json({ fout: "kies een andere rugnaam" }, 400);
+      /* (2.1) de stoelen in het stadion: gratis. De datum bewaakt de pagina: dit object kent een in beheer verzette update niet altijd */
+      const stoelen = o.stoelen === undefined ? tm.stoelen : String(o.stoelen);
+      if (stoelen && !C.STOELEN.some(x => x[0] === stoelen)) return json({ fout: "kies effen, strepen of twee kleuren voor je stoelen" }, 400);
       let stadionNaam = o.stadionNaam === undefined ? (tm.stadionNaam || "") : String(o.stadionNaam || "").replace(/[\u0000-\u001f\u007f<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 28);
       if (stadionNaam && (stadionNaam.length < 3 || vies(stadionNaam))) return json({ fout: "kies een andere naam voor je stadion" }, 400);
       /* extra patronen, halzen, logovormen, vullingen, symbolen en de sponsor koop je een keer;
@@ -2896,6 +2914,7 @@ export class Clubbaas extends DurableObject {
       tm.munten -= kosten; tm.bezit = tm.bezit.concat(nodig);
       tm.tenues = nieuw; tm.k1 = nieuw.thuis.k1; tm.k2 = nieuw.thuis.k2; tm.patroon = nieuw.thuis.patroon;
       tm.logo = logo; tm.vorm = vorm; tm.letters = letters; tm.stadionNaam = stadionNaam; tm.sponsor = sponsor; tm.rug = rug;
+      if (C.stoelenOk(stoelen)) tm.stoelen = stoelen; else delete tm.stoelen;
       await this.bewaarClub(true);
       return json({ club: this.publiek(), kosten });
     }
@@ -5971,9 +5990,17 @@ export class Clubbaas extends DurableObject {
       /* (2.0) een update uit het schema (C.UPDATES) eerder aan, uit, of op een ander moment */
       if (o.update){
         const id = String(o.update.id || ""), t = Math.round(+o.update.t || 0);
-        if (!C.UPDATES.some(u => u.id === id)) return json({ fout: "die update is er niet" }, 400);
+        /* (2.1) of een los onderdeel (C.LOSDELEN) aan of uit, wat er ook met de datum is */
+        const deel = String(o.update.deel || "");
+        if (deel ? !C.LOSDELEN.some(x => x[0] === deel) : !C.UPDATES.some(u => u.id === id)) return json({ fout: deel ? "dat onderdeel is er niet" : "die update is er niet" }, 400);
+        if (deel && !o.update.aan === !o.update.uit) return json({ fout: "kies aan of uit" }, 400);
         lg.inst.updates = lg.inst.updates || {};
-        if (o.update.weg) delete lg.inst.updates[id];
+        if (deel){
+          const d = lg.inst.updates.delen = lg.inst.updates.delen || {};
+          if (o.update.uit) d[deel] = 0; else delete d[deel];
+          if (!Object.keys(d).length) delete lg.inst.updates.delen;
+        }
+        else if (o.update.weg) delete lg.inst.updates[id];
         else if (o.update.aan) lg.inst.updates[id] = { aan: 1 };
         else if (o.update.uit) lg.inst.updates[id] = { uit: 1 };
         else if (t > nu - 60000 && t < nu + 200 * 864e5) lg.inst.updates[id] = { t };
@@ -7247,7 +7274,7 @@ export class Clubbaas extends DurableObject {
           for (const k of Object.keys(per)) if (per[k] >= 3) await this.nieuws(div, "hattrick", "Hattrick! " + k.split("|")[0] + " scoort " + per[k] + " keer voor " + k.split("|")[1] + ".");
           for (const x of sim.momenten) if (x.s === "rood") await this.nieuws(div, "rood", "Rood voor " + x.naam + " (" + [A.naam, B.naam][x.k] + ")" + ([A, B][x.k].bot ? "." : ": hij mist de volgende competitiewedstrijd."));
         }
-        const kop = c => ({ naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
+        const kop = c => ({ stoelen: c.stoelen || undefined, naam: c.naam, k1: c.k1, k2: c.k2, patroon: c.patroon, logo: c.logo, vorm: c.vorm, letters: c.letters, uitK1: c.uitK1, uitK2: c.uitK2, uitPat: c.uitPat, keeK1: c.keeK1, keeK2: c.keeK2, keePat: c.keePat, stadionNaam: c.stadionNaam || "", bot: !!c.bot, stadion: c.stadion || 1 });
         await this.ctx.storage.put("wed:" + dag + ":" + div + ":" + mi, { dag, div, ronde: lg.ronde + 1, gespeeld: nu, thuis: kop(A), uit: kop(B), ids: [A.id, B.id], sim });
         overzicht.push({ m: mi, t: A.naam, u: B.naam, tk: A.k1, uk: B.k1, s: sim.score });
         const mvdw = manVanDeWedstrijd(sim, A, B);
@@ -7777,7 +7804,7 @@ export async function behandel(req, env, url, hulp){
   if (p === "/goaltune" && req.method === "POST") return post("/goaltune", { id: o.id });
   if (p === "/startklaar" && req.method === "POST") return post("/startklaar");
   if (p === "/ster" && req.method === "POST") return post("/ster", { st: o.st, kl: o.kl, nee: o.nee });
-  if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor, rug: o.rug });
+  if (p === "/kleding" && req.method === "POST") return post("/kleding", { tenues: o.tenues, logo: o.logo, vorm: o.vorm, letters: o.letters, stadionNaam: o.stadionNaam, sponsor: o.sponsor, rug: o.rug, stoelen: o.stoelen });
   if (p === "/markt" && req.method === "GET") return club.fetch("https://club/markt");
   if (p === "/voorstellen" && req.method === "GET") return club.fetch("https://club/vs-lijst?kijk=" + (parseInt(url.searchParams.get("div"), 10) || 0));
   if (p === "/voorstel" && req.method === "POST"){
