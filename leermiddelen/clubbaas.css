@@ -3274,6 +3274,26 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-boekrij{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 0;padding:12px;border-radius:12px;background:rgb(var(--op) / .06)}
 .cb-boekrij svg{display:block}.cb-boekrij b{display:block;font-weight:600;color:var(--ink)}.cb-boekrij small{font-size:.82rem;line-height:1.35;color:var(--zacht)}
 @media(max-width:420px){.cb-boekrij{grid-template-columns:auto minmax(0,1fr)}.cb-boekrij .cb-knop{grid-column:1/-1}}
+/* (2.2) de eigen iconen (clubbaas-iconen.js, ic in clubbaas.js). Alles hieronder geldt alleen als er echt een icoon staat: het oude blokje of de
+   lettermaat die bij de emoji hoorde, gaat dan weg. Een icoon wordt nooit geschaald. Op een vlak dat altijd donker is, krijgt het de lichte rand */
+.cb-update,.cb-lot,.cb-bord-lot,.cb-borduit,.cb-tv-makers{--icr:#FBF6F1;--ico:#FBF6F1}
+:is(.cb-legendeteken,.cb-blessure,.cb-academieteken,.cb-kaartje,.cb-uit-ico,.cb-watnu-klaar li i):has(>.ic){background:none;box-shadow:none;text-shadow:none;border-radius:0}
+:is(.cb-blessure,.cb-academieteken,.cb-kaartje):has(>.ic){display:inline-block;width:16px;height:16px;margin-left:2px;font-size:0;line-height:0;vertical-align:-3px}
+:is(.cb-blessure,.cb-academieteken,.cb-kaartje)>.ic{display:block}
+.cb-legendeteken>.ic{vertical-align:-3px}
+:is(h2,h3)>.ic[width="24"],h3>.cb-legendeteken>.ic{vertical-align:-6px}
+.cb-watnu-klaar li i:has(>.ic){width:20px;height:20px}
+.cb-vakchips .ic{margin:-3px 3px -3px -2px;vertical-align:middle}
+.cb-munt svg.ic{width:24px;height:24px}
+.cb-update li>span:has(>.ic){font-size:0;line-height:0;padding-top:1px}
+.cb-tl li i:has(>.ic[width="24"]){background:var(--kaart,#fff)}
+.cb-lees22 .cb-racepijl{width:16px}.cb-racepijl .ic{display:block}
+.kr-indeling li:has(>i>.ic){grid-template-columns:16px 1fr}.kr-indeling li i .ic{display:block}
+.cb-ag-pijl:has(>.ic){padding:0}
+.cb-ster:has(>.ic){display:inline-grid;place-items:center}
+.cb-tuneplay:has(>.ic){display:grid;place-items:center;padding:0}
+.kr-kijk .ic,.cb-bord-lot .ic,.cb-vriend-win .ic{flex:none}
+
 /* ===== iPhone met notch of Dynamic Island: ruimte voor de klok (boven), de streep (onder) en de notch opzij (liggend) =====
    Als app op het beginscherm loopt de pagina onder de statusbalk door. Zonder notch zijn deze maten 0 en verandert er niets. */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}

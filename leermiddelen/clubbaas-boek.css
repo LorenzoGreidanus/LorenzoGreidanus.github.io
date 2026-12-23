@@ -27,7 +27,7 @@
 .bk-standen b{display:block;font-weight:600}.bk-standen span{display:block;font-size:13px;line-height:1.45}
 .bk-prijzen{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.bk-prijzen li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center}
 .bk-prijzen i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:600 14px/1 Poppins,sans-serif;font-style:normal;background:#EA9836;color:#14224C}.bk-prijzen i.zilver{background:#D5DAE8}.bk-prijzen i.brons{background:#F26749}.bk-prijzen i.gala,.bk-prijzen i.week{background:#83A5F2}
-.bk-prijzen b{display:block;font-weight:600;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}.bk-prijzen small{font-size:12px;color:#46527A}
+.bk-prijzen,.bk-vakken{--icr:transparent;--ico:#14224C}.bk-vakken i:has(>.ic){background:none}.bk-prijzen b{display:block;font-weight:600;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}.bk-prijzen small{font-size:12px;color:#46527A}
 /* 2. de mooiste wedstrijd */
 .bk-blad .bk-kop{font-size:42px}.bk-regel{color:#46527A}
 .bk-bord{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;margin:18px 0 20px;padding:26px 22px;border-radius:14px;background:#14224C;color:#FBF6F1}

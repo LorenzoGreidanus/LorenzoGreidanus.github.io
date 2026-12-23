@@ -855,6 +855,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <label for="cbTipDeel">Onderdeel<select id="cbTipDeel" class="veld" style="min-width:12em"><option value="">Het hele vak</option></select></label>
         <label for="cbTipReden" style="flex:1;min-width:14em">Reden, hoogstens 80 tekens<input id="cbTipReden" class="veld" type="text" maxlength="80" placeholder="Vrijdag is de toets" autocomplete="off"></label>
         <button class="knop" id="cbTipZet" type="button">Zet de tip klaar</button>
+        <button class="knop stil" id="cbTipToch" type="button" hidden>Toch klaarzetten</button>
         <button class="knop stil" id="cbTipWeg" type="button" hidden>Haal de tip weg</button>
       </div>
       <p class="tip" id="cbTipStatus" role="status" aria-live="polite"></p>
@@ -1119,11 +1120,12 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     $('cbBekerNu').textContent = 'De volgende bekerronde is ' + (inst.bekerVolgende ? cbWanneer(inst.bekerVolgende) : 'nog niet bekend') + '. Gewoon is vrijdag om 12.00 uur.';
     $('cbBekerLijst').innerHTML = dagen.length || vast.length ? '<table><thead><tr><th>Vrijdag</th><th>Aftrap</th><th></th></tr></thead><tbody>' + dagen.map(function(dg){ var a = inst.beker[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><button class="knop stil" type="button" data-cbbekerweg="' + schoon(dg) + '">Weghalen</button></td></tr>'; }).join('') + vast.map(function(dg){ var a = inst.vast[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><span class="tip">staat vast in de code</span></td></tr>'; }).join('') + '</tbody></table>' : '';
   }
-  function cbRegelStuur(body, knop, klaar, vak){
+  function cbRegelStuur(body, knop, klaar, vak, na){
     var zeg = $(vak || 'cbRegelStatus');
     if (knop) knop.disabled = true;
     zeg.textContent = 'Even wachten…';
     haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify(body) }).then(function(r){
+      if (na) na(r.j || {});
       if (!r.ok || !r.j || r.j.fout){ zeg.textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
       zeg.textContent = klaar;
       cbHaal();
@@ -1203,7 +1205,11 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify({ tip:{ delen:v } }) }).then(function(r){ if (r.ok && r.j && r.j.delen){ cbTipDelen[v] = r.j.delen; zet(r.j.delen); } }).catch(function(){});
   }
   $('cbTipVak').addEventListener('change', cbTipHaal);
-  $('cbTipZet').addEventListener('click', function(){ cbRegelStuur({ tip:{ vak:$('cbTipVak').value, tp:$('cbTipDeel').value, reden:$('cbTipReden').value } }, $('cbTipZet'), 'De tip staat klaar.', 'cbTipStatus'); });
+  /* het naamfilter waarschuwt; de docent mag de reden daarna toch plaatsen. Verandert de tekst, dan kijkt het filter opnieuw */
+  function cbTipStuur(toch){ var t = { vak:$('cbTipVak').value, tp:$('cbTipDeel').value, reden:$('cbTipReden').value }; if (toch) t.toch = 1; cbRegelStuur({ tip:t }, $(toch ? 'cbTipToch' : 'cbTipZet'), 'De tip staat klaar.', 'cbTipStatus', function(j){ $('cbTipToch').hidden = !j.toch; }); }
+  $('cbTipZet').addEventListener('click', function(){ cbTipStuur(false); });
+  $('cbTipToch').addEventListener('click', function(){ cbTipStuur(true); });
+  $('cbTipReden').addEventListener('input', function(){ $('cbTipToch').hidden = true; });
   $('cbTipWeg').addEventListener('click', function(){ cbRegelStuur({ tip:{ weg:1 } }, $('cbTipWeg'), 'De tip is weg.', 'cbTipStatus'); });
   /* de aanloop naar seizoen 2: een schakelaar voor alles, en per onderdeel een dag (lg.inst.updates.hype) */
   function cbHypeTeken(C, i){

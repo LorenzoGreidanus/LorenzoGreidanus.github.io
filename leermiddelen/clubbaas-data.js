@@ -116,13 +116,15 @@
       ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
       ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
-    { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Rustiger en duidelijker', kort: 'Een korter clubhuis, uitleg bij je uitslag en een eregalerij.', punten: [
+    { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Nieuwe krant, competitie en agenda', kort: 'Een echte krant, een duidelijke stand, een nieuwe agenda en een rustiger clubhuis.', punten: [
+      ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. In een verslag speel je de goal af op de plek waar je erover leest.'],
+      ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
+      ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],
       ['\uD83D\uDCAA', 'Wat kan ik al?', 'Bij Vragen zie je per vak wat al goed gaat. Met Oefen dit ga je meteen verder met een onderdeel.'],
-      ['\uD83D\uDD20', 'Grotere letters', 'E\u00E9n schakelaar voor vragen, uitleg, de krant en vensters. Je vindt hem bij Zo werkt het.'],
-      ['\uD83D\uDD01', 'De vorige keer', 'Speelde je dit seizoen al tegen deze club? Dan zie je de uitslag en kijk je de wedstrijd terug.'],
-      ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt. Bouwen doe je op een eigen scherm bij Team.'],
       ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
-      ['\uD83C\uDFC5', 'Eregalerij', 'Je beste elf aller tijden, ook met spelers die al weg zijn.']] },
+      ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt, met nieuwe iconen. Bouwen doe je op een eigen scherm bij Team.'],
+      ['\uD83D\uDD20', 'Grotere letters', 'E\u00E9n schakelaar voor vragen, uitleg, de krant en vensters. Je vindt hem bij Zo werkt het.'],
+      ['\uD83C\uDFC5', 'Eregalerij en vorige keer', 'Je beste elf aller tijden, ook met spelers die al weg zijn. En je ziet hoe het de vorige keer ging tegen deze club.']] },
     { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, een talent om te volgen en een filmpje van je seizoen.', punten: [
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],

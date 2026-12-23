@@ -82,6 +82,8 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
   for (const sch of ["huis", "vragen", "opstelling", "transfers", "stand", "wedstrijd", "beker", "krant", "erelijst", "club"])
     await stap("scherm " + sch + " opent", async () => (await naar(sch)) || "het scherm bleef leeg");
 
+  await stap("update 2.2 dicht: de oude krant en Competitie, geen nieuw bestand", async () => await js("CLUBBAAS.updateAan('2.2')") ? "let op: 2.2 staat op deze server al open" : (await js("!window.CBKRANT&&!window.CBCOMP&&!document.querySelector('.kk-krant,.cp')")) || "er is al iets van 2.2 geladen");
+
   /* 2: een vraag beantwoorden en doorgaan */
   await stap("vraag: een antwoord kiezen geeft uitleg", async () => {
     if (!await naar("vragen")) return "het scherm Vragen opent niet";
@@ -159,6 +161,111 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
       const br = await js("document.documentElement.scrollWidth");
       return br <= 376 || "de pagina is " + br + " breed op een scherm van 375";
     });
+
+  /* 8b: de krant en de Competitie van update 2.2. De update gaat alleen in deze pagina open */
+  await s("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  const inNu = async (scherm, wat) => { if (!await naar(scherm)) return false; return tot("document.querySelector('" + wat + "')", 9000); };
+  const VAST = "document.documentElement.scrollWidth<=innerWidth+1||('de pagina is '+document.documentElement.scrollWidth+' breed')";
+  await stap("2.2: het clubhuis opent met de update open", async () => { await naar("krant"); await naar("huis"); /* laatst was de krant: zo opent de groep Vereniging straks niet even het atelier */ await js("CLUBBAAS.zetUpdates({'2.1':{aan:1},'2.2':{aan:1}});CLUBBAAS.zetUpdates=function(){};window.__apiVoor=window.__api.length;1"); return (await naar("huis")) || "het clubhuis bleef leeg"; });
+  await stap("2.2: gaat de update open terwijl de pagina open staat, dan haalt hij zichzelf opnieuw op", async () => {
+    if (!await tot("window.__api.slice(window.__apiVoor).some(function(x){return /^\\/?\\?licht=1/.test(x.pad)})", 12000)) return "de pagina haalde niets op: " + await js("window.__api.slice(window.__apiVoor).map(function(x){return x.pad}).join(' ')");
+    await wacht(500); await naar("opstelling"); return (await tot("window.CBUITLEG&&/Fitheid vooruit/.test(document.getElementById('cb-opstelling').textContent)", 6000)) || "Fitheid vooruit ontbreekt bij Opstelling";
+  });
+  await stap("2.2 krant: vier pagina's", async () => {
+    if (!await inNu("krant", ".kk-krant")) return "de nieuwe krant kwam niet";
+    if (!await js("!!document.querySelector('.kk-krant [data-kkp]')")) return "let op: de krant is nog dicht (een wedstrijd die niet bekeken is, of nog geen artikelen)";
+    for (const n of [1, 2, 3, 4]){ if (!await klik('.kk-krant [data-kkp="' + n + '"]')) continue; await wacht(350); const b = await js(VAST); if (b !== true) return "pagina " + n + ": " + b; const x = await js("(document.querySelector('.kk-krant').innerText.match(/undefined|NaN|\\[object/)||[''])[0]"); if (x) return "pagina " + n + ": er staat " + x; }
+    return true;
+  });
+  await stap("2.2 krant: voorspellen brengt je naar de voorspelknoppen", async () => {
+    await klik('.kk-krant [data-kkp="2"]'); await wacht(300);
+    if (await js("!!document.querySelector('.kk-krant [data-naar=\"stand\"][data-job],.kk-krant .kk-kn[data-naar=\"stand\"]')")) return "een voorspelknop gaat naar Stand";
+    if (!await klik('.kk-krant [data-job="voorspel"]')) return "let op: geen voorspelknop in deze krant";
+    return (await tot("document.querySelector('#cb-wedstrijd .cp-vsp')", 6000)) || "er kwam geen voorspelvak";
+  });
+  await stap("2.2 krant: een verslag openen, de lijn met goals klopt", async () => {
+    if (!await inNu("krant", ".kk-krant")) return "de krant kwam niet"; let gezien = 0;
+    for (const n of [1, 2]){
+      await klik('.kk-krant [data-kkp="' + n + '"]'); await wacht(300); const l = await js("[...new Set([...document.querySelectorAll('.kk-krant [data-kka]')].map(x=>x.getAttribute('data-kka')))]");
+      for (const a of l.slice(0, 8)){
+        await klik('.kk-krant [data-kkp="' + n + '"]'); await wacht(150); if (!await klik('.kk-krant [data-kka="' + a + '"]')) continue; await wacht(200);
+        if (!await tot("document.querySelector('.kk-lijn .kk-g')", 1200)){ await klik("[data-kksluit]"); await wacht(150); continue; } gezien++;
+        const mis = await js("(function(){var l=[...document.querySelectorAll('.kk-lijn .kk-g')].map(x=>[x.className,x.querySelector('[title]').getBoundingClientRect(),x.innerText.replace(/\\s+/g,' ')]);for(var i=0;i<l.length;i++)for(var j=i+1;j<l.length;j++)if(l[i][0]===l[j][0]&&l[i][1].left<l[j][1].right-1&&l[j][1].left<l[i][1].right-1)return l[i][2]+' en '+l[j][2];return ''})()");
+        if (mis) return "goals staan over elkaar: " + mis; await klik("[data-kksluit]"); await wacht(150);
+      }
+    }
+    return gezien ? true : "let op: geen verslag met goals in de krant";
+  });
+  await stap("2.2 stand: tabel, clubkaart en waar je voor speelt", async () => {
+    if (!await inNu("stand", "#cb-stand .cp")) return "de nieuwe stand kwam niet";
+    if (!await klik("#cb-stand [data-cpclub] button, #cb-stand button[data-cpclub]")) return "geen club om op te klikken";
+    const ok = await tot("document.querySelector('#cpVenster[open]')", 3000); await dicht(); if (!ok) return "de clubkaart ging niet open"; return js(VAST);
+  });
+  await stap("2.2 wedstrijden: rondes, agenda en terug", async () => {
+    if (!await inNu("wedstrijd", "#cpRail")) return "de rondes kwamen niet";
+    await klik('[data-cpwmode="agenda"]'); if (!await tot("document.querySelector('.ka-strook')", 3000)) return "de agenda kwam niet";
+    await klik('[data-cpwmode="ronde"]'); return (await tot("document.querySelector('#cpRail')", 3000)) || "terug naar de ronde lukte niet";
+  });
+  await stap("2.2 wedstrijd kijken: een paneel tegelijk en de knop terug in beeld", async () => {
+    for (let i = 0; i < 3 && !await js("!!document.querySelector('#cb-wedstrijd .cp-uitsl [data-kijk]')"); i++){ await klik("#cpRail [data-cpronde]"); await wacht(500); }
+    if (!await js("(function(){var k=document.querySelector('#cb-wedstrijd .cp-uitsl [data-kijk]');if(!k)return false;document.body.style.minHeight='2400px';window.scrollTo({top:900,behavior:'instant'});k.click();return true})()")) return "let op: geen gespeelde wedstrijd om te kijken";
+    if (!await tot("document.querySelector('.cp-kijkkop')&&document.querySelector('.cp-vtabs')", 12000)) return "de wedstrijd kwam niet"; await wacht(700);
+    if (await js("document.body.style.minHeight='';scrollY>600")) return "de pagina bleef naar beneden staan";
+    if (!await js("(function(){var k=document.querySelector('.cp-kijkkop button'),r=k.getBoundingClientRect(),x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!x&&k.contains(x)})()")) return "de knop terug staat niet in beeld";
+    const los = await js("(function(){var n=document.getElementById('cbNaWed');n.hidden=false;return new Promise(function(k){setTimeout(function(){k(['verslag','cijfers','na'].map(function(t){document.querySelector('[data-cpvtab=\"'+t+'\"]').click();return [].slice.call(document.querySelectorAll('.cp-naast>[data-cppan]')).filter(function(x){return x.offsetHeight>0}).map(function(x){return x.getAttribute('data-cppan')}).join('+')}).join(' '))},400)})})()");
+    if (los !== "verslag cijfers na") return "zichtbaar per knop: " + los;
+    await klik("[data-cpterug]"); return (await tot("document.querySelector('#cpRail')", 5000)) || "de knop terug werkt niet";
+  });
+  await stap("2.2 beker: elke beker opent", async () => {
+    await js("if(CBKERN.liga.kerst)localStorage.setItem('cb-loting-'+CBKERN.liga.kerst.v,'1');1");
+    if (!await inNu("beker", "#cb-beker .cp")) return "de beker kwam niet";
+    for (const x of await js("[...document.querySelectorAll('[data-cpbk]')].map(x=>x.getAttribute('data-cpbk'))")){ await klik('[data-cpbk="' + x + '"]'); await wacht(300); const t = await js("(document.querySelector('#cb-beker').innerText.match(/undefined|NaN|\\[object/)||[''])[0]"), b = await js(VAST); if (t || b !== true) return x + ": " + (t || b); }
+    return true;
+  });
+  await stap("2.2 digibord: begint dicht, gaat open en sluit", async () => {
+    if (!await inNu("stand", "[data-cpbord]")) return "let op: nog geen ronde voor het digibord"; await klik("#cb-stand [data-cpbord]");
+    if (!await tot("document.querySelector('#cpBord .cp-bord')", 4000)) return "het digibord ging niet open"; if (await js("document.querySelectorAll('#cpBord .cp-br li.cp-o').length")) return "er staan al uitslagen open";
+    if (await klik('#cpBord [data-cponthul="1"]')){ await wacht(300); if (await js("document.querySelectorAll('#cpBord .cp-br li.cp-o').length") !== 1) return "er ging niet precies een uitslag open"; }
+    await klik("[data-cpborddicht]"); return (await js("!document.getElementById('cpBord')")) || "het digibord sluit niet";
+  });
+  await s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await wacht(400);
+  for (const [sch, wat] of [["krant", ".kk-krant"], ["stand", "#cb-stand .cp"], ["wedstrijd", "#cpRail"], ["beker", "#cb-beker .cp"]])
+    await stap("2.2 telefoon: " + sch + " past in de breedte", async () => (await inNu(sch, wat)) ? js("(function(){var r=[...document.querySelectorAll('#cb-" + sch + " .cp-wissel button')].filter(x=>x.offsetWidth&&x.getBoundingClientRect().right>x.parentNode.getBoundingClientRect().right+1)[0];return r?'knop valt buiten de rij: '+r.textContent:" + VAST + "})()") : "het scherm opent niet");
+
+  /* 8c: Grotere letters: elk venster van Competitie past op het scherm en de knoppen zijn te bereiken */
+  for (const [br, ho] of [[390, 844], [1366, 768]])
+    await stap("2.2 grotere letters: vensters passen op " + br + "x" + ho, async () => {
+      await s("Emulation.setDeviceMetricsOverride", { width: br, height: ho, deviceScaleFactor: 1, mobile: br < 700 }); await wacht(300);
+      if (!await inNu("stand", "#cb-stand .cp")) return "de stand kwam niet";
+      await js("document.documentElement.classList.add('cb-ruim');1"); const mis = [];
+      for (const sel of ["#cb-stand tr:not(.cp-ik) button[data-cpclub]", "#cb-stand [data-cpdoe=regels]", "#cb-stand [data-cpdoe=seizoen]"]){
+        if (!await klik(sel)) continue; if (!await tot("document.querySelector('#cpVenster[open]')", 3000)){ mis.push(sel + " gaat niet open"); continue; }
+        const x = await js("(function(){var d=document.getElementById('cpVenster'),r=d.getBoundingClientRect(),k=d.querySelector('[data-cpdicht]').getBoundingClientRect(),u=[];if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)u.push('venster '+[r.left,r.top,r.right,r.bottom].map(Math.round));if(k.right>innerWidth||k.top<0)u.push('sluitknop op '+Math.round(k.right));if(d.scrollWidth>d.clientWidth+1)u.push('inhoud '+d.scrollWidth+' in '+d.clientWidth);d.scrollTop=1e5;var l=d.querySelector('.cp-dlg').lastElementChild.getBoundingClientRect();if(l.bottom>innerHeight+1)u.push('onderkant op '+Math.round(l.bottom));return u.join(', ')})()");
+        if (x) mis.push(sel + ": " + x); await dicht(); await wacht(150);
+      }
+      await js("document.documentElement.classList.remove('cb-ruim');1"); return !mis.length || mis.join("; ");
+    });
+
+  /* 8d: een wedstrijd die je nog niet zag, verraadt nergens de uitslag. De laatste ronde krijgt in de pagina een ander kenmerk, en is dan ongezien */
+  await stap("2.2 geen spoilers: pers, vorm, erelijst en Derbybeker wachten op je wedstrijd", async () => {
+    const kan = await js("(function(){var K=CBKERN,c=K.club,r=(K.liga.programma||[]).filter(function(x){return x.uitslag&&!x.vrij&&!x.t&&!x.niet}).pop();if(!r)return 0;window.__spoil=JSON.stringify([c.nieuws,c.rivaal,c.vormlijst,c.persWed]);window.__spoilR=[r,r.uitslag.dag];var oud=r.uitslag.dag;r.uitslag.dag='proef';(c.vormlijst||[]).forEach(function(x){if(x.dag===oud)x.dag='proef'});c.rivaal=c.rivaal||{naam:r.naam,w:0,g:0,v:0,kan:0};c.rivaal.naam=r.naam;c.persWed={ronde:K.liga.ronde,u:'v',tegen:r.naam,thuis:r.thuis,voor:0,tegenGoals:9};var t=K.nu();c.nieuws=[{t:t,s:'derbybeker',naam:r.naam,kwijt:true},{t:t,s:'wedstrijd',ronde:r.ronde,dag:'proef',div:r.uitslag.div,m:r.uitslag.m,tegen:r.naam,thuis:r.thuis,voor:0,tegenGoals:9,u:'v',munten:1,goals:[],derby:true}];return r.ronde})()");
+    if (!kan) return "let op: nog geen gespeelde wedstrijd"; const mis = [];
+    await naar("huis"); const huis = await js("document.getElementById('cb-huis').textContent");
+    if (/De pers wil weten/.test(huis)) mis.push("de pers"); if (/Derbybeker gaat naar/.test(huis)) mis.push("de Derbybeker in het nieuws"); if (!/laatste derby nog niet gezien/.test(huis)) mis.push("de rivaalkaart");
+    await naar("opstelling"); if (await js("[].some.call(document.querySelectorAll('.cb-vormrij i'),function(x){return x.title.indexOf('Ronde " + kan + ":')===0})")) mis.push("Vorm bij Opstelling");
+    await naar("erelijst"); if (await js("/\\d+e met \\d+ punten/.test((document.querySelector('.cb-gs .nu')||{}).textContent||'')")) mis.push("de stand op de Erelijst"); if (await js("!!document.querySelector('.cb-records')")) mis.push("de clubrecords");
+    /* dezelfde wedstrijd, maar jullie waren toen nog geen rivalen */
+    await js("CBKERN.club.nieuws[1].derby=false;1"); await naar("huis"); if (await js("/laatste derby nog niet gezien/.test(document.getElementById('cb-huis').textContent)")) mis.push("een gewone wedstrijd heet een derby");
+    await naar("krant"); /* anders opent Vereniging straks even de erelijst, en die vraagt de server om iets dat daar nog dicht is */
+    await js("(function(){var c=CBKERN.club,o=JSON.parse(__spoil);c.nieuws=o[0];c.rivaal=o[1];c.vormlijst=o[2];c.persWed=o[3];__spoilR[0].uitslag.dag=__spoilR[1]})();1"); await naar("huis");
+    return !mis.length || "verklapt of klopt niet: " + mis.join(", ");
+  });
+  await stap("2.2 clubhuis: een blessure noemt de bekerwedstrijd die iemand mist", async () => {
+    const z = await js("(function(){var K=CBKERN,l=K.liga,c=K.club,o=l.tegen,s=c.spelers.filter(function(x){return x.id===(c.basis||[])[1]})[0];if(!s)return '';var w=c.spelers.map(function(x){return [x,x.blessure,x.geschorst,x.academie]});w.forEach(function(q){q[0].blessure=0;q[0].geschorst=0;q[0].academie=0});l.tegen=Object.assign({},o,{beker:'Klassenbeker',vrij:false,tijd:K.nu()+36e5});s.blessure=K.nu()+9*864e5;window.__bl=function(){l.tegen=o;w.forEach(function(q){q[0].blessure=q[1];q[0].geschorst=q[2];q[0].academie=q[3]})};return s.naam})()");
+    if (!z) return "let op: geen basisspeler gevonden"; await naar("huis"); const h = await js("document.getElementById('cb-huis').textContent"); await js("__bl();1"); await naar("huis");
+    return h.indexOf(z + " is geblesseerd tot") < 0 ? "let op: een andere speler stond vooraan" : new RegExp(z + " is geblesseerd tot [^)]*mist de bekerwedstrijd van").test(h) || "de bekerwedstrijd staat er niet bij";
+  });
+  await s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await wacht(300);
 
   /* 9: de embleemtafel van het Clubatelier. De update gaat alleen in deze pagina open en er wordt niets opgeslagen. Tafel, knoppen en keuzes
      mogen elkaar op geen enkel scherm raken */

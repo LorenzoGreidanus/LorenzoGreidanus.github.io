@@ -26,10 +26,10 @@ const staat = (/LATER_V = '(\w{8})'/.exec(lees("leermiddelen/clubbaas.js").toStr
 if (mag.indexOf(staat) < 0) fouten.push("LATER_V in clubbaas.js is " + staat + ", maar clubbaas-later.js heeft " + mag[0]);
 const versie = (/VERSIE = "(v\d+)"/.exec(lees("sw.js").toString()) || [])[1]; if (!versie) fouten.push("sw.js heeft geen VERSIE");
 
-const tests = [["kalender", "server/test-clubbaas.mjs"], ["vragen en bewaking", "server/test-clubbaas-vragen.mjs"], ["Teambaas", "server/test-teambaas.mjs"], ["motor", "server/test-clubbaas-motor.mjs"], ["seizoen", "server/test-clubbaas-seizoen.mjs"]]
-  .concat(readdirSync(path.join(wortel, "server")).filter(f => f === "test-clubbaas-uitleg.mjs").map(f => ["uitleg en eregalerij", "server/" + f]), [["tip, tussenstappen en clubboek", "server/test-clubbaas-boek.mjs"], ["atelier", "server/test-clubbaas-atelier.mjs"], ["atelier met de server", "server/test-clubbaas-atelier-server.mjs"]]);
-await Promise.all(tests.map(async ([naam, f]) => {
-  const t = Date.now(), r = await draai([f]); console.log((r.code ? "FOUT  " : "goed  ") + naam + " (" + Math.round((Date.now() - t) / 1000) + " s)");
+const tests = [["kalender", "server/test-clubbaas.mjs"], ["uitslagen per ronde", "server/test-clubbaas-competitie.mjs"], ["agenda", "server/test-clubbaas-agenda.mjs"], ["iconen", "server/test-clubbaas-iconen.mjs"], ["seizoen met een late club", "server/test-clubbaas-seizoen.mjs", "--laat=2027-02-01", "--tot=2027-03-03"], ["vragen en bewaking", "server/test-clubbaas-vragen.mjs"], ["Teambaas", "server/test-teambaas.mjs"], ["motor", "server/test-clubbaas-motor.mjs"], ["seizoen", "server/test-clubbaas-seizoen.mjs"]]
+  .concat(readdirSync(path.join(wortel, "server")).filter(f => f === "test-clubbaas-uitleg.mjs").map(f => ["uitleg en eregalerij", "server/" + f]), [["tip, tussenstappen en clubboek", "server/test-clubbaas-boek.mjs"], ["atelier", "server/test-clubbaas-atelier.mjs"], ["atelier met de server", "server/test-clubbaas-atelier-server.mjs"], ["krant 2.2", "server/test-clubbaas-krant.mjs"]]);
+await Promise.all(tests.map(async ([naam, f, ...arg]) => {
+  const t = Date.now(), r = await draai([f, ...arg]); console.log((r.code ? "FOUT  " : "goed  ") + naam + " (" + Math.round((Date.now() - t) / 1000) + " s)");
   if (r.code) fouten.push(naam + ":\n" + r.uit.trim().split("\n").slice(-12).map(x => "    " + x.slice(0, 240)).join("\n"));
 }));
 console.log("Grootte (gzip): " + lijst.filter(f => /clubbaas/.test(f) && /^leer/.test(f)).concat("leermiddelen/clubbaas.css").map(f => path.basename(f) + " " + Math.round(gzipSync(lees(f)).length / 1000) + " kB").join(", "));

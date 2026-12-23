@@ -14,6 +14,7 @@
   function esc(t){ return K.esc(t); }
   function tel(n, een, meer){ return n + ' ' + (n === 1 ? een : meer); }
   function logo(c, m){ return C.clubLogo(c, m); }
+  function ic(oud, naam, maat){ return K.ic ? K.ic(oud, naam, maat) : oud; }
   function groot(t){ t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
   function gezicht(naam, m, pos){
     var c = K.club, t = c.tenues || (C.tenues ? C.tenues(c) : null), kit = t && (pos === 'KEE' && t.keeper ? t.keeper : t.thuis);
@@ -36,7 +37,7 @@
           '<span>' + tel(g.p, 'punt', 'punten') + ': ' + g.w + ' gewonnen, ' + g.g + ' gelijk, ' + g.v + ' verloren. Doelpunten ' + g.dv + '-' + g.dt + '.</span>' +
           '<span>' + [g.topscorer ? 'Topscorer: ' + esc(g.topscorer.naam) + ' (' + g.topscorer.g + ')' : '', g.doel && g.doel.ok ? 'Doel gehaald: ' + esc(g.doel.naam.toLowerCase()) : '', na || '', g.naam !== b.naam ? 'Toen heette je club ' + esc(g.naam) : ''].filter(Boolean).join(' &middot; ') + '</span></div></li>';
       }).join('') + '</ol>' +
-      '<h4>Prijzen</h4>' + (b.prijzen.length ? '<ul class="bk-prijzen">' + b.prijzen.slice(0, max).map(function(p){ return '<li><i class="' + esc(p.soort) + '" aria-hidden="true">' + (p.soort === 'gala' || p.soort === 'week' ? '&#9733;' : p.soort === 'zilver' ? '2' : p.soort === 'brons' ? '3' : '1') + '</i><span><b>' + esc(p.titel) + '</b>' + (p.sz ? '<small>seizoen ' + p.sz + '</small>' : '<small>dit schooljaar</small>') + '</span></li>'; }).join('') + '</ul>' + (b.prijzen.length > max ? '<p class="bk-los">En nog ' + (b.prijzen.length - max) + ' in je prijzenkast.</p>' : '')
+      '<h4>Prijzen</h4>' + (b.prijzen.length ? '<ul class="bk-prijzen">' + b.prijzen.slice(0, max).map(function(p){ return '<li><i class="' + esc(p.soort) + '" aria-hidden="true">' + (p.soort === 'gala' || p.soort === 'week' ? ic('&#9733;', 'ster', 20) : p.soort === 'zilver' ? '2' : p.soort === 'brons' ? '3' : '1') + '</i><span><b>' + esc(p.titel) + '</b>' + (p.sz ? '<small>seizoen ' + p.sz + '</small>' : '<small>dit schooljaar</small>') + '</span></li>'; }).join('') + '</ul>' + (b.prijzen.length > max ? '<p class="bk-los">En nog ' + (b.prijzen.length - max) + ' in je prijzenkast.</p>' : '')
         : '<p class="bk-los">Dit schooljaar kwam er nog geen prijs in de kast. Volgend schooljaar krijg je nieuwe kansen.</p>') +
       (vakkenVoorop(b) ? '<h4>Wat je leerde</h4>' + vakLijst(b.vakken, 'h5') : '');
   }
@@ -64,7 +65,7 @@
   /* 4. per vak wat goed gaat */
   function vakLijst(l, h){
     var som = function(x, max){ return esc(x.slice(0, max).join(', ')) + (x.length > max ? ' en nog ' + (x.length - max) : ''); };
-    return '<div class="bk-vakken">' + l.map(function(v){ return '<div><' + h + '>' + esc(VAK[v.vak] || v.vak) + '</' + h + '>' + (v.goed.length ? '<p class="goed"><i aria-hidden="true">&#10003;</i><span><b>Gaat goed:</b> ' + som(v.goed, 5) + '</span></p>' : '') + (v.bezig.length ? '<p><b>Mee bezig:</b> ' + som(v.bezig, v.goed.length ? 2 : 3) + '</p>' : v.goed.length ? '' : '<p>' + tel(v.n, 'vraag', 'vragen') + ' beantwoord</p>') + '</div>'; }).join('') + '</div>' +
+    return '<div class="bk-vakken">' + l.map(function(v){ return '<div><' + h + '>' + esc(VAK[v.vak] || v.vak) + '</' + h + '>' + (v.goed.length ? '<p class="goed"><i aria-hidden="true">' + ic('&#10003;', 'goed', 20) + '</i><span><b>Gaat goed:</b> ' + som(v.goed, 5) + '</span></p>' : '') + (v.bezig.length ? '<p><b>Mee bezig:</b> ' + som(v.bezig, v.goed.length ? 2 : 3) + '</p>' : v.goed.length ? '' : '<p>' + tel(v.n, 'vraag', 'vragen') + ' beantwoord</p>') + '</div>'; }).join('') + '</div>' +
       (l.some(function(v){ return v.goed.length; }) ? '<p class="bk-los">Gaat goed: van je laatste 10 antwoorden waren er minstens 8 goed.</p>' : '');
   }
   function blad4(b){

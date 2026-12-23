@@ -9,6 +9,7 @@
      node server/test-clubbaas-seizoen.mjs --server=C:/pad/server/clubbaas.js      een andere (oude) versie van de server
      node server/test-clubbaas-seizoen.mjs --volg="Naam"        elke wissel van club van een speler laten zien
      node server/test-clubbaas-seizoen.mjs --clubs=45         een ander aantal clubs bij de start (29 is gewoon); met 27 of 45 is seizoen 1 eerder dan 20 februari klaar
+     node server/test-clubbaas-seizoen.mjs --laat=2027-02-01   een leerling die pas dan instapt
      node server/test-clubbaas-seizoen.mjs --hype=C:/pad      de gegevens van de shows op weg naar seizoen 2 als json bewaren, om de pagina mee te bekijken
      node server/test-clubbaas-seizoen.mjs --streng             ook bekende fouten geven code 1
 
@@ -314,7 +315,7 @@ function seizoenKijken(voor, na){
   }
   klopt(e.per[na.kampioen.id].plek === Math.min(...clubs.filter(id => e.per[id].div === nrs[0]).map(id => e.per[id].plek)), "kampioen staat niet bovenaan", na.kampioen.id);
   /* iedereen precies een keer thuis en een keer uit: P * (P - 1) wedstrijden per divisie */
-  nrs.forEach(k => { const P = Math.max(voor.divs[k].p || R.perDivisie, voor.divs[k].clubs.length), n = Object.values(paren[voor.seizoen + ":" + k] || {}).reduce((a, b) => a + b, 0); klopt(n === P * (P - 1), "programma niet compleet", "divisie " + k + ": " + n + " wedstrijden, hoort " + P * (P - 1)); });
+  nrs.forEach(k => { const P = Math.max(voor.divs[k].p || R.perDivisie, voor.divs[k].clubs.length), n = Object.values(paren[voor.seizoen + ":" + k] || {}).reduce((a, b) => a + b, 0); klopt(n === P * (P - 1) || (LAAT && voor.divs[k].clubs.indexOf("laat1") >= 0 && n >= (P - 1) * (P - 2)), "programma niet compleet", "divisie " + k + ": " + n + " wedstrijden, hoort " + P * (P - 1)); });
   Object.keys(lg.divs).forEach(k => klopt(Object.values(lg.divs[k].st).every(s => !s.p && !s.dv && !s.dt), "nieuw seizoen begint niet op nul", "divisie " + k));
   klopt(C.dagVan(nu) <= C.SEIZOENKLAAR[voor.seizoen], "seizoen te laat klaar", C.dagVan(nu) + ", hoort uiterlijk " + C.SEIZOENKLAAR[voor.seizoen]);
   console.log("  seizoen " + voor.seizoen + " klaar op " + klok(nu) + ": " + Object.keys(verhuisd).length + " clubs wisselen van divisie, extra speeldagen: " + ((lg.extra || []).join(", ") || "geen"));
@@ -437,7 +438,8 @@ console.log("Clubbaas, een heel seizoen met " + (ECHT ? "de echte voetbalmotor" 
 for (let i = 0; i < +waarde("--clubs", 29); i++) await begin("k" + i, "Proefclub " + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] + (i > 25 ? "b" : ""));
 ACTIEF = clubs.slice(0, 5).concat(clubs.slice(16, 22));
 for (const id of [clubs[0], clubs[17], clubs[25]]){ const j = await vraagAan(id, "/push", { sub: { endpoint: ABONNEMENT.endpoint + id, keys: ABONNEMENT.keys } }); klopt(j.ok, "meldingen aanzetten", j.fout || ""); }
-const ploeg = reeks(ZAAD * 13), LATER = Date.UTC(2026, 11, 9, 8, 30); let stapten = false, maand = "", vorigeLg = null;
+const LAAT = waarde("--laat", "") ? Date.parse(waarde("--laat", "") + "T09:00:00Z") : 0;
+const ploeg = reeks(ZAAD * 13), LATER = Date.UTC(2026, 11, 9, 8, 30); let stapten = false, laatIn = false, maand = "", vorigeLg = null;
 const bezoekers = n => { const l = []; for (let i = 0; i < n; i++) l.push(kies(ploeg, clubs)); return [...new Set(l)]; };
 rustig(); vorige = foto();
 while (nu < EIND){
@@ -454,6 +456,14 @@ while (nu < EIND){
         Object.keys(na).forEach(k => { const v = voor[k] || [0, 0], s = "1:" + k, o = verschuiving[s] || [0, 0]; verschuiving[s] = [o[0] + na[k][0] - v[0], o[1] + na[k][1] - v[1]]; });
       }
       console.log("  " + klok(nu) + "  twee clubs stappen in; het seizoen duurt nu " + LG().rondes + " rondes, extra speeldagen: " + ((LG().extra || []).join(", ") || "geen"));
+    }
+    /* --laat=2027-02-01: een leerling die laat instapt. Het seizoen mag er niet door uitlopen voorbij de dag waarop het klaar moet zijn */
+    if (LAAT && !laatIn && nu >= LAAT){
+      laatIn = true; const voor = balans(), was = LG().rondes; await begin("laat1", "Late Instapper"); const na = balans();
+      Object.keys(na).forEach(k => { const v = voor[k] || [0, 0], s = LG().seizoen + ":" + k, o = verschuiving[s] || [0, 0]; verschuiving[s] = [o[0] + na[k][0] - v[0], o[1] + na[k][1] - v[1]]; });
+      const lg = LG(), over = lg.rondes - lg.ronde, dagen = C.speeldagenTot(nu, C.SEIZOENKLAAR[lg.seizoen]).length;
+      console.log("  " + klok(nu) + "  een late club stapt in: van " + was + " naar " + lg.rondes + " rondes, nog " + over + " te spelen op " + dagen + " dagen");
+      klopt(over <= dagen, "het seizoen loopt uit door een late club", over + " rondes op " + dagen + " dagen");
     }
     for (const id of u === 13.5 ? ACTIEF : ACTIEF.filter(() => ploeg() < 0.3)) await doe(id);
     for (const id of bezoekers(3)) await langs(id, true);

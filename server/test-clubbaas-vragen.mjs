@@ -32,6 +32,9 @@ const doe = (o, p, b) => o.fetch(new Request("https://club" + p, { method: "POST
 const lees = (o, p) => o.fetch(new Request("https://club" + p)).then(r => r.json());
 const bank = () => { const l = Array.from({ length: 60 }, (_, i) => ({ v: "vraag " + i, o: ["goed " + i, "a", "b", "c"], g: 0, n: 1 + i % 2, t: i % 3 ? "x" : "y", u: "uitleg " + i })); l.delen = { x: "deel x", y: "deel y" }; return l; };
 
+/* een nieuwe clubnaam gaat door het strengere filter; gewone namen mogen, ook met accenten en Turkse of Poolse letters */
+for (const naam of ["Динамо Kiev", "FC \u{1F525}", "\u5350 FC", "FC kut", "K\u00FBt FC", "!!", "a"]) klopt((await doe(obj("c:naam"), "/start", { naam, k1: "#204ECF", k2: "#EA9836", logo: "voetbal", id: "naam" })).fout, "deze clubnaam mag niet: " + naam);
+for (const [i, naam] of ["1. FC K\u00F6ln", "A\u011Fr\u0131 Spor", "\u0141\u00F3d\u017A", "S.V. \u2019t Hof", "De Leeuwen 2.0", "Ajax & Co!"].entries()) klopt(!(await doe(obj("c:goed" + i), "/start", { naam, k1: "#204ECF", k2: "#EA9836", logo: "voetbal", id: "goed" + i })).fout, "deze clubnaam mag wel: " + naam);
 const a = obj("c:a"); await doe(a, "/start", { naam: "Proefclub", k1: "#204ECF", k2: "#EA9836", logo: "voetbal", id: "a" });
 klopt(a.tm && a.tm.div, "de club is niet gestart");
 ["reken", "ned"].forEach(v => { a.vragen[v] = bank(); a.open[v] = {}; a.waarom[v] = {}; });

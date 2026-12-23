@@ -873,7 +873,7 @@ function maakToon($, luister){
       if (o.sluit) o.sluit(); if (dan) dan(); else if (van && van.isConnected && document.activeElement === document.body) van.focus({ preventScroll: true });
     }
     w.className = 'atl'; w.dataset.muis = ''; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Clubatelier'); w.style.cssText = 'position:fixed;inset:0;z-index:1100;background:var(--bg,#F3EEE7)'; w.toggleAttribute('data-donker', donker()); w.tabIndex = -1;
-    nu = ik; ik.o = o; ik.w = w; plek.appendChild(w); doc.style.overflow = 'hidden'; w.focus({ preventScroll: true });
+    nu = ik; ik.o = o; ik.w = w; ik.dicht = dicht; plek.appendChild(w); doc.style.overflow = 'hidden'; w.focus({ preventScroll: true });
     /* de rest van de pagina is even niet te bereiken, ook niet met de tabtoets of een schermlezer */
     for (var el = w; el && el !== document.body; el = el.parentElement) [].forEach.call(el.parentElement ? el.parentElement.children : [], function(x){ if (x !== el && !x.inert && !/^(SCRIPT|STYLE|LINK|DIALOG)$/.test(x.tagName)){ x.inert = true; stilgezet.push(x); } });
     try {
@@ -888,5 +888,5 @@ function maakToon($, luister){
       await kamer.begin(); if (nu === ik){ var l = $('laden'); if (l) l.remove(); } return nu === ik;
     } catch (e){ console.error(e); if (nu === ik) { var s = o.sluit; o.sluit = null; dicht(); o.sluit = s; } return false; }
   }
-  window.ATELIER = { open: open, isOpen: function(){ return !!nu; }, vuil: function(){ return !!(nu && nu.kamer && nu.kamer.anders()); }, magWeg: function(dan){ if (!nu || !nu.kamer) return dan && dan(); nu.kamer.vraagWeg(dan); }, ververs: function(c){ if (nu && nu.kamer) nu.kamer.ververs(c); } };
+  window.ATELIER = { open: open, isOpen: function(){ return !!nu; }, vuil: function(){ return !!(nu && nu.kamer && nu.kamer.anders()); }, /* laadt het atelier nog, dan is er niets te bewaren: meteen dicht. Alleen dan() roepen gaf een rondje zonder eind, want isOpen() bleef waar */ magWeg: function(dan){ if (!nu) return dan && dan(); if (!nu.kamer) return nu.dicht(dan); nu.kamer.vraagWeg(dan); }, ververs: function(c){ if (nu && nu.kamer) nu.kamer.ververs(c); } };
 })();

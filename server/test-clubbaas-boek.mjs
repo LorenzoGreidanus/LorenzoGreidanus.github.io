@@ -42,6 +42,7 @@ klopt(a.tm && a.tm.div, "de club is niet gestart");
   klopt(t && t.deel === "procenten" && t.reden.length === 80 && !/[<>]/.test(t.reden), "de tip klopt niet " + JSON.stringify(t));
   klopt(C.dagVan(t.tot - 1000) === "2027-05-16" && C.dagVan(t.tot) === "2027-05-17" && C.tipNu(t.tot - 1) && !C.tipNu(t.tot), "de tip vervalt niet op zondag om middernacht");
   klopt((await zet({ vak: "reken", tp: "weg" })).fout && (await zet({ vak: "klei" })).fout && /woord "kut"/.test((await zet({ vak: "reken", reden: "wat een kut vak" })).fout) && C.tipNu().deel === "procenten", "een foute tip komt erdoor");
+  { const w = await zet({ vak: "reken", reden: "wat een kut vak" }); klopt(w.toch === 1, "de docent krijgt geen keuze om de tip toch te plaatsen"); const g = await zet({ vak: "reken", tp: "procent", reden: "Toets over de Holocaust", toch: 1 }); klopt(g.inst && g.inst.updates.tip.reden === "Toets over de Holocaust", "toch klaarzetten lukt niet"); }
   const naar = await lees(a, "/lees?licht=1"); klopt(naar.liga.updates.tip && naar.liga.updates.tip.vak === "reken", "de tip komt niet bij de club"); klopt(a.tm.upd && a.tm.upd.tip, "de club onthoudt de tip niet voor na het inslapen");
   klopt(!("tip" in (await doe(liga, "/liga/updates")).updates), "de tip staat op de openbare roadmap");
   /* meedoen levert evenveel op: dezelfde vraag met en zonder tip */

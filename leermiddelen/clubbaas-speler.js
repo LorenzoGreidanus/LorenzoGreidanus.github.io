@@ -948,7 +948,7 @@ window.CBSPELER = function(ctx){
       var per = [{}, {}], kort = function(n){ var d = String(n || '').split(' '); return d.length > 1 ? d.slice(1).join(' ') : d[0]; };
       (sim.momenten || []).forEach(function(x){ if (x.s !== 'goal') return; var n = kort(x.naam || (namen[x.k] || [])[x.sp]); (per[x.k][n] = per[x.k][n] || []).push(x.m + "'"); });
       var kant = function(k){ return Object.keys(per[k]).map(function(n){ return esc(n) + ' <small>' + per[k][n].join(', ') + '</small>'; }).join('<br>'); };
-      return kant(0) || kant(1) ? '<div class="cb-tv-makers"><span>' + kant(0) + '</span><i>\u26bd</i><span>' + kant(1) + '</span></div>' : '';
+      return kant(0) || kant(1) ? '<div class="cb-tv-makers"><span>' + kant(0) + '</span><i>' + (window.CBKERN && CBKERN.ic ? CBKERN.ic('\u26bd', 'wedstrijd', 16) : '\u26bd') + '</i><span>' + kant(1) + '</span></div>' : '';
     }
     function paneelHtml(soort, s, nr){
       var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0], vg = [0, 0];
