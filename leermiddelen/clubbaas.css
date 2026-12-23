@@ -62,7 +62,8 @@
 .cb-groot{font-size:2rem;font-weight:700;text-align:center;padding:6px 0}
 .cb-vraagvak{min-height:440px;padding:26px 30px;gap:18px}.cb-label{display:inline-block;padding:4px 10px;border-radius:999px;background:rgb(var(--op) / .08);font-size:.75rem;color:var(--zacht);font-style:normal}
 .cb-vraag{font-size:1.45rem;font-weight:600;line-height:1.35;margin:0;max-width:62ch}
-.cb-vraagbeeld svg{max-width:320px;max-height:220px;display:block;background:#FBF6F1;border-radius:12px;padding:8px}
+/* het vlak is altijd licht, dus de tekening ook altijd donker: een klok is getekend in currentColor en was in het donkere thema onzichtbaar */
+.cb-vraagbeeld svg{max-width:320px;max-height:220px;display:block;background:#FBF6F1;color:#14224C;border-radius:12px;padding:8px}
 .cb-opties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cb-optie{min-height:64px;text-align:left;padding:10px 18px;border-radius:16px;border:2px solid #2F3C78;background:rgb(var(--op) / .04);color:var(--ink);font:500 1.02rem Poppins,sans-serif;cursor:pointer;display:flex;align-items:center;gap:12px}
 .cb-optie b{color:var(--zacht);font-weight:600}.cb-optie:hover:not([disabled]){border-color:var(--link)}
