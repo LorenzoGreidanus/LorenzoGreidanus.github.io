@@ -146,6 +146,13 @@
     return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
   }
   function updateAan(id, t){ return (t == null ? Date.now() : t) >= updateT(id); }
+  /* (v794) de trailer over de komende updates: vanzelf bij het openen vanaf maandag 4 januari 2027 om 08.00 uur, tot het stadion in 3D er is.
+     Hij noemt vier datums. Verschuift er een in beheer, dan klopt hij niet meer en blijft hij weg */
+  var TRAILER = { van: Date.UTC(2027, 0, 4, 7), tot: Date.UTC(2027, 0, 8, 13), bij: ['2.0.1', '2.1', '2.2', '2.3'] };
+  function trailerAan(t){
+    t = t == null ? Date.now() : t;
+    return t >= TRAILER.van && t < TRAILER.tot && TRAILER.bij.every(function(id){ var u = UPDATES.filter(function(x){ return x.id === id; })[0], w = updateT(id); return !!u && (w <= t || w === u.t); });
+  }
   /* (2.1) vier onderdelen kunnen los uit, ook als de update open is: beheer bewaart dat in lg.inst.updates.delen ({ goals: 0 } is uit), zodat het
      overal meereist waar het schema meegaat. Weet de pagina het (nog) niet, dan staan ze aan. De intro hoort niet bij een datum */
   var LOSDELEN = [['stadion', 'Stadion in 3D'], ['goals', 'Goals in 3D'], ['intro', 'Nieuwe wedstrijdintro'], ['atelier', 'Clubatelier']];
@@ -1197,7 +1204,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

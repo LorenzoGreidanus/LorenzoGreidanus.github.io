@@ -1357,7 +1357,31 @@
     var gesp = ((liga && liga.programma) || []).filter(function(r){ return !r.niet && !r.t && !r.vrij && r.uitslag; }).length;
     return gesp > 3 ? null : g;
   }
+  /* (v794) de trailer over de komende updates gaat voor alles, een keer per apparaat. Een club van vandaag begint gewoon met spelen */
+  function trailerAan(){ return !!(C.trailerAan && C.trailerAan(nu())); }
+  function trailerNieuw(){ return trailerAan() && ls('cb-updtrailer') !== '1' && !(club.gemaakt && nu() - club.gemaakt < 36e5); }
+  var trailerWacht = false;
+  function trailerOpen(van){
+    if (trailerWacht) return; laad.trailer = true; var bezig = false, tik = function(){ bezig = true; };
+    if (!van) ['pointerdown', 'keydown'].forEach(function(n){ document.addEventListener(n, tik, { once: true, capture: true }); });
+    if (window.CBTRAILER) return ga(); trailerWacht = true;
+    function ga(){
+      /* deed de leerling al iets terwijl hij laadde, of staat er iets anders open? Dan wacht hij tot het clubhuis weer in beeld is */
+      ['pointerdown', 'keydown'].forEach(function(n){ document.removeEventListener(n, tik, { capture: true }); });
+      if (!van && ((bezig && !trailerVrij()) || $('cbKlaag') || document.querySelector('dialog[open]'))){ laad.trailer = false; naKaartje(); return; }
+      ls('cb-updtrailer', '1'); if (bordModus){ var pz = $('cbPauze'); if (pz && pz.textContent === 'Pauze') pz.click(); }
+      window.CBTRAILER.open({ van: van, bord: bordModus ? 1 : 0, klaar: bordModus ? null : naKaartje });
+    }
+    var el = document.createElement('script'); el.src = 'clubbaas-trailer.js';
+    el.onload = function(){ trailerWacht = false; if (window.CBTRAILER) ga(); };
+    el.onerror = function(){ trailerWacht = false; el.remove(); if (van) melding('De trailer laden lukte niet. Probeer het straks nog eens.'); };
+    document.head.appendChild(el);
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-updtrailer]'); if (b) trailerOpen(b); });
+  /* staat er niets anders open en is de leerling niet met een vraag of wedstrijd bezig? */
+  function trailerVrij(){ return document.visibilityState === 'visible' && scherm === 'huis' && !$('cbKlaag') && !document.querySelector('.cb-ronde, .cb-lot, dialog[open], .cp-bordlaag') && !(window.ATELIER && ATELIER.isOpen()); }
   function eersteVenster(){
+    if (trailerNieuw()) return 'trailer';
     if (club.welkom) return 'welkom';
     if (club.cadeau && !club.cadeau.open) return 'cadeau';
     /* is de laatste wedstrijd nog niet gekeken, dan verklapt het overzicht de uitslag: dan blijft het een kaartje */
@@ -3804,6 +3828,7 @@
     var n = v ? Math.round((Date.parse(C.dagVan(C.updateT(v.id))) - Date.parse(C.dagVan(nu()))) / 864e5) : 0;
     d.id = 'cbRoadmap'; d.className = 'cb-update cb-roadvenster'; d.setAttribute('aria-labelledby', 'cbRoadKop');
     d.innerHTML = '<div class="cb-rij"><h2 id="cbRoadKop">Wat komt er nieuw?</h2><button type="button" class="cb-knop cb-rand cb-smal" data-roaddicht>Sluiten</button></div>' +
+      (trailerAan() ? '<p><button type="button" class="cb-knop cb-oker cb-smal" data-updtrailer>Bekijk de trailer</button></p>' : '') +
       (v ? '<p class="cb-roadtel"><span>De volgende update is <b>' + esc(v.naam) + '</b>.</span><strong>' + (n <= 0 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Nog ' + n + ' dagen') + '</strong></p>' : '') +
       '<div class="cb-roadlijst">' + C.UPDATES.map(function(u){
         var t = C.updateT(u.id), open = t <= nu(), eerst = v && v.id === u.id;
@@ -4045,7 +4070,8 @@
          start niet meer vanzelf: een nieuwe club vindt hem in Wat nu?, iedereen via 'rondleiding' en Zo werkt het. */
       if (!laad.cadeau){ laad.cadeau = true;
         var v0 = laad.venster, af0 = function(){ laad.vensterAf = true; }, straks = function(f, ms){ setTimeout(function(){ metCss(f); }, ms); };
-        if (v0 === 'welkom') straks(function(){ af0(); welkomAuto(); }, 1500);
+        if (v0 === 'trailer') straks(function(){ af0(); trailerOpen(); }, 500);   /* ook op Vragen of Wedstrijden: de pagina is net open, er loopt nog niets */
+        else if (v0 === 'welkom') straks(function(){ af0(); welkomAuto(); }, 1500);
         else if (v0 === 'cadeau') straks(function(){ af0(); cadeauAuto(); }, 1400);
         else if (v0 === 'szov') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') szOverzicht(); else naKaartje(); }, 700);
         else if (v0 === 'update') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') watIsNieuw(); else naKaartje(); }, 700);
@@ -4059,6 +4085,8 @@
   setInterval(function(){
     if (!club) return;
     var t = nu(), updId = updateNu().id;
+    /* stond Clubbaas al open toen het 08.00 uur werd? Dan opent de trailer zodra het clubhuis in beeld staat */
+    if (laad.vensterAf && !laad.trailer && trailerNieuw() && (laad.venster === 'trailer' || t - C.TRAILER.van < 30 * 60000) && trailerVrij()){ laad.trailer = true; trailerOpen(); }
     if (updZien !== updId){ if (updZien !== null) updOp = t + 1500 + Math.random() * 6000; updZien = updId; }
     /* slotfase van een veiling: elke 10 seconden de stand ophalen, zodat je een bod en een verlenging meteen ziet */
     if (scherm === 'transfers' && !veilHaal && document.visibilityState === 'visible' && t - veilGehaald > 10000 && veilLijst.some(function(v){ return !v.klaar && v.eind - t < 15 * 60000 && v.eind - t > -60000; })){
@@ -4316,7 +4344,7 @@
       (j.divisies && j.divisies.length > 1 ? '<label class="cb-bord-div"><select id="cbBordDiv" aria-label="Divisie">' + j.divisies.map(function(d){ return '<option value="' + d + '"' + (d === j.div ? ' selected' : '') + '>' + C.divNaam(d) + '</option>'; }).join('') + '</select></label>' : '<span class="cb-bord-div">' + C.divNaam(j.div) + '</span>');
   }
   /* de shows op weg naar seizoen 2, alleen als ze klaarstaan voor deze divisie */
-  function bordShows(j){ var s = j.show || {}; return [['slotdag', 'Slotdag'], ['indeling', 'Nieuwe indeling'], ['trailer', 'Trailer seizoen 2']].filter(function(x){ return s[x[0]]; }).map(function(x){ return '<button type="button" class="cb-knop cb-bord-lot" data-chopen="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
+  function bordShows(j){ var s = j.show || {}; return (trailerAan() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer>Trailer updates</button>' : '') + [['slotdag', 'Slotdag'], ['indeling', 'Nieuwe indeling'], ['trailer', 'Trailer seizoen 2']].filter(function(x){ return s[x[0]]; }).map(function(x){ return '<button type="button" class="cb-knop cb-bord-lot" data-chopen="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
   /* clubbaas.html?bord=1&show=trailer (of indeling, slotdag) opent de show meteen, met een startknop */
   var bordShow = (location.search.match(/[?&]show=(trailer|indeling|slotdag)\b/) || [])[1] || '';
   var bordBegon = 0;

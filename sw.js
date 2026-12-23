@@ -20,7 +20,7 @@
 
    Wat hij niet aanraakt: de spelkamers en het klassement (/api/, /ws/, /q),
    want die moeten altijd live zijn. */
-var VERSIE = "v793";
+var VERSIE = "v794";
 /* KERN en VAST horen bij een versie. VOORRAAD niet: daar staan de pagina's en
    scripts die van het net kwamen, en die worden bij elk bezoek ververst (eerst
    het net). Vroeger hoorde ook die bij een versie, en dan was na elke nieuwe
@@ -78,7 +78,8 @@ self.addEventListener("activate", function(e){
 
 function nooitBewaren(url){
   return url.pathname.indexOf("/api/") === 0 || url.pathname.indexOf("/ws/") === 0 || url.pathname === "/q" || url.pathname.indexOf("/q/") === 0 ||
-         url.pathname === "/sw.js";
+         url.pathname === "/sw.js" ||
+         /\.(mp4|webm)$/i.test(url.pathname);   /* video komt in stukken van de server en hoort niet in de voorraad */
 }
 function vast(url){
   return /\.(woff2?|ttf|otf|png|jpg|jpeg|gif|webp|ico)$/i.test(url.pathname) || url.pathname.indexOf("/leermiddelen/vlaggen/") === 0 ||

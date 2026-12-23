@@ -35,6 +35,7 @@ export { Clubbaas } from "./clubbaas.js";
 import { behandel as clubbaasBehandel } from "./clubbaas.js";
 import { behandel as accountBehandel, ingelogd as accountIngelogd, mogelijk as accountMogelijk, isEigenaar, naamVan as accountNaam, kenmerkVan as accountKenmerk, vanSchool as accountVanSchool, eigenaarVan as accountEigenaar, zorgVoorCode as accountZorgVoorCode, verhuisCode as accountVerhuisCode } from "./account.js";
 import { behandel as pmtBehandel } from "./pmt.js";
+import { videoDeel } from "./video.js";
 const KLASSEMENTEN = { toren: true, zwaard: true, dag: true, mijnwerker: true, poortrace: true, kaarttoren: true, torendag: true };   /* dag en torendag: per datum een lijst, dag-2026-09-19 */
 /* de klassementen die per datum gaan: de Dagelijkse uitdaging en de daguitdaging van Torenverdediging */
 const PER_DAG = { dag: true, torendag: true };
@@ -706,6 +707,7 @@ async function verdeel(req, env, ctx){
     if (p.startsWith("/api/") || p.startsWith("/ws/")) return json({ fout: "onbekend" }, 404);
     /* een map vraagt om zijn index.html, precies zoals GitHub Pages dat deed */
     if (p.endsWith("/")) return env.ASSETS.fetch(new Request(url.origin + p + "index.html" + url.search, req));
+    if (p.endsWith(".mp4")) return videoDeel(req, () => env.ASSETS.fetch(new Request(url.origin + p)));
     if (p === "/leermiddelen") return Response.redirect(url.origin + "/leermiddelen/" + url.search, 301);
     return env.ASSETS.fetch(req);
 }
