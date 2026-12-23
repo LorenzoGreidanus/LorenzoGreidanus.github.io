@@ -756,7 +756,10 @@ window.CBINTRO = (function(){
     { var os = el.querySelectorAll('.cbi-opst span'); os[0].textContent = thuis.naam || ''; os[1].textContent = uit.naam || ''; }
     houder.appendChild(el);
     var cv = el.querySelector('canvas'), gl = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl');
-    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); laatLos(gl); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar({ opst: opstGezien }); }
+    /* (snel 3) zolang de intro alles bedekt hoeft de browser het veld eronder niet te tekenen */
+    var gedekt = false;
+    function dek(aan){ if (gedekt === aan) return; gedekt = aan; if (houder.classList.contains('cb-lens')) houder.classList.toggle('cb-introkaan', aan); }
+    function einde(stil){ if (klaar) return; klaar = true; gestopt = true; dek(false); cancelAnimationFrame(raf); el.classList.add('weg'); setTimeout(function(){ el.remove(); laatLos(gl); }, stil === true ? 0 : 450); if (o.opKlaar && stil !== true) o.opKlaar({ opst: opstGezien }); }
     /* mislukt het meteen, dan toch hetzelfde soort teruggave */
     function niets(){ einde(); return { stop: einde, teken: function(){}, pauze: function(){}, el: el, weg: function(){ return 'geen'; }, DUUR: o.kort ? K_DUUR : DUUR }; }
     if (!gl) return niets();
@@ -992,6 +995,7 @@ window.CBINTRO = (function(){
     var A0 = 0;
     function teken(t){
       if (o.kort) t = naarLang(t); if (klaar) return;
+      dek(t < LAND_E - 0.5);
       A0 = modus === 'nieuw' || o.kort && +o.niv === 1 ? 1.9 : 0;
       var lg = 0;
       if (!land.mislukt && t >= LAND_E){

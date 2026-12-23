@@ -29,7 +29,8 @@
 <link rel="stylesheet" href="eigen.css">
 <script src="/vangnet.js" defer></script>
 <script src="/leermiddelen/merk.js" defer></script>
-<link rel="stylesheet" href="clubbaas.css">
+<!-- (snel, stap 6) eerst de kern (gemaakt door server/maak-kern.mjs), de volledige clubbaas.css haalt clubbaas.js op (metCss) -->
+<link rel="stylesheet" href="clubbaas-kern.css" id="cbKern">
 </head>
 <body>
 <a class="sronly" href="#main">Naar de inhoud</a>
@@ -75,18 +76,18 @@
   <p class="cb-melding" id="cbMelding" role="status" hidden></p>
 </main>
 
+<!-- (snel, stap 5) avatar.js, schema.js, rekenmachine.js, topo-vraag.js en geluid.js laadt clubbaas.js zelf, na het eerste scherm (zie metBij) -->
 <script src="thema.js"></script>
 <script src="profiel.js"></script>
-<script src="avatar.js"></script>
 <script src="clubbaas-data.js"></script>
 <script src="clubbaas-tenue.js"></script>
 <script src="clubbaas-embleem.js"></script>
 <script src="clubbaas-iconen.js"></script>
-<script src="schema.js"></script>
-<script src="rekenmachine.js"></script>
-<script src="topo-vraag.js"></script>
-<script src="geluid.js"></script>
 <script src="clubbaas-teken.js"></script>
 <script src="clubbaas.js"></script>
+<script>
+/* (snel) valt het net weg, dan kan de service worker een oude clubbaas.js bij deze pagina geven. Die haalt de rest niet zelf op: dan doen we het hier */
+if(window.CBKERN&&!CBKERN.metCss){(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='clubbaas.css';document.head.appendChild(l);['avatar','schema','rekenmachine','topo-vraag','geluid'].forEach(function(n){var s=document.createElement('script');s.src=n+'.js';s.async=false;if(n==='avatar')s.onload=function(){try{if(CBKERN.club&&!document.querySelector('dialog[open]'))CBKERN.naar(CBKERN.scherm,'stil');}catch(e){}};document.head.appendChild(s);});})();}
+</script>
 </body>
 </html>

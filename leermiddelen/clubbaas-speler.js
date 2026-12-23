@@ -1,3 +1,12 @@
+/* (snel 9) hoe scherp een goal in 3D getekend wordt: 1, 0,7 of 0,5 keer de beeldpunten, en 0 is uit. duren: de tijd tussen 24 beelden, eigen: de tekentijd
+   van een beeld, nu: de trede van nu. Pas bij minder dan 28 beelden per seconde een trede omlaag. Loopt alles precies even traag terwijl het tekenen zelf
+   weinig kost, dan houdt het apparaat zich in (spaarstand) en helpt minder scherp niet */
+window.CB3DTREDE = function(duren, eigen, nu){
+  if (duren.length < 24) return nu;
+  var d = duren.slice().sort(function(a, b){ return a - b; }), n = d.length;
+  if (d[n >> 1] <= 36 || (eigen < 8 && d[n - 4] - d[3] < 4)) return nu;
+  return nu > 0.7 ? 0.7 : nu > 0.5 ? 0.5 : 0;
+};
 /* Clubbaas: de herhaling van een wedstrijd (stadion, veld en spelers). Los van clubbaas.js; die geeft de eigen club mee. */
 window.CBSPELER = function(ctx){
   'use strict';
@@ -994,13 +1003,14 @@ window.CBSPELER = function(ctx){
     }
     /* alleen schrijven wat echt verandert: elke schrijfactie (ook met dezelfde waarde) laat de browser de opmaak opnieuw
        uitrekenen, en met 22 spelers per beeld was dat het grootste deel van de rekentijd. st.wijzig zegt of er iets veranderde. */
-    function zetS(el, eig, v){ var b = el.cbSt || (el.cbSt = {}); if (b[eig] === v) return false; b[eig] = v; el.style[eig] = v; st.wijzig = true; return true; }
+    /* (snel 3) st.stilDom: een goal in 3D ligt er helemaal overheen, dus het veld eronder blijft staan zoals het stond */
+    function zetS(el, eig, v){ if (st.stilDom) return false; var b = el.cbSt || (el.cbSt = {}); if (b[eig] === v) return false; b[eig] = v; el.style[eig] = v; st.wijzig = true; return true; }
     function zetA(el, eig, v){ var b = el.cbAt || (el.cbAt = {}); if (b[eig] === v) return; b[eig] = v; el.setAttribute(eig, v); st.wijzig = true; }
     function zetK(el, naam, aan){ var b = el.cbKl || (el.cbKl = {}); aan = !!aan; if (b[naam] === aan || (!aan && b[naam] === undefined)) return; b[naam] = aan; el.classList.toggle(naam, aan); st.wijzig = true; }
     function zetH(el, weg){ weg = !!weg; if (el.hidden !== weg){ el.hidden = weg; st.wijzig = true; } }
     function zetT(el, tekst){ if (el.cbTk !== tekst){ el.cbTk = tekst; el.textContent = tekst; st.wijzig = true; } }
     /* een speler of schaduw vervaagt: de overgang staat alleen aan zolang hij nodig is (een overgang op elke speler maakt elk beeld duurder) */
-    function vaag(el, v){ if ((el.cbSt && el.cbSt.opacity || '') === v) return; el.classList.add('vaagt'); zetS(el, 'opacity', v); clearTimeout(el.cbVt); el.cbVt = setTimeout(function(){ el.classList.remove('vaagt'); }, 600); }
+    function vaag(el, v){ if (st.stilDom || (el.cbSt && el.cbSt.opacity || '') === v) return; el.classList.add('vaagt'); zetS(el, 'opacity', v); clearTimeout(el.cbVt); el.cbVt = setTimeout(function(){ el.classList.remove('vaagt'); }, 600); }
     function teken(){
       var t = st.t, s = segs[segs.length - 1];
       for (var i = 0; i < segs.length; i++){ if (t < segs[i].start + segs[i].d){ s = segs[i]; break; } }
@@ -1027,6 +1037,8 @@ window.CBSPELER = function(ctx){
         if (mT != null && !herhaal && s.soort === 'kans' && s.mom && s.mom.mRed === 'tik' && s.mom.mRt != null){ var dH = mT - s.mom.mRt; if (dH > 0) mT = s.mom.mRt + (dH < 0.12 ? 0 : dH < 0.42 ? (dH - 0.12) * 1.4 : dH); }
         if (mT != null){ st.moT = mT; MOf = MO.op(mT, MOb); MOe = !!MO.eigen[mJ]; MObal = !!MO.bal[mJ]; } }
       var W = veld.clientWidth, H = veld.clientHeight, op = veld.classList.contains('staand');
+      /* (snel 3) alleen tijdens het spelen, in hetzelfde stuk en nooit na een sprong; daarna staat de camera meteen weer goed */
+      var wasStil = st.stilDom; st.stilDom = !!D3 && D3.aan() && st.d3vol === segNr && st.speelt && !st.snap; if (wasStil && !st.stilDom) st.camKlaar = false;
       /* op een groot scherm (volledig scherm, digibord) groeien de spelers, de bal en de teksten mee met het veld */
       var maat = Math.max(1, Math.min(2.4, W / (op ? 400 : 700))), maatT = maat > 1.02 ? ' scale(' + maat.toFixed(2) + ')' : '';
       /* de hoogte van het doel: een derde van de breedte, iets ruimer zodat het leest */
@@ -1893,7 +1905,7 @@ window.CBSPELER = function(ctx){
               buE.style.transform = 'translateZ(' + (bdU * Math.max(-0.03, bdZ) * (st.doelH || 20)).toFixed(1) + 'px) scale(' + (0.7 + 0.3 * Math.min(1, bdT / 0.08)).toFixed(2) + ')'; } } }
         st.bolKant = bolKant; }
       /* de camera: bij een kans iets dichterbij, bij de herhaling van een goal nog dichterbij */
-      if (!stil){
+      if (!stil && !st.stilDom){
         var cam = st.cam || (st.cam = { z: 1, x: 0, y: 0 }), stad = $('cbStadion'), lens = $('cbLens');
         /* in het gewone spel kijkt de camera iets dichterbij mee, bij een kans schuift hij in en bij de herhaling zit hij er bovenop */
         var zSpel = s.soort === 'rust0' ? (s.fout || s.actie ? 1.2 : 1.1) : s.soort === 'opbouw' ? 1.16 : s.soort === 'aftrap' ? 1.05 : 0;
@@ -2094,8 +2106,6 @@ window.CBSPELER = function(ctx){
         if (!D3) return;
         if (!herhaal || s.mom.s !== 'goal'){
           if (D3.aan()) d3Dicht();
-          /* hoe lang een gewoon beeld hier duurt: is de gewone herhaling even traag, dan heeft terugvallen geen zin */
-          var nuB = performance.now(); if (st.speelt && s.soort === 'kans' && st.d3Bt && nuB - st.d3Bt < 500) st.d3Gew = st.d3Gew ? st.d3Gew + (nuB - st.d3Bt - st.d3Gew) * 0.1 : nuB - st.d3Bt; st.d3Bt = nuB;
           /* de gezichtjes staan klaar voor de herhaling begint */
           if (s.soort === 'kans' && s.mom.s === 'goal' && st.d3Gz !== segNr && D3.staat() === 'klaar'){ st.d3Gz = segNr; D3.gezichten(d3Gezichten()); }
           return;
@@ -2132,14 +2142,14 @@ window.CBSPELER = function(ctx){
         if (scheids){ var o5 = st.vis.scheids; man3.push({ k: 2, x: X(o5 ? o5.x : 50), z: Z(o5 ? o5.y : 50), weg: !o5, y: 0, rol: 0, plat: 0, sl: 'scheids', svg: function(){ return (scheids.querySelector('svg') || {}).outerHTML || ''; } }); }
         var S3 = mo3.mL && mo3.mL.p0 ? mo3.mL.p0 : echt ? { x: mvx(MO.op(mo3.vT).bal.x), y: MO.op(mo3.vT).bal.y } : { x: mo3.pad[Math.max(0, mo3.pad.length - 2)][0], y: mo3.pad[Math.max(0, mo3.pad.length - 2)][1] };
         var laag3 = mo3.sh !== 'pen' && Math.abs(X(S3.x) - s3 * K3.GX) > 15 && (mo3.sh === 'vrij' || mo3.mSoort === 'krul' || mo3.mSoort === 'afstand') && zaadje(mo3.m, 97 + mo3.k) < 0.6, ok3 = false;
-        try { ok3 = D3.teken({ u: fRuw, dt: st.dtv, snap: st.snap || nieuw, W: lens3.clientWidth, H: lens3.clientHeight, op: op, s: s3, g: g3, tijd: t, maat: ((op ? 13 : 15) + 4.5) * maat / sc, midden: (op ? 12 : 15) / sc, balr: 7 * balS / sc, bal: [bx, by, bz], net: net3, vlucht: vlucht, schot: [X(S3.x), 0, Z(S3.y)], gz: Z(gy3), ks: ks, laag: laag3, juich: na3 > 0 ? Math.min(1, na3 * 3) : 0, mannen: man3,
+        try { ok3 = D3.teken({ sch: d3Scherp(), u: fRuw, dt: st.dtv, snap: st.snap || nieuw, W: lens3.clientWidth, H: lens3.clientHeight, op: op, s: s3, g: g3, tijd: t, maat: ((op ? 13 : 15) + 4.5) * maat / sc, midden: (op ? 12 : 15) / sc, balr: 7 * balS / sc, bal: [bx, by, bz], net: net3, vlucht: vlucht, schot: [X(S3.x), 0, Z(S3.y)], gz: Z(gy3), ks: ks, laag: laag3, juich: na3 > 0 ? Math.min(1, na3 * 3) : 0, mannen: man3,
           cam: window.CB3D.cssCam({ P: st.d3P, bx: stad3.offsetWidth, fx: veld.offsetLeft, fy: veld.offsetTop, fw: W, fh: H, k: KANTEL, z: cam3.z, cx: cam3.x, cy: cam3.y, ox: stad3.offsetLeft, oy: stad3.offsetTop, op: op }) }); } catch (e){ if (window.console) console.warn('3d', e); }
         if (!ok3){ d3Weg(); return; }
         st.wijzig = st.wijzig || st.speelt; zetK(lens3, 'cb-3dkaan', true);
-        /* de vangrail: duren de eerste beelden te lang, dan terug naar de gewone herhaling, en dat onthoudt dit apparaat */
-        if (st.speelt && !nieuw && st.d3T && !document.hidden){ var td = nuR - st.d3T; if (td < 500 && ++st.d3N > 4) st.d3M.push(td); if (st.d3M.length === 24){ var ms = st.d3M.slice().sort(function(a, b){ return a - b; })[12]; st.d3Med = ms; if (ms > 42 && ms > (st.d3Gew || 0) * 1.15){ try { localStorage.setItem('cb-3dgoals', 'traag:' + Date.now()); } catch (e){} d3Weg(); d3Knop(); } } }
+        /* de vangrail: duren de beelden te lang, dan een trede minder scherp (hooguit een per goal), en pas daarna terug naar de gewone herhaling. Dat onthoudt dit apparaat */
+        if (st.speelt && !nieuw && st.d3T && !document.hidden){ var td = nuR - st.d3T; if (td < 500 && g3 >= 1 && ++st.d3N > 4) st.d3M.push(td); if (st.d3M.length === 24){ var tr0 = d3Scherp(), tr1 = window.CB3DTREDE(st.d3M, D3.ms, tr0); if (tr1 !== tr0){ st.d3Sch = tr1; try { if (tr1) localStorage.setItem('cb-3dscherp', tr1 + ':' + Date.now()); else { localStorage.setItem('cb-3dgoals', 'traag:' + Date.now()); localStorage.removeItem('cb-3dscherp'); } } catch (e){} if (!tr1){ d3Weg(); d3Knop(); } } } }
         else if (nieuw){ st.d3M = []; st.d3N = 0; }
-        st.d3T = nuR;
+        st.d3T = nuR; st.d3vol = g3 >= 1 ? segNr : null;
       }
       function gezicht3(k, i){ var n = naamOp(k, i, t); return { sl: k + '|' + i + '|' + n, svg: function(){ return st.gz(n, k, i); } }; }
       function d3Gezichten(){ var l = []; for (var a = 0; a < 2; a++) for (var b = 0; b < 11; b++) l.push(gezicht3(a, b)); return l; }
@@ -2149,7 +2159,9 @@ window.CBSPELER = function(ctx){
     /* de update is open en beheer zette dit onderdeel niet los uit */
     function d3Open(){ return C.updateAan('2.1') && (!C.deelAan || C.deelAan('goals')); }
     function d3Keus(){ var v = ''; try { v = localStorage.getItem('cb-3dgoals') || ''; } catch (e){} return v === 'uit' ? 'uit' : /^traag:/.test(v) && Date.now() - (+v.slice(6) || 0) < 30 * 864e5 ? 'traag' : 'aan'; }
-    function d3Dicht(){ if (D3) D3.eind(); var l = $('cbLens'); if (l) zetK(l, 'cb-3dkaan', false); st.d3T = 0; }
+    /* (snel 9) de trede die dit apparaat de laatste zeven dagen nodig had */
+    function d3Scherp(){ if (!st.d3Sch){ var v = ''; try { v = localStorage.getItem('cb-3dscherp') || ''; } catch (e){} var m = /^(0\.[57]):(\d+)$/.exec(v); st.d3Sch = m && Date.now() - m[2] < 7 * 864e5 ? +m[1] : 1; } return st.d3Sch; }
+    function d3Dicht(){ if (D3) D3.eind(); var l = $('cbLens'); if (l) zetK(l, 'cb-3dkaan', false); st.d3T = 0; st.d3vol = null; }
     function d3Weg(){ d3Dicht(); if (D3) D3.weg(); D3 = st.d3 = null; }
     function d3Start(){
       if (D3 || d3Bezig || stil || !d3Open() || d3Keus() !== 'aan' || !segs.some(function(s){ return s.soort === 'herhaal' && s.mom && s.mom.s === 'goal'; })) return;
@@ -2161,16 +2173,16 @@ window.CBSPELER = function(ctx){
     function d3Knop(){
       var ls3 = document.querySelector('#cbMeer .cb-wmenulijst'); if (!ls3 || stil || !d3Open()) return;
       var b3 = $('cbGoal3d'); if (!b3){ b3 = document.createElement('button'); b3.type = 'button'; b3.id = 'cbGoal3d'; b3.className = 'cb-knop cb-rand cb-smal'; ls3.insertBefore(b3, $('cbEind'));
-        b3.onclick = function(){ var aan3 = d3Keus() === 'aan'; try { if (aan3) localStorage.setItem('cb-3dgoals', 'uit'); else localStorage.removeItem('cb-3dgoals'); } catch (e){} st.d3M = null; if (aan3) d3Weg(); else d3Start(); d3Knop(); }; }
+        b3.onclick = function(){ var aan3 = d3Keus() === 'aan'; try { if (aan3) localStorage.setItem('cb-3dgoals', 'uit'); else { localStorage.removeItem('cb-3dgoals'); localStorage.removeItem('cb-3dscherp'); } } catch (e){} st.d3M = null; st.d3Sch = 0; if (aan3) d3Weg(); else d3Start(); d3Knop(); }; }
       var kz3 = d3Keus(); b3.setAttribute('aria-pressed', kz3 === 'aan'); b3.textContent = kz3 === 'aan' ? 'Goals in 3D: aan' : 'Goals in 3D: uit'; b3.title = kz3 === 'traag' ? 'Dit apparaat was te traag voor goals in 3D. Klik om het nog eens te proberen.' : 'De herhaling van een goal van dichtbij, in 3D';
     }
     /* knipperen: in het gezichtje loopt daarvoor een animatie die nooit stopt, en 23 daarvan laten de browser elk beeld alle
        tekeningen nameten. Hier staat die uit (clubbaas.css) en krijgt een speler alleen de klasse knipt als hij echt knippert, op hetzelfde moment als eerst */
-    function knipper(tijd){
+    function knipper(tijd, open){
       for (var kk = 0; kk < 3; kk++) for (var ik = 0; ik < (kk < 2 ? 11 : 1); ik++){
         var ek = kk < 2 ? mannen[kk][ik] : scheids; if (!ek) continue;
         if (ek.cbKnip == null || ek.cbKnipN !== ek.cbNaam){ var og = ek.querySelector('.av-ogen'); ek.cbKnip = og ? Math.abs(parseFloat(og.style.animationDelay)) || 0 : -1; ek.cbKnipN = ek.cbNaam; }
-        zetK(ek, 'knipt', ek.cbKnip >= 0 && (tijd / 1000 + ek.cbKnip) % 4.6 > 4.186);
+        zetK(ek, 'knipt', !open && ek.cbKnip >= 0 && (tijd / 1000 + ek.cbKnip) % 4.6 > 4.45);   /* (snel 2) alleen de tijd dat de ogen dicht zijn */
       }
     }
     function stap(tijd){
@@ -2192,7 +2204,8 @@ window.CBSPELER = function(ctx){
       var vast = st.t + '|' + st.totaal + '|' + st.linies + '|' + veld.clientWidth + 'x' + veld.clientHeight + '|' + window.innerWidth;
       if (st.speelt || st.wacht || st.snap || st.regels === -1 || vast !== st.vast){ st.vast = vast; st.rust = 0; st.rustT = 0; } else st.rustT += dt;
       if (st.rust < 15 && st.rustT < 4){ st.wijzig = false; teken(); st.rust = st.wijzig ? 0 : st.rust + 1; }
-      if (st.speelt && !stil) knipper(tijd);
+      /* (snel 2) staat het spel stil (pauze of eindsignaal), dan nog een keer met alle ogen open */
+      if (!stil && (st.speelt || st.knipAan)){ knipper(tijd, !st.speelt); st.knipAan = st.speelt; }
       st.raf = requestAnimationFrame(stap);
     }
     $('cbPauze').onclick = function(){

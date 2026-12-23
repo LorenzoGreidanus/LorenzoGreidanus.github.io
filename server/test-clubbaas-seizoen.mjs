@@ -10,6 +10,9 @@
      node server/test-clubbaas-seizoen.mjs --volg="Naam"        elke wissel van club van een speler laten zien
      node server/test-clubbaas-seizoen.mjs --clubs=45         een ander aantal clubs bij de start (29 is gewoon); met 27 of 45 is seizoen 1 eerder dan 20 februari klaar
      node server/test-clubbaas-seizoen.mjs --laat=2027-02-01   een leerling die pas dan instapt
+     node server/test-clubbaas-seizoen.mjs --vertrek=2027-01-16   een club die dan stopt en een die een andere naam krijgt
+     node server/test-clubbaas-seizoen.mjs --geheugen=uit   zonder het geheugen van de liga (snel 4); gewoon kijkt elke test bij elk gebruik of het klopt, met --geheugen=vlug niet
+     node server/test-clubbaas-seizoen.mjs --afdruk=C:/pad/a.txt   van elk antwoord een regel, om twee keer draaien te vergelijken (test-clubbaas-geheugen.mjs)
      node server/test-clubbaas-seizoen.mjs --hype=C:/pad      de gegevens van de shows op weg naar seizoen 2 als json bewaren, om de pagina mee te bekijken
      node server/test-clubbaas-seizoen.mjs --streng             ook bekende fouten geven code 1
 
@@ -29,6 +32,8 @@ import { register, createRequire } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { serialize } from "node:v8";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 
 const arg = process.argv.slice(2), heeft = x => arg.indexOf(x) >= 0;
 const waarde = (x, d) => { const a = arg.filter(y => y.startsWith(x + "="))[0]; return a ? a.slice(x.length + 1) : d; };
@@ -87,6 +92,8 @@ export async function resolve(s, c, n){
   return n(s, c); }`), import.meta.url);
 var C = createRequire(pathToFileURL(SERVER))("../leermiddelen/clubbaas-data.js");
 const S = await import(pathToFileURL(SERVER).href), R = C.REGELS;
+if (S.GEHEUGEN){ S.GEHEUGEN.aan = waarde("--geheugen", "") !== "uit"; S.GEHEUGEN.controle = waarde("--geheugen", "") !== "vlug"; }
+const AFDRUK = waarde("--afdruk", ""), regels = [];
 
 /* ---------- opslag en objecten, zoals Cloudflare ze geeft ---------- */
 function maakOpslag(){
@@ -106,7 +113,7 @@ const env = { ASSETS: { fetch: async q => new Response(/\/stad-vragen\/[a-z]+\.j
   CLUBBAAS: { idFromName: x => x, get: x => ({ fetch: (u, i) => object(x).fetch(u instanceof Request ? u : new Request(u, i)) }) } };
 function object(x){ if (!opslag[x]) opslag[x] = maakOpslag(); return levend[x] || (levend[x] = new S.Clubbaas({ storage: opslag[x], getWebSockets: () => [], waitUntil: () => {} }, env)); }
 { const b = b => Buffer.from(b).toString("base64url"), k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]), j = await crypto.subtle.exportKey("jwk", k.privateKey), o = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  env.PUSH_SLEUTEL = j.d + "." + j.x + "." + j.y; var ABONNEMENT = { endpoint: "https://fcm.googleapis.com/test/", keys: { p256dh: b(await crypto.subtle.exportKey("raw", o.publicKey)), auth: b(new Uint8Array(16)) } }; }
+  env.PUSH_SLEUTEL = j.d + "." + j.x + "." + j.y; var PUSHSLEUTEL = Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]).toString("base64url"); var ABONNEMENT = { endpoint: "https://fcm.googleapis.com/test/", keys: { p256dh: b(await crypto.subtle.exportKey("raw", o.publicKey)), auth: b(new Uint8Array(16)) } }; }
 
 const hulp = id => ({ id, school: "ja", lokaal: false, magDoor: async () => true });
 let verzoeken = 0;
@@ -123,6 +130,10 @@ async function vraagAan(id, pad, body){
   const url = new URL("https://test.invalid/api/clubbaas" + pad);
   const r = await S.behandel(new Request(url, body ? { method: "POST", body: JSON.stringify(body) } : {}), env, url, hulp(id)), j = await r.json();
   if (VOLG) volg(id + " " + pad + (body ? " " + JSON.stringify(body).slice(0, 160) : ""));
+  if (AFDRUK) regels.push(klok(nu) + " " + id + " " + pad + " " + createHash("md5").update(JSON.stringify(j).replace(PUSHSLEUTEL, "")).digest("hex"));   /* de sleutel voor meldingen is elke keer anders */
+  { /* (snel 8) een club-id is het account van een leerling: in een antwoord mag alleen je eigen staan. k0, k1 en k2 zijn ook namen van velden (kleuren, groei) */
+    const t = JSON.stringify(j).replace(/"k[012]":/g, ""), x = [...t.matchAll(/(?<![\w.-])(k\d+|later\d|laat1)(?![\w.-])/g)].filter(m => m[1] !== id);
+    klopt(!x.length, "het id van een ander in een antwoord", pad + " aan " + id + ": " + x.slice(0, 2).map(m => t.slice(Math.max(0, m.index - 50), m.index + 12)).join("  ")); }
   klopt(r.status < 500, "serverfout", pad + " geeft " + r.status + " " + JSON.stringify(j).slice(0, 120));
   return j;
 }
@@ -204,7 +215,7 @@ async function doe(id){
     const l = await vraagAan(id, "/voorstellen");
     for (const x of l.in || []) if (x.status === "open") tel("antwoord op een voorstel", await vraagAan(id, "/voorstel-antwoord", { vs: x.id, keuze: kies(r, ["ja", "ja", "nee", "tegen"]), bedrag: x.bedrag + 20 }));
     for (const x of l.uit || []) if (x.status === "tegen") tel("antwoord op een tegenbod", await vraagAan(id, "/voorstel-antwoord", { vs: x.id, keuze: r() < 0.7 ? "ja" : "nee" }));
-    const c = (l.clubs || []).filter(x => ACTIEF.indexOf(x.id) >= 0)[Math.floor(r() * 6)], s = c && kies(r, c.spelers.filter(y => !y.huur).concat([null]));
+    const act = ACTIEF.map(x => "v" + C.hash("vs:" + x)), c = (l.clubs || []).filter(x => act.indexOf(x.id) >= 0)[Math.floor(r() * 6)], s = c && kies(r, c.spelers.filter(y => !y.huur).concat([null]));
     if (s && TM(id).munten > 60) tel("voorstel", await vraagAan(id, "/voorstel", { naar: c.id, speler: s.id, soort: r() < 0.5 ? "huur" : "koop", dagen: kies(r, [3, 7, 14, 0]), bedrag: Math.min(TM(id).munten, 50 + Math.floor(r() * 400)) }));
   }
 }
@@ -330,7 +341,7 @@ function opslagKijken(eind){
   klopt(n("snap") === clubs.length, "momentopnamen", n("snap") + " voor " + clubs.length + " clubs");
   klopt(Object.keys(per).filter(s => ["markt", "veil", "krant", "sc", "svw", "trf", "krec", "ktal"].indexOf(s) >= 0).every(s => per[s].n <= divs), "te veel sleutels per divisie", JSON.stringify(per).slice(0, 200));
   /* alles behalve de wedstrijden en de korte uitslagen per ronde (die blijven bewaard, ongeveer 1 kB per divisie en ronde) hoort niet mee te groeien met het aantal rondes */
-  const rest = Object.keys(per).filter(s => s !== "wed" && s !== "uit" && !s.startsWith("club")).reduce((a, s) => a + per[s].n, 0);
+  const rest = Object.keys(per).filter(s => s !== "wed" && s !== "uit" && s !== "wie" && !s.startsWith("club")).reduce((a, s) => a + per[s].n, 0);
   klopt(rest < 60 + 5 * clubs.length + 80, "opslag groeit door", rest + " sleutels naast de wedstrijden");
   clubs.forEach(id => { const b = serialize(TM(id)).length; klopt(b < 120000, "een club wordt te groot", id + ": " + b + " bytes"); });
   if (eind) return per;
@@ -438,6 +449,7 @@ console.log("Clubbaas, een heel seizoen met " + (ECHT ? "de echte voetbalmotor" 
 for (let i = 0; i < +waarde("--clubs", 29); i++) await begin("k" + i, "Proefclub " + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26] + (i > 25 ? "b" : ""));
 ACTIEF = clubs.slice(0, 5).concat(clubs.slice(16, 22));
 for (const id of [clubs[0], clubs[17], clubs[25]]){ const j = await vraagAan(id, "/push", { sub: { endpoint: ABONNEMENT.endpoint + id, keys: ABONNEMENT.keys } }); klopt(j.ok, "meldingen aanzetten", j.fout || ""); }
+const VERTREK = waarde("--vertrek", "") ? Date.parse(waarde("--vertrek", "") + "T09:00:00Z") : 0; let vertrokken = "";
 const LAAT = waarde("--laat", "") ? Date.parse(waarde("--laat", "") + "T09:00:00Z") : 0;
 const ploeg = reeks(ZAAD * 13), LATER = Date.UTC(2026, 11, 9, 8, 30); let stapten = false, laatIn = false, maand = "", vorigeLg = null;
 const bezoekers = n => { const l = []; for (let i = 0; i < n; i++) l.push(kies(ploeg, clubs)); return [...new Set(l)]; };
@@ -465,6 +477,17 @@ while (nu < EIND){
       console.log("  " + klok(nu) + "  een late club stapt in: van " + was + " naar " + lg.rondes + " rondes, nog " + over + " te spelen op " + dagen + " dagen");
       klopt(over <= dagen, "het seizoen loopt uit door een late club", over + " rondes op " + dagen + " dagen");
     }
+    /* --vertrek: een club stopt (een computerclub neemt zijn plek over) en een andere club krijgt een nieuwe naam */
+    if (VERTREK && !vertrokken && nu >= VERTREK){
+      vertrokken = clubs[9]; const voor = balans(), oud = TM(clubs[10]).naam;
+      klopt((await (await object("c:" + vertrokken).fetch(new Request("https://club/weg", { method: "POST", body: "{}" }))).json()).ok && !opslag.liga.m.has("snap:" + vertrokken), "een club kan niet stoppen", vertrokken);
+      clubs.splice(9, 1); ACTIEF = ACTIEF.filter(x => x !== vertrokken); const na = balans();
+      Object.keys(na).forEach(k => { const v = voor[k] || [0, 0], s = LG().seizoen + ":" + k, o = verschuiving[s] || [0, 0]; verschuiving[s] = [o[0] + na[k][0] - v[0], o[1] + na[k][1] - v[1]]; });
+      const h = await vraagAan(clubs[9], "/clubnaam", { naam: "Hernoemde Vogels" }), j = await langs(clubs[0], true);
+      klopt(TM(clubs[9]).naam === "Hernoemde Vogels", "een club kan geen andere naam krijgen", h.fout || "");
+      const alle = JSON.stringify(j.liga.clubs.concat((await langs(clubs[9], true)).liga.clubs)); klopt(alle.includes("Hernoemde Vogels") && !alle.includes(oud), "de oude clubnaam blijft in de stand staan", oud);
+      console.log("  " + klok(nu) + "  " + vertrokken + " stopt en " + oud + " heet nu Hernoemde Vogels");
+    }
     for (const id of u === 13.5 ? ACTIEF : ACTIEF.filter(() => ploeg() < 0.3)) await doe(id);
     for (const id of bezoekers(3)) await langs(id, true);
     kijkWekker("na een bezoek");
@@ -482,6 +505,7 @@ while (nu < EIND){
   /* iedereen komt een keer kijken, zodat munten en spelers verwerkt zijn */
   if (gedaan.speelronde % 4 === 0 || LG().seizoen > voor.seizoen) for (const id of clubs) await langs(id, true);
   controle(); opslagKijken();
+  if (gedaan.speelronde % 5 === 1) for (const d of Object.keys(LG().divs)) for (const pad of ["/krantnu", "/kijk", "/bord", "/ronde"]) await vraagAan(clubs[0], pad + "?div=" + d);
   const mn = C.dagVan(nu).slice(0, 7); if (mn !== maand || LG().ronde % 5 === 0){ maand = mn; console.log("  " + klok(m.t) + "  " + m.wat.join(" en ") + "; seizoen " + LG().seizoen + ", ronde " + LG().ronde + " van " + LG().rondes + ", " + wekkers + " wekkers, " + verzoeken + " verzoeken (" + ((echtNu() - begonnen) / 1000).toFixed(0) + " s)"); }
 }
 const lg = LG(), heel = EIND >= Date.UTC(2027, 2, 3), per = opslagKijken(true);
@@ -563,4 +587,21 @@ klopt(!buiten, "verzoek naar buiten", buiten + " keer");
 console.log("gespeeld: " + Object.keys(gedaan).map(k => k + " " + gedaan[k]).join(", ") + "; meldingen verstuurd: " + pushes);
 console.log("leerlingen: " + Object.keys(deed).sort().map(k => k + " " + deed[k]).join(", "));
 console.log("opslag: " + Object.keys(per).sort((a, b) => per[b].b - per[a].b).slice(0, 9).map(k => k + " " + per[k].n + "x " + Math.round(per[k].b / 1024) + " kB (grootste " + Math.round(per[k].max / 1024) + ")").join(", "));
+if (AFDRUK) writeFileSync(AFDRUK, regels.concat([...opslag.liga.m].filter(([k]) => /^(liga|snap|uit|res|bres|eig|krant|trf)/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => "opslag " + k + " " + createHash("md5").update(JSON.stringify(v)).digest("hex"))).join("\n"));
+/* (snel 8) het verloop na een ronde leest geen hele wedstrijden meer, en is gelijk aan het verloop dat uit de wedstrijden komt */
+if (S.Clubbaas.prototype.wieVan && LG().dagen.length){
+  const st = opslag.liga, g = st.get, L = object("liga"); await L.laadLiga(); let k = 0; st.get = async x => { k += [].concat(x).filter(y => y.startsWith("wed:")).length; return g(x); };
+  for (const d of Object.keys(LG().divs)){
+    st.m.delete("verloop:" + d); k = 0; const a = JSON.stringify(await L.verloop(+d)); klopt(k === 0, "het verloop leest hele wedstrijden", "divisie " + d + ": " + k);
+    const w0 = [...st.m].filter(([x]) => x.startsWith("wie:") && x.endsWith(":" + d)), w = w0.filter(([, v]) => v.length); w0.forEach(([x]) => st.m.delete(x)); st.m.delete("verloop:" + d);
+    klopt(JSON.stringify(await L.verloop(+d)) === a && k > 0, "het verloop uit de wedstrijden is anders", "divisie " + d); klopt(w.every(([x, v]) => JSON.stringify(st.m.get(x)) === JSON.stringify(v)), "wie speelde wordt anders aangevuld", "divisie " + d + ": " + w.filter(([x, v]) => JSON.stringify(st.m.get(x)) !== JSON.stringify(v)).slice(0, 2).map(([x, v]) => x + " " + JSON.stringify(v).slice(0, 80) + " en " + JSON.stringify(st.m.get(x))).join("; ").slice(0, 300));
+  }
+  st.get = g;
+}
+{ /* (snel 4) hoe vaak kijkt de liga in de opslag als iedereen na elkaar de pagina opent? */
+  const st = opslag.liga, g = st.get, l = st.list; let k = 0; const c = S.GEHEUGEN && S.GEHEUGEN.controle; if (S.GEHEUGEN) S.GEHEUGEN.controle = false;
+  for (const id of clubs) await langs(id, true); st.get = async x => { k += Array.isArray(x) ? x.length : 1; return g(x); }; st.list = async x => { const u = await l(x); k += u.size; return u; };
+  for (const id of clubs) await langs(id, true); st.get = g; st.list = l; if (S.GEHEUGEN) S.GEHEUGEN.controle = c;
+  console.log("leesacties per keer openen: " + (k / clubs.length).toFixed(1)); }
+if (S.GEHEUGEN) console.log("geheugen van de liga: " + S.GEHEUGEN.raak + " keer gebruikt" + (S.GEHEUGEN.controle ? " en nagekeken" : ""));
 process.exit(klaar());

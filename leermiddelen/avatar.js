@@ -2253,7 +2253,7 @@ window.AVATAR = (function(){
         Array.prototype.forEach.call(el.querySelectorAll('.av-pupil'), function(p){ p.style.transform = 'translate(' + tx + 'px,' + ty + 'px)'; });
       });
     }
-    addEventListener('mousemove', function(e){ mx = e.clientX; my = e.clientY; if (!bezig){ bezig = true; requestAnimationFrame(kijk); } }, { passive:true });
+    addEventListener('mousemove', function(e){ if (document.documentElement.classList.contains('cb-rustig')) return; /* Clubbaas op een trage computer: gezichtjes staan stil */ mx = e.clientX; my = e.clientY; if (!bezig){ bezig = true; requestAnimationFrame(kijk); } }, { passive:true });
   })();
   /* de paar regels stijl die elke pagina nodig heeft */
   try {

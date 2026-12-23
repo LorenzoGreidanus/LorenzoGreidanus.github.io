@@ -218,9 +218,27 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
   let s2 = (await club()).liga; klopt(s2.tegen && (s2.tegen.vrij || (s2.tegen.vorige && gevraagd[0] === "a" && gevraagd[1] === s2.tegen.naam)), "de vorige keer staat niet bij de volgende tegenstander");
   const echteB = l.bekerTegen; l.bekerTegen = async () => ({ t: { id: "b", naam: "Dubbel" }, thuis: true, soort: "Klassenbeker", ronde: "finale", tijd: nu + 9e5 });
   s2 = (await club()).liga; klopt(s2.tegen.vorige && gevraagd[1] === "Dubbel", "voor een bekerwedstrijd staat de vorige keer er niet");
-  const snap = S.get("snap:a"); S.set("snap:a", Object.assign({}, snap, { rivaal: "b" })); tm.rivaal = { id: "b", naam: "Dubbel", sinds: nu }; const rv = (await club()).liga.tegen; klopt(rv.naam === "Dubbel" && !rv.vorige, "bij je rivaal staat het er dubbel");
-  delete tm.rivaal; S.set("snap:a", snap); L.inst = {}; klopt(!(await club()).liga.tegen.vorige, "de vorige keer staat er al voor 25 januari");
+  const snap = S.get("snap:a"); S.set("snap:a", Object.assign({}, snap, { rivaal: "b" })); l.snapWeg("a"); tm.rivaal = { id: "b", naam: "Dubbel", sinds: nu }; const rv = (await club()).liga.tegen; klopt(rv.naam === "Dubbel" && !rv.vorige, "bij je rivaal staat het er dubbel");
+  delete tm.rivaal; S.set("snap:a", snap); l.snapWeg("a"); L.inst = {}; klopt(!(await club()).liga.tegen.vorige, "de vorige keer staat er al voor 25 januari");
   l.vorigeKeer = echteK; l.bekerTegen = echteB; L.ronde = oud.ronde; L.dagen = oud.dagen; l.resMem = {};
+}
+/* (snel 10) antwoorden op vragen gaan niet elke keer naar de liga; een echte wijziging wel, en een mislukte poging telt niet */
+{
+  const tm = a.tm, echt = a.naarLiga, S = l.st.m; let n = 0, alle = 0, stuk = false; tm.munten = 5000; tm.vraag = null;
+  a.naarLiga = async function(p, b){ if (p === "gebruik") return echt.call(this, p, b); alle++; if (p === "zet"){ n++; if (stuk) throw new Error("even weg"); } return echt.call(this, p, b); };
+  const keer = async f => { const m = n; await f(); return n - m; }, op = () => doe(a, "/opstelling", { formatie: tm.formatie === "4-3-3" ? "4-4-2" : "4-3-3" }), fout = async () => { nu += 8000; tm.vraag = null; tm.wachtTot = 0; await vraag(1); return antwoord(false); };
+  await op(); n = alle = 0; for (let i = 0; i < 20; i++) await fout(); klopt(n <= 2, "twintig foute antwoorden geven " + n + " verzoeken aan de liga");
+  /* het clubobject slaapt tussen twee vragen in en is dan alles uit het geheugen kwijt */
+  const slaap = () => { a.stand = undefined; a.standNr = undefined; }; n = 0; for (let i = 0; i < 20; i++){ slaap(); await fout(); } klopt(n <= 2, "slaapt de club tussen de vragen, dan geven twintig antwoorden " + n + " verzoeken aan de liga");
+  /* de laatste cijfers gaan mee als de leerling weggaat of de pagina opent, zonder timer en zonder hem als gezien te tellen */
+  await fout(); slaap(); n = alle = 0; await doe(a, "/hier", { rest: 1 }); klopt(n === 1 && alle === 1, "bij het weggaan gaan de laatste cijfers niet mee (" + n + " van " + alle + ")"); klopt(await keer(() => doe(a, "/hier", { rest: 1 })) === 0, "bij het weggaan gaan dezelfde cijfers twee keer mee");
+  await fout(); klopt(await keer(() => doe(a, "/hier")) === 1, "bij /hier gaan de laatste cijfers niet mee"); await fout(); slaap(); klopt(await keer(() => lees(a, "/lees")) === 1, "bij het openen gaan de laatste cijfers niet mee");
+  { const echtT = globalThis.setTimeout; let t = 0; globalThis.setTimeout = (...x) => { t++; return echtT(...x); }; for (let i = 0; i < 5; i++) await fout(); globalThis.setTimeout = echtT; klopt(!t, "na een antwoord loopt er een timer: die houdt de club wakker en dat kost rekentijd"); }
+  klopt(await keer(op) === 1 && S.get("snap:a").formatie === tm.formatie, "een nieuwe opstelling komt niet meteen aan");
+  const w = Object.keys(tm.tr).sort((x, y) => tm.tr[x] - tm.tr[y])[0], t0 = tm.tr[w]; tm.jobs = []; await fout(); await doe(a, "/upgrade", { wat: "tr." + w }); tm.jobs[0].eind = nu + 1000; klopt(await keer(fout) >= 1 && tm.tr[w] === t0 + 1 && S.get("snap:a").tr[w] === t0 + 1, "een training die klaar is, komt niet meteen aan");
+  stuk = true; console.warn = () => {}; await op(); Object.assign(console, stil); stuk = false; klopt(S.get("snap:a").formatie !== tm.formatie, "de storing werd niet nagebootst"); klopt(await keer(fout) === 1 && S.get("snap:a").formatie === tm.formatie, "na een storing blijft de wijziging liggen");
+  nu += 5 * 60000 + 1; klopt(await keer(fout) === 1 && await keer(fout) === 0, "na vijf minuten gaan de cijfers niet mee"); klopt(S.get("leer:a") && S.get("eco:a"), "de cijfers voor de docent ontbreken");
+  a.naarLiga = echt; tm.vraag = null;
 }
 /* oude uitslagen met "poule undefined": die tekst gaat nooit naar de pagina, wat er ook bewaard is */
 {

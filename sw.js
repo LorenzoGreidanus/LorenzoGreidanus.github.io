@@ -20,7 +20,7 @@
 
    Wat hij niet aanraakt: de spelkamers en het klassement (/api/, /ws/, /q),
    want die moeten altijd live zijn. */
-var VERSIE = "v792";
+var VERSIE = "v793";
 /* KERN en VAST horen bij een versie. VOORRAAD niet: daar staan de pagina's en
    scripts die van het net kwamen, en die worden bij elk bezoek ververst (eerst
    het net). Vroeger hoorde ook die bij een versie, en dan was na elke nieuwe
@@ -31,19 +31,48 @@ var KERN = "kern-" + VERSIE, VAST = "vast-" + VERSIE, VOORRAAD = "voorraad";
 var NETGEDULD = 3000;
 var STARTSET = [
   "/leermiddelen/", "/leermiddelen/index.html", "/leermiddelen/mee.html", "/leermiddelen/basis.css", "/leermiddelen/thema.js",
-  "/leermiddelen/strijd.js", "/leermiddelen/naamfilter.js", "/leermiddelen/adaptief.js", "/leermiddelen/klas.js", "/leermiddelen/categorie.js", "/leermiddelen/crisis-spel.js", "/leermiddelen/crisis-team.html", "/leermiddelen/spel.js", "/leermiddelen/nagekeken.js", "/leermiddelen/merk.js", "/leermiddelen/spel.css", "/leermiddelen/voorlezen.js", "/leermiddelen/geluid.js", "/leermiddelen/iconen.css", "/leermiddelen/cosmetica.js", "/leermiddelen/wapens.js", "/leermiddelen/avatar.js", "/leermiddelen/podium.js", "/leermiddelen/mijnwerker.html", "/leermiddelen/mijnwerker-motor.js", "/leermiddelen/teambaas.html", "/leermiddelen/teambaas.js", "/leermiddelen/teambaas-data.js", "/leermiddelen/teambaas-helm.js", "/leermiddelen/clubbaas.html", "/leermiddelen/clubbaas.js", "/leermiddelen/clubbaas-data.js", "/leermiddelen/clubbaas-tenue.js", "/leermiddelen/clubbaas-embleem.js", "/leermiddelen/clubbaas-iconen.js", "/leermiddelen/clubbaas-teken.js", "/leermiddelen/clubbaas-speler.js", "/leermiddelen/clubbaas-motor.js", "/leermiddelen/clubbaas-updates.html", "/leermiddelen/clubbaas-intro.js", "/leermiddelen/clubbaas.css", "/clubbaas.webmanifest", "/clubbaas-192.png", "/clubbaas.svg", "/leermiddelen/poortrace.html", "/leermiddelen/poortrace-motor.js", "/leermiddelen/poortrace-regels.js", "/leermiddelen/werkblad-dictee.js", "/leermiddelen/kaarttoren.html", "/leermiddelen/kaarttoren.css", "/leermiddelen/kaarttoren-motor.js", "/leermiddelen/kaarttoren-vakkaarten.js", "/leermiddelen/kaarttoren-figuren.js", "/leermiddelen/kaarttoren-scherm.js", "/leermiddelen/kaarttoren-decor.js", "/leermiddelen/verbinding.js", "/leermiddelen/rekenmanieren.js", "/leermiddelen/werkblad-manieren.js", "/leermiddelen/werkblad-route.js", "/leermiddelen/werkblad-driehoek.js", "/leermiddelen/spelthema.js", "/leermiddelen/profiel.js", "/leermiddelen/bank.js", "/fonts.css", "/manifest.json", "/vangnet.js"
+  "/leermiddelen/strijd.js", "/leermiddelen/naamfilter.js", "/leermiddelen/adaptief.js", "/leermiddelen/klas.js", "/leermiddelen/categorie.js", "/leermiddelen/crisis-spel.js", "/leermiddelen/crisis-team.html", "/leermiddelen/spel.js", "/leermiddelen/nagekeken.js", "/leermiddelen/merk.js", "/leermiddelen/spel.css", "/leermiddelen/voorlezen.js", "/leermiddelen/geluid.js", "/leermiddelen/iconen.css", "/leermiddelen/cosmetica.js", "/leermiddelen/wapens.js", "/leermiddelen/avatar.js", "/leermiddelen/podium.js", "/leermiddelen/mijnwerker.html", "/leermiddelen/mijnwerker-motor.js", "/leermiddelen/teambaas.html", "/leermiddelen/teambaas.js", "/leermiddelen/teambaas-data.js", "/leermiddelen/teambaas-helm.js", "/leermiddelen/clubbaas.html", "/leermiddelen/clubbaas.js", "/leermiddelen/clubbaas-data.js", "/leermiddelen/clubbaas-tenue.js", "/leermiddelen/clubbaas-embleem.js", "/leermiddelen/clubbaas-iconen.js", "/leermiddelen/clubbaas-teken.js", "/leermiddelen/clubbaas-speler.js", "/leermiddelen/clubbaas-motor.js", "/leermiddelen/clubbaas-updates.html", "/leermiddelen/clubbaas-intro.js", "/leermiddelen/clubbaas-kern.css", "/leermiddelen/clubbaas.css", "/clubbaas.webmanifest", "/clubbaas-192.png", "/clubbaas.svg", "/leermiddelen/poortrace.html", "/leermiddelen/poortrace-motor.js", "/leermiddelen/poortrace-regels.js", "/leermiddelen/werkblad-dictee.js", "/leermiddelen/kaarttoren.html", "/leermiddelen/kaarttoren.css", "/leermiddelen/kaarttoren-motor.js", "/leermiddelen/kaarttoren-vakkaarten.js", "/leermiddelen/kaarttoren-figuren.js", "/leermiddelen/kaarttoren-scherm.js", "/leermiddelen/kaarttoren-decor.js", "/leermiddelen/verbinding.js", "/leermiddelen/rekenmanieren.js", "/leermiddelen/werkblad-manieren.js", "/leermiddelen/werkblad-route.js", "/leermiddelen/werkblad-driehoek.js", "/leermiddelen/spelthema.js", "/leermiddelen/profiel.js", "/leermiddelen/bank.js", "/fonts.css", "/manifest.json", "/vangnet.js"
 ];
 
+/* (snel, stap 7) Staat alleen Clubbaas open, dan halen we alleen op wat Clubbaas nodig heeft en niet alle andere spellen. Een ander spel
+   komt in de voorraad zodra het een keer geopend is. Clubbaas heeft de server nodig, dus de wedstrijdspeler hoort hier niet bij. */
+var CLUBSET = [
+  "/leermiddelen/clubbaas.html", "/leermiddelen/clubbaas.js", "/leermiddelen/clubbaas-data.js", "/leermiddelen/clubbaas-tenue.js", "/leermiddelen/clubbaas-embleem.js", "/leermiddelen/clubbaas-iconen.js", "/leermiddelen/clubbaas-teken.js", "/leermiddelen/clubbaas-kern.css", "/leermiddelen/clubbaas.css", "/clubbaas.webmanifest", "/clubbaas-192.png", "/clubbaas.svg",
+  "/leermiddelen/thema.js", "/leermiddelen/profiel.js", "/leermiddelen/avatar.js", "/leermiddelen/geluid.js", "/leermiddelen/merk.js", "/fonts.css", "/manifest.json", "/vangnet.js"
+];
+function haal(c, u){
+  /* de voorpagina heeft twee adressen: een keer ophalen, twee keer bewaren */
+  if (u === "/leermiddelen/index.html") return Promise.resolve();
+  /* een bestand dat even niet lukt mag de installatie niet tegenhouden */
+  return fetch(u).then(function(r){
+    if (!r || !r.ok) return;
+    return Promise.all([u === "/leermiddelen/" ? c.put("/leermiddelen/index.html", r.clone()) : null, c.put(u, r)]);
+  }).catch(function(){});
+}
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(KERN).then(function(c){
-    /* een bestand dat even niet lukt mag de installatie niet tegenhouden */
-    return Promise.all(STARTSET.map(function(u){ return c.add(u).catch(function(){}); }));
+  e.waitUntil(Promise.all([caches.open(KERN), self.clients.matchAll({ type: "window", includeUncontrolled: true }).catch(function(){ return []; })]).then(function(d){
+    var alleenClub = d[1].length > 0 && d[1].every(function(w){ return /^\/leermiddelen\/clubbaas(-updates)?\.html$/.test(new URL(w.url).pathname); });
+    return Promise.all((alleenClub ? CLUBSET : STARTSET).map(function(u){ return haal(d[0], u); }));
   }).then(function(){ return self.skipWaiting(); }));
 });
+/* wat niet opnieuw is opgehaald, verhuist van de vorige kern naar de nieuwe: anders verliest wie een nieuwe versie via Clubbaas krijgt
+   zijn andere spellen zonder wifi. De bestanden van Clubbaas zelf niet: Clubbaas kan niet zonder server, en bij een traag net zou een oude
+   motor of speler bij de nieuwe pagina terechtkomen */
+function verhuis(namen){
+  return caches.open(KERN).then(function(nieuw){
+    return Promise.all(namen.filter(function(n){ return n !== KERN && n.indexOf("kern-") === 0; }).map(function(n){
+      return caches.open(n).then(function(oud){
+        return Promise.all(STARTSET.filter(function(u){ return u.indexOf("/leermiddelen/clubbaas") !== 0; }).map(function(u){
+          return nieuw.match(u).then(function(r){ return r ? null : oud.match(u).then(function(o){ return o ? nieuw.put(u, o) : null; }); });
+        }));
+      });
+    }));
+  }).catch(function(){});
+}
 
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(namen){
-    return Promise.all(namen.filter(function(n){ return n !== KERN && n !== VAST && n !== VOORRAAD; }).map(function(n){ return caches.delete(n); }));
+    return verhuis(namen).then(function(){ return Promise.all(namen.filter(function(n){ return n !== KERN && n !== VAST && n !== VOORRAAD; }).map(function(n){ return caches.delete(n); })); });
   }).then(function(){ return self.clients.claim(); }));
 });
 

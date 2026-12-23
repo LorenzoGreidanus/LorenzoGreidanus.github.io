@@ -360,12 +360,12 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-3dst .cb-man,.cb-3dst .cb-bal,.cb-3dst .cb-spoor{backface-visibility:hidden}
 /* snelheid: de gezichtjes op het veld ademen niet (nog geen halve pixel) en knipperen via de klasse knipt (knipper() in clubbaas-speler.js); een
    doorlopende animatie in 23 tekeningen kostte de helft van elk beeld. De overgang van de opacity staat alleen aan bij het vervagen (vaagt).
-   will-change houdt het gezichtje op een eigen laag: zonder wordt het bij inzoomen waziger */
-.cb-3dst .cb-man .av-alles,.cb-3dst .cb-man .av-ogen{animation:none}.cb-3dst .cb-man .av-alles{will-change:transform}
-.cb-3dst .cb-man.knipt .av-ogen{animation:cb-knipt .414s linear;animation-delay:0s!important}
-@keyframes cb-knipt{0%,100%{transform:scaleY(1)}38.9%{transform:scaleY(.06)}}
+   (snel 2) een knipoog is een vaste stand (dicht of open) in plaats van een animatie: die schilderde de tekening 0,4 s lang elk beeld opnieuw.
+   Het stadion, elke speler en elke schaduw hebben een eigen laag, het gezichtje erin niet meer */
+.cb-3dst .cb-man .av-alles,.cb-3dst .cb-man .av-ogen{animation:none}.cb-3dst #cbStadion,.cb-3dst .cb-msch{will-change:transform}
+.cb-3dst .cb-man.knipt .av-ogen{transform:scaleY(.06)}
 .cb-3dst .cb-man,.cb-3dst .cb-msch{transition:none}.cb-3dst .cb-man.vaagt,.cb-3dst .cb-msch.vaagt{transition:opacity .4s}
-@media(prefers-reduced-motion:reduce){.cb-3dst .cb-man.vaagt{transition:none}.cb-3dst .cb-man.knipt .av-ogen{animation:none}}
+@media(prefers-reduced-motion:reduce){.cb-3dst .cb-man.vaagt{transition:none}.cb-3dst .cb-man.knipt .av-ogen{transform:none}}
 /* de spelers zitten in een eigen vak zonder maat, in hetzelfde vlak als het gras: Safari tekent ze dan niet.
    Het vak krijgt de maat van het veld en een plek in de stapel (z-index), net als de bal: op een iPhone getest.
    Geen transform erop: dan snijdt Chrome de spelers af. */
@@ -375,9 +375,9 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-doek{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .cb-3dst .cb-wand{display:none}
 .cb-3dst,.cb-3dst.niv1,.cb-3dst.niv2{background:radial-gradient(ellipse at 50% 12%,#1C2659,#0B1029 75%)}
-.cb-stadion.juich .cb-doek{animation:cb-juichdoek .3s ease-in-out infinite alternate}
-@keyframes cb-juichdoek{from{transform:translateY(0);filter:brightness(1)}to{transform:translateY(-1.5px);filter:brightness(1.2)}}
-@media(prefers-reduced-motion:reduce){.cb-stadion.juich .cb-doek{animation:none}}
+/* (snel 3) onder de intro is het gewone veld niet te zien: dan ook niet tekenen (dek() in clubbaas-intro.js haalt de klasse op tijd weg) */
+.cb-lens.cb-introkaan>.cb-stadion{visibility:hidden}.cb-lens.cb-introkaan>.cb-stadion *{visibility:hidden!important;animation:none!important}
+/* (snel 2) hier pulseerde het licht op de tribune bij juichen: een filter over het hele doek kostte op een laptop zonder videokaart driekwart van de beelden */
 /* het niveau van het stadion, net als in het clubhuis: 1 hoofdtribune, 2 tweede tribune, 3 rondom (voor lager), 4 daken, 5 hoger, lichtmasten en scorebord */
 .cb-3dst.niv1,.cb-3dst.niv2{background:radial-gradient(ellipse at 50% 30%,#1B2556,#0E1430 72%)}
 .cb-3dst .cb-mast{display:none}.cb-3dst.niv5 .cb-mast{display:block}
@@ -1124,7 +1124,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-tipover{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.cb-tipover span{font-weight:600;color:var(--ink)}
 .cb-veldvak .cb-plek{z-index:2}
 .cb-tkpijl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;animation:cbTkIn .4s ease}
-.cb-tkpijl>path{fill:none;stroke-linecap:round}.cb-tkpijl .gloed{stroke:#F2D649;stroke-width:2.6;opacity:.2}.cb-tkpijl .pass{stroke:#F2D649;stroke-width:.8}.cb-tkpijl .pass.schot{stroke:#FBF6F1;stroke-width:.95}.cb-tkpijl .pass.lang{stroke-dasharray:2 1.3;animation:cbMars 1.2s linear infinite}@keyframes cbMars{to{stroke-dashoffset:-6.6}}.cb-tkpijl .linie{stroke:#FCDED6;stroke-width:.45;stroke-dasharray:1.2 1.2;opacity:.75}.cb-tkpijl .bal{fill:#FBF6F1;stroke:#0B1029;stroke-width:.35}
+.cb-tkpijl>path{fill:none;stroke-linecap:round}.cb-tkpijl .gloed{stroke:#F2D649;stroke-width:2.6;opacity:.2}.cb-tkpijl .pass{stroke:#F2D649;stroke-width:.8}.cb-tkpijl .pass.schot{stroke:#FBF6F1;stroke-width:.95}.cb-tkpijl .pass.lang{stroke-dasharray:2 1.3;animation:cbMars 1.2s linear 8}@keyframes cbMars{to{stroke-dashoffset:-6.6}}.cb-tkpijl .linie{stroke:#FCDED6;stroke-width:.45;stroke-dasharray:1.2 1.2;opacity:.75}.cb-tkpijl .bal{fill:#FBF6F1;stroke:#0B1029;stroke-width:.35}
 @keyframes cbTkIn{from{opacity:0}}
 .cb-tklegenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}.cb-tklegenda span{display:inline-flex;align-items:center;gap:6px}.cb-tklegenda i{display:inline-block;width:18px;flex:none}.cb-tklegenda i.pijl{height:3px;border-radius:2px;background:#EA9836}.cb-tklegenda i.lijn{border-top:2px dashed var(--zacht)}
 @media (prefers-reduced-motion:reduce){.cb-tkpijl{animation:none}.cb-tkpijl .bal{display:none}.cb-tkpijl .pass.lang{animation:none}.cb-tkbalk2 i{transition:none}}
@@ -3318,3 +3318,6 @@ body>header.wrap,body>main.wrap{padding-left:max(0px,calc(var(--sal) - 14px));pa
 /* het Clubatelier, de shows en het clubboek vullen het scherm onder de klok */
 .atl{top:var(--sat)!important;bottom:0!important;height:auto!important;padding:0 var(--sar) var(--sab) var(--sal);outline:none!important}
 .ch,.bk{padding:var(--sat) var(--sar) var(--sab) var(--sal)!important;box-sizing:border-box}
+/* (snel, stap 1) een traag apparaat (gemeten in clubbaas.js, zie rustigMeet) of minder beweging: gezichtjes en versiering staan stil.
+   De wedstrijd (.cb-3dst) heeft eigen regels en gaat voor */
+html.cb-rustig .av-alles,html.cb-rustig .av-ogen,html.cb-rustig .cb-traint,html.cb-rustig .cb-fonkel,html.cb-rustig .cb-pakje{animation:none}

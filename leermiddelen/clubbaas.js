@@ -266,7 +266,58 @@
   }
   function gezicht(naam, maat, pos, kit){
     var k = kit === false ? null : kit || eigenKit(naam, pos);
-    return '<span class="cb-gz" style="--ring:' + (C.POSKLEUR[pos] || '#83A5F2') + '">' + (window.AVATAR ? (k ? C.gezichtTenue(naam, maat, k) : AVATAR.svg(naam, maat)) : '') + '</span>'; }
+    return '<span class="cb-gz" style="--ring:' + (C.POSKLEUR[pos] || '#83A5F2') + '">' + gzSvg(naam, maat, k) + '</span>'; }
+  /* (snel, stap 6) De pagina begint met clubbaas-kern.css: de opmaak van de kop, de tabs, het geraamte en het clubhuis. De volledige clubbaas.css
+     komt na het eerste scherm. Alles buiten het clubhuis (andere schermen, vensters, inloggen, een nieuwe club, het digibord) wacht daarop:
+     metCss(f). Lukt het laden niet, dan gaat f toch door en probeert het volgende gebruik het opnieuw. */
+  var cssKern = $('cbKern'), cssVol = !cssKern, cssWacht = [], cssBezig = false, cssKeer = false;
+  function metCss(f){
+    if (cssVol) return f();
+    cssWacht.push(f); if (cssBezig) return;
+    cssBezig = true;
+    var el = document.createElement('link'); el.rel = 'stylesheet'; el.href = 'clubbaas.css';
+    el.onload = el.onerror = function(e){
+      cssBezig = false; if (e.type === 'load') cssVol = true; else { el.remove(); if (window.VANGNET) VANGNET.meld('laden mislukt: clubbaas.css'); }
+      var w = cssWacht; cssWacht = []; w.forEach(function(g){ try { g(); } catch (x){ setTimeout(function(){ throw x; }, 0); } });
+    };
+    cssKern.parentNode.insertBefore(el, cssKern.nextSibling);   /* op de plek waar clubbaas.css altijd stond: zo blijft de volgorde gelijk */
+  }
+  /* een klik in het clubhuis voordat de volledige opmaak er is: even wachten en dan alsnog doen. Van scherm wisselen regelt naar() zelf */
+  if (!cssVol) window.addEventListener('click', function(e){
+    var t = e.target; if (cssVol || cssKeer || !t || !t.closest || !t.closest('button, summary, [data-kijk], [data-spkaart], [role="button"]') || t.closest('#themaknop, [data-g], [data-s], [data-naar]')) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var k = t.closest('button'); if (k) k.classList.add('cb-druk');
+    metCss(function(){ if (k) k.classList.remove('cb-druk'); if (!t.isConnected) return; cssKeer = true; try { t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); } finally { cssKeer = false; } });
+  }, true);
+  /* (snel, stap 5) Bestanden die het clubhuis niet nodig heeft om te verschijnen. Ze laden na het eerste scherm (zie laad), of meteen als een
+     onderdeel ze eerder nodig heeft: metBij(['avatar'], f) roept f als ze binnen zijn. Lukt een bestand niet, dan gaat f door zonder (net als
+     vroeger) en probeert een volgend gebruik het na tien tellen opnieuw. */
+  var BIJ = { avatar: ['avatar.js', 'AVATAR'], schema: ['schema.js', 'SCHEMA'], rekenmachine: ['rekenmachine.js', 'REKENMACHINE'], topo: ['topo-vraag.js', 'TOPOVRAAG'], geluid: ['geluid.js', 'GELUID'] }, bijWacht = {}, bijMis = {}, gzWacht = [];
+  function bijKlaar(l){ return l.every(function(k){ return window[BIJ[k][1]] || Date.now() - (bijMis[k] || 0) < 10000; }); }
+  function metBij(l, f){
+    var open = l.filter(function(k){ return !bijKlaar([k]); }), n = open.length; if (!n) return f();
+    open.forEach(function(k){ bijHaal(k, function(){ if (!--n) f(); }); });
+  }
+  function bijHaal(k, f){
+    if (bijWacht[k]){ bijWacht[k].push(f); return; }
+    bijWacht[k] = [f]; var el = document.createElement('script'); el.src = BIJ[k][0]; el.async = false;
+    el.onload = el.onerror = function(){
+      var w = bijWacht[k]; bijWacht[k] = null;
+      if (!window[BIJ[k][1]]){ bijMis[k] = Date.now(); el.remove(); if (window.VANGNET) VANGNET.meld('laden mislukt: ' + BIJ[k][0]); }
+      else if (k === 'avatar') gzVul();
+      w.forEach(function(g){ try { g(); } catch (e){ setTimeout(function(){ throw e; }, 0); } });
+    };
+    document.head.appendChild(el);
+  }
+  /* een gezichtje; is avatar.js er nog niet, dan een lege plek van dezelfde maat die gzVul straks invult */
+  function gzSvg(naam, maat, k){
+    if (window.AVATAR) return k ? C.gezichtTenue(naam, maat, k) : AVATAR.svg(naam, maat);
+    return '<svg class="avatar" width="' + maat + '" height="' + maat + '" aria-hidden="true" data-gzw="' + (gzWacht.push([naam, maat, k]) - 1) + '"></svg>';
+  }
+  function gzVul(){
+    document.querySelectorAll('svg[data-gzw]').forEach(function(el){ var x = gzWacht[+el.getAttribute('data-gzw')]; if (x) el.outerHTML = gzSvg(x[0], x[1], x[2]); });
+    gzWacht = [];
+  }
   function fitKleur(f){ return f >= 80 ? '#83A5F2' : f >= 60 ? '#EA9836' : '#F26749'; }
   function fitBalk(f){ return '<span class="cb-fit" title="fit ' + f + '%"><i style="width:' + f + '%;background:' + fitKleur(f) + '"></i></span>'; }
   function logo(c, maat, label){ return C.clubLogo(c, maat, { label: label ? esc(label) : '' }); }
@@ -394,9 +445,14 @@
     if (s !== 'wedstrijd') stopWedstrijd();
     tabs();
     SCHERMEN.forEach(function(x){ var el = $('cb-' + x[0]); if (el) el.hidden = x[0] !== s; });
-    ({ huis: tekenHuis, vragen: tekenVragen, opstelling: tekenOpstelling, training: tekenTraining, wedstrijd: tekenWedstrijd, stand: tekenStand, krant: tekenKrant, beker: tekenBeker, erelijst: tekenErelijst, transfers: tekenTransfers, club: tekenClub })[s](extra);
-    tabsInBeeld('cb-' + s); veegRand();
-    var kop = $('cb-' + s) && $('cb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
+    var toon = function(){
+      if (scherm !== s) return;
+      ({ huis: tekenHuis, vragen: tekenVragen, opstelling: tekenOpstelling, training: tekenTraining, wedstrijd: tekenWedstrijd, stand: tekenStand, krant: tekenKrant, beker: tekenBeker, erelijst: tekenErelijst, transfers: tekenTransfers, club: tekenClub })[s](extra);
+      tabsInBeeld('cb-' + s); veegRand();
+      var kop = $('cb-' + s) && $('cb-' + s).querySelector('h2'); if (kop && extra !== 'stil'){ kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }
+    };
+    /* (snel, stap 6) alleen het clubhuis kan met de kern-css; de rest toont zolang het geraamte */
+    if (s === 'huis' || cssVol) toon(); else { eerstSkelet('cb-' + s, 'lijst'); metCss(toon); }
   }
   /* een hoofdtab: eerst het onderdeel waar iets te doen is, anders waar je de vorige keer was */
   function naarGroep(id){
@@ -1075,6 +1131,7 @@
   /* Jouw seizoen en Volg een talent staan in een eigen bestand. f krijgt CBSEIZOEN, of niets als het laden mislukt */
   var seizoenWacht = null;
   function metSeizoen(f){
+    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metSeizoen(f); });   /* (snel, stap 5) */
     if (window.CBSEIZOEN) return f(window.CBSEIZOEN); if (seizoenWacht){ seizoenWacht.push(f); return; }
     seizoenWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-seizoen.js';
     el.onload = el.onerror = function(){ var w = seizoenWacht; seizoenWacht = null; if (!window.CBSEIZOEN) el.remove(); w.forEach(function(g){ g(window.CBSEIZOEN); }); };
@@ -1083,6 +1140,7 @@
   /* de aanloop naar seizoen 2 (C.HYPE): de trailer, de indelingsshow en de slotdag staan in een eigen bestand */
   var hypeWacht = null;
   function metHype(f){
+    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metHype(f); });   /* (snel, stap 5) */
     if (window.CBHYPE) return f(window.CBHYPE); if (hypeWacht){ hypeWacht.push(f); return; }
     hypeWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-hype.js';
     el.onload = el.onerror = function(){ var w = hypeWacht; hypeWacht = null; if (!window.CBHYPE) el.remove(); w.forEach(function(g){ g(window.CBHYPE); }); };
@@ -1111,6 +1169,7 @@
   /* (2.4) het clubboek van een schooljaar, in een eigen bestand */
   var boekWacht = null;
   function metBoek(f){
+    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metBoek(f); });   /* (snel, stap 5) */
     if (window.CBBOEK) return f(window.CBBOEK); if (boekWacht){ boekWacht.push(f); return; }
     boekWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-boek.js';
     el.onload = el.onerror = function(){ var w = boekWacht; boekWacht = null; if (!window.CBBOEK) el.remove(); w.forEach(function(g){ g(window.CBBOEK); }); };
@@ -1443,7 +1502,7 @@
     var nodig = Math.min(2, j.plek), keus = [], d = document.createElement('dialog');
     d.id = 'cbJeugd'; d.className = 'cb-update cb-jeugd'; d.setAttribute('aria-labelledby', 'cbJeugdKop');
     d.innerHTML = '<p class="cb-update-sub">jeugddag</p><h2 id="cbJeugdKop">Wie krijgt een kans?</h2><p>' + (nodig ? 'Kies ' + (nodig === 1 ? 'een talent' : 'twee talenten') + ' voor je selectie. Hoe goed iemand kan worden, is een schatting van je scout.' : 'Je selectie is vol. ' + (plekTip() ? plekTip()[0] + ' Daarna kun je hier kiezen.' : (liga && liga.open ? 'Maak eerst plek, dan kun je hier kiezen.' : 'De markt is dicht. Zodra hij weer opengaat, kun je een speler verkopen.')) + ' De talenten wachten tot je plek hebt.') + '</p>' +
-      '<div class="cb-jeugdrij">' + j.kand.map(function(k){ return (nodig ? '<button type="button" class="cb-jeugdkaart" data-jk="' + esc(k.id) + '" aria-pressed="false">' : '<div class="cb-jeugdkaart vol">') + (window.AVATAR ? AVATAR.svg(k.naam, 76) : '') + '<b>' + esc(k.naam) + '</b><span>' + esc((C.ROLLEN[k.rol] || [''])[0]) + '</span><span class="cb-jeugdbalk" aria-hidden="true"><i style="left:' + (k.kw - 40) * 2 + '%;width:' + (k.van - k.kw) * 2 + '%"></i><em style="left:' + (k.van - 40) * 2 + '%;width:' + (k.tot - k.van) * 2 + '%"></em></span><small>Nu ' + k.kw + ', later ' + k.van + ' tot ' + k.tot + '</small>' + (nodig ? '</button>' : '</div>'); }).join('') + '</div>' +
+      '<div class="cb-jeugdrij">' + j.kand.map(function(k){ return (nodig ? '<button type="button" class="cb-jeugdkaart" data-jk="' + esc(k.id) + '" aria-pressed="false">' : '<div class="cb-jeugdkaart vol">') + gzSvg(k.naam, 76) + '<b>' + esc(k.naam) + '</b><span>' + esc((C.ROLLEN[k.rol] || [''])[0]) + '</span><span class="cb-jeugdbalk" aria-hidden="true"><i style="left:' + (k.kw - 40) * 2 + '%;width:' + (k.van - k.kw) * 2 + '%"></i><em style="left:' + (k.van - 40) * 2 + '%;width:' + (k.tot - k.van) * 2 + '%"></em></span><small>Nu ' + k.kw + ', later ' + k.van + ' tot ' + k.tot + '</small>' + (nodig ? '</button>' : '</div>'); }).join('') + '</div>' +
       '<p class="cb-fout" id="cbJeugdFout" role="alert" hidden></p><div class="cb-rij">' + (nodig ? '<button type="button" class="cb-knop cb-koraal" data-jok="1" disabled>' + (nodig === 1 ? 'Neem dit talent aan' : 'Neem deze twee aan') + '</button>' : (plekTip() ? '<button type="button" class="cb-knop cb-koraal" data-jweg="1" ' + plekTip()[2] + '>' + plekTip()[1] + '</button>' : '')) + '<button type="button" class="cb-knop cb-rand" data-jweg="1">Later kiezen</button></div>';
     document.body.appendChild(d);
     d.addEventListener('close', function(){ d.remove(); });
@@ -1757,6 +1816,9 @@
     });
   }
   function toonVraag(){
+    /* (snel, stap 5) heeft de vraag een kaart, een kladblad of een rekenmachine, dan moet dat bestand er zijn */
+    var bij = vraag.topo ? ['topo'] : []; if (vraag.hulp === 'schema' || vraag.hulp === 'rekenmachine') bij.push(vraag.hulp);
+    if (!bijKlaar(bij)){ var vw = vraag; return metBij(bij, function(){ if (vraag === vw && $('cbVraag')) toonVraag(); }); }
     if (window.REKENMACHINE && REKENMACHINE.dicht) REKENMACHINE.dicht();
     stopVoorlezen();
     var v = vraag, naam = (VAKKEN.filter(function(x){ return x[0] === v.vak; })[0] || [0, ''])[1];
@@ -1780,16 +1842,22 @@
     v.sinds = Date.now();
     if (vraagFocus && !v.open) $('cbVraag').querySelector('.cb-vraag').focus({ preventScroll: true });
     vraagFocus = false;
-    if (v.topo && window.TOPOVRAAG) TOPOVRAAG.toon($('cbTopo'), v.topo, {}).catch(function(){ if ($('cbTopo')) $('cbTopo').innerHTML = '<p class="cb-klein">De kaart kon niet laden. Ververs de pagina.</p>'; });
+    var geenKaart = function(){ if ($('cbTopo')) $('cbTopo').innerHTML = '<p class="cb-klein">De kaart kon niet laden. Ververs de pagina.</p>'; };
+    if (v.topo){ if (window.TOPOVRAAG) TOPOVRAAG.toon($('cbTopo'), v.topo, {}).catch(geenKaart); else geenKaart(); }
     if (v.hulp === 'schema' && $('cbKlad')) $('cbKlad').addEventListener('click', function(){
-      var vak = $('cbKladVak'), aan = vak.hidden;
+      var vak = $('cbKladVak'), aan = vak.hidden, knop = this;
+      if (aan && !window.SCHEMA) return metBij(['schema'], function(){ if (!window.SCHEMA) melding('Het stappenplan laden lukte niet. Probeer het straks nog eens.'); else if (knop.isConnected && vak.hidden) knop.click(); });
       if (aan && !vak.innerHTML && window.SCHEMA){
         var it = SCHEMA.bouw('onder', v.bron, { onth: true });
         vak.innerHTML = it.fout ? '<p class="cb-klein">' + esc(it.fout) + '</p>' : '<div class="cb-klad"><p class="cb-klein" style="margin:0 0 6px">Kladblad: dit telt niet mee. Begin rechts, en typ daarna je uitkomst hierboven.</p>' + SCHEMA.html(Object.assign({ soort: 'onder' }, it), { modus: 'invul' }) + '</div>';
       }
       vak.hidden = !aan; this.setAttribute('aria-expanded', aan ? 'true' : 'false');
     });
-    if (v.hulp === 'rekenmachine' && $('cbRm') && window.REKENMACHINE) REKENMACHINE.koppel($('cbRm'), { naar: $('cbTypIn'), binnen: $('cbRmPlek') });
+    var rmKoppel = function(){ REKENMACHINE.koppel($('cbRm'), { naar: $('cbTypIn'), binnen: $('cbRmPlek') }); };
+    if (v.hulp === 'rekenmachine' && $('cbRm')){
+      if (window.REKENMACHINE) rmKoppel();
+      else $('cbRm').onclick = function(){ var knop = this; metBij(['rekenmachine'], function(){ if (!window.REKENMACHINE) melding('De rekenmachine laden lukte niet. Probeer het straks nog eens.'); else if (knop.isConnected){ knop.onclick = null; rmKoppel(); knop.click(); } }); };
+    }
     if (v.open){ $('cbTyp').addEventListener('submit', function(e){ e.preventDefault(); if ($('cbTypIn').value.trim()) kies(null); }); setTimeout(function(){ try { if (!/^(SELECT)$/.test((document.activeElement || {}).tagName || '')) $('cbTypIn').focus({ preventScroll: true }); } catch (e){} }, 30); }
   }
   /* (2.3) vanaf seizoen 2 telt een andere tactiek na de rust mee voor de moeheid: { als, tk } uit het wedstrijdplan, of null */
@@ -1839,6 +1907,7 @@
     var v = vraag, k = e ? +e.currentTarget.getAttribute('data-k') : -1, tekst = v.open ? $('cbTypIn').value.trim() : undefined;
     if (v.klaar) return; v.klaar = true;
     $('cbVraag').querySelectorAll('[data-k], #cbTyp input, #cbTyp button, #cbWeetniet').forEach(function(x){ x.disabled = true; });
+    hierRest = true;
     api('/antwoord', { token: v.token, keuze: k, tekst: tekst, job: versnelJob }).then(function(j){
       if (j.club){ club = j.club; tekenBalk(); }
       if (vraag === v && $('cbUitleg')) naAntwoord(v, j, k);   /* intussen een ander vak of scherm: alleen de club bijwerken */
@@ -1979,7 +2048,8 @@
       var voor = van('AAN').sort(function(a, c){ return c.x - a.x || Math.abs(a.y - 50) - Math.abs(c.y - 50); })[0] || midst(van('MID'));
       pad = ketting([midst(van('VER')), voor, goal], true);
     }
-    var bal = ballen.map(function(b, i){ return '<circle class="bal" r="' + (rechtop ? 1.3 : 1.1) + '"><animateMotion dur="' + (b.tel * 0.8 + 0.8) + 's" begin="' + (i * 0.4) + 's" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;' + (b.tel * 0.8 / (b.tel * 0.8 + 0.8)).toFixed(2) + ';1" calcMode="linear" path="' + b.d + '"/></circle>'; }).join('');
+    /* (snel, stap 1) twee rondjes na een keuze en dan stil: een bal die blijft lopen laat de browser elk beeld opnieuw tekenen */
+    var bal = ballen.map(function(b, i){ return '<circle class="bal" r="' + (rechtop ? 1.3 : 1.1) + '"><animateMotion dur="' + (b.tel * 0.8 + 0.8) + 's" begin="' + (i * 0.4) + 's" repeatCount="2" fill="freeze" keyPoints="0;1;1" keyTimes="0;' + (b.tel * 0.8 / (b.tel * 0.8 + 0.8)).toFixed(2) + ';1" calcMode="linear" path="' + b.d + '"/></circle>'; }).join('');
     var lx = 24 + LINIEDX[tk.linie] - 3, l1 = P({ x: lx, y: 6 }), l2 = P({ x: lx, y: 94 });
     return '<svg class="cb-tkpijl" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="cbPijlkop" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#F2D649" stroke="#F2D649" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="cbPijlwit" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#FBF6F1" stroke="#FBF6F1" stroke-width="1.5" stroke-linejoin="round"/></marker></defs>' +
       '<path class="linie" d="M' + n(l1[0]) + ' ' + n(l1[1]) + 'L' + n(l2[0]) + ' ' + n(l2[1]) + '"/>' + pad + bal + '</svg>';
@@ -2989,6 +3059,7 @@
   /* stond de wedstrijd er al voordat dit bestand binnen was, dan nu alsnog de nieuwe uitleg in het paneel */
   function uitlegBij(){ var p = $('cbNaWed') && $('cbNaWed').querySelector('.cb-waarom'); if (scherm !== 'wedstrijd' || !wed || !p) return; var h = waarom(wed); if (h) p.outerHTML = h; }
   function metUitleg(f){
+    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metUitleg(f); });   /* (snel, stap 5) */
     if (window.CBUITLEG) return f(); if (uitlegWacht){ uitlegWacht.push(f); return; }
     uitlegWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-uitleg.js';
     el.onload = function(){ var w = uitlegWacht; uitlegWacht = null; w.forEach(function(g){ g(); }); uitlegBij(); };
@@ -2999,6 +3070,7 @@
   var SP = null, tekenStadion = null, startSpeler = null, kantelNu = null, spelerWacht = null;
   function metSpeler(f){
     if (SP) return f();
+    if (!bijKlaar(['avatar', 'geluid'])) return metBij(['avatar', 'geluid'], function(){ metSpeler(f); });   /* (snel, stap 5) */
     if (spelerWacht){ spelerWacht.push(f); return; }
     spelerWacht = [f];
     var n = 0, mis = false;
@@ -3368,11 +3440,11 @@
   function vormMet(x){ return x.extra ? x.vorm + ':' + x.vul + ':' + x.extra : x.vorm + (x.vul !== 'effen' ? ':' + x.vul : ''); }
   /* het golfje van een goaltune: hoe hard hij klinkt over de tijd, uit geluid.js. Een tweede, gekleurde laag loopt mee als hij speelt. */
   var GOLVEN = {};
-  function golfVan(id){ if (!(id in GOLVEN)) GOLVEN[id] = window.GELUID && GELUID.golf ? GELUID.golf('tune-' + id, 40) : null; return GOLVEN[id]; }
+  function golfVan(id){ if (!window.GELUID) return null; if (!(id in GOLVEN)) GOLVEN[id] = GELUID.golf ? GELUID.golf('tune-' + id, 40) : null; return GOLVEN[id]; }
   document.addEventListener('click', function(e){
     var l = e.target.closest('[data-tuneluister]');
     if (l){
-      if (!window.GELUID) return;
+      if (!window.GELUID){ metBij(['geluid'], function(){ if (window.GELUID && l.isConnected) l.click(); }); return; }
       var li = l.closest('[data-tuneli]'); if (li && li.classList.contains('speelt')) return;
       if (!GELUID.aan()) GELUID.zetAan(true);
       GELUID.speel('tune-' + l.getAttribute('data-tuneluister'));
@@ -3956,8 +4028,9 @@
     /* de eerste keer: het antwoord dat de pagina in de kop al heeft opgevraagd, terwijl de scripts nog laadden */
     var eerst = window.CBVOOR; window.CBVOOR = null;
     return (eerst || api('?licht=1')).then(function(j){
-      if (j._status === 401){ tekenInloggen(); return; }
-      if (j.nieuw){ tekenNieuw(); return; }
+      if (j._status === 401){ metCss(tekenInloggen); return; }
+      if (j.nieuw){ metCss(tekenNieuw); metBij(['avatar', 'geluid'], function(){}); return; }
+      if (!j.club && !cssVol && !laad.css){ laad.css = true; return new Promise(function(k){ metCss(k); }).then(laad); }   /* geen verbinding: nog een keer, met de volledige opmaak */
       if (!j.club){ $('cbStart').hidden = false; $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Probeer het zo nog eens.') + '</p></div>'; $('cbInhoud').hidden = true; return; }
       club = j.club; liga = j.liga; if (liga && !liga.krant && krantNu && krantNu.div === liga.div && krantNu.t === liga.krantT) liga.krant = krantNu.art; zetLiga(); hierStempel = (liga && liga.s) || null; hierNieuw = false; klokVerschil = (club.nu || Date.now()) - Date.now(); opst = null; tenue = null; marktLijst = null; zetGezienStart();
       volgendeOphalen = liga && liga.volgende ? liga.volgende + 90000 : 0;
@@ -3967,15 +4040,15 @@
       tekenBalk(); aftrapCheck();
       var s = ls('cb-scherm'); naar(SCHERMEN.some(function(x){ return x[0] === s; }) ? s : 'huis', 'stil');
       /* na het eerste beeld: de schermen die later laden alvast ophalen, zodat een klik niet hoeft te wachten */
-      if (!laad.later){ laad.later = true; (window.requestIdleCallback || function(f){ return setTimeout(f, 1200); })(function(){ later(function(){ if (kan('2.2')) metUitleg(function(){}); if (spoiler('competitie') || spoiler('beker')) metSpeler(function(){}); }); }); versieKijk(); lijnOpen(); }
+      if (!laad.later){ laad.later = true; /* (snel, stap 5 en 6) eerst de volledige opmaak en de gezichtjes, dan de rest */ metCss(function(){}); metBij(['avatar'], function(){ (window.requestIdleCallback || function(f){ return setTimeout(f, 1200); })(function(){ metBij(['schema', 'rekenmachine', 'topo', 'geluid'], function(){}); later(function(){ if (kan('2.2')) metUitleg(function(){}); if (spoiler('competitie') || spoiler('beker')) metSpeler(function(){}); }); }, { timeout: 1500 }); }); versieKijk(); lijnOpen(); }
       /* (r2) maar een venster vanzelf per bezoek (zie eersteVenster); de rest staat als kaartje in Wat nu?. De rondleiding
          start niet meer vanzelf: een nieuwe club vindt hem in Wat nu?, iedereen via 'rondleiding' en Zo werkt het. */
       if (!laad.cadeau){ laad.cadeau = true;
-        var v0 = laad.venster, af0 = function(){ laad.vensterAf = true; };
-        if (v0 === 'welkom') setTimeout(function(){ af0(); welkomAuto(); }, 1500);
-        else if (v0 === 'cadeau') setTimeout(function(){ af0(); cadeauAuto(); }, 1400);
-        else if (v0 === 'szov') setTimeout(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') szOverzicht(); else naKaartje(); }, 700);
-        else if (v0 === 'update') setTimeout(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') watIsNieuw(); else naKaartje(); }, 700);
+        var v0 = laad.venster, af0 = function(){ laad.vensterAf = true; }, straks = function(f, ms){ setTimeout(function(){ metCss(f); }, ms); };
+        if (v0 === 'welkom') straks(function(){ af0(); welkomAuto(); }, 1500);
+        else if (v0 === 'cadeau') straks(function(){ af0(); cadeauAuto(); }, 1400);
+        else if (v0 === 'szov') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') szOverzicht(); else naKaartje(); }, 700);
+        else if (v0 === 'update') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') watIsNieuw(); else naKaartje(); }, 700);
       }
     });
   }
@@ -4014,11 +4087,24 @@
   /* elke 30 seconden: je bent online, en de server geeft een kenmerk. Verandert dat (een wedstrijd gespeeld, de loting,
      een uitnodiging voor een oefenwedstrijd), dan haalt de pagina alles opnieuw op, zodra je niet midden in iets zit */
   var hierStempel = null, hierNieuw = false;
-  function hier(){
+  /* (snel, stap 10) staat de directe lijn open, dan meldt die alles al en is een vraag per vijf minuten genoeg. Zonder lijn elke halve
+     minuut, en ook van twee minuten voor tot acht minuten na een aftrap of loting: de server zet de loting pas in gang als iemand vraagt. */
+  var hierGoed = 0, hierMoment = 0;
+  function hierNodig(t, open, goed, momenten){
+    return !open || t - goed >= 5 * 60000 - 1000 || momenten.some(function(m){ return m && t - m > -2 * 60000 && t - m < 8 * 60000; });
+  }
+  function hierMomenten(){
+    var t = nu(), l = liga || {}, ks = kerstStraks(), m = [hierMoment, l.volgende, l.tegen && l.tegen.tijd, l.beker && l.beker.volgende, l.kerst && l.kerst.volgende, ks && ks.loting];
+    /* na de aftrap staat de volgende ronde er al: onthoud de vorige */
+    m.forEach(function(x){ if (x && x > hierMoment && x - t < 2 * 60000) hierMoment = x; });
+    return m;
+  }
+  function hier(zeker){
     if (!club || document.visibilityState !== 'visible' || bordModus) return;
+    if (zeker !== true && !hierNodig(nu(), lijn && lijn.readyState === 1, hierGoed, hierMomenten())) return;
     /* zonder directe lijn (die meldt een nieuwe versie zelf, zie lijnOpen): af en toe zelf kijken */
     if (!lijn || lijn.readyState !== 1) versieKijk(600000);
-    api('/hier', {}).then(function(j){ if (!j || typeof j.s !== 'string' || !j.s) return; aftrapKijk(j.s); if (hierStempel !== null && j.s !== hierStempel) hierNieuw = true; hierStempel = j.s; });
+    api('/hier', {}).then(function(j){ if (!j || typeof j.s !== 'string' || !j.s) return; hierGoed = nu(); aftrapKijk(j.s); if (hierStempel !== null && j.s !== hierStempel) hierNieuw = true; hierStempel = j.s; });
   }
   setInterval(hier, 30000);
   /* De directe lijn met de server: een WebSocket waarover alleen een seintje komt dat er voor jouw club iets veranderd is
@@ -4032,7 +4118,7 @@
     try { w = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/clubbaas/live?weg=' + (document.visibilityState === 'visible' ? 0 : 1) + (TEST ? '&test=' + TEST : '')); } catch (e){ return; }
     lijn = w;
     /* bij een nieuwe versie van de site herstart de server en valt elke lijn weg: is hij er weer, dan kijken we welke versie er staat */
-    w.onopen = function(){ lijnWacht = 2000; hier(); if (lijnOoit){ versieKijk(); setTimeout(versieKijk, 60000); } lijnOoit = true; };
+    w.onopen = function(){ lijnWacht = 2000; hier(true); if (lijnOoit){ versieKijk(); setTimeout(versieKijk, 60000); } lijnOoit = true; };
     w.onmessage = function(e){
       var t = String(e.data || '');
       if (t.charAt(0) === 'o'){ try { statusZet(JSON.parse(t.slice(1))); } catch (f){} return; }
@@ -4143,7 +4229,8 @@
   function versieKijk(pauze){
     if (bordModus || versieNieuw || Date.now() - versieT < (pauze || 20000)) return;
     versieT = Date.now();
-    fetch('/sw.js', { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    /* no-cache: de browser vraagt of het bestand veranderd is en haalt het alleen dan opnieuw op (snel, stap 10) */
+    fetch('/sw.js', { cache: 'no-cache' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       var m = /VERSIE = "(v\d+)"/.exec(t || ''); if (!m) return;
       if (versieNu === null) versieNu = m[1];
       else if (m[1] !== versieNu){ versieNieuw = true; if (club) tekenBalk(); }
@@ -4157,7 +4244,58 @@
   ['pointerdown', 'keydown', 'scroll'].forEach(function(n){ addEventListener(n, function(){ laatstBezig = Date.now(); }, { passive: true, capture: true }); });
   setInterval(function(){ if (versieNieuw && kalm() && document.visibilityState === 'visible' && Date.now() - laatstBezig > 60000) bijwerken(); }, 5000);
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; if (versieNieuw && kalm()) bijwerken(); else versieKijk(120000); });
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') hier(); });
+  /* (snel, stap 10) de server stuurt de cijfers van een antwoord niet elke keer door: wie weggaat na een vraag, laat de rest nog even doorsturen */
+  var hierRest = false;
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') return hier(nu() - hierGoed > 60000);
+    if (hierRest && club && !bordModus){ hierRest = false; fetch('/api/clubbaas/hier' + (TEST ? '?test=' + TEST : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"rest":1}', credentials: 'same-origin', keepalive: true }).catch(function(){}); }
+  });
+  /* (snel, stap 1) Gezichtjes stil op een trage computer. De klasse cb-rustig op html zet het ademen en knipperen uit (clubbaas.css) en het
+     volgen van de muis (avatar.js); zonder die klasse verandert er niets. Traag wordt gemeten, niet geraden: drie seconden terwijl er niets
+     gebeurt en er gezichtjes in beeld zijn, een keer in het clubhuis en een keer in de opstelling. Per beeld tellen de rekentijd (van het
+     begin van het beeld tot na het tekenen) en de tijd tussen twee beelden, allebei de middelste waarde, zodat een hapering niets doet.
+     Beide helften moeten traag zijn. Een vaste 30 beelden per seconde (spaarstand) met weinig rekentijd is niet traag.
+     De uitkomst blijft een week staan (cb-traag); binnen een bezoek gaat het alleen van bewegen naar stil. */
+  var RUSTIG_REKEN = { huis: 3.5, opstelling: 7 }, RUSTIG_BEELD = 45, rustigStand = null, rustigBezig = false, rustigInvoer = 0;
+  function rustigAan(){
+    document.documentElement.classList.add('cb-rustig');
+    /* in een dichtgeklapt stuk (details) rekent de browser de opmaak niet opnieuw uit: een gezichtje daarin bleef onzichtbaar doorademen */
+    if (document.getAnimations) document.getAnimations().forEach(function(a){ if (/^av(Adem|Knip)$/.test(a.animationName || '')) a.cancel(); });
+  }
+  try { rustigStand = JSON.parse(ls('cb-traag') || 'null'); } catch (e){}
+  if (!rustigStand || !(Date.now() - rustigStand.t >= 0 && Date.now() - rustigStand.t < 7 * 864e5)) rustigStand = { t: 0 };
+  if (rustigStand.traag) rustigAan();
+  (function(){ var m = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)'); if (!m) return; if (m.matches) rustigAan(); if (m.addEventListener) m.addEventListener('change', function(){ if (m.matches) rustigAan(); }); })();
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'].forEach(function(n){ addEventListener(n, function(){ rustigInvoer = Date.now(); }, { passive: true, capture: true }); });
+  function rustigStil(){ return document.visibilityState === 'visible' && Date.now() - rustigInvoer > 1500 && !document.querySelector('dialog[open], .cb-lot, .cb-druk, .cb-streep') && !laad.bezig; }
+  /* gemeten op een snelle pc: 0,9 ms in het clubhuis en 2,8 ms in de opstelling (daar staan meer gezichtjes); 4x vertraagd 4,3 en 12,5 ms */
+  function rustigMid(l){ return l.slice().sort(function(a, b){ return a - b; })[l.length >> 1]; }
+  /* traag of niet, uit twee rijen getallen in ms: de rekentijd per beeld en de tijd tussen de beelden */
+  function rustigTraag(waar, reken, tussen){ return rustigMid(reken) >= RUSTIG_REKEN[waar] || rustigMid(tussen) >= RUSTIG_BEELD; }
+  function rustigMeet(waar){
+    rustigBezig = true;
+    var kan2 = new MessageChannel(), reken = [], tussen = [], t0 = performance.now(), vorig = 0;
+    var klaar = function(){ rustigBezig = false; try { kan2.port1.close(); } catch (e){} };
+    kan2.port1.onmessage = function(e){ reken.push(performance.now() - e.data); };
+    (function beeld(){
+      if (scherm !== waar || !rustigStil()) return klaar();   /* er gebeurde iets: later opnieuw */
+      var t = performance.now(); if (vorig) tussen.push(t - vorig); vorig = t;
+      if (t - t0 < 3000){ kan2.port2.postMessage(t); requestAnimationFrame(beeld); return; }
+      klaar(); var h = reken.length >> 1; if (h < 6) return;
+      var traag = rustigTraag(waar, reken.slice(0, h), tussen.slice(0, h)) && rustigTraag(waar, reken.slice(h), tussen.slice(h));
+      if (!rustigStand.t) rustigStand.t = Date.now(); rustigStand[waar] = [reken, tussen].map(function(l){ return +rustigMid(l).toFixed(1); }); if (traag){ rustigStand.traag = 1; rustigAan(); }
+      ls('cb-traag', JSON.stringify(rustigStand));
+    })();
+  }
+  /* mag er nu gemeten worden: het scherm staat stil (ook het balletje is klaar), het late deel is binnen en er is een gezichtje te zien */
+  function rustigKijk(){
+    if (bordModus || !club || rustigBezig || document.documentElement.classList.contains('cb-rustig')) return;
+    if ((scherm !== 'huis' && scherm !== 'opstelling') || rustigStand[scherm] || !window.CBLATER || !rustigStil()) return;
+    var p = document.querySelector('.cb-tkpijl'); if (p && scherm === 'opstelling' && p.getCurrentTime && p.getCurrentTime() < 12) return;
+    var h = innerHeight; if (![].some.call($('cb-' + scherm).querySelectorAll('.av-alles'), function(a){ var r = a.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < h; })) return;
+    rustigMeet(scherm);
+  }
+  if ('MessageChannel' in window) setInterval(rustigKijk, 2000);
   /* het bord: de wedstrijd van de ronde op het digibord, zonder club. Voor de aftrap een klok; daarna speelt de topper
      vanzelf af, en pas aan het eind zie je de uitslag. */
   var bordKerst = null, bordLotVanzelf = /[?&]loting=1/.test(location.search);
@@ -4446,6 +4584,8 @@
   var LATER_V = '2301d0fa';
   var laterWacht = [], laterBezig = false;
   function later(f){
+    /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */
+    if (!bijKlaar(['avatar'])){ var fg = f; f = function(){ metBij(['avatar'], function(){ fg(window.CBLATER); }); }; bijHaal('avatar', function(){}); }
     if (window.CBLATER) return f(window.CBLATER);
     laterWacht.push(f);
     if (laterBezig) return;
@@ -4478,15 +4618,15 @@
     el.onload = el.onerror = function(){ var w = krantLaadt; krantLaadt = null; if (!window.CBKRANT) el.remove(); w.forEach(function(g){ g(window.CBKRANT); }); };
     document.head.appendChild(el);
   }
-  function tekenClub(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-club', 'twee'); later(function(L){ L.tekenClub.apply(null, a); }); }
+  function tekenClub(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-club', 'twee'); metBij(['geluid'], function(){}); later(function(L){ metBij(['geluid'], function(){ L.tekenClub.apply(null, a); }); }); }
   function tekenTransfers(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-transfers', 'twee'); later(function(L){ L.tekenTransfers.apply(null, a); }); }
   function tekenStand(){ var a = arguments; if (kan('2.2') && !bordModus && !a[1]){ if (!window.CBCOMP) eerstSkelet('cb-stand', 'lijst'); competitie('stand', a[0], function(){ tekenStand(a[0], 1); }); return; } if (!window.CBLATER) eerstSkelet('cb-stand', 'lijst'); later(function(L){ L.tekenStand.apply(null, a); }); }
   function tekenBeker(){ var a = arguments; if (kan('2.2') && !bordModus && !a[1]){ if (!window.CBCOMP) eerstSkelet('cb-beker', 'twee'); competitie('beker', a[0], function(){ tekenBeker(a[0], 1); }); return; } if (!window.CBLATER) eerstSkelet('cb-beker', 'twee'); later(function(L){ L.tekenBeker.apply(null, a); }); }
   function tekenErelijst(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-erelijst', 'lijst'); later(function(L){ L.tekenErelijst.apply(null, a); }); }
-  function startLoting(){ var a = arguments; later(function(L){ L.startLoting.apply(null, a); }); }
+  function startLoting(){ var a = arguments; later(function(L){ metBij(['geluid'], function(){ L.startLoting.apply(null, a); }); }); }
   function szOverzicht(){ var a = arguments; later(function(L){ L.szOverzicht.apply(null, a); }); }
   document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-bordonthul]')) metCompetitie(function(X){ if (X) X.bord({ div: bordDiv }); else melding('Dat laden lukte niet. Probeer het straks nog eens.'); }); });
-  window.CBKERN = Object.defineProperties({ laterKlaar: laterKlaar, markeer: markeer, naar: naar, tabs: tabs, skelet: skelet, uitRegel: uitRegel }, {
+  window.CBKERN = Object.defineProperties({ metCss: metCss, laterKlaar: laterKlaar, markeer: markeer, naar: naar, tabs: tabs, skelet: skelet, uitRegel: uitRegel }, {
     $: { get: function(){ return $; }, set: function(v){ $ = v; } },
     C: { get: function(){ return C; }, set: function(v){ C = v; } },
     DAGKORT: { get: function(){ return DAGKORT; }, set: function(v){ DAGKORT = v; } },
@@ -4601,7 +4741,7 @@
   if (bordModus){
     document.documentElement.classList.add('cb-bordmodus');
     club = { naam: '', nieuws: [], jobs: [], spelers: [], bekers: [] }; liga = {}; scherm = 'wedstrijd';
-    $('cbStart').hidden = true; $('cbInhoud').hidden = false;
+    metCss(function(){ $('cbStart').hidden = true; $('cbInhoud').hidden = false; });
     $('cbBalk').outerHTML = '<div class="cb-bordkop" id="cbBordKop"></div><p class="cb-bordvolgende" id="cbBordVolgende"></p><div class="cb-kaart cb-bordwacht" id="cbBordWacht" style="display:none"><h2>Nog geen wedstrijd gespeeld</h2><p>Na de eerste speelronde zie je hier de wedstrijd van de ronde.</p></div><div class="cb-bordaf" id="cbBordAf" hidden></div><div class="cb-borduit" id="cbBordUit" hidden></div>';
     $('cbTabs').hidden = true;
     document.addEventListener('change', function(e){ if (e.target.id === 'cbBordDiv'){ bordDiv = +e.target.value; bordGezien = ''; bordLaad(true); } });
@@ -4633,7 +4773,15 @@
       var vn = e.target.closest('#cbVriendNieuw');
       if (vn && !vn.disabled){ vn.disabled = true; vn.textContent = 'Bezig met loten...'; api('/vriend', { nieuw: 1 }).then(function(j){ if (j && j.wedstrijden && j.wedstrijden.length){ vriend = j; bordAlle = { dag: j.dag, div: 0, wedstrijden: j.wedstrijden }; bordKop(); vriendScherm(false); } else { vn.disabled = false; vn.textContent = 'Nieuwe loting'; melding((j && j.fout) || 'De nieuwe loting lukte niet.'); } }); }
     });
-    bordLaad(true);
-    setInterval(function(){ bordLaad(false); }, 20000);
-  } else laad();
+    metCss(function(){ metBij(['avatar', 'geluid'], function(){ bordLaad(true); setInterval(function(){ bordLaad(false); }, 20000); }); });   /* (snel, stap 5 en 6) */
+  } else {
+    /* begint de pagina op een ander scherm dan het clubhuis, dan meteen ophalen wat dat scherm nodig heeft en niet pas na het antwoord van de server */
+    var eerstS = ls('cb-scherm') || 'huis';
+    if (eerstS !== 'huis'){
+      metCss(function(){});
+      if (['vragen', 'opstelling', 'training', 'wedstrijd'].indexOf(eerstS) < 0){ var alvast = document.createElement('link'); alvast.rel = 'preload'; alvast.as = 'script'; alvast.href = 'clubbaas-later.js?v=' + LATER_V; document.head.appendChild(alvast); }
+      metBij(eerstS === 'club' || eerstS === 'wedstrijd' ? ['avatar', 'geluid'] : ['avatar'], function(){});
+    }
+    laad();
+  }
 })();

@@ -645,7 +645,7 @@ window.CB3D = (function(){
     /* d: zie d3Beeld in clubbaas-speler.js. u: 0 tot 1 in de herhaling, s: 1 of -1 (welk doel), g: glijden 0 tot 1, op: staand scherm */
     function teken(d){
       if (staat !== 'klaar' || !aan) return false; var t0 = performance.now(), gl = X.gl;
-      var dpr = Math.min(1.5, window.devicePixelRatio || 1); if (d.W * d.H * dpr * dpr > 2.4e6) dpr = Math.max(0.75, Math.sqrt(2.4e6 / (d.W * d.H)));
+      var dpr = Math.min(1.5, window.devicePixelRatio || 1); if (d.W * d.H * dpr * dpr > 2.4e6) dpr = Math.max(0.75, Math.sqrt(2.4e6 / (d.W * d.H))); dpr *= d.sch || 1;
       W = Math.round(d.W * dpr); H = Math.round(d.H * dpr); if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
       gezichten(d.mannen); naarTex();
       var g = d.g, asp = W / H, B = d.bal.slice(), dt = klem(d.dt || 0, 0, 0.1), glad = function(k){ return d.snap || !dt ? 1 : 1 - Math.exp(-dt * k); };

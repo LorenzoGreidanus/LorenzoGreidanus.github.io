@@ -141,6 +141,27 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
   });
 
   /* 7: de krant en de uitleg */
+  /* (snel 3) onder de intro en onder een goal in 3D staat het veld stil; daarna moet het er weer precies staan */
+  await stap("wedstrijd: het veld is terug na de intro en na een goal in 3D", async () => {
+    await naar("wedstrijd"); const zicht = "getComputedStyle(document.getElementById('cbStadion')).visibility==='visible'&&!document.getElementById('cbLens').classList.contains('cb-introkaan')";
+    if (!await js("!!document.getElementById('cbStadion')")) return null;
+    if (await tot("document.querySelector('.cbi-over')", 1500)){ await klik(".cbi-over"); await wacht(700); }
+    if (!await tot(zicht, 4000)) return "het veld blijft verborgen na de intro";
+    if (!await tot("window.CBWED&&CBWED.segs&&(CBWED.segs.filter(function(x){return x.soort==='herhaal'&&x.mom.s==='goal'}).length===0||CBWED.d3&&CBWED.d3.staat()==='klaar')", 25000)) return true;
+    const mis = await js(`(async function(){var s=CBWED.segs.filter(function(x){return x.soort==='herhaal'&&x.mom.s==='goal'})[0];if(!s)return '';var rust=function(ms){return new Promise(function(k){setTimeout(k,ms)})},plek=function(){return [].map.call(document.querySelectorAll('#cbStadion .cb-man'),function(e){return e.style.transform+e.style.opacity})},stil=0,t0=performance.now();
+      CBWED.t=s.start-.2;CBWED.snap=true;CBWED.speelt=true;while(CBWED.t<s.start+s.d+.1&&performance.now()-t0<20000){if(CBWED.stilDom)stil++;await new Promise(requestAnimationFrame)}
+      CBWED.speelt=false;var t=CBWED.t;await rust(900);var a=plek();CBWED.t=t;CBWED.snap=true;await rust(900);var b=plek();
+      if(!(${zicht}))return 'het veld blijft verborgen na een goal in 3D';if(!stil)return 'het veld eronder stond niet stil';return a.length<22||a.join()!==b.join()?'de spelers staan na de goal op een andere plek':''})()`);
+    return !mis || mis;
+  });
+  /* (snel 2) een knipoog is een vaste stand: bij pauze en na het eindsignaal moeten alle ogen open zijn */
+  await stap("wedstrijd: geen dichte ogen bij pauze en na het eindsignaal", async () => {
+    if (!await js("!!(window.CBWED&&CBWED.segs&&document.getElementById('cbPauze'))")) return null;
+    const mis = await js(`(async function(){var rust=function(ms){return new Promise(function(k){setTimeout(k,ms)})},n=function(){return document.querySelectorAll('.cb-man.knipt').length},gezien=0,s=CBWED;s.t=1;s.snap=true;
+      for(var i=0;i<4;i++){s.speelt=true;for(var j=0;j<200&&!n();j++)await rust(16);if(n())gezien++;s.speelt=false;await rust(300);if(n())return 'bij pauze heeft een speler dichte ogen'}
+      if(!gezien)return 'er knipperde niemand';s.speelt=true;for(var j=0;j<200&&!n();j++)await rust(16);s.t=s.totaal-.02;await rust(700);return n()?'na het eindsignaal heeft een speler dichte ogen':''})()`);
+    return !mis || mis;
+  });
   await stap("krant: er staat een artikel", async () => {
     if (!await naar("krant")) return "het scherm Krant opent niet";
     return (await js("document.querySelectorAll('#cb-krant article, #cb-krant .kr-art, #cb-krant h3').length")) > 0 || "let op: de krant is nog leeg";
