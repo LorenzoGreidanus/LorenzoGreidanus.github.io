@@ -3274,3 +3274,26 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-boekrij{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 0;padding:12px;border-radius:12px;background:rgb(var(--op) / .06)}
 .cb-boekrij svg{display:block}.cb-boekrij b{display:block;font-weight:600;color:var(--ink)}.cb-boekrij small{font-size:.82rem;line-height:1.35;color:var(--zacht)}
 @media(max-width:420px){.cb-boekrij{grid-template-columns:auto minmax(0,1fr)}.cb-boekrij .cb-knop{grid-column:1/-1}}
+/* ===== iPhone met notch of Dynamic Island: ruimte voor de klok (boven), de streep (onder) en de notch opzij (liggend) =====
+   Als app op het beginscherm loopt de pagina onder de statusbalk door. Zonder notch zijn deze maten 0 en verandert er niets. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body>header.wrap{padding-top:calc(12px + var(--sat))}
+/* een dichte strook achter de klok: wat je naar boven schuift, loopt er niet doorheen */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat);z-index:75;background:var(--bg,var(--room));pointer-events:none}
+body>header.wrap,body>main.wrap{padding-left:max(0px,calc(var(--sal) - 14px));padding-right:max(0px,calc(var(--sar) - 14px));box-sizing:border-box}
+/* balken die bovenaan blijven staan */
+.cb-navbalk,.cb-opst3>.cb-mtabs,.cb-bordmodus .cb-bordkop{top:var(--sat)}
+@media(max-width:720px){.cb-navbalk .cb-sub,.cb-sub{top:var(--sat)}}
+.cb-streep{top:var(--sat)}
+/* vensters blijven binnen het vrije deel van het scherm */
+:where(dialog:modal){top:var(--sat);bottom:var(--sab);left:var(--sal);right:var(--sar);max-height:calc(100dvh - var(--sat) - var(--sab) - 16px)}
+.cb-update,.cb-spk{max-width:min(calc(100% - 6px - 2em),calc(100vw - var(--sal) - var(--sar)))}
+.cb-update,.cb-klaag-in,.cb-spk{max-height:calc(100dvh - var(--sat) - var(--sab) - 32px)}.cb-3dk{max-height:calc(100dvh - var(--sat) - var(--sab) - 24px)}
+@media(max-width:720px){.cb-3dk{top:var(--sat);height:calc(100dvh - var(--sat));max-height:none}}
+/* volledig scherm */
+.cb-tv.vol{padding:var(--sat) var(--sar) max(6px,var(--sab)) var(--sal)}
+.cb-lot,.cb-klaag{padding:calc(18px + var(--sat)) calc(24px + var(--sar)) calc(18px + var(--sab)) calc(24px + var(--sal))}
+.cb-lotchip{top:calc(2vh + var(--sat))}
+/* het Clubatelier, de shows en het clubboek vullen het scherm onder de klok */
+.atl{top:var(--sat)!important;bottom:0!important;height:auto!important;padding:0 var(--sar) var(--sab) var(--sal);outline:none!important}
+.ch,.bk{padding:var(--sat) var(--sar) var(--sab) var(--sal)!important;box-sizing:border-box}

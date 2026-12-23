@@ -14,7 +14,7 @@
 .atl :focus-visible{outline:3px solid var(--a-kies);outline-offset:2px;box-shadow:0 0 0 2px var(--a-vlak)}
 .atl[data-muis] :focus-visible:not(input){outline:none;box-shadow:none}
 .atl .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.atl .zaal{position:relative;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
+.atl .zaal{position:relative;height:100vh;height:calc(100dvh - var(--sat,0px) - var(--sab,0px));overflow:hidden;isolation:isolate}
 .atl .wand{position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--a-muur1),var(--a-muur2) 71%,var(--a-vloer) 71.2%,var(--a-muur2));transition:background .4s}
 .atl .schijf{position:absolute;left:var(--a-mx,50%);top:var(--a-my,46%);width:min(74vh,92vw);aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--a-club1);opacity:.17;transition:left .6s cubic-bezier(.2,.8,.2,1),background .4s,opacity .4s}
 .atl .schijf::after{content:"";position:absolute;inset:7%;border-radius:50%;border:2px solid var(--a-club2);opacity:.75}

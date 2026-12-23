@@ -2603,7 +2603,9 @@
      --volh de hoogte van het beeld, --voly schuift het stadion omhoog tot het veld in het midden staat */
   window.CBVOLMAAT = function(tv){
     var bed = tv.querySelector('.cb-bediening'), st = $('cbStadion'), veld = $('cbWedVeld'); if (!bed) return;
-    var W = tv.clientWidth, H = Math.max(160, tv.clientHeight - bed.offsetHeight - 14);
+    /* de ruimte voor de notch zit in de rand van tv: die telt niet mee */
+    var cs = getComputedStyle(tv), rand = function(k){ return parseFloat(cs[k]) || 0; };
+    var W = tv.clientWidth - rand('paddingLeft') - rand('paddingRight'), H = Math.max(160, tv.clientHeight - rand('paddingTop') - Math.max(0, rand('paddingBottom') - 6) - bed.offsetHeight - 14);
     if (!st || !veld || !st.offsetHeight){ tv.style.setProperty('--volh', H + 'px'); return; }
     for (var n = 0; n < 3; n++){
       var sr = st.getBoundingClientRect(), vr = veld.getBoundingClientRect(); if (!sr.height || !vr.height) break;
