@@ -62,8 +62,8 @@ await antwoord(true); klopt(a.tm.wnReeks === 0, "na een antwoord telt de reeks n
   let tp = await raak(true); klopt(tm.kent.reken.n[0] === k0.n[0] + 1 && tm.kent.reken.o[tp].endsWith("1"), "een goed antwoord telt niet mee");
   tp = await raak(false); klopt(tm.kent.reken.n[1] === k0.n[1] + 1 && tm.kent.reken.o[tp].endsWith("0"), "een fout antwoord telt niet mee");
   tp = await raak(null); klopt(tm.kent.reken.n[1] === k0.n[1] + 2 && tm.kent.reken.o[tp].endsWith("0"), "ik weet het niet telt niet als fout in de teller");
-  for (let i = 0; i < 60; i++) await raak(i % 2 === 0);
-  klopt(som(tm.kent.reken) === som(k0) + 63 && Object.values(tm.kent.reken.o).every(x => x.length === 20 && /^[01]+$/.test(x)), "de teller is niet begrensd op 20: " + JSON.stringify(tm.kent));
+  for (let i = 0; i < 100; i++) await raak(i % 2 === 0);
+  klopt(som(tm.kent.reken) === som(k0) + 103 && Object.values(tm.kent.reken.o).every(x => x.length === 20 && /^[01]+$/.test(x)), "de teller is niet begrensd op 20: " + JSON.stringify(tm.kent));
   tm.zwak = {}; const n1 = som(tm.kent.reken); await raak(true); klopt(som(tm.kent.reken) === n1 + 1 && Object.values(tm.kent.reken.o)[0].length === 20, "de teller hangt aan tm.zwak");
   for (let i = 0; i < 50; i++) tm.kent.reken.o["oud" + i] = "1"; tp = await raak(true); klopt(Object.keys(tm.kent.reken.o).length === 40 && tm.kent.reken.o[tp] && !tm.kent.reken.o.oud0 && tm.kent.reken.o.oud49, "er blijven te veel onderdelen staan");
   /* een club van voor deze teller, en niets hiervan naar de pagina */
@@ -129,13 +129,31 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
   tm.jeugdSeizoen = 1; tm.seizoen = 1; L.seizoen = 2; tm.spelers = tm.spelers.slice(0, 16); const n0 = tm.spelers.length;
   console.warn = () => {}; console.error = () => {};
   await lees(a, "/lees?licht=1"); klopt(!tm.jeugddag && tm.spelers.length === n0 && tm.seizoen === 2, "voor de update komen er al talenten");
+  /* op tijd weten dat er plek nodig is */
+  { const s1 = a.publiek().jeugdStraks, heel = tm.spelers, max = C.R ? C.R.selectieMax(tm.complex) : 0; klopt(s1 && s1.plek >= 2 && s1.op === C.updateT("2.3"), "jeugdStraks voor de jeugddag: " + JSON.stringify(s1));
+    const vol = heel.slice(); while (vol.length < 40) vol.push(Object.assign({}, heel[0], { id: "vol" + vol.length })); tm.spelers = vol; klopt(a.publiek().jeugdStraks.plek === 0, "een volle selectie heeft toch plek"); tm.spelers = heel; }
   nu = Date.UTC(2027, 2, 1, 9); const r = await lees(a, "/lees?licht=1"), j = r.club.jeugddag;
   klopt(j && j.kand.length === 4 && new Set(j.kand.map(k => k.naam)).size === 4 && tm.spelers.length === n0, "geen vier talenten");
-  klopt(j.kand.every(k => !("pot" in k) && tm.jeugddag.kand.find(x => x.id === k.id).pot >= k.van && tm.jeugddag.kand.find(x => x.id === k.id).pot <= k.tot), "het plafond klopt niet of is te zien");
+  klopt(a.publiek().jeugdStraks === undefined, "jeugdStraks blijft staan op de jeugddag");
+  klopt(j.kand.every(k => !("pot" in k) && tm.jeugddag.kand.find(x => x.id === k.id).pot > k.van && tm.jeugddag.kand.find(x => x.id === k.id).pot <= k.tot), "het plafond klopt niet of is te zien");
   klopt((await doe(a, "/jeugddag", { ids: [j.kand[0].id] })).fout && (await doe(a, "/jeugddag", { ids: ["x", "y"] })).fout, "een verkeerde keuze mag");
   const g2 = await doe(a, "/jeugddag", { ids: [j.kand[1].id, j.kand[3].id] }); klopt(g2.erbij.length === 2 && tm.spelers.length === n0 + 2 && !tm.jeugddag && tm.spelers.slice(-2).every(s => s.jeugd && s.pot > s.kw), "kiezen lukt niet");
   await lees(a, "/lees?licht=1"); klopt(!tm.jeugddag && tm.spelers.length === n0 + 2, "nog een keer talenten");
   tm.jeugdSeizoen = 1; await lees(a, "/lees?licht=1"); nu += 22 * DAG; await lees(a, "/lees?licht=1"); klopt(!tm.jeugddag && tm.spelers.length === n0 + 4, "zonder keuze komen er geen twee vanzelf: " + (tm.spelers.length - n0));
+  /* een volle selectie: de talenten wachten en zijn niet weg */
+  { const heel = tm.spelers.slice(0, 16), vol = heel.slice(); while (vol.length < 40) vol.push(Object.assign({}, heel[0], { id: "vol" + vol.length, naam: "Vol " + vol.length }));
+    tm.jeugdSeizoen = 1; tm.jeugddag = null; await lees(a, "/lees?licht=1"); klopt(!!tm.jeugddag, "geen jeugddag voor de volle selectie");
+    tm.spelers = vol; nu += 40 * DAG; await lees(a, "/lees?licht=1"); klopt(tm.jeugddag && tm.jeugddag.tot > nu + 5 * DAG && a.publiek().jeugddag.plek === 0, "de talenten zijn weg bij een volle selectie");
+    tm.spelers = heel; await lees(a, "/lees?licht=1"); klopt(!!tm.jeugddag, "na het maken van plek kun je niet meer kiezen"); nu += 9 * DAG; await lees(a, "/lees?licht=1"); klopt(!tm.jeugddag, "met plek blijft de jeugddag eeuwig staan"); }
+  /* de bekerloting: wie instapt voor de eerste ronde, krijgt een vrije plek; daarna niet meer */
+  { const oud = L.beker, dv = L.divs[Object.keys(L.divs)[0]], w = dv.clubs; dv.clubs = ["x1", "x2", "x3", "x4", "x5"]; const rest = Object.keys(L.divs).slice(1).map(k => [k, L.divs[k].clubs]); rest.forEach(([k]) => { L.divs[k].clubs = []; });
+    L.beker = null; const b = await l.zorgBeker(), voor = b.rondes[0].filter(x => x.b).length; dv.clubs = dv.clubs.concat("x6"); await l.zorgBeker();
+    const ids = b.rondes[0].flatMap(x => [x.a, x.b]).filter(Boolean); klopt(ids.length === 6 && new Set(ids).size === 6 && b.rondes[0].filter(x => x.b).length === voor + 1, "een nieuwe club krijgt geen plek in de beker: " + ids);
+    b.rondes[0][0].door = b.rondes[0][0].a; dv.clubs = dv.clubs.concat("x7"); await l.zorgBeker(); klopt(b.rondes[0].flatMap(x => [x.a, x.b]).indexOf("x7") < 0, "een club stapt in na de eerste ronde");
+    dv.clubs = w; rest.forEach(([k, c]) => { L.divs[k].clubs = c; }); L.beker = oud; }
+  /* het digibord: de Supercup wist de bekerduels van dezelfde dag niet */
+  { const oud = L.bordBeker, c = n => ({ id: n, naam: n }); L.bordBeker = null; l.bordBeker("2027-03-05", 0, c("p"), c("q"), "Klassenbeker", "", nu); l.bordBeker("2027-03-05", 1, c("r"), c("s"), "Klassenbeker", "", nu); l.bordBeker("2027-03-05-s", 0, c("p"), c("r"), "Supercup", "", nu);
+    klopt(L.bordBeker.lijst.length === 3 && L.bordBeker.lijst[2].dag === "2027-03-05-s", "de Supercup wist de bekerduels op het digibord"); l.bordBeker("2027-03-12", 0, c("p"), c("q"), "Klassenbeker", "", nu); klopt(L.bordBeker.lijst.length === 1, "oude bekerduels blijven staan"); L.bordBeker = oud; }
   Object.assign(console, stil);
 }
 /* het updateschema: openbaar, en beheer kan verzetten */
@@ -152,6 +170,161 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
   console.warn = console.error = () => {}; const u = await lees(a, "/lees?licht=1"); Object.assign(console, stil); const o = await (await M.behandel(new Request("https://x/api/clubbaas/updates"), env, new URL("https://x/api/clubbaas/updates"), { id: "" })).json();
   klopt(u.liga.updates.delen.intro === 0 && o.updates.delen.intro === 0, "de schakelaar gaat niet mee met de stand of het schema");
   klopt((await zet({ deel: "intro", aan: 1 })).ok && C.deelAan("intro") && !l.lg.inst.updates.delen, "de intro kan niet meer aan"); klopt((await zet({ deel: "tribune", uit: 1 })).fout && (await zet({ deel: "goals" })).fout, "een onbekend onderdeel mag");
+}
+/* (2.2) Wat kan ik al?: pas met update 2.2 mee naar de pagina, met een van drie standen en nooit een score */
+{
+  const tm = a.tm, L = l.lg, club = async () => { console.warn = console.error = () => {}; const j = await lees(a, "/lees?licht=1"); Object.assign(console, stil); return j; };
+  nu = Date.UTC(2027, 0, 20, 9); L.inst = {}; tm.zwakSet = null;
+  tm.kent = { reken: { n: [30, 12], o: { nieuw: "1101", tien: "0000001111111101", net: "111111111", mis: "00000000000", bijna: "1111111000" }, d: { tien: "tientallen" } } };
+  tm.zwak = { "ned|spel": [2, 6, "spelling", nu], "reken|mis": [0, 11, "maten", nu] };
+  klopt(!("kent" in (await club()).club), "het overzicht gaat al voor 25 januari mee");
+  L.inst = { updates: { "2.2": { aan: 1 } } }; const j = await club(), k = j.club.kent, st = {}; (k ? k.reken.o : []).forEach(x => { st[x[0]] = x[2]; });
+  klopt(k && k.reken.n === 42 && st.nieuw === 0 && st.tien === 2 && st.net === 1 && st.mis === 1 && st.bijna === 1, "de drie standen kloppen niet: " + JSON.stringify(k));
+  klopt(k.reken.o[0][0] === "bijna" && k.reken.o.filter(x => x[0] === "tien")[0][1] === "tientallen" && k.reken.o.filter(x => x[0] === "mis")[0][1] === "maten", "volgorde of namen kloppen niet");
+  klopt(k.ned && k.ned.n === 8 && JSON.stringify(k.ned.o) === '[["spel","spelling",1]]' && j.club.zwak.length === 2, "een onderdeel met een oefenset ontbreekt");
+  /* gaat goed en dubbele munten gaan niet samen: eerst 5 fout, daarna 8 goed */
+  tm.zwak["reken|tien"] = [8, 5, "tientallen", nu]; klopt(!(await club()).club.zwak.some(x => x.tp === "tien"), "dubbele munten voor iets wat al goed gaat");
+  L.inst = {}; klopt((await club()).club.zwak.some(x => x.tp === "tien"), "voor 25 januari verandert de zwakke plek al"); L.inst = { updates: { "2.2": { aan: 1 } } };
+  delete tm.kent; delete tm.zwak; const leeg = (await club()).club; klopt(leeg.kent && !Object.keys(leeg.kent).length, "een oude club zonder teller gaat fout");
+  /* de naam wordt bewaard bij het antwoord, en verdwijnt samen met het onderdeel */
+  nu += 9e5; tm.vraag = null; tm.wachtTot = 0; await vraag(1); const tp = tm.vraag.tp; await antwoord(true); klopt(tm.kent.reken.d[tp] === "deel " + tp, "de naam van het onderdeel wordt niet bewaard");
+
+  /* de vorige keer: mijn club tegen een echte club, met een naamgenoot in de divisie */
+  const D = L.divs[tm.div], S = l.st.m, dag = "2027-01-12"; L.kerst = null; L.beker = null;
+  const deel = await l.deelnemers(tm.div), bot = deel.filter(x => x.bot)[0], oud = { ronde: L.ronde, dagen: L.dagen };
+  const ik = deel.filter(x => x.id === "a")[0], B = { id: "b", naam: "Dubbel" }, B2 = { id: "b2", naam: "Dubbel" }, Bot = { id: "bot9", naam: "Dubbel", bot: true };
+  L.ronde = 2; L.dagen = [dag, "2027-01-14"]; l.resMem = {}; l.wedIds = {};
+  const zet = (d, res, ids) => { S.set("res:" + d, res); if (ids) S.set("wed:" + d + ":1:0", { ids }); else S.delete("wed:" + d + ":1:0"); l.resMem = {}; l.wedIds = {}; };
+  const mijn = (o) => Object.assign({ div: 1, m: 0, thuis: false, tegen: "Dubbel", voor: 2, tegenGoals: 1, u: "w", t: 5 }, o), hun = o => mijn(Object.assign({ thuis: true, tegen: ik.naam, voor: 1, tegenGoals: 2, u: "v" }, o));
+  zet(dag, { a: mijn(), b: hun() }, ["b", "a"]); S.delete("res:2027-01-14");
+  const v = await l.vorigeKeer(ik, B); klopt(v && v.voor === 2 && v.tegen === 1 && v.u === "w" && v.thuis === false && v.dag === dag && v.m === 0 && v.div === 1 && v.t === 5, "de vorige keer klopt niet: " + JSON.stringify(v));
+  klopt(!await l.vorigeKeer(ik, B2) && !await l.vorigeKeer(ik, Bot), "een club met dezelfde naam krijgt de uitslag van een ander");
+  zet(dag, { a: mijn() }, ["bot9", "a"]); klopt((await l.vorigeKeer(ik, Bot) || {}).voor === 2 && !await l.vorigeKeer(ik, B) && !await l.vorigeKeer(ik, Object.assign({}, Bot, { id: "bot8" })), "tegen een computerclub klopt het niet");
+  zet(dag, { a: mijn({ beker: true }), b: hun({ beker: true }) }, ["b", "a"]); klopt(!await l.vorigeKeer(ik, B), "een bekerwedstrijd telt mee"); zet(dag, { a: mijn({ vrij: true }), b: hun() }, ["b", "a"]); klopt(!await l.vorigeKeer(ik, B), "een vriendschappelijke wedstrijd telt mee");
+  zet(dag, { a: mijn(), b: hun() }); klopt(!await l.vorigeKeer(ik, B), "een wedstrijd die niet meer te bekijken is, staat er toch"); zet(dag, { a: mijn(), b: hun() }, ["b", "a"]);
+  L.ronde = 1; klopt(!await l.vorigeKeer(ik, B), "een wedstrijd van vorig seizoen telt mee"); L.ronde = 2;
+  /* hun laatste wedstrijd: op id, dus nooit die van een naamgenoot, en ook goed voor een club uit een andere divisie */
+  zet(dag, { b: hun({ m: 3 }), b2: hun({ m: 1, div: 2, thuis: false, tegen: "Ander", voor: 0, tegenGoals: 4 }), c: hun({ vrij: true, m: 100 }) });
+  const ov = { wedstrijden: [{ m: 0, t: "Dubbel", u: "X", s: [1, 0] }, { m: 3, t: "Dubbel", u: ik.naam, s: [1, 2] }, { m: 4, t: "Y", u: "Dubbel", s: [0, 0] }] }, l1 = await l.laatsteVan(dag, 1, B, ov), l2 = await l.laatsteVan(dag, 1, B2, ov);
+  klopt(l1.m === 3 && l1.div === 1 && l1.t === "Dubbel" && l1.s.join() === "1,2" && l2.m === 1 && l2.div === 2 && l2.t === "Ander" && l2.s.join() === "4,0", "hun laatste wedstrijd is die van een naamgenoot");
+  klopt(!await l.laatsteVan(dag, 1, { id: "c", naam: "Dubbel" }, ov) && !await l.laatsteVan(dag, 1, { id: "weg", naam: "Dubbel" }, ov), "zonder competitiewedstrijd staat er een van een ander");
+  S.set("wed:" + dag + ":1:4", { ids: ["q", "bot9"] }); klopt((await l.laatsteVan(dag, 1, Bot, ov)).m === 4 && !await l.laatsteVan(dag, 1, Object.assign({}, Bot, { id: "bot8" }), ov), "een computerclub krijgt de wedstrijd van een naamgenoot");
+  S.delete("wed:" + dag + ":1:4"); l.wedIds = {}; klopt(!await l.laatsteVan(dag, 1, Bot, ov) && (await l.laatsteVan(dag, 1, Bot, { wedstrijden: ov.wedstrijden.slice(0, 1) })).m === 0, "een oude wedstrijd van een computerclub klopt niet"); zet(dag, { a: mijn(), b: hun() }, ["b", "a"]);
+  /* door de hele stand heen: de echte volgende tegenstander, niet bij je rivaal en niet voor 25 januari */
+  const echteK = l.vorigeKeer; let gevraagd = null; l.vorigeKeer = async (A, T) => { gevraagd = [A.id, T.naam]; return { dag, div: 1, m: 0, t: 5, thuis: true, voor: 1, tegen: 1, u: "g" }; };
+  let s2 = (await club()).liga; klopt(s2.tegen && (s2.tegen.vrij || (s2.tegen.vorige && gevraagd[0] === "a" && gevraagd[1] === s2.tegen.naam)), "de vorige keer staat niet bij de volgende tegenstander");
+  const echteB = l.bekerTegen; l.bekerTegen = async () => ({ t: { id: "b", naam: "Dubbel" }, thuis: true, soort: "Klassenbeker", ronde: "finale", tijd: nu + 9e5 });
+  s2 = (await club()).liga; klopt(s2.tegen.vorige && gevraagd[1] === "Dubbel", "voor een bekerwedstrijd staat de vorige keer er niet");
+  const snap = S.get("snap:a"); S.set("snap:a", Object.assign({}, snap, { rivaal: "b" })); tm.rivaal = { id: "b", naam: "Dubbel", sinds: nu }; const rv = (await club()).liga.tegen; klopt(rv.naam === "Dubbel" && !rv.vorige, "bij je rivaal staat het er dubbel");
+  delete tm.rivaal; S.set("snap:a", snap); L.inst = {}; klopt(!(await club()).liga.tegen.vorige, "de vorige keer staat er al voor 25 januari");
+  l.vorigeKeer = echteK; l.bekerTegen = echteB; L.ronde = oud.ronde; L.dagen = oud.dagen; l.resMem = {};
+}
+/* oude uitslagen met "poule undefined": die tekst gaat nooit naar de pagina, wat er ook bewaard is */
+{
+  const tm = a.tm; tm.nieuws.unshift({ s: "beker", kerst: true, poule: true, rondeNaam: "poule undefined, ronde 1", tegen: "FC Oud", thuis: true, voor: 1, tegenGoals: 0, u: "w", munten: 5, dag: "2026-12-19-k0", div: 0, m: 0, t: nu });
+  console.warn = console.error = () => {}; const t = await (await a.fetch(new Request("https://club/lees?licht=1"))).text(); Object.assign(console, stil);
+  klopt(!/undefined/.test(t) && JSON.parse(t).club.nieuws[0].rondeNaam === "poulefase, ronde 1", "poule undefined gaat nog mee"); tm.nieuws.shift();
+  l.st.m.set("wed:2026-12-19-k0:0:0", { dag: "2026-12-19-k0", kerst: true, rondeNaam: "poule undefined, ronde 1", ids: ["a", "b"], thuis: {}, uit: {}, sim: {} });
+  const w = await (await l.fetch(new Request("https://liga/liga/wedstrijd?dag=2026-12-19-k0&div=0&m=0", { method: "POST", body: "{}" }))).text(); klopt(/poulefase, ronde 1/.test(w) && !/undefined/.test(w), "een oude wedstrijd toont poule undefined");
+}
+/* (2.3) volg een talent: pas met de update, hij groeit als eerste, en wisselen of kwijtraken kost niets */
+{
+  const tm = a.tm, L = l.lg, S = l.st.m, R0 = R.jeugdVraagPer; const stilte = async f => { console.warn = console.error = () => {}; const j = await f(); Object.assign(console, stil); return j; };
+  const pagina = () => stilte(() => lees(a, "/lees?licht=1")), raak = async () => { nu += 60000; tm.vraag = null; tm.wachtTot = 0; await vraag(1); return antwoord(true); };
+  nu = Date.UTC(2027, 1, 22, 9); L.inst = {}; C.zetUpdates({}); L.kerst = L.beker = null; tm.jeugddag = null; tm.talentV = 0; tm.zwakSet = null;
+  const maak = (id, kw, pot, extra) => Object.assign({ id, naam: "Talent " + id, rol: "SP", pos: "AAN", kw, pot, jeugd: true, fit: 100, fitT: nu }, extra);
+  tm.spelers = tm.spelers.filter(s => !s.jeugd).slice(0, 14).concat(maak("ver", 40, 80), maak("bij", 60, 62), maak("huur", 50, 70, { huur: { club: "X", tot: nu + 90 * DAG } }), maak("vol", 70, 70));
+  klopt((await doe(a, "/volgtalent", { id: "bij" })).fout && !("volgt" in (await pagina()).club), "een talent volgen kan al voor 1 maart");
+  for (let i = 0; i < R0; i++) await raak(); klopt(tm.spelers.find(s => s.id === "ver").kw === 41, "voor de update groeit niet het talent met de meeste ruimte");
+  L.inst = { updates: { "2.3": { aan: 1 } } }; tm.jeugdSeizoen = tm.seizoen; const leeg = (await pagina()).club.volgt; klopt(leeg && !leeg.id && !leeg.uit && !Object.keys(leeg.per).length, "een oude club zonder keuze: " + JSON.stringify(leeg));
+  for (const id of ["huur", "vol", tm.spelers[0].id, "weg", "__proto__"]) klopt((await doe(a, "/volgtalent", { id })).fout, "je kunt " + id + " volgen");
+  /* wat er al gespeeld is, wordt opgezocht: ook in de beker, en een oude uitslag zonder sp */
+  const oud = { dagen: L.dagen, beker: L.bekerDagen }; L.dagen = ["d1", "d2"]; L.bekerDagen = ["b1"]; l.resMem = {};
+  S.set("res:d1", { a: { t: 100, tegen: "FC Een", moe: { bij: 3 }, scorers: ["Iemand"] } }); S.set("res:d2", { a: { t: 300, tegen: "FC Drie", sp: { bij: [7, 2, 0, 0, 0] } } }); S.set("bres:b1", { a: { t: 200, tegen: "FC Beker", moe: { bij: 3 }, scorers: ["Talent bij"] } });
+  let v = (await doe(a, "/volgtalent", { id: "bij" })).club.volgt; klopt(v.id === "bij" && v.per.bij.m1.tg === "FC Een" && v.per.bij.g1.tg === "FC Beker" && v.per.bij.k0 === 60, "eerste wedstrijd of goal klopt niet: " + JSON.stringify(v));
+  tm.talentV = R0 - 1; let j = await raak(); klopt(j.talent && j.talent.naam === "Talent bij" && tm.spelers.find(s => s.id === "ver").kw === 41 && tm.tal.per.bij.v === 1, "het gevolgde talent groeit niet als eerste");
+  /* wisselen: de teller loopt door, en niemand groeit extra */
+  tm.talentV = 3; await doe(a, "/volgtalent", { id: "ver" }); klopt(tm.talentV === 3 && tm.tal.per.bij, "wisselen kost iets"); await doe(a, "/volgtalent", { id: "bij" });
+  const som = () => tm.spelers.filter(s => s.jeugd).reduce((x, s) => x + s.kw, 0), s0 = som(); tm.talentV = 0; for (let i = 0; i < 2 * R0; i++) await raak();
+  klopt(som() === s0 + 2 && tm.spelers.find(s => s.id === "bij").kw === 62 && tm.spelers.find(s => s.id === "ver").kw === 42, "de groei in totaal is anders, of hij stopt als het talent volgroeid is"); v = (await pagina()).club.volgt; klopt(!v.id && v.uit === "klaar" && v.naam === "Talent bij", "volgroeid: " + JSON.stringify(v));
+  /* zijn eerste goal: een keer in de krant, ook als de club er nog eens over begint */
+  await doe(a, "/volgtalent", { id: "ver" }); klopt(!tm.tal.per.ver.g1 && !tm.tal.per.ver.m1, "een talent zonder wedstrijd heeft een begin"); L.dagen = ["d1", "d2", "d3", "d4"]; tm.laatste = "d2"; l.resMem = {};
+  const uitslag = (t, g) => ({ a: { t, dag: "x", div: 1, m: 0, ronde: 3, thuis: true, tegen: "FC Vier", voor: g, tegenGoals: 0, u: "w", munten: 0, moe: { ver: 1 }, goals: [], scorers: Array(g).fill("Talent ver"), sp: { ver: [7, g, 0, 0, 0] } } });
+  S.set("res:d3", uitslag(400, 0)); S.set("res:d4", uitslag(500, 2)); const div = tm.div, krant = () => (S.get("nws:" + div) || []).filter(n => n.s === "talent");
+  v = (await pagina()).club.volgt; klopt(v.per.ver.m1.t === 400 && v.per.ver.g1.t === 500 && krant().length === 1 && /Talent ver van .* tegen FC Vier\.$/.test(krant()[0].tekst), "de eerste goal: " + JSON.stringify([v.per.ver, krant()]));
+  delete tm.tal.per.ver.g1; tm.laatste = "d3"; await pagina(); klopt(krant().length === 1, "de eerste goal staat twee keer in de krant");
+  /* een speler met een langere loopbaan dan de bewaarde uitslagen: niet doen alsof dit de eerste keer was */
+  tm.spelers.push(maak("lang", 50, 80, { car: { w: 30, g: 5, cl: [{ id: "a", n: "Proefclub", t: 55 }] } })); v = (await doe(a, "/volgtalent", { id: "lang" })).club.volgt; klopt(v.per.lang.m1.t === 55 && v.per.lang.g1.t === 0, "een lange loopbaan: " + JSON.stringify(v.per.lang));
+  /* een keeper: de eerste keer de nul in plaats van een goal, en een keer in de krant */
+  tm.spelers.push(maak("kee", 50, 80, { pos: "KEE", rol: "K" }), maak("oudkee", 50, 80, { pos: "KEE", rol: "K", car: { w: 30, g: 0, cl: [{ id: "a", n: "Proefclub", t: 55 }] } })); await doe(a, "/volgtalent", { id: "kee" });
+  const kee = (t, tg) => { const x = uitslag(t, 1); x.a.tegenGoals = tg; x.a.moe = { kee: 1 }; x.a.sp = { kee: [7, 0, 0, 0, 0] }; return x; };
+  L.dagen = ["d1", "d2", "d3", "d4", "d5", "d6", "d7"]; tm.laatste = "d4"; S.set("res:d5", kee(600, 2)); S.set("res:d6", kee(700, 0)); S.set("res:d7", kee(800, 0)); l.resMem = {}; const kr0 = krant().length;
+  v = (await pagina()).club.volgt; klopt(v.per.kee.m1.t === 600 && v.per.kee.n1.t === 700 && !v.per.kee.g1 && krant().length === kr0 + 1 && krant().some(n => /^Eerste keer de nul! Talent kee|^Eerste keer de nul! Talent Talent kee/.test(n.tekst)), "de keeper: " + JSON.stringify([v.per.kee, krant()]));
+  v = (await doe(a, "/volgtalent", { id: "oudkee" })).club.volgt; klopt(v.per.oudkee.nx && !v.per.oudkee.n1, "een keeper met een lange loopbaan: " + JSON.stringify(v.per.oudkee)); await doe(a, "/volgtalent", { id: "lang" });
+  /* twee pagina's tegelijk: een wedstrijd telt een keer, ook als de tweede vraagt terwijl de eerste op de liga wacht */
+  for (const moment of ["uitslag", "talentgoal", "stand"]){
+    L.dagen = ["d7"]; tm.laatste = "d7"; l.resMem = {}; tm.munten = 1000; tm.spelers.push(maak("dub", 50, 80)); await doe(a, "/volgtalent", { id: "dub" }); lg_dub(); L.talGoal = [];
+    const echt2 = a.naarLiga, m1 = tm.munten, z1 = tm.zeges || 0; let tweede = null;
+    a.naarLiga = async function(p, b){ if (p === moment && !tweede){ tweede = lees(a, "/lees?licht=1"); await new Promise(k => setTimeout(k, 15)); } return echt2.call(this, p, b); };
+    console.warn = console.error = () => {}; await lees(a, "/lees?licht=1"); await tweede; Object.assign(console, stil); delete a.naarLiga;
+    klopt(tweede && tm.munten - m1 === 100 && (tm.zeges || 0) - z1 === 1, "twee pagina's bij " + moment + ": " + JSON.stringify([!!tweede, tm.munten - m1, (tm.zeges || 0) - z1])); tm.spelers = tm.spelers.filter(s => s.id !== "dub"); delete tm.tal.per.dub;
+  }
+  function lg_dub(){ const x = uitslag(900, 1); x.a.munten = 100; x.a.dag = "d8"; x.a.moe = { dub: 1 }; x.a.scorers = ["Talent dub"]; x.a.sp = { dub: [7, 1, 0, 0, 0] }; S.set("res:d8", x); L.dagen = ["d7", "d8"]; tm.laatste = "d7"; l.resMem = {}; }
+  await doe(a, "/volgtalent", { id: "lang" });
+  /* het object sliep en beheer zette 2.3 eerder open: de club weet dat nog, en het gevolgde talent groeit */
+  { await pagina(); klopt(tm.upd && tm.upd["2.3"], "de club bewaart het schema niet"); await a.ctx.storage.put("club", tm); C.zetUpdates({}); C.schemaBekend = false; a.tm = undefined; const r = await doe(a, "/volgtalent", { id: "lang" }); klopt(r.club && r.club.volgt.id === "lang", "na het inslapen kun je niemand volgen: " + JSON.stringify(r).slice(0, 80)); a.tm = tm; }
+  /* verkocht of verhuurd: vriendelijk een ander, en komt hij terug, dan weet het spel alles nog */
+  const terug = tm.spelers.find(s => s.id === "lang"); tm.spelers = tm.spelers.filter(s => s !== terug); v = (await pagina()).club.volgt; klopt(!v.id && v.uit === "weg" && !v.per.lang, "weg: " + JSON.stringify(v)); tm.talentV = R0 - 1; klopt((await raak()).talent, "zonder gevolgd talent groeit er niemand meer");
+  tm.spelers.push(terug); klopt((await pagina()).club.volgt.id === "lang", "een teruggekeerd talent wordt niet meer gevolgd");
+  L.dagen = oud.dagen; L.bekerDagen = oud.beker; l.resMem = {}; L.inst = {}; C.zetUpdates({});
+}
+/* Jouw seizoen: het filmpje, en drie rekenvragen die de server narekent */
+{
+  const Z = await import("./clubbaas-seizoen.js"), tm = a.tm, L = l.lg, S = l.st.m;
+  /* de vragen: voor elke soort club drie verschillende, met een antwoord dat klopt met zijn eigen uitleg */
+  let lijst = 0; const clubs = [[0, 0, 1, 0, 0], [0, 0, 1, 0, 9], [0, 1, 0, 0, 0], [0, 3, 0, 4, 4], [1, 0, 0, 1, 0], [30, 0, 0, 99, 3], [0, 0, 30, 2, 90], [12, 8, 10, 40, 40], [7, 4, 9, 30, 35], [3, 3, 19, 27, 80], [0, 5, 21, 11, 60], [9, 8, 9, 31, 30]];
+  for (const [w, g, v, dv, dt] of clubs) for (let niv = 1; niv <= 4; niv++) for (const plek of [1, 8, 16]) for (const top of [null, { naam: "Jan", g: Math.min(dv, 1) }, { naam: "Jan", g: dv }]){
+    const s = { w, g, v, dv, dt, p: 3 * w + g, plek, van: 16, topscorer: top }, q = Z.vragenVan(s, null, niv, lijst++), wie = JSON.stringify([s, niv]);
+    klopt(q.length === 3 && new Set(q.map(x => x.v)).size === 3 && new Set(q.map(x => x.th)).size === 3, "geen drie verschillende vragen: " + wie);
+    q.forEach(x => klopt(Number.isFinite(x.x) && x.g >= 0 && Z.keur(x, Z.getal(x.g, x.d)) === true && Z.keur(x, x.g + 7) === false && x.u.includes(Z.getal(x.g)) && x.h && !/undefined|NaN|Infinity/.test(x.v + x.u + x.h) && !/\b1 (goals|punten|wedstrijden)\b/.test(x.v), "vraag klopt niet: " + JSON.stringify(x) + wie));
+  }
+  /* niveau 1 en 2: het antwoord staat niet al in het filmpje of het overzicht (wedstrijden, punten, saldo) */
+  for (const [w, g, v, dv, dt] of clubs.slice(7)) for (const niv of [1, 2]){ const p = 3 * w + g; Z.vragenVan({ w, g, v, dv, dt, p, plek: 6, van: 14 }, { top: { naam: "Jan", g: 5 } }, niv, 1).forEach(x => klopt(({ goals: [Math.abs(dv - dt), dv, dt, 5], punten: [p], wedstrijden: [w + g + v, w, g, v] }[x.e] || []).indexOf(x.g) < 0, "het antwoord staat al op het scherm: " + JSON.stringify(x))); }
+  klopt(/ = 12,5, en dat is afgerond 13\./.test(JSON.stringify(Z.vragenVan({ w: 5, g: 3, v: 6, p: 18, dv: 40, dt: 18, van: 14, plek: 6 }, { top: { naam: "Jan", g: 5 } }, 3, 0).concat(Z.vragenVan({ w: 5, g: 3, v: 6, p: 18, dv: 40, dt: 18, van: 14, plek: 6 }, { top: { naam: "Jan", g: 5 } }, 3, 1), Z.vragenVan({ w: 5, g: 3, v: 6, p: 18, dv: 40, dt: 18, van: 14, plek: 6 }, { top: { naam: "Jan", g: 5 } }, 3, 2)))), "puntjes achter een getal dat precies uitkomt");
+  const q1 = { g: 0.8, x: 22 / 26, d: 1 }, q2 = { g: 1620, x: 1620, d: 0 }; klopt(Z.keur(q1, "0,8") && Z.keur(q1, " 0.85 ") && Z.keur(q1, "0,846") && Z.keur(q1, "0,9") === false && Z.keur(q1, "0,81") === false && Z.keur(q1, "") === null && Z.keur(q1, "acht") === null && Z.keur(q1, "-1") === null && Z.keur(q2, "1.620") && Z.keur(q2, "1620 minuten") && Z.keur(q2, "1,62") === false, "nakijken klopt niet");
+  /* een heel seizoen in de liga: het laatste is klaar, een club begon in ronde 3, en de uitslagen per dag zijn deels weg */
+  const oud = { sz: L.seizoen, r: L.ronde, d: L.dagen, e: L.einden }, dagen = [1, 2, 3, 4, 5].map(i => "2027-02-0" + i), pad = [[40, 30], [70, 30], [100, 34]];
+  const elf = n => Array.from({ length: 11 }, (_, i) => ({ naam: n + i, pos: i ? "MID" : "KEE", kw: 60 })), goal = (k, naam, m, stand, x) => Object.assign({ s: "goal", k, naam, m, stand, pad }, x);
+  const wed = (r, ids, s, mom, x) => Object.assign({ ronde: r, gespeeld: r, dag: dagen[r - 1], thuis: { naam: ids[0], k1: "#204ECF", k2: "#fff", stadion: 3 }, uit: { naam: ids[1], k1: "#EA9836", k2: "#fff" }, ids, sim: { score: s, elf: [elf(ids[0]), elf(ids[1])], momenten: mom } }, x);
+  const speel = { 3: wed(3, ["a", "z"], [3, 1], [goal(0, "a4", 10, [1, 0]), goal(0, "a4", 88, [2, 0], { sh: "vrij" }), goal(1, "z3", 89, [2, 1]), goal(0, "a5", 90, [3, 1])]), 4: wed(4, ["y", "a"], [0, 1], [goal(1, "a5", 30, [0, 1], { asNaam: "a6" })]), 5: wed(5, ["a", "x"], [2, 2], [goal(0, "a4", 5, [1, 0]), goal(1, "x2", 6, [1, 1]), goal(1, "x2", 7, [1, 2]), goal(0, "a7", 86, [2, 2])]) };
+  Object.keys(speel).forEach(r => { S.set("wed:" + dagen[r - 1] + ":1:4", speel[r]); S.set("wed:" + dagen[r - 1] + ":1:5", wed(+r, ["q", "r"], [5, 0], [goal(0, "q1", 1, [1, 0])])); });
+  S.delete("res:" + dagen[2]); S.set("res:" + dagen[3], { a: { div: 1, m: 4, ronde: 4 } }); S.set("res:" + dagen[4], { a: { div: 1, m: 4, ronde: 5 } }); S.set("res:" + dagen[0], { q: { ronde: 1 } }); S.set("res:" + dagen[1], { a: { ronde: 2, vrij: true, div: 1, m: 100 } });
+  L.seizoen = 2; L.ronde = 0; L.dagen = dagen; L.einden = [{ seizoen: 1, per: { a: { div: 1 } }, dagen }]; l.resMem = {}; C.zetUpdates({}); L.inst = {};
+  /* een club die in ronde 2 vrij was, was er toen al */
+  const f = (await doe(l, "/liga/seizoenfilm", { id: "a", seizoen: 1 })).film;
+  klopt(f.n === 3 && f.eerste === 2 && f.top.naam === "a4" && f.top.g === 3 && f.groot.s.join() === "3,1" && f.groot.k === 0 && f.goals.length === 3 && new Set(f.goals.map(x => x.r)).size === 3 && f.goals[0].film.sh === "vrij" && !("stadion" in f.goals[0].clubs[0]), "het filmpje: " + JSON.stringify(f).slice(0, 400));
+  klopt((await doe(l, "/liga/seizoenfilm", { id: "a", seizoen: 2 })).fout, "een filmpje van een seizoen dat nog loopt"); klopt(S.has("film:a:1"), "het filmpje wordt niet bewaard");
+  /* zonder zege en zonder goal, en een seizoen van voor deze versie zonder speeldagen erbij */
+  const g0 = Z.filmVan([wed(1, ["a", "z"], [0, 2], []), wed(2, ["z", "a"], [1, 0], [])], "a", M.carVanWed); klopt(!g0.groot && !g0.top && !g0.goals.length && g0.beste && g0.dicht.s.join() === "1,0" && g0.dicht.k === 1, "een club zonder goal of zege: " + JSON.stringify(g0));
+  /* de keuze van de goals: niet drie keer dezelfde schutter met een vrije trap als er iets anders is */
+  { const vr = { sh: "vrij" }, k = Z.filmVan([wed(1, ["a", "z"], [2, 0], [goal(0, "a4", 88, [1, 0], vr), goal(0, "a6", 20, [2, 0])]), wed(2, ["a", "z"], [1, 0], [goal(0, "a4", 89, [1, 0], vr)]), wed(3, ["a", "z"], [1, 0], [goal(0, "a4", 90, [1, 0], vr)]), wed(4, ["a", "z"], [1, 0], [goal(0, "a5", 9, [1, 0])])], "a", M.carVanWed).goals; klopt(k.length === 3 && new Set(k.map(x => x.r)).size === 3 && k.some(x => x.film.naam === "a5") && k.filter(x => x.film.sh === "vrij").length === 2, "de keuze van de goals: " + JSON.stringify(k.map(x => [x.r, x.film.naam, x.film.sh]))); }
+  delete L.einden[0].dagen; L.dagen = ["o1", "o2"].concat(dagen); S.set("res:o1", { q: { ronde: 1 } }); S.set("res:o2", { q: { ronde: 2 } }); l.resMem = {}; S.set("res:" + dagen[2], { q: { ronde: 3 } }); klopt((await l.seizoenDagen(1)).join() === dagen.join(), "de speeldagen van een ouder seizoen: " + await l.seizoenDagen(1)); L.einden[0].dagen = dagen;
+  /* de leerling: alleen een echt seizoen, het antwoord blijft op de server, en munten een keer */
+  tm.geschiedenis = [{ seizoen: 1, div: 1, plek: 4, van: 16, w: 2, g: 1, v: 0, p: 7, dv: 6, dt: 3, topscorer: { naam: "fout", g: 9 }, groot: null }, { seizoen: 3, test: 1, plek: 1 }, { seizoen: 4, plek: 9, van: 9, w: 0, g: 0, v: 0, p: 0, dv: 0, dt: 0 }];
+  const haal = (sz, niv) => lees(a, "/seizoen?sz=" + sz + "&niv=" + niv), ant = (i, tekst) => doe(a, "/seizoen-antwoord", { sz: 1, i, tekst });
+  for (const sz of [2, 3, 4, "x"]) klopt((await haal(sz, 2)).fout, "een filmpje van seizoen " + sz); klopt((await ant(0, "1")).fout, "antwoorden zonder vraag");
+  let j = await haal(1, 1); const v1 = j.vragen.lijst[0].v; klopt(j.film.n === 3 && j.vragen.lijst.length === 3 && !/"(g|x|u|h|juist)":/.test(JSON.stringify(j.vragen)), "het antwoord gaat mee: " + JSON.stringify(j.vragen)); klopt(tm.geschiedenis[0].topscorer.naam === "a4" && tm.geschiedenis[0].groot.voor === 3, "het overzicht en het filmpje noemen een andere topscorer");
+  j = await haal(1, 3); klopt(j.vragen.niv === 3 && j.vragen.lijst[0].v !== v1 && !JSON.stringify(tm.szv).includes("999"), "een ander niveau geeft dezelfde vragen");
+  const goed = i => Z.getal(tm.szv[1].q[i].g, tm.szv[1].q[i].d), m0 = tm.munten = 1000; tm.dag = { d: C.dagVan(nu), m: R.dagMax };
+  klopt((await ant(0, "geen idee")).fout && !tm.szv[1].a.length, "een leeg antwoord telt als kans"); j = await ant(0, goed(0)); klopt(j.goed && j.munten === R.leesGoed && tm.munten === m0 + R.leesGoed && j.vragen.lijst[0].juist && j.vragen.lijst[0].u, "in een keer goed: " + JSON.stringify([j.munten, tm.munten - m0, R.leesGoed, j.vragen]));
+  klopt((await ant(0, goed(0))).fout && tm.munten === m0 + R.leesGoed, "twee keer munten voor een vraag"); klopt((await haal(1, 1)).vragen.niv === 3, "halverwege andere vragen");
+  j = await ant(1, "999"); klopt(!j.goed && !j.vragen.lijst[1].klaar && j.vragen.lijst[1].h && !j.vragen.lijst[1].juist && j.vragen.lijst[1].waard === R.leesTwee, "geen tweede kans"); a.tm = structuredClone(a.st.m.get("club")); j = await ant(1, goed(1)); klopt(j.goed && j.munten === R.leesTwee, "na het inslapen van de server is de tweede kans weg");
+  await ant(2, "999"); j = await ant(2, "998"); klopt(!j.goed && !j.munten && j.vragen.lijst[2].juist && j.club.szv[1] === 3 && a.tm.munten === m0 + R.leesGoed + R.leesTwee, "twee keer fout klopt niet"); klopt((await ant(7, "1")).fout && (await ant(-1, "1")).fout && (await ant("__proto__", "1")).fout, "een vraag die niet bestaat");
+  /* meer dan acht seizoenen: ook het oudste filmpje gaat nog open, en een beantwoord seizoen blijft beantwoord */
+  { const g1 = a.tm.geschiedenis; a.tm.geschiedenis = g1.concat(Array.from({ length: 11 }, (_, i) => ({ seizoen: 10 + i, div: 1, plek: 3, van: 14, w: 5, g: 3, v: 5, p: 18, dv: 20, dt: 18 }))); for (let i = 10; i <= 20; i++) klopt((await haal(i, 2)).vragen, "geen vragen bij seizoen " + i); j = await haal(1, 2); klopt(j.vragen && j.vragen.lijst.every(x => x.klaar), "seizoen 1 geeft opnieuw munten"); a.tm.geschiedenis = g1; await haal(1, 2); klopt(Object.keys(a.tm.szv).join() === "1", "vragen van een vergeten seizoen blijven staan"); }
+  /* de liga is even weg: de vragen gaan gewoon door */
+  const echteN = a.naarLiga; a.naarLiga = async () => { throw new Error("proef"); }; delete a.tm.szv; console.warn = () => {}; j = await haal(1, 2); Object.assign(console, stil); a.naarLiga = echteN; klopt(!j.film && j.vragen.lijst.length === 3, "zonder filmpje geen vragen");
+  L.seizoen = oud.sz; L.ronde = oud.r; L.dagen = oud.d; L.einden = oud.e; l.resMem = {};
 }
 /* de noodroute is weg */
 klopt((await M.behandel(new Request("https://x/api/clubbaas/klokstatus"), env, new URL("https://x/api/clubbaas/klokstatus"), { id: "" })).status === 401, "klokstatus is nog open");

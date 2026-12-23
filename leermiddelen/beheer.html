@@ -39,6 +39,7 @@ button{cursor:pointer}
 .hide,[hidden]{display:none !important}
 .eyebrow{font-size:.78rem;font-weight:600;color:var(--muted)}
 .tip{color:var(--muted);font-size:.88rem;margin-top:6px;max-width:72ch}
+.tip a{color:var(--goedtekst,var(--goed));font-weight:600}
 :focus-visible{outline:3px solid var(--focusring,#B4701A);outline-offset:3px}
 .overslaan{position:fixed;left:12px;top:-60px;z-index:50;background:var(--ink);color:var(--room);padding:10px 14px;border-radius:10px;font-weight:600}
 .overslaan:focus{top:12px}
@@ -528,9 +529,11 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   table.cbt td.cbheel{grid-column:1/-1}
   table.cbt td.cbleeg{display:none}
   table.cbt tr.cbstil{background:rgba(242,103,73,.1)}table.cbt tr.cbstil td{background:none}
+  .cbknopjes thead{display:none}.cbknopjes tr{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--rand)}#tab-clubbaas .cbknopjes td{display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;white-space:normal}
   .cbregel{display:grid !important;grid-template-columns:minmax(0,1fr)}.cbregel .veld,.cbregel .knop{width:100%}
   .cbvenster{padding:16px}
 }
+.cbknopjes td:nth-child(n+3){white-space:nowrap}
 .cbinhaal{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.72rem;font-weight:600;background:#FCDED6;color:#14224C}
 </style>
 <script src="/vangnet.js" defer></script>
@@ -840,12 +843,29 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <button class="knop" id="cbBekerZet" type="button">Zet</button>
       </div>
       <div id="cbBekerLijst" style="margin-top:8px"></div>
-      <h3 style="margin:18px 0 6px">Updates van Clubbaas 2.0</h3>
+      <h3 id="cbUpdKop" style="margin:18px 0 6px">Updates van Clubbaas 2.0</h3>
       <p class="tip" style="margin:0 0 8px">Een update gaat vanzelf open op zijn dag. Zet hem hier eerder aan, uit of op een andere dag. De <a href="clubbaas-updates.html">roadmap</a> die iedereen ziet, past zich aan.</p>
       <div id="cbUpdLijst" style="overflow-x:auto"></div>
+      <div id="cbTipBlok">
+      <h3 style="margin:18px 0 6px">Tip van je docent</h3>
+      <p class="tip" style="margin:0 0 8px">Zet een onderwerp klaar, bijvoorbeeld voor een toets. Elke club ziet het bovenaan bij Vragen. Meedoen mag en een goed antwoord levert evenveel munten op als bij andere vragen. Ook hier geldt: met het vak waarmee een leerling gisteren de meeste munten verdiende, verdient hij vandaag geen munten. Oefenen kan dan wel. De tip gaat zondag om middernacht vanzelf weg. Zet je hem op zondag, dan geldt hij voor de week erna.</p>
+      <p class="tip" id="cbTipNu" style="margin:0 0 8px"></p>
+      <div class="rij cbregel" style="align-items:end">
+        <label for="cbTipVak">Vak<select id="cbTipVak" class="veld" style="min-width:11em"></select></label>
+        <label for="cbTipDeel">Onderdeel<select id="cbTipDeel" class="veld" style="min-width:12em"><option value="">Het hele vak</option></select></label>
+        <label for="cbTipReden" style="flex:1;min-width:14em">Reden, hoogstens 80 tekens<input id="cbTipReden" class="veld" type="text" maxlength="80" placeholder="Vrijdag is de toets" autocomplete="off"></label>
+        <button class="knop" id="cbTipZet" type="button">Zet de tip klaar</button>
+        <button class="knop stil" id="cbTipWeg" type="button" hidden>Haal de tip weg</button>
+      </div>
+      <p class="tip" id="cbTipStatus" role="status" aria-live="polite"></p>
+      </div>
       <h3 style="margin:18px 0 6px">3D los aan of uit</h3>
       <p class="tip" style="margin:0 0 8px">Loopt iets niet goed op de laptops op school? Zet dan alleen dat onderdeel uit. Een open pagina merkt het binnen een minuut. Het stadion en de goals gaan pas open met update 2.1, de intro staat nu al aan. Zonder de nieuwe intro zie je de oude. Zet je het stadion uit, dan zijn ook het stadion van de tegenstander en de som over de verbouwing weg.</p>
       <div id="cbDeelLijst" style="overflow-x:auto"></div>
+      <h3 style="margin:18px 0 6px">Seizoen 2-hype</h3>
+      <p class="tip" style="margin:0 0 8px">De trailer, de titelstrijd en de shows op weg naar seizoen 2. Elk onderdeel gaat vanzelf open op zijn dag. Met de schakelaar zet je alles tegelijk uit.</p>
+      <div id="cbHypeAlles"></div>
+      <details class="los" style="margin-top:4px"><summary style="display:list-item;line-height:44px">Per onderdeel regelen</summary><div id="cbHypeLijst" style="overflow-x:auto"></div></details>
       <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -886,6 +906,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <label for="cbSponsor">Sponsor op het shirt<input id="cbSponsor" class="veld" maxlength="14" autocomplete="off" placeholder="leeg: geen sponsor"></label>
         <label for="cbLetters">Letters in het logo<input id="cbLetters" class="veld" maxlength="3" autocomplete="off" placeholder="leeg: het symbool"></label>
         <label for="cbRug">Naam op de rug<input id="cbRug" class="veld" maxlength="12" autocomplete="off" placeholder="leeg: geen naam"></label>
+        <div id="cbEmbVak" hidden><p style="margin:0 0 6px">Eigen tekst in het embleem: <b id="cbEmbTekst"></b></p><label class="vink" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="cbEmbWeg" style="width:20px;height:20px">Deze tekst weghalen</label></div>
         <label class="vink" style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="cbUit" style="width:20px;height:20px">Buiten de verlengde transferdagen en de veilingen voor inhalers houden</label>
       </div>
       <div class="rij" style="margin-top:14px"><button class="knop" id="cbBewaar" type="button">Bewaren</button><button class="knop stil" id="cbSluit" type="button">Sluiten</button></div>
@@ -1098,14 +1119,15 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     $('cbBekerNu').textContent = 'De volgende bekerronde is ' + (inst.bekerVolgende ? cbWanneer(inst.bekerVolgende) : 'nog niet bekend') + '. Gewoon is vrijdag om 12.00 uur.';
     $('cbBekerLijst').innerHTML = dagen.length || vast.length ? '<table><thead><tr><th>Vrijdag</th><th>Aftrap</th><th></th></tr></thead><tbody>' + dagen.map(function(dg){ var a = inst.beker[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><button class="knop stil" type="button" data-cbbekerweg="' + schoon(dg) + '">Weghalen</button></td></tr>'; }).join('') + vast.map(function(dg){ var a = inst.vast[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><span class="tip">staat vast in de code</span></td></tr>'; }).join('') + '</tbody></table>' : '';
   }
-  function cbRegelStuur(body, knop, klaar){
+  function cbRegelStuur(body, knop, klaar, vak){
+    var zeg = $(vak || 'cbRegelStatus');
     if (knop) knop.disabled = true;
-    $('cbRegelStatus').textContent = 'Even wachten…';
+    zeg.textContent = 'Even wachten…';
     haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify(body) }).then(function(r){
-      if (!r.ok || !r.j || r.j.fout){ $('cbRegelStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
-      $('cbRegelStatus').textContent = klaar;
+      if (!r.ok || !r.j || r.j.fout){ zeg.textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      zeg.textContent = klaar;
       cbHaal();
-    }).catch(function(){ $('cbRegelStatus').textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
+    }).catch(function(){ zeg.textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
   }
   $('cbRegelZet').addEventListener('click', function(){
     var open = $('cbRegelWat').value === 'open', v = $('cbRegelTot').value, tot = v ? new Date(v).getTime() : 0;
@@ -1159,13 +1181,51 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<td><label class="sronly" for="cbUpdT' + schoon(u.id) + '">Dag en tijd voor ' + schoon(u.naam) + '</label><input class="veld" type="datetime-local" id="cbUpdT' + schoon(u.id) + '"> <button class="knop stil" type="button" data-cbupd="t" data-id="' + schoon(u.id) + '">Zet</button></td>' +
         '<td><button class="knop" type="button" data-cbupd="aan" data-id="' + schoon(u.id) + '">Nu aan</button> <button class="knop stil" type="button" data-cbupd="uit" data-id="' + schoon(u.id) + '">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbupd="weg" data-id="' + schoon(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
-    var dl = i.delen || {};
+    var dl = i.delen || {}; cbHypeTeken(C, i); cbTipTeken(C, i.tip);
     $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, dicht = d[0] !== 'intro' && !C.updateAan('2.1');
-      return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra 2.1 open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cbdeel="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
+      return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra 2.1 open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cblos="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
+  }
+  /* (2.4) de tip van de docent: wat er nu staat, en de onderdelen van het gekozen vak (die komen van de server) */
+  var cbTipDelen = {};
+  function cbTipTeken(C, t){
+    var s = $('cbTipVak'), nu = Date.now(), loopt = t && nu < t.tot; if (!s) return;
+    if (!s.options.length){ s.innerHTML = Object.keys(CBVAK).map(function(v){ return '<option value="' + v + '">' + schoon(CBVAK[v]) + '</option>'; }).join(''); cbTipHaal(); }
+    var open = C.updateT('2.4');
+    /* zolang 2.4 dicht is, staat de tip onder de updates; daarna erboven */
+    if (open <= nu && $('cbTipBlok').previousElementSibling !== $('cbBekerLijst')) $('cbUpdKop').before($('cbTipBlok'));
+    $('cbTipNu').innerHTML = (loopt ? '<strong>Nu: ' + schoon(CBVAK[t.vak] || t.vak) + (t.deel ? ', ' + schoon(t.deel) : '') + '</strong>' + (t.reden ? ' (' + schoon(t.reden) + ')' : '') + '. Tot en met ' + new Date(t.tot - 36e5).toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + '.' : 'Er staat nu geen tip.') +
+      (open > nu ? ' Leerlingen zien een tip pas als update 2.4 open is' + (open < Infinity ? ', op ' + new Date(open).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) : '') + '.' : '');
+    $('cbTipWeg').hidden = !loopt;
+  }
+  function cbTipHaal(){
+    var v = $('cbTipVak').value, zet = function(l){ if ($('cbTipVak').value === v) $('cbTipDeel').innerHTML = '<option value="">Het hele vak</option>' + l.map(function(x){ return '<option value="' + schoon(x[0]) + '">' + schoon(x[1].charAt(0).toUpperCase() + x[1].slice(1)) + '</option>'; }).join(''); };
+    zet(cbTipDelen[v] || []); if (cbTipDelen[v]) return;
+    haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify({ tip:{ delen:v } }) }).then(function(r){ if (r.ok && r.j && r.j.delen){ cbTipDelen[v] = r.j.delen; zet(r.j.delen); } }).catch(function(){});
+  }
+  $('cbTipVak').addEventListener('change', cbTipHaal);
+  $('cbTipZet').addEventListener('click', function(){ cbRegelStuur({ tip:{ vak:$('cbTipVak').value, tp:$('cbTipDeel').value, reden:$('cbTipReden').value } }, $('cbTipZet'), 'De tip staat klaar.', 'cbTipStatus'); });
+  $('cbTipWeg').addEventListener('click', function(){ cbRegelStuur({ tip:{ weg:1 } }, $('cbTipWeg'), 'De tip is weg.', 'cbTipStatus'); });
+  /* de aanloop naar seizoen 2: een schakelaar voor alles, en per onderdeel een dag (lg.inst.updates.hype) */
+  function cbHypeTeken(C, i){
+    var el = $('cbHypeLijst'), h = i.hype || {}, id = function(x){ return schoon(x); }; if (!el || !C.HYPE) return;
+    $('cbHypeAlles').innerHTML = '<p><strong>Alles samen: ' + (h.uit ? 'uit' : 'aan') + '</strong> <button class="knop' + (h.uit ? '' : ' stil') + '" type="button" data-cbhype="' + (h.uit ? 'aan' : 'uit') + '" data-id="alles">' + (h.uit ? 'Zet alles aan' : 'Zet alles uit') + '</button></p>';
+    C.zetExtra(cbData.extra);
+    el.innerHTML = '<table class="cbknopjes"><thead><tr><th>Onderdeel</th><th>Staat</th><th>Andere dag</th><th></th></tr></thead><tbody>' + C.HYPE.map(function(u){
+        var x = h[u.id] || {}, t = x.t || u.t, dag = u.na && cbData.seizoen === 1 && !h.uit && !x.uit && !x.aan ? C.hypeDag(u.id, { seizoen:1, ronde:cbData.ronde, rondes:cbData.rondes }) : 0, voorbij = !h.uit && !x.uit && t <= Date.now() && !C.hypeAan(u.id);
+        return '<tr><td><strong>' + id(u.naam) + '</strong></td><td>' + (h.uit ? 'uit, met alles' : x.uit ? 'uitgezet' : x.aan ? 'aangezet' : voorbij ? 'voorbij' : dag > Date.now() ? 'verwacht ' + new Date(dag).toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ', na ' + id(u.na) + (t > Date.now() ? '. Op zijn vroegst ' + new Date(t).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) : '') + (x.t ? ' (verzet)' : '') : (t <= Date.now() ? 'open sinds ' : 'gaat open ') + cbWanneer(t) + (x.t ? ' (verzet)' : '') + (u.na ? ', maar pas na ' + id(u.na) : '')) + '</td>' +
+          '<td><label class="sronly" for="cbHypeT' + id(u.id) + '">Dag en tijd voor ' + id(u.naam) + '</label><input class="veld" type="datetime-local" id="cbHypeT' + id(u.id) + '"> <button class="knop stil" type="button" data-cbhype="t" data-id="' + id(u.id) + '">Zet</button></td>' +
+          '<td><button class="knop" type="button" data-cbhype="aan" data-id="' + id(u.id) + '" aria-label="' + id(u.naam) + ' nu aanzetten">Nu aan</button> <button class="knop stil" type="button" data-cbhype="uit" data-id="' + id(u.id) + '" aria-label="' + id(u.naam) + ' uitzetten">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbhype="weg" data-id="' + id(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
   }
   document.addEventListener('click', function(e){
-    var b = e.target.closest('[data-cbdeel]'); if (!b) return;
-    var id = b.getAttribute('data-cbdeel'), zet = b.getAttribute('data-zet'), body = { deel:id }, naam = window.CLUBBAAS.LOSDELEN.filter(function(d){ return d[0] === id; })[0][1]; body[zet] = 1;
+    var b = e.target.closest('[data-cbhype]'); if (!b) return;
+    var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbhype'), body = { hype:id }, u = window.CLUBBAAS.HYPE.filter(function(x){ return x.id === id; })[0], naam = u ? u.naam : 'Seizoen 2-hype';
+    if (wat === 't'){ var v = $('cbHypeT' + id).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    cbRegelStuur({ update:body }, b, naam + (wat === 'aan' ? ' staat nu aan.' : wat === 'uit' ? ' staat nu uit.' : wat === 't' ? ' is verzet.' : ' volgt weer het schema.'));
+  });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cblos]'); if (!b) return;
+    var id = b.getAttribute('data-cblos'), zet = b.getAttribute('data-zet'), body = { deel:id }, naam = window.CLUBBAAS.LOSDELEN.filter(function(d){ return d[0] === id; })[0][1]; body[zet] = 1;
     cbRegelStuur({ update:body }, b, naam + (zet === 'aan' ? ' staat nu aan.' : ' staat nu uit.'));
   });
   document.addEventListener('click', function(e){
@@ -1201,7 +1261,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     $('cbLijst').innerHTML = '<table class="klik"><thead><tr><th>Club</th><th class="getal">Punten</th><th class="getal" title="gemiddelde kwaliteit van de basiself">Elf</th><th class="getal" title="gemiddelde kwaliteit van de hele selectie">Selectie</th><th class="getal" title="verschil met het gemiddelde van de divisie">Verschil</th><th>Laatst</th><th>Eigen teksten</th></tr></thead><tbody>' +
       d.clubs.map(function(c){
         return '<tr data-cbclub="' + schoon(c.id) + '" tabindex="0"><td><span style="display:inline-flex;align-items:center;gap:8px"><i aria-hidden="true" style="width:14px;height:14px;border-radius:50%;flex:none;background:linear-gradient(90deg,' + schoon(c.k1) + ' 50%,' + schoon(c.k2) + ' 50%);box-shadow:0 0 0 1px rgba(20,34,76,.25)"></i><b>' + schoon(c.naam) + '</b>' + (c.vast ? ' <span class="pil">vast</span>' : '') + (c.marktUit ? ' <span class="pil" title="doet niet mee aan de verlengde transferdagen en de veilingen voor inhalers">geen inhaalmarkt</span>' : '') + '</span></td>' +
-          '<td class="getal">' + c.p + '</td><td class="getal">' + cbGetal(c.kw) + '</td><td class="getal">' + cbGetal(c.sel) + '</td><td class="getal">' + (c.verschil > 0 ? '+' : '') + cbGetal(c.verschil) + (c.inhaal ? ' <span class="cbinhaal" title="krijgt de inhaalregeling: korting op de markt en inhaalgroei">inhaal</span>' : '') + '</td><td>' + cbTijd(c.gezien) + '</td><td class="cbeigen">' + ([['stadion', c.stadionNaam], ['sponsor', c.sponsor], ['letters', c.letters], ['rug', c.rugnaam]].filter(function(x){ return x[1]; }).map(function(x){ return x[0] + ' <b>' + schoon(x[1]) + '</b>'; }).join(', ') || '–') + '</td></tr>';
+          '<td class="getal">' + c.p + '</td><td class="getal">' + cbGetal(c.kw) + '</td><td class="getal">' + cbGetal(c.sel) + '</td><td class="getal">' + (c.verschil > 0 ? '+' : '') + cbGetal(c.verschil) + (c.inhaal ? ' <span class="cbinhaal" title="krijgt de inhaalregeling: korting op de markt en inhaalgroei">inhaal</span>' : '') + '</td><td>' + cbTijd(c.gezien) + '</td><td class="cbeigen">' + ([['stadion', c.stadionNaam], ['sponsor', c.sponsor], ['letters', c.letters], ['rug', c.rugnaam], ['embleem', c.embleemTekst]].filter(function(x){ return x[1]; }).map(function(x){ return x[0] + ' <b>' + schoon(x[1]) + '</b>'; }).join(', ') || '–') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
   /* wat elke club deze week leerde: vragen, per vak, het weekdoel, de zwakke plekken en de laatste vraag */
@@ -1226,13 +1286,15 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
           '<td>' + (l && l.t ? cbTijd(l.t) : 'nog geen') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
+  /* (2.2.1) de eigen tekst in een embleem: alleen te zien als die er is */
+  function cbEmb(c){ $('cbEmbVak').hidden = !c.embleemTekst; $('cbEmbTekst').textContent = c.embleemTekst || ''; $('cbEmbWeg').checked = false; }
   function cbOpen(id){
     var c = null; cbData.divs.forEach(function(d){ d.clubs.forEach(function(x){ if (x.id === id) c = x; }); });
     if (!c) return;
     cbKies = c;
     $('cbBewerkKop').textContent = c.naam + ' aanpassen';
     $('cbNaam').value = c.naam; $('cbVast').checked = !!c.vast; $('cbStadion').value = c.stadionNaam; $('cbSponsor').value = c.sponsor; $('cbLetters').value = c.letters; $('cbRug').value = c.rugnaam; $('cbUit').checked = !!c.marktUit;
-    $('cbBewerkStatus').textContent = ''; if (!$('cbBewerk').open) $('cbBewerk').showModal(); $('cbNaam').focus();
+    cbEmb(c); $('cbBewerkStatus').textContent = ''; if (!$('cbBewerk').open) $('cbBewerk').showModal(); $('cbNaam').focus();
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbdiv]'); if (b){ cbDiv = +b.getAttribute('data-cbdiv'); cbTeken(); return; }
@@ -1402,12 +1464,14 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   $('cbBewaar').addEventListener('click', function(){
     if (!cbKies) return;
     var body = { id:cbKies.id, naam:$('cbNaam').value, vast:$('cbVast').checked, stadionNaam:$('cbStadion').value, sponsor:$('cbSponsor').value, letters:$('cbLetters').value, rugnaam:$('cbRug').value, marktUit:$('cbUit').checked };
+    if ($('cbEmbWeg').checked) body.embleemTekst = '';
     $('cbBewaar').disabled = true; $('cbBewerkStatus').textContent = 'Even wachten…';
     haal('/api/beheer/clubbaas-club', { method:'POST', body:JSON.stringify(body) }).then(function(r){
       if (!r.ok){ $('cbBewerkStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
       var c = r.j.club;
       var wilUit = $('cbUit').checked;
-      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '', marktUit:!!c.marktUit });
+      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '', embleemTekst:c.embleemTekst || '', marktUit:!!c.marktUit });
+      cbEmb(cbKies);
       $('cbUit').checked = !!c.marktUit;
       $('cbBewerkKop').textContent = c.naam + ' aanpassen';
       $('cbBewerkStatus').textContent = (r.j.wat.length ? 'Bewaard. De leerling ziet het meteen, en klasgenoten bij het volgende laden.' : 'Er was niets veranderd.') + (!wilUit && c.marktUit ? ' Deze club staat in de code op de lijst zonder inhaalmarkt: dat vinkje kan hier niet uit.' : '');

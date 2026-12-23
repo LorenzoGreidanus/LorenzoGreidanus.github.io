@@ -33,6 +33,9 @@
        o.stoelen                         true: de stoelen die de thuisclub koos (update 2.1); zonder: de gewone blauwe
        o.oud                             true: altijd de oude weg (voor tests)
        o.hand                            true: niets loopt vanzelf, teken(t) zet het beeld op seconde t (voor tests)
+       o.cam                             functie (nr van het doelpunt of 'beker', seconde, staand) die { oog, doel, fov } geeft: een eigen camera, geschreven naar het
+                                         doel bij x = 52,5. Geeft hij niets, dan geldt de gewone (de trailer in clubbaas-hype.js)
+       o.stap                            met o.hand: het stadion komt er in stukjes; roep bouw(ms) tot die true geeft (de trailer in clubbaas-hype.js)
 
    De tijden hieronder zijn die van kerst-hymne.mp3: een tel per seconde vanaf 0,2 s, het koor zet in op 5,2 s. */
 window.CBINTRO = (function(){
@@ -790,7 +793,7 @@ window.CBINTRO = (function(){
       if (modus !== 'wacht' || N || klaar) return; var D = window.CB3D && CB3D.deel;
       try { if (D) N = maakNieuw(D, cv, { thuis: thuis, stoelen: o.stoelen, niv: nivN, kerst: o.kerst !== false, smal: (cv.clientWidth || 640) / (cv.clientHeight || 360) < 0.9, beker: !o.kort }); } catch (e){ N = null; }
       if (!N) return oud(); doelGezichten();
-      if (o.hand){ while (bouwStap()); teken(0); }
+      if (o.hand && !o.stap){ while (bouwStap()); teken(0); }
     }
     var MAXB = 48, bp = new Float32Array(MAXB * 18), bu = new Float32Array(MAXB * 12), bc = new Float32Array(MAXB * 24), Bp = buf(bp, true), Bu = buf(bu, true), Bc = buf(bc, true);
 
@@ -1027,12 +1030,13 @@ window.CBINTRO = (function(){
         var na = tl - clip.raak; if (na > 0){ flits = Math.max(0, 1 - na / 0.9); licht = 1 + 0.3 * Math.max(0, 1 - na / 0.35); }
         /* de bal ligt erin: de camera schudt heel even en zoomt een fractie in */
         if (na > 0 && na < 0.3){ var sch = (1 - na / 0.3) * 0.22; cd[1] += Math.sin(na * 90) * sch; cd[2] += Math.cos(na * 71) * sch * 0.7; }
-        if (nw && smal) co = v3(cd, co, 1.2); var kx = nw ? kant * KRIMP : kant; c = { oog: [co[0] * kx, co[1], co[2] * kant], doel: [cd[0] * kx, cd[1], cd[2] * kant] }; fov = 0.62 - 0.035 * zacht((klok - 1.6) / 0.5) * (1 - zacht((klok - 2.5) / 0.5));
+        var eigen = nw && o.cam && o.cam(nr, klok, smal); if (eigen){ co = eigen.oog; cd = v3(eigen.doel, [volg[0], eigen.doel[1], volg[2]], 0.12); }
+        else if (nw && smal) co = v3(cd, co, 1.2); var kx = nw ? kant * KRIMP : kant; c = { oog: [co[0] * kx, co[1], co[2] * kant], doel: [cd[0] * kx, cd[1], cd[2] * kant] }; fov = 0.62 - 0.035 * zacht((klok - 1.6) / 0.5) * (1 - zacht((klok - 2.5) / 0.5));
         /* het laatste doelpunt komt van ver: de camera schuift over de muur heen naar voren en zoomt in, tot het doel een derde van het beeld vult */
-        if (nw && nr === 3) fov = lerp(0.62, 0.45, zacht((klok - 0.95) / 0.8));
+        if (nw && nr === 3 && !eigen) fov = lerp(0.62, 0.45, zacht((klok - 0.95) / 0.8)); if (eigen && eigen.fov) fov = eigen.fov;
         fase = 'clips c' + nr + (na > 0 && na < 0.5 ? ' raak' : '');
       } else if (OPST){ c = slotOpst(t, b / h, A0); fase = t < T_SLOT + 0.7 ? 'slot' : t < T_SLOT + 3.2 ? 'slot kaart' : 'slot opst'; if (t > T_SLOT + 4.3) opstGezien = true; }
-      else { c = slot(t, A0); if (t > T_SLOT + 1) fase = 'slot kaart'; }
+      else { c = nw && o.cam && o.cam('beker', t - T_SLOT, smal) || slot(t, A0); if (t > T_SLOT + 1) fase = 'slot kaart'; }
       /* het kleinste stadion heeft alleen een tribune aan de noordkant: de camera vliegt dan van de andere kant aan, zodat je het publiek ziet.
          Een losse regel na de keten: in de keten zelf brak hij de fases buiten en duik (v699) */
       if (!nw && +o.niv === 1 && (fase === 'buiten' || fase === 'duik')) c = { oog: [c.oog[0], c.oog[1], -c.oog[2]], doel: [c.doel[0], c.doel[1], -c.doel[2]] };
@@ -1054,7 +1058,7 @@ window.CBINTRO = (function(){
       if (OPST && b / h < 0.9 && t >= T_SLOT) wijd = lerp(wijd, 1, zacht((t - T_SLOT) / 3));
       if (wijd > 1) fov = 2 * Math.atan(Math.tan(fov / 2) * wijd);
       /* een staand beeld ziet veel gras onder de spelers: de camera kijkt bij de doelpunten iets omhoog, en bij het eerste verder naar het doel */
-      if (nw && smal && clip){ var op3 = t < T_CLIPS ? zacht((t - 8.2) / 1) : 1, af3 = Math.hypot(c.doel[0] - c.oog[0], c.doel[2] - c.oog[2]) * op3; c.doel = [c.doel[0], c.doel[1] + af3 * 0.12, c.doel[2] - (nr === 0 ? af3 * 0.1 : 0)]; }
+      if (nw && smal && clip && !eigen){ var op3 = t < T_CLIPS ? zacht((t - 8.2) / 1) : 1, af3 = Math.hypot(c.doel[0] - c.oog[0], c.doel[2] - c.oog[2]) * op3; c.doel = [c.doel[0], c.doel[1] + af3 * 0.12, c.doel[2] - (nr === 0 ? af3 * 0.1 : 0)]; }
       if (lg > 0 && land.data){ c = { oog: v3(c.oog, land.data.cam.oog, lg), doel: v3(c.doel, land.data.cam.doel, lg) }; fov = lerp(fov, land.data.cam.fov, lg); }
       cam = kijk(c.oog, c.doel);
       var m = maal(persp(fov, b / h, 0.5, 4000), cam.m); mat = m;
@@ -1202,7 +1206,8 @@ window.CBINTRO = (function(){
       var sc = document.createElement('script'); sc.src = 'clubbaas-3d.js'; sc.onload = begin3d; sc.onerror = function(){ sc.remove(); begin3d(); }; document.head.appendChild(sc);
     })();
     if (!o.hand){ t0 = performance.now(); raf = requestAnimationFrame(lus); } else teken(0);
-    return { stop: einde, teken: teken, pauze: pauze, el: el, weg: function(){ return modus; }, DUUR: o.kort ? K_DUUR : DUUR };
+    function bouwStuk(ms){ var b0 = performance.now(); while (modus === 'wacht' && N && performance.now() - b0 < ms && bouwStap()); return modus !== 'wacht'; }
+    return { bouw: bouwStuk, fijn: function(f){ schaal = f; }, stop: einde, teken: teken, pauze: pauze, el: el, weg: function(){ return modus; }, DUUR: o.kort ? K_DUUR : DUUR };
   }
   return { kan: kan, speel: speel, DUUR: DUUR };
 })();

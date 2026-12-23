@@ -49,6 +49,11 @@
       /* wie alles op verdedigen of alles op aanvallen zet, krijgt daar steeds minder voor terug */
       klem: { aan: [0.6, 1.15], ver: [0.8, 1.45] } };
     var TEGEN8 = [['via', ['lang', 'vleugels'], 'linie', ['hoog'], 1.12], ['via', ['midden'], 'linie', ['diep'], 0.92], ['stijl', ['verdedigend'], 'druk', ['hoog'], 1.1], ['via', ['vleugels'], 'breedte', ['smal'], 1.08], ['via', ['midden'], 'breedte', ['breed'], 1.06], ['tempo', ['rustig'], 'druk', ['hoog'], 1.1]], STD8 = { via: 'midden', linie: 'midden', stijl: 'gebalanceerd', druk: 'midden', breedte: 'normaal', tempo: 'normaal' };
+    /* (versie 11) rustig rondspelen trekt een ploeg die diep staat uit elkaar */
+    if (inv.vrij && (inv.vrij.v || 4) >= 11) TEGEN8.push(['tempo', ['rustig'], 'linie', ['diep'], 1.16]);
+    /* (versie 11) in de eigen zestien krijgt een diepe ploeg minder strafschoppen tegen (zest); daarom telt alles op verdedigen iets minder zwaar.
+       Een voorzichtige ploeg krijgt zelf ook betere kansen dan in versie 10 (ondergrens 0,86): zij leefde van ballen op spitsen die buitenspel stonden, en die mogen niet meer */
+    if (inv.vrij && (inv.vrij.v || 4) >= 11 && T8.klem) T8.klem = { aan: [0.86, 1.15], ver: [0.8, 1.16] };
     function tegen8(k, o){ var a = tkNu[k] || {}, d = tkNu[o] || {}, f = 1, sch = inv.vrij && inv.vrij.tegenX != null ? inv.vrij.tegenX : 1.8; TEGEN8.forEach(function(q){ if (q[1].indexOf(a[q[0]] || STD8[q[0]]) >= 0 && q[3].indexOf(d[q[2]] || STD8[q[2]]) >= 0) f *= 1 + (q[4] - 1) * sch; }); return klem(f, 0.84, 1.25); }
     /* (versie 7) plan B doet er echt toe: wie na een uur achter staat en naar voren gaat, krijgt meer kansen en geeft er meer weg;
        wie voor staat en de voorsprong vasthoudt, geeft minder weg en komt zelf minder voor het doel */
@@ -60,8 +65,20 @@
        middenvelder zoekt die laat inloopt (vanaf de zijkant wordt dat een bal terug naar de rand van de zestien). inOk: hoe vaak die
        bal aankomt. diepM: hoe vaak de steekbal voor een middenvelder is. tweede: hoe vaak de weggekopte hoekschop bij de rand van de
        zestien valt, en tweeS: hoe vaak een aanvaller dan ineens schiet. red: welk deel van de missers de keeper pakt (de rest gaat naast).
-       loopM: hoeveel meter de middenvelders om beurten doorschuiven als de bal voorin is */
-    var V11 = { loop: 0.14, inOk: 0.62, diepM: 0.12, tweede: 0.45, tweeS: 0.6, red: 0.4, hoekBlok: 0.8, hoekRed: 0.68, hoekKop: 0.08, xg: 3.92, loopM: 8 };
+       loopM: hoeveel meter de middenvelders om beurten doorschuiven als de bal voorin is.
+       kopVer: wie verder dan dit van het doel staat, mag geen hoekschop koppen; kopVrij is dat voor een vrije trap.
+       diep: hoe vaak er een bal in de diepte komt; hoger dan in versie 10, omdat een steekbal nu alleen kan naar iemand die niet buitenspel staat.
+       uitVrij: zoveel ruimte wil de keeper om zich heen en langs de baan van de bal om kort uit te spelen.
+       oogTot, oogLoop, oogMax: na een steekbal loopt de aanvaller door tot oogTot meter van het doel (hoogstens oogLoop meter). Is hij dan
+       nog verder weg dan oogMax, dan schiet hij niet maar speelt hij gewoon verder. keeVan, keeUit: komt hij binnen keeVan meter van het doel,
+       dan komt de keeper keeUit meter van zijn lijn. ver1, ver2: schietlust van 17 tot 24 en van 24 tot 31 meter. voor, voorKop: hoe vaak er aan de zijkant
+       bij de achterlijn een voorzet volgt, en de basiskans van die kopbal. slotAan, slotGelijk: hoeveel beter de kansen in de slotfase
+       zijn voor wie achter staat, en voor beide ploegen bij een gelijke stand. zest: hoeveel minder overtredingen er in de eigen zestien zijn,
+       gewoon en bij een diepe linie. mSchot, mKeep, mVer: hoe zwaar de schutter, de keeper en de verdediging tellen bij een schot.
+       Lager dan in versie 10, want de beste ploeg krijgt nu ook meer kansen: tien punten beter hoort rond 60 procent te winnen */
+    var V11 = { loop: 0.14, inOk: 0.62, diepM: 0.12, tweede: 0.45, tweeS: 0.6, red: 0.4, hoekBlok: 0.8, hoekRed: 0.68, hoekKop: 0.08, xg: 3.95, loopM: 8, diep: 0.07,
+      kopVer: 20, kopVrij: 24, uitVrij: 6, oogTot: 13, oogLoop: 45, oogMax: 18, keeVan: 25, keeUit: 5, ver1: 0.09, ver2: 0.012, voor: 0.2, voorKop: 0.12, slotAan: 1.25, slotGelijk: 1.2, zest: [0.8, 0.3],
+      mSchot: 0.1, mKeep: 0.8, mVer: 0.35 };
     var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), N6 = !!(vrij && (vrij.v || 4) >= 6), N7 = !!(vrij && (vrij.v || 4) >= 7), N8 = !!(vrij && (vrij.v || 4) >= 8), N9 = !!(vrij && (vrij.v || 4) >= 9), N10 = !!(vrij && (vrij.v || 4) >= 10), N11 = !!(vrij && (vrij.v || 4) >= 11), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, (vrij.v || 4) >= 8 ? V8 : {}, (vrij.v || 4) >= 8 && vrij.V8x ? vrij.V8x : {}, (vrij.v || 4) >= 11 ? V11 : {}, (vrij.v || 4) >= 11 && vrij.V11x ? vrij.V11x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
     /* per speler: kwaliteit, fitheid en of hij op zijn plek staat. Daaruit volgt elke vijf minuten opnieuw wat hij waard is. */
     var MINDER = 0.86, VS = null, minNu = 0, wisN = [0, 0], tel2 = { geel: [0, 0], rood: [0, 0], bless: [0, 0], pen: [0, 0], vrij: [0, 0], hoek: [0, 0], fout: [0, 0] };
@@ -169,6 +186,8 @@
           if (tk.via === 'vleugels' && Math.abs(p.ay - B / 2) > 15) p.ty = B / 2 + (p.ty - B / 2) * 1.08;
           /* (versie 11) is de bal voorin, dan schuiven de middenvelders om beurten door naar de zestien */
           if (N11 && p.pos === 'MID' && p !== h && modus === 'spel' && diepte(kb, bp.x) > 64){ var fM = nu * 0.3 + p.i * 0.37, dM = fM - Math.floor(fM), lM = dM < 0.6 ? zacht(dM / 0.6) : 1 - zacht((dM - 0.6) / 0.4); dp += VP.loopM * lM; if (lM > 0.3) p.haast = Math.max(p.haast, 0.85); }
+          /* (versie 11) een aanvaller die buitenspel loopt, komt snel terug: pas dan kan hij de bal weer krijgen */
+          if (N11 && p.pos === 'AAN' && p !== h && diepte(kb, p.x) > grens) p.haast = 1.1;
           if (p !== h) dp = Math.min(dp, grens);
           p.tx = vanDiepte(kb, dp); p.ty = klem(p.ty, 2, B - 2);
         });
@@ -247,7 +266,27 @@
       sp[1 - k].forEach(function(o){ if (o.weg) return; var q = totLijn(o, a, c); if (q.u < 0.08) return; var d = q.d - q.u * 0.6; if (d < best){ best = d; wie = o; waar = q.u; } });
       return { d: best, wie: wie, u: waar };
     }
+    /* (versie 11) de keeper heeft de bal. Kort uitspelen doet hij alleen als er niemand van de tegenstander in de buurt van hem of van de baan
+       van de bal staat. Kan dat niet, dan wacht hij eerst even en trapt hij daarna ver uit; wie het eerst bij die bal is, heeft hem */
+    var wachtK = [0, 0];
+    function uittrap(h){
+      var k = h.k, best = null, bs = -1e9, vast = vrijheid(h, k) < VP.uitVrij;
+      if (!vast) veld(k).forEach(function(q){
+        var d = afst(h, q); if (d < 8 || d > 34 || q.stun > 0.001) return;
+        var open = vrijheid(q, k), ln = 1e9; veld(1 - k).forEach(function(p){ ln = Math.min(ln, totLijn(p, h, q).d); });
+        if (ln < VP.uitVrij) return;
+        var sc = Math.min(open, 12) + r() * 4 - Math.abs(d - 18) * 0.15; if (sc > bs){ bs = sc; best = q; }
+      });
+      if (best){ wachtK[k] = 0; trap(best, { x: best.x, y: best.y }, passTijd(afst(h, best), 0), {}); return; }
+      wachtK[k]++; if (wachtK[k] < 4){ b.tKies = nu + 0.4; return; }
+      wachtK[k] = 0;
+      var Pv = { x: vanDiepte(k, diepte(k, h.x) + 42 + r() * 12), y: klem(B / 2 + (r() - 0.5) * 44, 6, B - 6) }, W = null, wt = 1e9;
+      var grU = bsLijn(k) + 0.2;
+      veld(0).concat(veld(1)).forEach(function(p){ if (p.k === k && diepte(k, p.x) > grU) return; var tp = afst(p, Pv) / p.vmax - (p.k === k ? 0.25 : 0); if (tp < wt){ wt = tp; W = p; } });
+      if (W) trap(W, Pv, passTijd(afst(h, Pv), 1) * 1.15, { hoog: 0.85 }); else b.tKies = nu + 0.3;
+    }
     function beslis(){
+      if (N11 && b.eig.kee){ uittrap(b.eig); return; }
       var h = b.eig, k = h.k, tk = tkNu[k], tv = tkNu[1 - k], dh = diepte(k, h.x), rk = ri(k), vg = opdracht ? { t: nu + 1.2, k: opdracht.mo.k, mom: opdracht.mo, soort: 'aanval' } : volgende(), dtA = vg ? vg.t - nu : 99;
       var houden = vg && dtA < 5 && vg.k === k, weg = vg && dtA < 5 && vg.k !== k && dtA > 0.4;
       var wil = k ? 1 - inv.bezit0 : inv.bezit0, heb = bz[k] / Math.max(1, bz[0] + bz[1]);
@@ -274,7 +313,9 @@
         if (nab && !h.kee && !nab.kee && afst(nab, h) < 5 && r() < VP.duelKans * (N9 && tkNu[nab.k].dekking === 'man' ? dek9().duel : 1)){ b.duel = { o: nab, h: h, tot: nu + 1.2 }; nab.vast = { x: h.x, y: h.y, tot: nu + 1.2, haast: 1.25 }; h.vast = { x: klem(h.x + ri(k) * 3, 2, L - 2), y: h.y, tot: nu + 1.2, haast: 0.55 }; b.tKies = nu + 1.3; return; }
         /* schieten: hoe dichter bij het doel, hoe eerder */
         if (!h.kee){
-          var gd = afst(h, { x: vanDiepte(k, L), y: B / 2 }), ps = gd < 10 ? 0.8 : gd < 17 ? 0.5 : gd < 24 ? 0.16 : gd < 31 ? 0.035 : 0;
+          var gd = afst(h, { x: vanDiepte(k, L), y: B / 2 }), ps = gd < 10 ? 0.8 : gd < 17 ? 0.5 : gd < 24 ? (N11 ? VP.ver1 : 0.16) : gd < 31 ? (N11 ? VP.ver2 : 0.035) : 0;
+          /* (versie 11) aan de zijkant bij de achterlijn: soms een voorzet, als er minstens twee man voor het doel staan */
+          if (N11 && !opdracht && modus === 'spel' && dh > 80 && Math.abs(h.y - B / 2) > 14 && rest() > 3 && r() < VP.voor * (tk.via === 'vleugels' ? 1.3 : tk.via === 'midden' ? 0.8 : 1) && voorDoel(k, h).length > 1){ voorzet(k, h, 'voor'); return; }
           if (N11 && ps && !opdracht && modus === 'spel' && dh > 66 && r() < VP.loop && inloop(h, dh)) return;
           /* in een volle zone krijg je het schot minder vaak weg */
           var nd = ps ? tussen(h, k) : 0;
@@ -299,13 +340,15 @@
       }
       if (r() < kans){ if (verlies(h, weg)) return; }
       /* de bal houden: de beste pass, of zelf een stuk dribbelen */
-      var best = null, bs = -1e9, onderDruk = vrijheid(h, k) < 3.5;
+      var best = null, bs = -1e9, onderDruk = vrijheid(h, k) < 3.5, grens = bsLijn(k);
       maten.forEach(function(q){
         var T = passTijd(afst(h, q), 0), pt = { x: klem(q.x + q.vx * T * 0.6 + (q.kee ? 0 : rk * 1.5), 2, L - 2), y: klem(q.y + q.vy * T * 0.6, 2, B - 2) }, d = afst(h, pt);
         if (d < 5 || d > 46) return;
         var hoog = d > 30, ln = baan(h, pt, k), open = vrijheid(pt, k), winst = diepte(k, pt.x) - dh;
         if (!hoog && ln.d < 2.3) return; if (hoog && open < 5) return;
-        if (diepte(k, pt.x) > bsLijn(k) + 0.5) return;
+        if (diepte(k, pt.x) > grens + 0.5) return;
+        /* (versie 11) ook niet naar iemand die nu al buitenspel staat */
+        if (N11 && diepte(k, q.x) > grens + 0.2) return;
         var sc = winst * 0.5 * (tk.tempo === 'snel' ? 1.3 : tk.tempo === 'rustig' ? 0.7 : 1) + Math.min(open, 10) * 0.9 + Math.min(ln.d, 8) * 0.5 - Math.abs(d - 14) * 0.18 + r() * 7 - (hoog ? 5 : 0);
         if (winst < -8) sc -= onderDruk ? 1 : 6;
         if (q.kee) sc -= onderDruk ? 4 : 30;
@@ -335,6 +378,8 @@
     /* ---------- vrij spel: de klok van de wedstrijd, moe worden en wissels ---------- */
     /* de ploeg: focus, aanvoerder, specialisten, wie niet gewisseld mag worden; en de slotfase (wie achter staat jaagt) */
     var PL = (vrij && vrij.ploeg) || [{}, {}], jaag = [false, false], planNu = ['', ''], slotNu = false, slotGemeld = [0, 0], tkVoorSlot = [null, null];
+    /* (versie 11) wie in de rust de druk verandert, krijgt ook meer of minder kaarten. Hier en niet in PL: een verlengde wedstrijd wordt twee keer gerekend */
+    var kaartF = [PL[0].kaart || 1, PL[1].kaart || 1];
     function leeft(k, i){ return i != null && i >= 0 && !!sp[k][i] && !sp[k][i].weg && !!VS && !VS[k][i].inv; }
     function PA(k){ return (PL[k].aan || 1) * (leeft(k, PL[k].cap) ? 1.01 : 1) * (N7 ? (planNu[k] === 'aan' ? V7.pbAan : planNu[k] === 'ver' ? V7.pbVerA : 1) : 1); }
     function PV(k){ return (PL[k].ver || 1) * (leeft(k, PL[k].cap) ? 1.02 : 1) * (jaag[k] ? 0.72 : 1) * (N7 ? (planNu[k] === 'aan' ? V7.pbAanV : planNu[k] === 'ver' ? V7.pbVer : 1) : 1); }
@@ -358,7 +403,7 @@
         /* (versie 9) het wedstrijdplan van de trainer: een wijziging in de rust en wissels op een vaste minuut */
         if (N9) [0, 1].forEach(function(k){
           var ru = PL[k].rust, vr9 = score[k] - score[1 - k];
-          if (ru && mn === 46 && (ru.als === 'altijd' || (ru.als === 'voor' && vr9 > 0) || (ru.als === 'achter' && vr9 < 0) || (ru.als === 'gelijk' && vr9 === 0))){ tkNu[k] = Object.assign({}, tkNu[k], ru.tk); if (vrij.moeVan) vrij.moeTot[k] = vrij.moeVan(tkNu[k]); ev.push({ t: nu, s: 'tactiek', k: k, wat: 'rust', tk: Object.assign({}, tkNu[k]), m: mn }); }
+          if (ru && mn === 46 && (ru.als === 'altijd' || (ru.als === 'voor' && vr9 > 0) || (ru.als === 'achter' && vr9 < 0) || (ru.als === 'gelijk' && vr9 === 0))){ tkNu[k] = Object.assign({}, tkNu[k], ru.tk); if (vrij.moeVan) vrij.moeTot[k] = vrij.moeVan(tkNu[k]); if (N11 && vrij.kaartVan) kaartF[k] = vrij.kaartVan(tkNu[k]); ev.push({ t: nu, s: 'tactiek', k: k, wat: 'rust', tk: Object.assign({}, tkNu[k]), m: mn }); }
           (PL[k].plan || []).forEach(function(pw){ if (pw.m === mn && wisN[k] < 5 && sp[k][pw.i] && !sp[k][pw.i].weg && !VS[k][pw.i].inv) wissel(k, pw.i, true, pw.bi); });
         });
         /* plan B na een uur: achter, dan alles naar voren; voor, dan de voorsprong vasthouden */
@@ -437,10 +482,15 @@
       else { var On = mix(D, Pt, 0.6), To = klem(afst(h, On) / 17, 0.4, 1.6), kD = D.vmax * 0.85 * To, dD = afst(D, On); if (dD > kD) On = mix(D, On, kD / dD); trap(D, On, To, {}); ev.push({ t: nu, s: 'verlies', k: k, hoe: 'onderschept' }); }
       return true;
     }
+    /* (versie 11) hoeveel tijd is er nog in deze helft? Vlak voor de rust begint er geen steekbal of voorzet meer die niet af kan */
+    function rest(){ var z = segs[segNu]; return z && z.soort === 'rust0' ? T0[segNu] + z.duur - nu : 99; }
     function steek(h, D, lijnD){
-      var uS = 0, k = h.k, o = 1 - k, doelX = vanDiepte(k, L), T = veld(k).filter(function(p){ return p !== h; }).sort(function(p, q){ return diepte(k, q.x) - diepte(k, p.x); })[0];
+      if (N11 && rest() < 7.5) return false;
+      var uS = 0, k = h.k, o = 1 - k, doelX = vanDiepte(k, L), grS = N11 ? bsLijn(k) + 0.2 : 1e9;
+      /* (versie 11) de voorste man die niet al buitenspel staat. Is die er niet, dan volgt een gewone keuze */
+      var T = veld(k).filter(function(p){ return p !== h && diepte(k, p.x) <= grS; }).sort(function(p, q){ return diepte(k, q.x) - diepte(k, p.x); })[0];
       /* (versie 11) soms gaat een middenvelder de diepte in: de voorste die niet al buitenspel staat */
-      if (N11 && T && r() < VP.diepM){ var grM = bsLijn(k), Tm = veld(k).filter(function(p){ return p !== h && p !== T && p.pos === 'MID' && !(p.stun > 0.001) && diepte(k, p.x) <= grM && diepte(k, p.x) > grM - 22 && afst(p, h) >= 7; }).sort(function(p, q){ return diepte(k, q.x) - diepte(k, p.x); })[0]; if (Tm) T = Tm; }
+      if (N11 && T && r() < VP.diepM){ var grM = grS - 0.2, Tm = veld(k).filter(function(p){ return p !== h && p !== T && p.pos === 'MID' && !(p.stun > 0.001) && diepte(k, p.x) <= grM && diepte(k, p.x) > grM - 22 && afst(p, h) >= 7; }).sort(function(p, q){ return diepte(k, q.x) - diepte(k, p.x); })[0]; if (Tm) T = Tm; }
       if (!T || afst(T, h) < 7) return false;
       var pt = { x: doelX - ri(k) * (lijnD * 0.5 + 3), y: klem(T.y + (B / 2 - T.y) * 0.35, 9, B - 9) }, d = afst(h, pt), Tv = klem(d / 21, 0.7, 1.9);
       ev.push({ t: nu, s: 'steek', k: k, i: h.i, naar: T.i });
@@ -449,8 +499,30 @@
         D.stun = 0.5; T.vast = { x: pt.x, y: pt.y, tot: nu + Tv + 0.2, op: nu + Tv, haast: 1.3 };
         trap(T, pt, Tv, { hoog: d > 26 ? 0.5 : 0, na: function(){
           var doelP = { x: doelX, y: B / 2 }, loop = { x: T.x + ri(k) * Math.min(7, Math.max(0, afst(T, doelP) - 11)), y: T.y + (B / 2 - T.y) * 0.3 };
-          T.vast = { x: loop.x, y: loop.y, tot: nu + 0.9, haast: 1.2 }; b.tKies = nu + 1.3;
-          stappen.push({ t: nu + 0.85, doe: function(){ if (b.eig === T && modus === 'spel' && !b.duel) schiet(T, afst(T, doelP), { basis: VP.oog, sh: 'alleen', vast: true }); } });
+          var Tl = 0.9, Kc = null, eindL = 0;
+          if (N11){
+            /* (versie 11) hij loopt door tot voor het doel en schiet niet meer van ver. Komt hij in de buurt, dan komt de keeper een paar meter
+               uit om het doel kleiner te maken */
+            var dl = afst(T, doelP), lp = klem(dl - VP.oogTot, 0, VP.oogLoop), sn = T.vmax * 0.9; Kc = kee(o); loop = mix(T, doelP, dl > 0 ? lp / dl : 0); Tl = Math.max(0.9, lp / sn); eindL = nu + Tl;
+            /* de verdedigers die hij voorbij is, jagen hem na en komen niet meer voor hem: anders is hij niet echt alleen voor de keeper */
+            veld(o).filter(function(p){ var dp = afst(p, doelP); return dp > Math.max(14, dl - 15) && dp < dl + 25; }).sort(function(p, q){ return afst(p, T) - afst(q, T); }).forEach(function(p, n2){
+              p.vast = { x: loop.x - ri(k) * (2.5 + n2 * 2), y: loop.y + (p.y - loop.y) * Math.min(0.8, 0.15 + n2 * 0.15), tot: eindL, haast: 1.05 };
+            });
+            stappen.push({ t: nu + Math.max(0, (dl - VP.keeVan) / sn), doe: function(){
+              if (Kc.weg || b.eig !== T || modus !== 'spel' || afst(T, doelP) > VP.keeVan + 2) return;
+              Kc.vast = Object.assign(mix(doelP, loop, Math.min(0.6, VP.keeUit / Math.max(1, afst(loop, doelP)))), { tot: eindL + 0.3, haast: 1.1 }); ev.push({ t: nu, s: 'keeuit', k: o, i: Kc.i });
+            } });
+          }
+          T.vast = { x: loop.x, y: loop.y, tot: nu + Tl, haast: 1.2 }; b.tKies = nu + Tl + 0.4;
+          stappen.push({ t: nu + Tl - 0.05, doe: function schot(){
+            if (b.eig !== T || modus !== 'spel' || b.duel) return;
+            /* (versie 11) kwam hij minder snel vooruit dan gedacht, dan loopt hij nog hoogstens anderhalve tel door */
+            if (N11 && afst(T, doelP) > VP.oogMax){
+              if (nu > eindL + 1.5){ b.tKies = nu; return; }
+              T.vast = { x: loop.x, y: loop.y, tot: nu + 0.3, haast: 1.2 }; b.tKies = nu + 0.4; if (Kc.vast) Kc.vast.tot = nu + 0.4; stappen.push({ t: nu + 0.1, doe: schot }); return;
+            }
+            schiet(T, afst(T, doelP), { basis: VP.oog, sh: 'alleen', vast: true });
+          } });
         } });
       } else if (N10 && modus === 'spel' && !opdracht && d > 18 && (uS = slideU(D, h, pt, d, Tv)) > 0){
         /* (v10) de laatste man: de aanvaller sprint op de bal af, de verdediger komt in volle sprint terug en glijdt hem weg.
@@ -480,7 +552,7 @@
     function rood(p, tweede){ p.weg = true; tel2.rood[p.k]++; ev.push({ t: nu, s: 'rood', k: p.k, i: p.i, tweede: !!tweede, m: minNu }); }
     function fout(dader, slacht){
       var k = slacht.k, o = dader.k, z = r(), vd = VS[o][dader.i]; tel2.fout[o]++; ev.push({ t: nu, s: 'fout', k: o, i: dader.i });
-      var kf = (PL[o].kaart || 1) * ta9(o).kaart * (leeft(o, PL[o].cap) ? 0.85 : 1);
+      var kf = kaartF[o] * ta9(o).kaart * (leeft(o, PL[o].cap) ? 0.85 : 1);
       if (z < VP.geel * kf){ if (vd.geel) rood(dader, true); else { vd.geel = true; tel2.geel[o]++; ev.push({ t: nu, s: 'geel', k: o, i: dader.i, m: minNu }); } }
       else if (z < VP.geel * kf + VP.rood) rood(dader, false);
       if (r() < VP.bless){ tel2.bless[k]++; ev.push({ t: nu, s: 'blessure', k: k, i: slacht.i, m: minNu }); if (!wissel(k, slacht.i, true)) VS[k][slacht.i].pf *= 0.8; }
@@ -490,6 +562,7 @@
       if (inBox){ strafschop(k); return; }
       b.x = plek.x; b.y = plek.y; slacht.stun = 0; slacht.vast = { x: plek.x - ri(k) * 1.2, y: plek.y, tot: nu + 2.6, haast: 0.6 };
       if (gd < 30){ var gx = vanDiepte(k, L) - plek.x, gy = B / 2 - plek.y, gl = Math.max(1, lang(gx, gy)); veld(o).sort(function(p, q){ return afst(p, plek) - afst(q, plek); }).slice(0, 3).forEach(function(p, n2){ p.vast = { x: plek.x + gx / gl * 9.15 - gy / gl * (n2 - 1) * 0.9, y: plek.y + gy / gl * 9.15 + gx / gl * (n2 - 1) * 0.9, tot: nu + 2.7, haast: 1 }; }); }
+      if (N11 && gd < 42) lijnVrij(k, slacht, gd);
       stappen.push({ t: nu + 2.6, doe: function(){
         if (modus !== 'dood' || b.eig || b.vl) return;
         var nem = slacht.weg ? veld(k)[0] : slacht; if (!nem) return;
@@ -498,6 +571,13 @@
         else if (gd < 42 && r() < 0.6){ tel2.vrij[k]++; voorzet(k, nem, 'vrij'); }
         else b.tKies = nu + 0.2;
       } });
+    }
+    /* (versie 11) een vrije trap in de buurt van het doel: de verdedigers die niet in de muur staan, vormen een lijn bij de zestien. De
+       aanvallers wachten net voor die lijn, dus niet buitenspel, en lopen pas naar binnen als de bal komt */
+    function lijnVrij(k, nem, gd){
+      var o = 1 - k, dl = L - klem(gd * 0.45, 9, 16), rijO = 0;
+      veld(o).filter(function(p){ return !p.vast; }).sort(function(p, q){ return diepte(k, q.x) - diepte(k, p.x); }).slice(0, 5).forEach(function(p){ p.vast = { x: vanDiepte(k, dl), y: B / 2 + (rijO++ - 2) * 5, tot: nu + 2.7, haast: 1.1 }; });
+      veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(0, 4).forEach(function(p, n2){ p.vast = { x: vanDiepte(k, dl - 1.5), y: B / 2 + (n2 - 1.5) * 5.5, tot: nu + 2.7, haast: 1.1 }; });
     }
     function strafschop(k){
       var stip = { x: vanDiepte(k, L - 11), y: B / 2 }, nem = veld(k).sort(function(p, q){ return q.ad - p.ad; }).slice(0, 4).sort(function(p, q){ return Q[k][q.i] - Q[k][p.i]; })[0];
@@ -509,10 +589,18 @@
       nem.vast = { x: stip.x - ri(k) * 2.5, y: stip.y, tot: nu + 3.4, haast: 1.1 };
       stappen.push({ t: nu + 3.5, doe: function(){ if (modus !== 'dood' || b.eig || b.vl) return; b.x = stip.x; b.y = stip.y; geef(nem); modus = 'spel'; schiet(nem, 11, { basis: 0.76, sh: 'pen', vast: true }); } });
     }
+    /* (versie 11) wie staat er voor het doel om een voorzet te koppen: dichtbij genoeg, niet te veel aan de zijkant en niet buitenspel */
+    function voorDoel(k, nem){ var gr = bsLijn(k) + 0.2; return veld(k).filter(function(p){ var dp = diepte(k, p.x); return p !== nem && dp > L - 22 && dp <= gr && Math.abs(p.y - B / 2) < 20; }); }
     /* een hoge bal voor het doel: kopduel tussen een aanvaller en zijn verdediger */
     function voorzet(k, nem, soort){
       var o = 1 - k, doelX = vanDiepte(k, L), kand = veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(0, 4).sort(function(p, q){ return Q[k][q.i] - Q[k][p.i]; }), T = kand[Math.floor(r() * Math.min(2, kand.length))];
       if (N5 && soort === 'hoek'){ var lang = veld(k).filter(function(p){ return p !== nem && p.pos === 'VER'; }).sort(function(p, q){ return Q[k][q.i] - Q[k][p.i] || p.i - q.i; }).slice(0, 2), keus = kand.slice(0, 3).concat(lang, lang); if (keus.length) T = keus[Math.floor(r() * keus.length)]; }
+      if (N11){
+        /* (versie 11) alleen wie echt voor het doel staat, mag koppen; staat de gekozen man te ver weg, dan een van de drie beste koppers die er wel staat.
+           Bij een vrije trap mag hij ook niet buitenspel staan, bij een hoekschop bestaat dat niet */
+        var grV = soort === 'vrij' ? bsLijn(k) + 0.2 : 1e9, bij = soort === 'voor' ? voorDoel(k, nem) : veld(k).filter(function(p){ return p !== nem && diepte(k, p.x) <= grV && afst(p, { x: doelX, y: B / 2 }) < (soort === 'vrij' ? VP.kopVrij : VP.kopVer); });
+        if (bij.indexOf(T) < 0){ bij.sort(function(p, q){ return Q[k][q.i] - Q[k][p.i] || p.i - q.i; }); T = bij.length ? bij[Math.floor(r() * Math.min(3, bij.length))] : null; }
+      }
       if (!T){ b.tKies = nu + 0.2; return; }
       var pt = { x: doelX - ri(k) * (7 + r() * 5), y: B / 2 + (r() - 0.5) * 12 }, Tv = klem(afst(b, pt) / 20, 0.7, 1.6);
       /* (v10) de kopper moet het punt op tijd kunnen halen: anders boog de bal op het eind naar hem terug.
@@ -529,10 +617,11 @@
       trap(T, pt, Tv, { hoog: 0.8, na: function(){
         T.kop = 0.4; if (D) D.kop = 0.4;
         if (kPluk){ var Kq = kee(o); D.kop = 0; Kq.kop = 0.4; ev.push({ t: nu, s: 'plukt', k: o, i: Kq.i }); trap(Kq, { x: Kq.x, y: Kq.y }, 0.1, { kort: true, na: function(){ b.tKies = nu + 0.8; } }); return; }
-        if (pW >= 0 ? pW === 1 : r() < (D ? klem(0.5 * macht(Q[k][T.i] / Q[o][D.i], VP.mDuel), 0.1, 0.9) : 0.9)) schiet(T, afst(T, { x: doelX, y: B / 2 }), { basis: soort === 'hoek' ? VP.hoekKop : 0.14, sh: soort, vast: true, kop: true });
+        if (pW >= 0 ? pW === 1 : r() < (D ? klem(0.5 * macht(Q[k][T.i] / Q[o][D.i], VP.mDuel), 0.1, 0.9) : 0.9)) schiet(T, afst(T, { x: doelX, y: B / 2 }), { basis: soort === 'hoek' ? VP.hoekKop : soort === 'voor' ? VP.voorKop : 0.14, sh: soort, vast: true, kop: true });
         else if (D && N11 && soort === 'hoek' && modus === 'spel' && r() < VP.tweede) tweedeBal(k, D);
         else if (D){ trap(D, { x: D.x, y: D.y }, 0.12, { kort: true }); ev.push({ t: nu, s: 'kop', k: o, i: D.i }); }
       } });
+      if (N11 && soort === 'voor') ev.push({ t: nu, s: 'voorzet', k: k, i: nem.i, naar: T.i });
     }
     /* (versie 11) de verdediger kopt de hoekschop weg, maar niet ver: de bal valt bij de rand van de zestien. Wie er het eerst is, heeft hem.
        Is dat iemand van de aanvallende ploeg, dan schiet hij soms ineens en speelt hij anders verder. */
@@ -551,15 +640,24 @@
     }
     function hoek(k, kantY){
       var o = 1 - k, dX = vanDiepte(k, L), vl = { x: vanDiepte(k, L - 0.5), y: kantY < B / 2 ? 0.5 : B - 0.5 }, nem = veld(k).sort(function(p, q){ return afst(p, vl) - afst(q, vl); })[0];
+      /* (versie 11) de twee beste verdedigers lopen echt mee naar voren, naar 11 en 13 m voor het doel. De nemer wacht zo nodig even op ze (wH) */
+      var mee = N11 ? veld(k).filter(function(p){ return p !== nem && p.pos === 'VER'; }).sort(function(p, q){ return Q[k][q.i] - Q[k][p.i] || p.i - q.i; }).slice(0, 2) : [], wH = 0;
+      var meeP = mee.map(function(p, n2){ return { x: vanDiepte(k, L - 11 - n2 * 2), y: B / 2 + (n2 ? -6 : 6) }; });
+      mee.forEach(function(p, n2){ wH = Math.max(wH, afst(p, meeP[n2]) / 9.2 - 2.7); }); wH = Math.min(wH, 1.6);
       dood(); tel2.hoek[k]++; ev.push({ t: nu, s: 'hoek', k: k, m: minNu });
       stappen.push({ t: nu + 0.5, doe: function(){ if (modus === 'dood' && !b.eig && !b.vl){ b.x = vl.x; b.y = vl.y; b.nieuw = true; } } });
-      veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(0, 5).forEach(function(p, n2){ p.vast = { x: dX - ri(k) * (6 + (n2 % 3) * 4), y: B / 2 + (n2 - 2) * 4.5, tot: nu + 3.2, haast: 1 }; });
+      var voorin = veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(0, 5), achterin = veld(o).slice(0, 7);
+      voorin.forEach(function(p, n2){ p.vast = { x: dX - ri(k) * (6 + (n2 % 3) * 4), y: B / 2 + (n2 - 2) * 4.5, tot: nu + 3.2 + wH, haast: 1 }; });
       /* (versie 11) twee man wachten bij de rand van de zestien op de tweede bal, middenvelders eerst */
-      if (N11) veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(5).filter(function(p){ return p.pos === 'MID' || p.pos === 'AAN'; }).slice(0, 2).forEach(function(p, n2){ p.vast = { x: vanDiepte(k, L - 20 - n2 * 2), y: B / 2 + (n2 ? -9 : 5), tot: nu + 4.6, haast: 1 }; });
-      veld(o).slice(0, 7).forEach(function(p, n2){ p.vast = { x: dX - ri(k) * (4 + (n2 % 3) * 3.5), y: B / 2 + (n2 - 3) * 3.6, tot: nu + 3.2, haast: 1 }; });
-      if (nem) nem.vast = { x: vl.x, y: vl.y, tot: nu + 3.0, haast: 1.2 };
-      stappen.push({ t: nu + 3.1, doe: function(){
+      if (N11) veld(k).filter(function(p){ return p !== nem; }).sort(function(p, q){ return q.ad - p.ad; }).slice(5).filter(function(p){ return p.pos === 'MID' || p.pos === 'AAN'; }).slice(0, 2).forEach(function(p, n2){ p.vast = { x: vanDiepte(k, L - 20 - n2 * 2), y: B / 2 + (n2 ? -9 : 5), tot: nu + 4.6 + wH, haast: 1 }; });
+      mee.forEach(function(p, n2){ p.vast = { x: meeP[n2].x, y: meeP[n2].y, tot: nu + 3.4 + wH, haast: 1.3 }; });
+      achterin.forEach(function(p, n2){ p.vast = { x: dX - ri(k) * (4 + (n2 % 3) * 3.5), y: B / 2 + (n2 - 3) * 3.6, tot: nu + 3.2 + wH, haast: 1 }; });
+      if (nem) nem.vast = { x: vl.x, y: vl.y, tot: nu + 3.0 + wH, haast: 1.2 };
+      /* (versie 11) staat iedereen al klaar, dan wordt de hoekschop eerder genomen: vooral bij twee hoekschoppen achter elkaar */
+      var uiterst = nu + 3.1 + wH, opPlek = function(l, mt){ return l.every(function(p){ return p.weg || !p.vast || afst(p, p.vast) < mt; }); };
+      stappen.push({ t: N11 ? nu + 1.7 : uiterst, doe: function neem(){
         if (modus !== 'dood' || b.eig || b.vl) return;
+        if (N11 && nu < uiterst - 0.01 && !(opPlek(nem ? [nem] : [], 1) && opPlek(mee, 2.5) && opPlek(voorin, 4) && opPlek(achterin, 5))){ stappen.push({ t: Math.min(uiterst, nu + 0.2), doe: neem }); return; }
         if (!nem || nem.weg){ geef(kee(o)); modus = 'spel'; b.tKies = nu + 0.3; return; }
         b.x = vl.x; b.y = vl.y; geef(nem); modus = 'spel'; voorzet(k, nem, 'hoek');
       } });
@@ -611,6 +709,7 @@
     function tkF11(k){ var t = VP.tkf && VP.tkf.aan && VP.tkf.aan.via; return Math.min(1, tkF(k, 'aan') / ((t && t[tkNu[k].via]) || 1)); }
     /* vrij spel: het schot. De kans hangt af van afstand, hoek, druk, de lijven ervoor, en de schutter tegen keeper en verdediger. */
     function schiet(h, gd, opt){
+      if (N11 && modus !== 'spel') return;   /* (versie 11) na het fluitsignaal wordt er niet meer geschoten */
       opt = opt || {};
       var k = h.k, o = 1 - k, K = kee(o), druk = vrijheid(h, k), scheef = Math.abs(h.y - B / 2) / (gd + 1), doelX = vanDiepte(k, L), doelP = { x: doelX, y: B / 2 };
       var D = veld(o).sort(function(p, q){ return afst(p, h) - afst(q, h); })[0], qd = D ? 0.6 * Q[o][D.i] + 0.4 * Qg[o] : Qg[o], nb = 0, lf = 1, xg, blokP;
@@ -624,6 +723,8 @@
         xg = klem(fF * (1 - VP.pakX * klem((VP.pakVan - lijnS) / VP.pakVan, 0, 1)) * macht(VP.vol, nBox) * VP.xg * basis * (1 - scheef * 0.55) * (druk < 2.5 ? 0.62 : druk < 4.5 ? 0.82 : 1) * lf * macht(2 * Q[k][h.i] / (Qg[0] + Qg[1]), VP.mSchot) * macht((Qg[0] + Qg[1]) / (2 * Q[o][K.i]), VP.mKeep) * (N11 && opt.in11 ? tkF11(k) : tkF(k, 'aan')) / tkF(o, 'ver') * (N8 ? tegen8(k, o) : 1) / (N9 && tkNu[o].dekking === 'man' ? dek9().ver : 1) * PA(k) / PV(o) * (N5 && VP.mVer ? macht((Qg[0] + Qg[1]) / (2 * Qv[o]), VP.mVer) : 1) * (N5 ? ((h.gl || 0) >= 2 ? 0.5 : (h.gl || 0) === 1 ? 0.8 : 1) : 1), 0.005, 0.85);
         blokP = klem(VP.blok * ((druk < 2.5 ? 0.3 : druk < 4.5 ? 0.16 : 0.06) + nb * 0.09) * macht(qd / Q[k][h.i], 2), 0, 0.7);
       }
+      /* (versie 11) een licht slotoffensief: wie achter staat krijgt betere kansen, bij gelijke stand allebei een beetje. Niet bij strafschoppen */
+      if (N11 && opt.sh !== 'pen' && (jaag[k] || (slotNu && score[0] === score[1]))) xg = Math.min(0.85, xg * (jaag[k] ? VP.slotAan : VP.slotGelijk));
       schoten[k]++; b.et = null;
       if (r() < blokP){
         ev.push({ t: nu, s: 'schot', k: k, i: h.i, xg: 0, uit: 'blok', sh: opt.sh || '', gd: gd, v11: opt.in11, ng: nBox, ln: lijnS, x: h.x, y: h.y, m: minNu });
@@ -638,6 +739,8 @@
       } else if (r() < (N11 && !opt.vast ? VP.red : 0.56)){
         ev.push({ t: nu, s: 'schot', k: k, i: h.i, kop: opt.kop ? 1 : 0, xg: xg, uit: 'redding', sh: opt.sh || '', gd: gd, v11: opt.in11, ng: nBox, ln: lijnS, x: h.x, y: h.y, m: minNu }); opDoel[k]++;
         var Pk = { x: doelX - ri(k) * 1.5, y: klem(K.y + (r() - 0.5) * 5, B / 2 - 3.4, B / 2 + 3.4) }, tik = opt.sh !== 'pen' && r() < VP.hoekRed;
+        /* (versie 11) een keeper die is uitgekomen, pakt de bal op de plek waar hij staat */
+        if (N11 && opt.sh === 'alleen') Pk = { x: K.x, y: K.y + klem(Pk.y - K.y, -1.2, 1.2) };
         /* (v10) soms laat de keeper hem los en springt de bal terug het veld in: een rebound. Een extra r() alleen in v10 */
         var losK = !tik && N10 && modus === 'spel' && opt.sh !== 'pen' && opt.sh !== 'hoek' && opt.sh !== 'vrij' && opt.sh !== 'rebound' && !K.weg && r() < LOS10;
         if (tik){ var Pt = { x: doelX + ri(k) * 1.5, y: Pk.y < B / 2 ? B / 2 - 6 : B / 2 + 6 }; trap(null, Pt, klem(afst(h, Pt) / 26, 0.25, 1), { recht: true, na: function(){ hoek(k, Pt.y); } }); }
@@ -755,7 +858,9 @@
         if (afst(d.o, d.h) > 4){ b.duel = null; b.tKies = nu; return; }
         if (vrij){
           /* het duel: de verdediger tegen de man met de bal. Soms een overtreding, soms komt de aanvaller erlangs. */
-          if (r() < VP.fout * ta9(d.o.k).fout){ var fd = d.o, fh = d.h; b.duel = null; fd.glij = 0.34; fh.valt = 0.6; fout(fd, fh); return; }
+          /* (versie 11) in de eigen zestien tackelt een verdediger voorzichtiger, zeker als zijn ploeg diep staat: daar zijn genoeg mensen om hem heen */
+          var zestF = N11 && diepte(d.h.k, d.h.x) > L - 16.5 && Math.abs(d.h.y - B / 2) < 20.15 ? VP.zest[tkNu[d.o.k].linie === 'diep' ? 1 : 0] : 1;
+          if (r() < VP.fout * zestF * ta9(d.o.k).fout){ var fd = d.o, fh = d.h; b.duel = null; fd.glij = 0.34; fh.valt = 0.6; fout(fd, fh); return; }
           if (r() >= klem(VP.duel * ta9(d.o.k).duel * macht(Q[d.o.k][d.o.i] / Q[d.h.k][d.h.i], VP.mDuel), 0.1, 0.93)){ d.o.glij = 0.34; d.o.stun = 0.7; d.o.vast = null; ev.push({ t: nu, s: 'drib', k: d.h.k, i: d.h.i }); b.duel = null; b.tKies = nu + 0.15; return; }
         }
         d.o.glij = 0.34; d.h.valt = 0.6; d.h.stun = 0.55; d.h.vast = null; d.o.vast = null; ev.push({ t: nu, s: 'verlies', k: d.h.k, hoe: 'tackle' }); ev.push({ t: nu, s: 'tackle', k: d.o.k, i: d.o.i });
@@ -1071,14 +1176,15 @@
        Zonder dit won 4-2-3-1 van alles en verloor 4-4-2 van bijna alles */
     var FORMF = { '3-4-2-1': [0.986, 0.986], '3-4-3': [1.058, 1.058], '3-5-2': [1.093, 1.093], '4-1-4-1': [0.919, 0.919], '4-2-2-2': [1.06, 1.06], '4-2-3-1': [0.888, 0.888], '4-3-1-2': [0.996, 0.996], '4-3-2-1': [0.9, 0.9], '4-3-3': [1, 1], '4-4-2': [1.113, 1.113], '4-4-2 ruit': [0.964, 0.964], '5-3-2': [1, 1], '5-4-1': [0.989, 0.989] };
     /* (versie 11) opnieuw afgesteld tegen een gelijke 4-3-3: formaties met veel middenvelders winnen het meest bij de late loopacties */
-    var FORMF11 = { '3-4-2-1': [0.86, 0.86], '3-4-3': [0.99, 0.99], '3-5-2': [1.02, 1.02], '4-1-4-1': [0.87, 0.87], '4-2-2-2': [0.955, 0.955], '4-2-3-1': [0.885, 0.885], '4-3-1-2': [0.985, 0.985], '4-3-2-1': [0.873, 0.873], '4-3-3': [1, 1], '4-4-2': [1.06, 1.06], '4-4-2 ruit': [0.94, 0.94], '5-3-2': [1.015, 1.015], '5-4-1': [0.95, 0.95] };
+    var FORMF11 = { '3-4-2-1': [0.92, 0.92], '3-4-3': [0.995, 0.995], '3-5-2': [1.02, 1.02], '4-1-4-1': [0.955, 0.955], '4-2-2-2': [0.975, 0.975], '4-2-3-1': [0.925, 0.925], '4-3-1-2': [0.975, 0.975], '4-3-2-1': [0.9, 0.9], '4-3-3': [1, 1], '4-4-2': [1.01, 1.01], '4-4-2 ruit': [0.93, 0.93], '5-3-2': [1.015, 1.015], '5-4-1': [0.975, 0.975] };
     var C = inv.C, R = C.REGELS, WB = { geen: [], normaal: [[62, 2, 85]], vroeg: [[55, 3, 90]], vijf: [[60, 3, 95], [75, 2, 100]] };
     var tk = [C.tactiek(inv.tk[0]), C.tactiek(inv.tk[1])], pl = [C.plekken(inv.formatie[0]), C.plekken(inv.formatie[1])];
     var man = [0, 1].map(function(k){ return pl[k].map(function(q, i){ var e = (inv.elf[k] || [])[i] || {}; return { naam: e.naam || '', kw: e.kw || 70, fit: e.fit == null ? 100 : e.fit, pf: e.pf || 1 }; }); });
     var bank = [0, 1].map(function(k){ return ((inv.bank || [])[k] || []).map(function(b){ return { naam: b.naam, pos: b.pos, kw: b.kw, fit: b.fit == null ? 100 : b.fit, pf: b.pf || 1 }; }); });
     /* (versie 8) een snel tempo kost meer kracht: 1,35 in plaats van 1,15 */
     var MT = (inv.v || 8) >= 8 ? (inv.MT8x || MOETEMPO8) : C.TKF.moeTempo, moeVan = function(t){ return R.moe[t.druk] * MT[t.tempo] * (t.linie === 'hoog' ? 1.05 : 1) * ((inv.v || 9) >= 9 && t.dekking === 'man' ? (inv.DEK9x || DEK9).moe : 1) * 0.75; };
-    var ploeg = [0, 1].map(function(k){ return Object.assign({}, (inv.ploeg || [])[k] || {}, { kaart: R.kaartKans[tk[k].druk] / R.kaartKans.midden }); });
+    var kaartVan = function(t){ return R.kaartKans[t.druk] / R.kaartKans.midden; };
+    var ploeg = [0, 1].map(function(k){ return Object.assign({}, (inv.ploeg || [])[k] || {}, { kaart: kaartVan(tk[k]) }); });
     function speel(extra){
       var segs = [{ soort: 'begin', duur: 0.3 }, { m: 1, soort: 'rust0', duur: 250 }, { soort: 'rust', duur: 1.5 }, { m: 46, soort: 'rust0', duur: 250 }];
       if (extra) segs.push({ soort: 'rust', duur: 1.5 }, { m: 91, n: 15, soort: 'rust0', duur: 83.35 }, { soort: 'rust', duur: 1 }, { m: 106, n: 15, soort: 'rust0', duur: 83.35 });
@@ -1087,7 +1193,7 @@
         kw: man.map(function(l){ return l.map(function(e){ return e.kw * (0.7 + 0.3 * e.fit / 100) * e.pf; }); }),
         spelers: man.map(function(l){ return l.map(function(e){ return { kw: e.kw, fit: e.fit, pf: e.pf }; }); }),
         bank: bank.map(function(l){ return l.map(function(b){ return { pos: b.pos, kw: b.kw, fit: b.fit, pf: b.pf }; }); }),
-        moeTot: tk.map(moeVan), moeVan: moeVan, ploeg: ploeg, v: inv.v || 10, TA9x: inv.TA9x || null, DEK9x: inv.DEK9x || null, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, V11x: inv.V11x || null, formF: (inv.formatie || []).map(function(f){ return (inv.formF || ((inv.v || 10) >= 11 ? FORMF11 : FORMF))[f] || [1, 1]; }),
+        moeTot: tk.map(moeVan), moeVan: moeVan, kaartVan: kaartVan, ploeg: ploeg, v: inv.v || 10, TA9x: inv.TA9x || null, DEK9x: inv.DEK9x || null, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, V11x: inv.V11x || null, formF: (inv.formatie || []).map(function(f){ return (inv.formF || ((inv.v || 10) >= 11 ? FORMF11 : FORMF))[f] || [1, 1]; }),
         wissels: tk.map(function(t){ return WB[t.wissels] || []; }), P: { bless: 0 } } });
     }
     /* met verlenging en een gelijke stand na negentig minuten: dezelfde wedstrijd nog eens, nu met twee keer een kwartier erbij.
@@ -1113,7 +1219,9 @@
       var eind = null; for (var q = Math.max(0, n - 4); q < ev.length && ev[q].t <= e.t + 0.06; q++) if (ev[q].s === 'schot' && ev[q].x1 != null && ev[q].k === e.k && Math.abs(ev[q].t - e.t) < 0.06) eind = [ev[q].x1, ev[q].y1];
       if (!eind) eind = [e.k ? 0 : 105, 34];
       x.pad = [P(e.x, e.y), P((e.x + eind[0]) / 2, (e.y + eind[1]) / 2), P(eind[0], eind[1])];
-      for (var b2 = n - 1; b2 >= 0 && e.t - ev[b2].t < 5; b2--) if (ev[b2].s === 'pass' && ev[b2].k === e.k && ev[b2].nk === e.k && ev[b2].naar === e.i && ev[b2].i !== e.i){ x.as = ev[b2].i; x.asNaam = nu2[e.k][x.as]; break; }
+      /* (versie 11) na een steekbal loopt hij soms zes tellen door: ook dan telt de pass als assist. Een strafschop of een
+         vrije trap die er direct op gaat, heeft geen aangever */
+      if (!((inv.v || 5) >= 11 && (e.sh === 'pen' || (e.sh === 'vrij' && !e.kop)))) for (var b2 = n - 1, terugT = e.sh === 'alleen' && (inv.v || 5) >= 11 ? 8 : 5; b2 >= 0 && e.t - ev[b2].t < terugT; b2--) if (ev[b2].s === 'pass' && ev[b2].k === e.k && ev[b2].nk === e.k && ev[b2].naar === e.i && ev[b2].i !== e.i){ x.as = ev[b2].i; x.asNaam = nu2[e.k][x.as]; break; }
       if (x.s === 'goal'){ for (var g2 = n + 1; g2 < ev.length; g2++) if (ev[g2].s === 'goal' && ev[g2].k === e.k){ x.stand = ev[g2].stand.slice(); break; } if (!x.stand) return; }
       moms.push(x);
     });

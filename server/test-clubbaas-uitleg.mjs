@@ -73,7 +73,18 @@ const gelijk = duel({}, {}, 11);
   klopt(r.wissels.length >= 1 && r.wissels[0].i === 10, "de moeste speler krijgt geen rust"); klopt(JSON.stringify([sp, ids]) === kopie, "het voorstel verandert de selectie");
   klopt(r.wissels.every(x => C.pasBij(C.rolVan(x.in), C.plekken("4-3-3")[x.i].rol, C.plekken("4-3-3")[x.i].pos) === 1 && x.fitIn >= x.fitUit + 10) && new Set(r.elf).size === 11, "een wissel past niet: " + JSON.stringify(r.wissels.map(x => [x.i, x.in.id])));
   c.bank.forEach(s => { s.geschorst = 1; }); klopt(!U.restVoorstel(sp, ids, tk, wed, { nu, formatie: "4-3-3" }).wissels.length, "een geschorste speler valt in");
-  klopt(/data-curust/.test(U.fitStrook(f, r)) && !/data-curust/.test(U.fitStrook(f, { wissels: [] })) && U.fitStrook([]) === "", "het strookje klopt niet"); }
+  klopt(/data-curust/.test(U.fitStrook(f, r)) && !/data-curust/.test(U.fitStrook(f, { wissels: [] })) && U.fitStrook([]) === "", "het strookje klopt niet");
+  /* (2.3) vanaf seizoen 2 telt elke tactiek voor de minuten dat hij gespeeld is, op de server en in fitheid vooruit */
+  const gas = C.PLANNEN.filter(p => p[0] === "volgas")[0][3], rust = { als: "altijd", tk: gas }, om = club("F"); om.wedplan = { rust: { als: "altijd", plan: "volgas" }, wissels: [] };
+  const kost = s => { M.testSeizoen(s); try { return M.speelMotor(JSON.parse(JSON.stringify(om)), club("G"), 5, 0).moeKost[0]; } finally { M.testSeizoen(1); } };
+  const heel = U.moeKost(gas), start = U.moeKost({}), half = U.moeKost({}, false, [{ m: 46, tk: gas }]);
+  klopt(kost(1) === start, "in seizoen 1 telt de tactiek van na de rust al mee: " + kost(1)); klopt(kost(2) === half && Math.abs(half - (start + heel) / 2) <= 1, "moeheid per minuut klopt niet: " + kost(2) + " in plaats van " + half);
+  const v1 = U.fitVooruit(sp, ids, {}, wed, { nu, rust }), v2 = U.fitVooruit(sp, ids, {}, wed, { nu, rust, perMinuut: true }), v3 = U.fitVooruit(sp, ids, {}, wed, { nu, rust: { als: "achter", tk: gas }, perMinuut: true });
+  klopt(v1[1].gem > v2[1].gem && v3[1].gem === v1[1].gem && v3[0].extra === half - start && !v2[0].extra, "fitheid vooruit rekent omschakelen niet goed mee");
+  klopt(/extra kosten/.test(U.fitStrook(v3, null)) && !/extra kosten/.test(U.fitStrook(v1, null)), "de regel over omschakelen klopt niet");
+  klopt(U.fitVooruit(sp, ids, { planB: "aanvallen" }, wed, { nu, perMinuut: true })[0].extra > 0, "plan B telt niet als mogelijke extra moeheid"); }
+/* de regels die pas vanaf motorversie 11 tellen */
+{ const rustig = C.tactiek({ tempo: "rustig" }), diep = C.tactiek({ linie: "diep" }); klopt(C.tegenRegels(rustig, diep, 11).length === C.tegenRegels(rustig, diep).length + 1 && C.tegenRegels(rustig, diep, 10).length === C.tegenRegels(rustig, diep).length, "de regel rustig tegen diep hoort pas bij versie 11"); klopt(/diep/.test(C.planTekst(C.PLANNEN[3], 11)) && !/diep/.test(C.planTekst(C.PLANNEN[3], 10)), "de tekst van Balbezit past niet bij de versie"); }
 
 /* ---------- 4. de eregalerij ---------- */
 function opslag(){

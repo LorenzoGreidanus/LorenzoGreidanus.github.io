@@ -87,6 +87,8 @@ h2{font-size:clamp(1.6rem,5.6vw,2.6rem)}
 <script src="profiel.js"></script>
 <script src="categorie.js"></script>
 <script src="clubbaas-data.js"></script>
+<script src="clubbaas-tenue.js"></script>
+<script src="clubbaas-embleem.js"></script>
 <script>
 (function(){
   'use strict';
@@ -139,7 +141,7 @@ h2{font-size:clamp(1.6rem,5.6vw,2.6rem)}
     d.fouten = (jsn('lg-fouten', []) || []).length;
     if (club){
       var ik = ((liga && liga.clubs) || []).filter(function(c){ return c.jij; })[0] || null, rec = club.rec || {}, top = (rec.top || [])[0] || null;
-      d.club = { naam: club.naam, k1: club.k1, k2: club.k2, logo: club.logo, vorm: club.vorm, letters: club.letters, div: club.div, seizoen: club.seizoen, plek: ik ? ik.plek : 0,
+      d.club = { naam: club.naam, k1: club.k1, k2: club.k2, logo: club.logo, vorm: club.vorm, letters: club.letters, emb: club.emb, div: club.div, seizoen: club.seizoen, plek: ik ? ik.plek : 0,
         w: ik ? ik.w | 0 : 0, g: ik ? ik.g | 0 : 0, v: ik ? ik.v | 0 : 0, goals: ik ? ik.dv | 0 : 0, fans: club.fans | 0, goed: club.goedTotaal | 0, bekers: (club.bekers || []).length,
         top: top, groot: rec.groot || null, duurste: club.duurste || null, stadion: club.stadion | 0 };
     }
@@ -194,7 +196,7 @@ h2{font-size:clamp(1.6rem,5.6vw,2.6rem)}
         '<p class="zin">' + (d.reeks >= 3 ? 'Een reeks van ' + d.reeks + ' dagen: dat is doorzetten.' : 'Speel een paar dagen achter elkaar en je reeks groeit vanzelf.') + '</p>' });
     }
     if (d.club){
-      var c = d.club, C = window.CLUBBAAS, logo = C && C.logoSvg ? C.logoSvg(c.logo, c.k1, c.k2, 76, '', c.vorm, c.letters) : '', wed = c.w + c.g + c.v;
+      var c = d.club, C = window.CLUBBAAS, logo = C && C.clubLogo ? C.clubLogo(c, 76) : '', wed = c.w + c.g + c.v;
       uit.push({ k: 'nacht', h: '<div class="wie"><div class="gez logo">' + logo + '</div><p class="hand">jouw club</p></div><h1>' + esc(c.naam) + '</h1>' +
         '<p class="zin">' + (C ? esc(C.divNaam(c.div)) : 'Divisie ' + c.div) + (c.plek ? ', nu op plek <b>' + c.plek + '</b>' : '') + '. ' + (wed ? 'Dit seizoen: <b>' + c.w + '</b> gewonnen, <b>' + c.g + '</b> gelijk en <b>' + c.v + '</b> verloren, met <b>' + c.goals + '</b> ' + (c.goals === 1 ? 'doelpunt' : 'doelpunten') + '.' : 'Je eerste wedstrijd komt eraan.') + '</p>' +
         '<div class="vakjes"><div><b data-tel="' + c.goed + '">0</b><span>goede antwoorden voor je club</span></div><div><b data-tel="' + c.fans + '">0</b><span>supporters</span></div><div><b data-tel="' + c.bekers + '">0</b><span>' + (c.bekers === 1 ? 'beker in de kast' : 'bekers in de kast') + '</span></div></div>' });

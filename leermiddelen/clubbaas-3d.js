@@ -140,7 +140,7 @@ window.CB3D = (function(){
     var stappen = [], KRANT = niv >= 7, ZIT = Math.min(26, 2.2 + String(o.club || o.naam || '').length * 2.3), VOL = [0, 0.5, 0.6, 0.7, 0.84, 0.92, 0.95, 0.96][niv];
     /* o.stoelen: strepen (per twee rijen) of twee (om en om per vak); het publiek doet mee. Achter de clubnaam blijven ze effen, anders lees je hem niet */
     var vn = 0; V.forEach(function(s){ if (s.kant !== 'h' || s.i % 4 === 0) vn++; s.v = vn; });
-    function stoel(s, r, ri, x){ return !/^(strepen|twee)$/.test(o.stoelen) || niv < 5 && s.kant === 'n' && !r.ring && Math.abs(x) < ZIT ? 0 : (o.stoelen === 'twee' ? s.v : ri >> 1) % 2 ? B : A; }
+    function stoel(s, r, ri, x){ return !/^(strepen|twee|club)$/.test(o.stoelen) || niv < 5 && s.kant === 'n' && !r.ring && Math.abs(x) < ZIT ? 0 : o.stoelen === 'club' ? A : (o.stoelen === 'twee' ? s.v : ri >> 1) % 2 ? B : A; }
     function tribune(s, si){
       var recht = s.kant !== 'h', lang = recht ? Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) : 0, zit = niv < 5 && s.kant === 'n', poort = recht && niv >= 3 && !zit;
       schil(s, [[2.6, 1.4], [2.6, 0]], WAND); schil(s, [[2.95, 1.5], [2.6, 1.5], [2.6, 1.25]], BETON, 0, true);
@@ -519,7 +519,7 @@ window.CB3D = (function(){
 
   /* ---------- je stadion in 3D: het venster ---------- */
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function logoVan(c){ try { return window.CLUBBAAS && CLUBBAAS.logoSvg && c.logo ? CLUBBAAS.logoSvg(c.logo, c.k1, c.k2, 256, '', c.vorm, c.letters) : ''; } catch (e){ return ''; } }
+  function logoVan(c){ try { return window.CLUBBAAS && CLUBBAAS.logoSvg && c.logo ? CLUBBAAS.clubLogo(c, 256) : ''; } catch (e){ return ''; } }
   function rustig(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   var PIJL = { links: 'M15 5l-7 7 7 7', rechts: 'M9 5l7 7-7 7', in: 'M12 5v14M5 12h14', uit: 'M5 12h14' };
   function icoon(n){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PIJL[n] + '"/></svg>'; }

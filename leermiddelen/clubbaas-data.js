@@ -74,7 +74,7 @@
   var GESPREKKEN = [
     { id: 'g-2026-12-klassenbeker', titel: 'Na de Klassenbeker', vanaf: '2026-12-18T10:30:00+01:00' },
     { id: 'g-2027-01-kerstbeker', titel: 'Na de Kerstbeker', vanaf: '2027-01-04T08:00:00+01:00' },
-    { id: 'g-2027-02-seizoen', titel: 'Na het seizoen', vanaf: '2027-02-22T08:00:00+01:00' },
+    { id: 'g-2027-02-seizoen', titel: 'Na seizoen 1', vanaf: '2027-03-08T08:00:00+01:00' }, /* een week na de start: op 1 maart staat de jeugddag bovenaan */
     { id: 'g-2027-05-seizoen', titel: 'Na seizoen 2', vanaf: '2027-05-10T08:00:00+02:00' },
     { id: 'g-2027-07-seizoen', titel: 'Na seizoen 3', vanaf: '2027-08-30T08:00:00+02:00' }
   ];
@@ -109,19 +109,33 @@
       ['\u2B50', 'Elke week een nieuw talent', 'Van maandag tot vrijdag 12.00 uur kunnen clubs uit divisie 1, 2 en 3 bieden. De eerste pupil komt op maandag 4 januari.'],
       ['\uD83E\uDD2B', 'E\u00E9n geheim bod', 'Je biedt \u00E9\u00E9n keer, minstens 150 munten, en niemand ziet hoeveel. Het hoogste bod wint. Win je niet, dan krijg je je munten terug.'],
       ['\uD83D\uDCC8', 'Hij groeit als hij speelt', 'De pupil begint met kwaliteit 60 tot 65 en kan doorgroeien tot 78 of hoger. Dan moet je hem wel laten spelen.']] },
-    { id: '2.1', t: Date.UTC(2027, 0, 8, 13), naam: 'Clubbaas in 3D', kort: 'Draai je eigen stadion rond en bekijk goals van achter het doel.', punten: [
-      ['\uD83C\uDFDF\uFE0F', 'Je stadion in 3D', 'Draai je stadion rond en bekijk alvast het volgende niveau.'],
+    { id: '2.1', t: Date.UTC(2027, 0, 8, 13), naam: 'Stadion en Clubatelier in 3D', kort: 'Draai je stadion rond, ontwerp je tenue in 3D en teken je eigen embleem.', punten: [
+      ['\uD83C\uDFDF\uFE0F', 'Je stadion in 3D', 'Draai je stadion rond en bekijk alvast het volgende niveau. Kijk je een wedstrijd terug? Dan zie je ook het stadion van de thuisclub.'],
+      ['\uD83D\uDC55', 'Je tenue op het podium', 'Draai je tenue rond en tik aan wat je wilt veranderen. Je vindt het Clubatelier bij Club.'],
+      ['\uD83D\uDEE1\uFE0F', 'Maak je eigen embleem', 'Kies een vorm, symbolen en een lint, en schuif alles op zijn plek. Je oude logo blijft van jou.'],
+      ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
-      ['\uD83D\uDC40', 'Stadion van je tegenstander', 'Kijk je een wedstrijd terug? Draai dan ook het stadion van de thuisclub rond.'],
-      ['\uD83E\uDDEE', 'Loont de verbouwing?', 'Reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.'],
-      ['\uD83D\uDCBA', 'Kies je stoelen', 'Effen, strepen of twee kleuren. Het is gratis en iedereen ziet het.']] },
+      ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
     { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Rustiger en duidelijker', kort: 'Een korter clubhuis, uitleg bij je uitslag en een eregalerij.', punten: [
+      ['\uD83D\uDCAA', 'Wat kan ik al?', 'Bij Vragen zie je per vak wat al goed gaat. Met Oefen dit ga je meteen verder met een onderdeel.'],
+      ['\uD83D\uDD20', 'Grotere letters', 'E\u00E9n schakelaar voor vragen, uitleg, de krant en vensters. Je vindt hem bij Zo werkt het.'],
+      ['\uD83D\uDD01', 'De vorige keer', 'Speelde je dit seizoen al tegen deze club? Dan zie je de uitslag en kijk je de wedstrijd terug.'],
       ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt. Bouwen doe je op een eigen scherm bij Team.'],
       ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
       ['\uD83C\uDFC5', 'Eregalerij', 'Je beste elf aller tijden, ook met spelers die al weg zijn.']] },
-    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, en middenvelders die vaker scoren.', punten: [
+    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, een talent om te volgen en een filmpje van je seizoen.', punten: [
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
-      ['\u2699\uFE0F', 'Gevaarlijker middenveld', 'Middenvelders komen vaker voor het doel en scoren meer.']] }
+      ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
+      ['\uD83C\uDFAC', 'Jouw seizoen', 'Een kort filmpje over je seizoen, met daarna drie rekenvragen over je eigen cijfers. Het staat klaar zodra een seizoen voorbij is.'],
+      ['\u2699\uFE0F', 'Gevaarlijker middenveld', 'Middenvelders komen vaker voor het doel en scoren meer.'],
+      ['\u26BD', 'Echtere aanvallen', 'Bij een hoekschop lopen de koppers mee naar voren. Er komen meer voorzetten en minder goals van ver, en bij een steekbal komt de keeper zijn doel uit.'],
+      ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
+      ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
+      ['\uD83E\uDDE9', 'Balbezit helpt tegen een muur', 'Rustig rondspelen is nu een goede keuze tegen een ploeg die diep staat, zoals Counteren of Bus parkeren.']] },
+    { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Tussenstappen bij je seizoensdoel, tips van je docent en een clubboek om te bewaren.', punten: [
+      ['\uD83E\uDDED', 'Tussenstappen', 'Bij je seizoensdoel horen drie stappen met munten. Wat je haalt, raak je niet meer kwijt.'],
+      ['\uD83D\uDCA1', 'Tip van je docent', 'Je docent kan een onderwerp klaarzetten, bijvoorbeeld voor een toets. Je vindt het bij Vragen en meedoen mag.'],
+      ['\uD83D\uDCD6', 'Je clubboek', 'Na seizoen 3 krijg je een boek van je schooljaar, met je mooiste wedstrijd en je beste elf. Je kunt het printen.']] }
   ], UPDATEINST = {};
   function zetUpdates(x){ UPDATEINST = x && typeof x === 'object' ? x : {}; }
   /* wanneer een update opengaat: de dag uit het schema of die uit beheer; Infinity als hij uit staat */
@@ -130,10 +144,52 @@
     return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
   }
   function updateAan(id, t){ return (t == null ? Date.now() : t) >= updateT(id); }
-  /* (2.1) drie onderdelen kunnen los uit, ook als de update open is: beheer bewaart dat in lg.inst.updates.delen ({ goals: 0 } is uit), zodat het
+  /* (2.1) vier onderdelen kunnen los uit, ook als de update open is: beheer bewaart dat in lg.inst.updates.delen ({ goals: 0 } is uit), zodat het
      overal meereist waar het schema meegaat. Weet de pagina het (nog) niet, dan staan ze aan. De intro hoort niet bij een datum */
-  var LOSDELEN = [['stadion', 'Stadion in 3D'], ['goals', 'Goals in 3D'], ['intro', 'Nieuwe wedstrijdintro']];
+  var LOSDELEN = [['stadion', 'Stadion in 3D'], ['goals', 'Goals in 3D'], ['intro', 'Nieuwe wedstrijdintro'], ['atelier', 'Clubatelier']];
   function deelAan(id){ var d = UPDATEINST.delen; return !(d && d[id] === 0); }
+  /* het Clubatelier hoort bij 2.1, samen met het 3D-stadion (keuze van de docent, 23 december 2026). Het kan in beheer ook los uit */
+  function atelierOpen(t){ return updateAan('2.1', t) && deelAan('atelier'); }
+  /* (2.4) de tip van je docent: { vak, tp, deel, reden, van, tot }. Beheer bewaart hem in lg.inst.updates.tip, dus hij reist met het schema mee naar
+     elke club. Hij vervalt vanzelf op tot (zondag om middernacht). Zonder tip: null */
+  function tipNu(t){ var x = UPDATEINST.tip, nu = t == null ? Date.now() : t; return x && x.vak && nu < x.tot && updateAan('2.4', nu) ? x : null; }
+  /* ---------- de aanloop naar seizoen 2 ----------
+     Losse onderdelen met een eigen datum. hypeAan(id) zegt of het zover is, op de server en op de pagina. Beheer bewaart wijzigingen in
+     lg.inst.updates.hype, dus ze reizen mee met het updateschema: { uit: 1 } zet alles uit, { trailer: { t } }, { trailer: { aan: 1 } } of
+     { trailer: { uit: 1 } } geldt voor een onderdeel. eind: vanaf dan niet meer. kort: de regel op de roadmap (leeg: staat daar niet).
+     na: gaat pas open als dit er is; de datum is dan het vroegste moment. Seizoen 1 kan namelijk al voor 20 februari klaar zijn */
+  var HYPE = [
+    { id: 'trailer', t: Date.UTC(2027, 1, 1, 7), naam: 'Trailer', kort: 'De trailer van seizoen 2, met goals van seizoen 1.' },
+    { id: 'titel', t: Date.UTC(2027, 0, 31, 23), eind: Date.UTC(2027, 1, 21, 23), naam: 'Titelstrijd in de krant', kort: 'Elke week lees je in de krant wie nog kampioen kan worden.' },
+    { id: 'jeugd', t: Date.UTC(2027, 1, 8, 7), naam: 'Eerste blik op de jeugddag', kort: 'Een eerste blik op je vier talenten. Je ziet alleen hun positie.' },
+    { id: 'slotdag', t: Date.UTC(2027, 1, 14, 23), na: 'de laatste speelronde', naam: 'Slotdag', kort: 'De laatste speelronde: de stand loopt mee met elke goal. Daarna de huldiging. Ook op het digibord.' },
+    { id: 'indeling', t: Date.UTC(2027, 1, 14, 23), na: 'de seizoenswissel', naam: 'Indelingsshow', kort: 'De nieuwe indeling als show. Bij wie speel jij in seizoen 2?' },
+    { id: 'opening', t: Date.UTC(2027, 1, 28, 23), naam: 'Opening en voorspelling', kort: 'Een speciale krant, en je voorspelt wie kampioen wordt van je divisie.' },
+    { id: 'sier', t: Date.UTC(2027, 1, 28, 23), naam: 'Embleem en gouden rand', kort: '' },
+    { id: 'ronde1', t: Date.UTC(2027, 2, 1, 23), naam: 'Eigen titel bij ronde 1', kort: '' }
+  ];
+  function hypeT(id){
+    var u = HYPE.filter(function(x){ return x.id === id; })[0], h = UPDATEINST.hype || {}, i = h[id] || {}; if (!u || h.uit) return Infinity;
+    return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
+  }
+  /* het begin van de n-de speelronde na t */
+  function rondeDag(t, n){ for (var i = 0; i < n && i < 80; i++) t = volgendeWedstrijd(t + 60000); return t; }
+  /* de dag waarop een onderdeel te zien is. De slotdag en de nieuwe indeling (na) wachten op de laatste speelronde van seizoen 1:
+     o = { seizoen, ronde, rondes, slot (die ronde is al gespeeld: het moment), nu }. De roadmap en Beheer laten zo dezelfde dag zien */
+  function hypeDag(id, o){
+    var u = HYPE.filter(function(x){ return x.id === id; })[0], t = hypeT(id), nu = o.nu == null ? Date.now() : o.nu;
+    if (!u || !u.na || t === Infinity) return t;
+    var laatste = o.slot || (o.seizoen === 1 && o.rondes ? rondeDag(nu, Math.max(0, o.rondes - (o.ronde || 0))) : 0);
+    return laatste ? Math.max(t, laatste) : t;
+  }
+  function hypeAan(id, t){
+    var u = HYPE.filter(function(x){ return x.id === id; })[0], nu = t == null ? Date.now() : t, i = (UPDATEINST.hype || {})[id] || {};
+    return nu >= hypeT(id) && !(u && u.eind && !i.aan && nu >= Math.max(u.eind, hypeT(id) + 864e5));
+  }
+  /* de kampioen van vorig seizoen speelt met een gouden rand om zijn logo. ster.g is het seizoen waarin die rand geldt; de server zet dat erbij */
+  var SEIZOENNU = 0;
+  function zetSeizoenNu(n){ SEIZOENNU = +n || 0; }
+  function randNu(ster){ return !!(ster && ster.g && ster.g === SEIZOENNU && hypeAan('sier')); }
   /* (2.1) de stoelen in het stadion: gratis. Effen is de gewone tribune en wordt niet bewaard */
   var STOELEN = [['effen', 'Effen'], ['strepen', 'Strepen'], ['twee', 'Twee kleuren']];
   function stoelenOk(x){ return x === 'strepen' || x === 'twee' ? x : ''; }
@@ -221,13 +277,16 @@
   function volgendeKerst(t){ var x = t; for (var i = 0; i < 80; i++){ x = volgendeRuw(x); var v = vakantieVan(x); if (v && v[2] === 'kerst') return x; } return null; }
   function kerstNetGeweest(t){ return speeldagenRond(t).some(function(x){ var v = vakantieVan(x); return x <= t + 60000 && x > t - 3 * UUR && v && v[2] === 'kerst'; }); }
   function daarna(t){ return volgendeWedstrijd(volgendeWedstrijd(t) + 60000); }
+  /* net als de competitie wacht de beker op het begin van het seizoen (VANAF). Zonder die grens begon de beker van seizoen 2
+     op vrijdag 19 februari, een dag na de seizoenswissel */
   function volgendeBeker(t){
+    t = Math.max(t, VANAF - 1);
     var x = speeldagenRond(t, BEKERDAG).filter(function(y){ return y > t; })[0];
     for (var i = 0; i < 12 && (!bekerWeek(x) || vakantieVan(x)); i++) x = speeldagenRond(x + 60000, BEKERDAG).filter(function(y){ return y > x; })[0];
     return x;
   }
   /* is er rond t een bekerronde geweest (een vrijdag in een bekerweek)? */
-  function bekerNetGeweest(t){ return speeldagenRond(t, BEKERDAG).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && bekerWeek(x) && !vakantieVan(x); }); }
+  function bekerNetGeweest(t){ return speeldagenRond(t, BEKERDAG).some(function(x){ return x <= t + 60000 && x > t - 3 * UUR && x >= VANAF && bekerWeek(x) && !vakantieVan(x); }); }
   /* de Supercup: de eerste vrijdag om 12.00 (niet in een vakantie) na t */
   function volgendeVrijdag(t){ var x = t; for (var i = 0; i < 12; i++){ x = speeldagenRond(x, BEKERDAG).filter(function(y){ return y > x; })[0]; if (!vakantieVan(x)) return x; } return x; }
   /* is er rond t een speelmoment geweest (voor het alarm: hoogstens drie uur geleden)? */
@@ -250,7 +309,7 @@
     /* derby: een wedstrijd tegen je zelfgekozen aartsrivaal; de winnaar krijgt extra munten */
     derbyBonus: 100, derbyGelijk: 40, derbyBeker: 50, rivaalWachten: 7, oefenPerDag: 2,
     /* voorspellingen: munten per goede voorspelling, en extra als alles goed is */
-    voorspelGoed: 10, voorspelAlles: 40, kerstPoule: 25, gesprekMunten: 100,
+    voorspelGoed: 10, voorspelAlles: 40, kerstPoule: 25, kampVsp: 100, /* de voorspelling wie kampioen wordt (seizoen 2) */ gesprekMunten: 100,
     /* jeugdopleiding: talenten per seizoen, en na zoveel gespeelde wedstrijden een punt kwaliteit erbij */
     jeugdPerSeizoen: 2, jeugdGroeiPer: 2,
     /* talenten groeien ook door goede antwoorden: na zoveel goede antwoorden een punt erbij voor het talent dat het verst van zijn plafond is */
@@ -496,16 +555,19 @@
     { a: { stijl: ['verdedigend'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je countert)', dZwak: 'een verdedigende ploeg die countert', na: 'de counter op de hoge druk' },
     { a: { via: ['vleugels'] }, d: { breedte: ['smal'] }, f: 1.08, aSterk: 'een smalle ploeg', dZwak: 'aanvallen via de vleugels', na: 'via de open vleugels' },
     { a: { via: ['midden'] }, d: { breedte: ['breed'] }, f: 1.06, aSterk: 'een brede ploeg', dZwak: 'aanvallen door het midden', na: 'door het open midden' },
-    { a: { tempo: ['rustig'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je speelt er rustig onderuit)', dZwak: 'een ploeg die rustig rondspeelt', na: 'rustig onder de hoge druk uit' }
+    { a: { tempo: ['rustig'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je speelt er rustig onderuit)', dZwak: 'een ploeg die rustig rondspeelt', na: 'rustig onder de hoge druk uit' },
+    /* v: deze regel telt pas vanaf die motorversie. Alleen wie een versie meegeeft, krijgt hem te zien */
+    { v: 11, a: { tempo: ['rustig'] }, d: { linie: ['diep'] }, f: 1.16, aSterk: 'een diepe linie (je speelt ze uit elkaar)', dZwak: 'een ploeg die rustig rondspeelt', na: 'geduldig om de diepe linie heen' }
   ];
   function past(eis, tk){ return Object.keys(eis).every(function(k){ return eis[k].indexOf(tk[k]) >= 0; }); }
   /* welke regels gelden als a aanvalt tegen d, en hoe zwaar dat samen telt */
-  function tegenRegels(a, d){ return TEGEN.filter(function(x){ return past(x.a, a) && past(x.d, d); }); }
-  function tegenFactor(a, d){ return tegenRegels(a, d).reduce(function(f, x){ return f * x.f; }, 1); }
+  function tegenRegels(a, d, v){ return TEGEN.filter(function(x){ return !(x.v > (v || 0)) && past(x.a, a) && past(x.d, d); }); }
+  function tegenFactor(a, d, v){ return tegenRegels(a, d, v).reduce(function(f, x){ return f * x.f; }, 1); }
   /* waar een keuze sterk en zwak tegen is, voor bij de uitleg */
-  function tegenOver(k, w){
+  function tegenOver(k, w, v){
     var sterk = [], zwak = [];
     TEGEN.forEach(function(x){
+      if (x.v > (v || 0)) return;
       if (x.a[k] && x.a[k].indexOf(w) >= 0){ if (x.aSterk) sterk.push(x.aSterk); if (x.aZwak) zwak.push(x.aZwak); }
       if (x.d[k] && x.d[k].indexOf(w) >= 0){ if (x.dSterk) sterk.push(x.dSterk); if (x.dZwak) zwak.push(x.dZwak); }
     });
@@ -525,6 +587,19 @@
   };
   /* (v764) dekking en tackelen in de meters; gemeten met motorversie 9 */
   TKM.tegen.dekking = { man: 0.92 }; TKM.kaart.dekking = { man: 1.22 }; TKM.kaart.tackelen = { voorzichtig: 0.6, hard: 1.45 };
+  /* wat een wedstrijd kost aan fitheid. stukken: [{ m, tk }], de tactiek die vanaf minuut m gespeeld werd; elke tactiek telt voor de minuten
+     dat hij gespeeld is. Zonder stukken telt de tactiek van het begin voor de hele wedstrijd. De server en de pagina rekenen allebei hiermee */
+  function wedMoe(t, stukken, eind, geheim){
+    var kost = function(x){ var k = tactiek(x); return REGELS.moe[k.druk] * TKM.moeTempo[k.tempo] * (k.linie === 'hoog' ? 1.05 : 1) * (k.dekking === 'man' ? 1.15 : 1); };
+    var nu = kost(t), som = 0, van = 0, tot = eind || 90;
+    if (!stukken || !stukken.length) return Math.round(nu) + (geheim ? 2 : 0);
+    stukken.slice().sort(function(a, b){ return a.m - b.m; }).forEach(function(x){ var m = Math.max(van, Math.min(tot, x.m - 1)); som += nu * (m - van); van = m; nu = kost(x.tk); });
+    return Math.round((som + nu * (tot - van)) / tot) + (geheim ? 2 : 0);
+  }
+  /* (2.3) vanaf seizoen 2 telt moeheid per gespeelde minuut, en spelen de wedstrijden met motorversie 11. Alleen voor de pagina: de server weet
+     zelf welk seizoen het is */
+  function moePerMinuut(){ return SEIZOENNU >= 2; }
+  function motorNu(){ return SEIZOENNU >= 2 && updateAan('2.3') ? 11 : 10; }
   function tactiekMeters(t){
     var tk = tactiek(t), R = REGELS;
     function m(wat){ var f = 1, tb = TKM[wat]; for (var k in tb){ var w = tb[k][tk[k]]; if (w) f *= w; } return f; }
@@ -539,11 +614,16 @@
   /* kant-en-klare plannen: alles in een klik, daarna kun je nog zelf schuiven */
   var PLANNEN = [
     ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' }],
-    ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' }],
-    ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' }],
-    ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Lastig tegen Vol gas.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' }],
+    ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' },
+      'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1. Pas op voor Balbezit.'],
+    ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' },
+      'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas. Een ploeg die rustig rondspeelt, vindt wel gaten.'],
+    ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Zwak tegen Vol gas.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' },
+      'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Een goede keuze tegen een ploeg die diep staat, zoals Counteren of Bus parkeren. Zwak tegen Vol gas.'],
     ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
   ];
+  /* de uitleg bij een plan. Vanaf motorversie 11 heeft een plan soms een andere uitleg (het vijfde stuk) */
+  function planTekst(p, v){ return (v || 0) >= 11 && p[4] || p[2]; }
   /* (v780) een eigen tactiek voor na de rust: alleen geldige keuzes, de rest uit In balans */
   var RUSTDELEN = ['stijl', 'druk', 'via', 'linie', 'tempo', 'breedte'];
   function rustTk(t){ var uit = {}, b = PLANNEN[0][3]; t = t && typeof t === 'object' ? t : {}; RUSTDELEN.forEach(function(k){ var v = String(t[k] || ''); uit[k] = TACTIEK[k].keuzes.some(function(x){ return x[0] === v; }) ? v : b[k]; }); return uit; }
@@ -569,6 +649,28 @@
   function doel(k){ return DOELEN.filter(function(x){ return x[0] === k; })[0] || null; }
   /* de laagste plek waarmee je je doel nog haalt, in een divisie van van clubs */
   function doelGrens(k, van){ return k === 'kampioen' ? 1 : k === 'promotie' ? REGELS.promotie : k === 'boven' ? Math.ceil(van / 2) : Math.max(1, van - REGELS.promotie); }
+  /* (2.4) drie tussenstappen per doel: goede antwoorden, goals en punten in dit seizoen. m: munten per stap. Die gaan van de beloning van het doel af,
+     dus samen is het nooit meer dan DOELEN zegt. De aantallen zijn voor een heel seizoen (26 rondes) en zo gekozen dat ook een club onderaan ze haalt:
+     de laatste van een divisie maakt ruim twintig goals en haalt rond de zeventien punten */
+  var DOELSTAP = { kampioen: [90, 70, 20, 16], promotie: [60, 60, 16, 12], boven: [40, 50, 12, 8], handhaven: [20, 40, 8, 5] };
+  /* welk deel van het seizoen er nog is: wie later instapt, krijgt lagere stappen. In de eerste twee weken telt het hele seizoen */
+  function seizoenDeel(nr, t){
+    var s = SEIZOENEN.filter(function(x){ return x.nr === nr; })[0]; if (!s) return 1;
+    var van = lokaal(s.van + 'T00:00'), tot = lokaal(s.tot + 'T00:00') + DAG;
+    return t < van + 14 * DAG ? 1 : Math.max(0.1, Math.min(1, (tot - t) / (tot - van)));
+  }
+  function doelStappen(k, deel){
+    var x = DOELSTAP[k]; if (!x) return [];
+    return [['goed', x[1], 5], ['goals', x[2], 1], ['punten', x[3], 1]].map(function(s){ return { s: s[0], n: Math.max(s[2], Math.round(s[1] * (deel || 1))), m: x[0] }; });
+  }
+  /* na: de telling begon halverwege het seizoen. Dan staat er "erbij", want de club had al goals en punten */
+  function doelStapTekst(s, n, na){ return na ? 'nog ' + n + (s === 'goed' ? (n === 1 ? ' goed antwoord' : ' goede antwoorden') : s === 'goals' ? (n === 1 ? ' goal' : ' goals') : n === 1 ? ' punt' : ' punten') + ' erbij' : s === 'goed' ? n + (n === 1 ? ' goed antwoord' : ' goede antwoorden') : s === 'goals' ? n + (n === 1 ? ' goal' : ' goals') + ' van je club' : n + (n === 1 ? ' punt' : ' punten') + ' in de stand'; }
+  /* (2.4) het clubboek: per schooljaar een boek, zodra het laatste seizoen van dat jaar voor deze club voorbij is. Nieuwste eerst */
+  function boekJaren(geschiedenis){
+    var per = {}, uit = []; SEIZOENEN.forEach(function(s){ (per[s.jaar] = per[s.jaar] || []).push(s.nr); });
+    Object.keys(per).forEach(function(j){ var l = per[j][per[j].length - 1]; if ((geschiedenis || []).some(function(g){ return g.seizoen === l && !g.test; })) uit.unshift({ jaar: j, seizoenen: per[j] }); });
+    return uit;
+  }
   function doelGehaald(k, plek, van){ return !!doel(k) && plek >= 1 && plek <= doelGrens(k, van); }
   var TUNES = [];
   /* een bericht bij een transfervoorstel: eigen tekst van hoogstens VS_ZINMAX tekens (de server filtert scheldwoorden).
@@ -597,10 +699,11 @@
     ((c && c.bekers) || []).forEach(function(x){ if (x.plek) return; var srt = STERPRIJS[x.soort] && x.soort !== 'kamp' ? x.soort : 'klassen'; uit.push({ c: srt, t: (STERPRIJS[srt] + (srt === 'super' ? '' : ' ' + (x.nr || ''))).trim() + ' gewonnen' }); });
     return uit;
   }
-  function sterVoor(c){ var k = sterOk(c && c.ster); return { st: k.st, kl: k.kl, l: sterAlle(c).filter(function(x){ return k.nee.indexOf(x.c) < 0; }).map(function(x){ return x.t; }) }; }
+  function sterVoor(c){ var k = sterOk(c && c.ster), kp = ((c && c.geschiedenis) || []).filter(function(g){ return g.seizoen === 1 && g.plek === 1 && !g.test; }).length; return { g: kp ? 2 : undefined, st: k.st, kl: k.kl, l: sterAlle(c).filter(function(x){ return k.nee.indexOf(x.c) < 0; }).map(function(x){ return x.t; }) }; }
   /* een club uit de stand of een wedstrijd: de sterren die de server meestuurt, of (oude gegevens) alleen het aantal */
   function sterVan(x){ if (!x) return null; if (x.ster && x.ster.l) return x.ster; var n = x.titels || 0, l = []; for (var i = 0; i < n; i++) l.push('Titel'); return n ? { st: 'boog', kl: 'goud', l: l } : null; }
   function metSterren(html, ster, maat, k2){
+    if (randNu(ster)) html = '<span class="cb-goudrand" style="--gr:' + Math.max(1.5, maat * 0.055).toFixed(1) + 'px" title="Kampioen van seizoen ' + (ster.g - 1) + '">' + html + '</span>';
     var l = ster && ster.l, n = l ? l.length : 0; if (!n) return html;
     var kl = ster.kl === 'club' ? (k2 || STERKLEUR.goud) : STERKLEUR[ster.kl] || STERKLEUR.goud, e = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var W = maat * 1.3, cx = W / 2, rs = Math.max(3.2, maat * 0.13), pad, delen = '';
@@ -957,16 +1060,21 @@
   /* het oude aanroepen: alleen het shirt */
   /* een gezichtje in het clubtenue: het hoofd zelf in de shirtkleur, met het patroon erop. kit: een tenue ({ k1, k2, patroon }) */
   var gztNr = 0;
-  function gezichtTenue(naam, maat, kit){
+  /* zacht: rond de ogen en de mond loopt het patroon over in de shirtkleur, voor kleine gezichtjes */
+  function gezichtTenue(naam, maat, kit, zacht){
     var A = typeof window !== 'undefined' && window.AVATAR; if (!A || !A.svg) return '';
     if (!kit || !kleurOk(kit.k1)) return A.svg(naam, maat);
-    return A.svg(naam, maat, '', { kit: { k1: kit.k1, laag: patroonSvg(patroonOk(kit.patroon), kleurOk(kit.k2) ? kit.k2 : '#FBF6F1', 'gzt' + (++gztNr), kit.k1) } });
+    var id = 'gzt' + (++gztNr), laag = patroonSvg(patroonOk(kit.patroon), kleurOk(kit.k2) ? kit.k2 : '#FBF6F1', id, kit.k1);
+    if (zacht && laag) laag += '<radialGradient id="' + id + 'z"><stop offset=".55" stop-color="' + kit.k1 + '" stop-opacity=".88"/><stop offset="1" stop-color="' + kit.k1 + '" stop-opacity="0"/></radialGradient><ellipse cx="60" cy="64" rx="38" ry="34" fill="url(#' + id + 'z)"/>';
+    return A.svg(naam, maat, '', { kit: { k1: kit.k1, laag: laag } });
   }
   /* het clublogo binnen een andere svg: lg = { logo, k1, k2, vorm, letters } */
   function logoOp(lg, x, y, maat){
     if (!lg) return '';
     return logoSvg(lg.logo, lg.k1, lg.k2, maat, '', lg.vorm, lg.letters).replace(/^<svg\b/, '<svg x="' + x + '" y="' + y + '"').replace(/ role="img"/, '').replace(/ aria-label="[^"]*"/, '');
   }
+  /* (2.1) het logo van een club, waar je hem ook tekent. clubbaas-embleem.js maakt hier een versie van die ook de nieuwe emblemen kent */
+  function clubLogo(c, maat, opties){ return logoSvg(c.logo, c.k1, c.k2, maat, (opties && opties.label) || '', c.vorm, c.letters); }
   function shirtSvg(k1, k2, patroon, maat, nr, label){ return tenueSvg({ k1: k1, k2: k2, patroon: patroon }, maat, { nr: nr, label: label }); }
   /* een symbool: vlakken (d), uitsparingen (gat) en vlakken binnen een uitsparing (terug), met een masker zodat de vulling erdoor blijft zien */
   /* elk deelvlak als eigen pad: zo vallen overlappende vlakken samen in plaats van elkaar op te heffen */
@@ -1081,13 +1189,13 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
+  g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
-    KLEUREN: KLEUREN, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
+    KLEUREN: KLEUREN, patroonSvg: patroonSvg, symboolSvg: symboolSvg, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
-    kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, helderheid: helderheid,
+    kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, LOSDELEN: LOSDELEN, deelAan: deelAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
-    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

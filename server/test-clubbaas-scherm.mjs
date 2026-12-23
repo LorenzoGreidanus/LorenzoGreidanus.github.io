@@ -117,14 +117,16 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
   });
 
   /* 5: het tenue: een kleur kiezen en opslaan */
-  await stap("tenue: opslaan zonder foutmelding", async () => {
+  /* vanaf 8 januari 2027 staat hier het Clubatelier (zie onderaan) */
+  const atelierAan = await js("!!(window.CLUBBAAS&&CLUBBAAS.atelierOpen())");
+  if (!atelierAan) await stap("tenue: opslaan zonder foutmelding", async () => {
     if (!await naar("club")) return "het scherm Tenue en logo opent niet";
     await klik('[data-kasttab="kleuren"]'); await wacht(300);
     if (!await js("!!document.getElementById('cbTenueBewaar')")) return "de knop Opslaan ontbreekt";
     await klik("#cbTenueBewaar"); await wacht(2000);
     return await js("(function(){var f=document.getElementById('cbTenueFout');return f&&!f.hidden?('foutmelding: '+f.textContent):true})()");
   });
-  await stap("tenue: het tabblad Logo toont de emblemen", async () => {
+  if (!atelierAan) await stap("tenue: het tabblad Logo toont de emblemen", async () => {
     await klik('[data-kasttab="logo"]'); await wacht(400);
     return (await js("document.querySelectorAll('[data-embleem]').length")) >= 8 || "minder dan acht emblemen";
   });
@@ -156,6 +158,27 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
       if (!await naar(sch)) return "het scherm opent niet";
       const br = await js("document.documentElement.scrollWidth");
       return br <= 376 || "de pagina is " + br + " breed op een scherm van 375";
+    });
+
+  /* 9: de embleemtafel van het Clubatelier. De update gaat alleen in deze pagina open en er wordt niets opgeslagen. Tafel, knoppen en keuzes
+     mogen elkaar op geen enkel scherm raken */
+  await stap("atelier: de embleemtafel opent", async () => {
+    await naar("huis"); await js("CLUBBAAS.zetUpdates({'2.1':{aan:1},'2.2':{aan:1}});CLUBBAAS.zetUpdates=function(){};1");
+    await naar("club"); if (!await tot("window.ATELIER&&ATELIER.isOpen()&&document.querySelector('.atl').dataset.klaar", 40000)) return "het Clubatelier gaat niet open";
+    await klik('[data-d="deel:logo"],[data-d="deel:embleem"]'); await wacht(1500); await klik("[data-doe=lagen]"); await wacht(500);
+    /* voor 8 januari geeft de server hier terecht 409: voor hem is de update nog dicht */
+    const af = (await apiFouten()).filter(x => !(x.pad.indexOf("/ontwerpen") === 0 && x.status === 409)); if (af.length) return "server: " + af.map(x => x.pad + " " + x.fout).join("; ");
+    return (await js("!document.getElementById('et').hidden&&!!document.getElementById('et-balk').offsetWidth")) || "de tafel blijft dicht";
+  });
+  for (const [br, ho] of [[1366, 768], [1024, 600], [961, 700], [960, 600], [768, 1024], [844, 390], [915, 412], [390, 844]])
+    await stap("atelier: niets over elkaar op " + br + "x" + ho, async () => {
+      await s("Emulation.setDeviceMetricsOverride", { width: br, height: ho, deviceScaleFactor: 1, mobile: br !== 1366 }); await wacht(700);
+      const mis = await js(`(function(){var R=function(i){var r=document.getElementById(i).getBoundingClientRect();return r.width?r:null},v={tafel:R('et-tafel'),knoppen:R('et-balk'),keuzes:R('et-keuze'),lagen:R('et-lagen')},n=Object.keys(v),uit=[];
+        function raak(a,b){return a&&b&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1}
+        n.forEach(function(a,i){n.slice(i+1).forEach(function(b){if(raak(v[a],v[b]))uit.push(a+' en '+b)});if(!v[a]||v[a].right>innerWidth+1||v[a].height<44)uit.push(a+' past niet')});
+        document.querySelectorAll('#et-balk button').forEach(function(k){var r=k.getBoundingClientRect();if(r.width&&raak(r,v.keuzes))uit.push('knop '+k.getAttribute('aria-label'))});
+        document.querySelectorAll('#et-lagen [data-laag]').forEach(function(k){if(!k.innerText.trim())uit.push('laag zonder naam: '+k.dataset.laag)});return uit.join(', ')})()`);
+      return !mis || mis;
     });
 
   try { await b.zeg("Target.closeTarget", { targetId }); await b.zeg("Target.disposeBrowserContext", { browserContextId }); } catch (e){}

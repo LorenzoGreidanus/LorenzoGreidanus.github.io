@@ -46,7 +46,7 @@
 .cb-sp{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 8px;align-items:center;background:rgb(var(--op) / .05);border-radius:12px;padding:7px 8px;border:1.5px solid transparent}
 .cb-sp.basis{border-color:rgba(131,165,242,.35)}
 .cb-sp .cb-gz{grid-row:span 2}.cb-sp b{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-sp small{font-size:.7rem;color:var(--zacht);display:flex;align-items:center;gap:6px;white-space:nowrap}.cb-sp .cb-fit{margin-left:auto}
-.cb-gz{position:relative;display:inline-grid;place-items:center;border-radius:50%;box-shadow:0 0 0 2.5px var(--ring,#83A5F2)}.cb-gz svg{display:block}
+.cb-gz{position:relative;display:inline-grid;place-items:center;border-radius:50%;box-shadow:0 0 0 2.5px var(--ring,#83A5F2)}.cb-gz svg{display:block}.cb-gz svg.avatar{margin:0}
 .cb-fit{display:inline-block;width:34px;height:5px;border-radius:3px;background:rgb(var(--op) / .14);overflow:hidden}.cb-fit i{display:block;height:100%}
 .cb-train{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .cb-deel{background:rgb(var(--op) / .05);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}.cb-deel b{font-size:.9rem}.cb-deel .cb-klein{min-height:3.2em;font-size:.72rem}.cb-deel .cb-knop{min-height:38px;font-size:.72rem;padding:0 6px}
@@ -776,11 +776,11 @@ html.cb-lot-open{overflow:hidden}
 @media(max-width:1000px){.cb .cb-bouwscherm>.cb-bouw{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.cb .cb-bouwscherm>.cb-bouw{grid-template-columns:minmax(0,1fr)}}.cb-huismeer[open]>summary{margin-bottom:8px}
 .v22 .cb-klein{font-size:.875rem}.v22 small{font-size:max(.75rem,12px)}
 .cb-jeugd{width:min(860px,calc(100vw - 24px))}.cb-jeugdrij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
-.cb-jeugdkaart{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border:2px solid rgba(251,246,241,.22);border-radius:16px;background:#1E2C5E;text-align:center;cursor:pointer}.cb-jeugdkaart,.cb-jeugd .cb-jeugdkaart b,.cb-jeugd .cb-jeugdkaart span,.cb-jeugd .cb-jeugdkaart small{color:#FBF6F1}.cb-jeugdkaart[aria-pressed="true"]{border-color:#EA9836;background:#3A3A5C}.cb-jeugdkaart:disabled{opacity:.6;cursor:default}.cb-jeugdkaart span{font-size:.85rem}
+.cb-jeugdkaart{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border:2px solid rgba(251,246,241,.22);border-radius:16px;background:#1E2C5E;text-align:center;cursor:pointer}.cb-jeugdkaart,.cb-jeugd .cb-jeugdkaart b,.cb-jeugd .cb-jeugdkaart span,.cb-jeugd .cb-jeugdkaart small{color:#FBF6F1}.cb-jeugdkaart[aria-pressed="true"]{border-color:#EA9836;background:#3A3A5C}.cb-jeugdkaart.vol{cursor:default}.cb-jeugdkaart span{font-size:.85rem}
 .cb-jeugdbalk{position:relative;width:100%;height:8px;border-radius:4px;background:rgba(251,246,241,.2);overflow:hidden}.cb-jeugdbalk i,.cb-jeugdbalk em{position:absolute;top:0;bottom:0;background:#83A5F2}.cb-jeugdbalk em{background:#EA9836}
 @media(max-width:720px){.cb-huisrust{grid-template-columns:minmax(0,1fr)}.cb-jeugdrij{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cb-roadmap{margin:0;font-size:.875rem;color:var(--ink2)}.cb-roadmap a{display:inline-block;padding:10px 0;color:var(--link,#204ECF);font-weight:600}
-.cb-roadmap .cb-link{min-height:40px}.cb-update .cb-roadmap{color:#C9D3F2;margin-bottom:10px}
+.cb-roadmap .cb-link{min-height:40px}.cb-update .cb-roadmap .cb-link{color:#A9C0F7}.cb-update .cb-roadmap{color:#C9D3F2;margin-bottom:10px}
 .cb-roadvenster{width:min(720px,calc(100% - 24px))}.cb-roadvenster>.cb-rij{flex-wrap:nowrap;align-items:center;justify-content:space-between;margin-bottom:12px}.cb-roadvenster>.cb-rij h2{margin:0}
 .cb-roadtel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#0B1029;color:#C9D3F2}
 .cb-roadtel strong{font:600 1.25rem Poppins,sans-serif;color:#EA9836;white-space:nowrap}
@@ -861,7 +861,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-selinfo{display:grid;gap:3px;min-width:0}.cb-selinfo b{font-size:.8rem;overflow-wrap:anywhere}.cb-selinfo small{font-size:.72rem;color:var(--zacht);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .cb-rolchip{font-style:normal;font-size:.6rem;font-weight:600;padding:1px 6px;border-radius:999px;background:rgb(var(--op) / .12);color:var(--zacht);text-transform:uppercase;letter-spacing:.05em}.cb-rolchip.basis{background:#204ECF;color:#FBF6F1}
 .cb-selknop{display:grid;justify-items:end;gap:0}.cb-selknop .cb-link{padding:2px 0}
-.cb-tip{grid-column:2/-1;margin:0;font-size:.72rem;line-height:1.4;color:var(--okertekst)}.cb-tip.houden{color:var(--zacht)}
+.cb-tip{grid-column:2/-1;margin:0;background:none;font-size:.72rem;line-height:1.4;color:var(--okertekst)}.cb-tip.houden{color:var(--zacht)}
 .cb-fitstreep{display:block;width:100%;max-width:120px;height:5px;border-radius:3px;background:rgb(var(--op) / .14);overflow:hidden}.cb-fitstreep i{display:block;height:100%}
 .cb-plek .cb-fitstreep{width:46px;height:6px;background:rgba(11,16,41,.65);box-shadow:0 0 0 1.5px rgba(11,16,41,.65)}
 .cb-bankvak{margin-top:14px}.cb-bankvak h3{margin:0}
@@ -917,10 +917,17 @@ html.cb-lot-open{overflow:hidden}
 .cb-watnu li{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-top:8px;border-top:1px solid var(--rand)}
 .cb-huiswed .cb-knop,.cb-elftal .cb-knop{align-self:flex-start}
 .cb-huiswed .cb-duel b{font-size:.84rem}
-.cb-elftal-gz{display:flex;flex-wrap:wrap;gap:5px}
+.cb-elftal-gz{display:flex;flex-wrap:wrap;gap:10px}
 .cb-elftal-cijfers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cb-elftal-cijfers div{background:rgb(var(--op) / .05);border-radius:12px;padding:8px 10px}
 .cb-elftal-cijfers b{display:block;font-size:1.3rem;line-height:1.1}.cb-elftal-cijfers span{display:block;font-size:.7rem;line-height:1.3;color:var(--zacht)}
+/* (2.3) het talent dat je volgt */
+.cb-volgt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(131,165,242,.14)}.cb-volgt>.cb-gz{flex:none}.cb-volgt>div{flex:1;min-width:0}
+.cb-volgt b{display:block;font-size:.875rem;font-weight:600;color:var(--ink)}.cb-volgt small{display:block;font-size:.8rem;line-height:1.4;color:var(--zacht)}.cb-volgt .cb-link{flex:none;min-height:44px;padding:0 4px}
+.cb-volgtkies{flex-wrap:wrap}.cb-volgtkies p{flex:1 1 180px;margin:0;font-size:.875rem;line-height:1.45;color:var(--ink)}
+.cb-spk-tal{display:grid;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(131,165,242,.14);box-shadow:inset 0 0 0 1px var(--rand)}.cb-spk-tal .cb-spk-noot{color:var(--zacht)}.cb-spk-tal h3{margin:0}
+.cb-spk-tal dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}.cb-spk-tal dt{font-size:.75rem;color:var(--zacht)}.cb-spk-tal dd{margin:3px 0 0}.cb-spk-tal dd b{display:block;font:600 .9rem/1.3 Poppins,sans-serif;color:var(--ink)}.cb-spk-tal dd small{font-size:.78rem;line-height:1.35;color:var(--zacht)}
+@media(max-width:480px){.cb-spk-tal dl{grid-template-columns:minmax(0,1fr);gap:8px}.cb-spk-tal dl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}.cb-spk-tal dt{font-size:.8rem}.cb-spk-tal dd{margin:0}}
 .cb-elftal-let{margin:0;font-size:.8rem;font-weight:600;color:var(--roze)}
 .cb-bouw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .cb-bouwkaart .cb-stadionplaat svg{max-height:180px}
@@ -1082,7 +1089,7 @@ html.cb-lot-open{overflow:hidden}
 .cb-vslijst{display:flex;flex-direction:column;gap:6px}
 .cb-vsrij{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--vlak,rgba(20,34,76,.04))}
 .cb-vsrij>div b{display:block;font-size:.95rem}
-.cb-vsrij>div small{color:var(--muted)}
+.cb-vsrij>div small{color:var(--muted)}.cb :is(.cb-vsrij>div,.cb-mrij) small .cb-talgroei{display:inline;font-size:inherit}
 .cb-vsform{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:8px;border-top:1px dashed rgba(20,34,76,.15);margin-top:4px}
 .cb-vsform .cb-veld{margin:0}
 .cb-vsform .cb-veld input{width:8em}
@@ -1150,9 +1157,9 @@ html.cb-lot-open{overflow:hidden}
 @media(max-width:480px){.cb-setnieuw{flex-wrap:wrap}.cb-setnieuw input{width:100%}}
 /* v583: seizoensdoel, snel kiezen, seizoensoverzicht, golfje bij goaltunes */
 .cb-doelkeus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.cb-doelknop{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;padding:9px 11px;border-radius:12px;border:2px solid #E7DFD3;background:#FBF6F1;color:#14224C;font:inherit;cursor:pointer}
-.cb-doelknop b{font-weight:600;font-size:.92rem}.cb-doelknop span{grid-column:1;font-size:.76rem;color:#5B6380}.cb-doelknop em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;font-size:.85rem;color:#9A5410}
-.cb-doelknop:hover,.cb-doelknop:focus-visible{border-color:#83A5F2}.cb-doelknop.aan{border-color:#204ECF;background:#EEF3FE}
+.cb-doelknop{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;padding:9px 11px;border-radius:12px;border:2px solid var(--rand);background:rgb(var(--op) / .04);color:var(--ink);font:inherit;cursor:pointer}
+.cb-doelknop b{font-weight:600;font-size:.92rem}.cb-doelknop span{grid-column:1;font-size:.76rem;color:var(--zacht)}.cb-doelknop em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;font-size:.85rem;color:var(--okertekst)}
+.cb-doelknop:hover,.cb-doelknop:focus-visible{border-color:#83A5F2}.cb-doelknop.aan{border-color:var(--link);background:rgba(131,165,242,.16)}
 .cb-doelstrook{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin:10px 0 8px}
 .cb-doelstrook i{font-style:normal;text-align:center;font-size:.72rem;font-weight:600;padding:6px 0;border-radius:6px;background:#EFE9E0;color:#7A819C;min-width:0;overflow:hidden}
 .cb-doelstrook i.zone{background:#DCE6FC;color:#204ECF}.cb-doelstrook i.jij{background:#F26749;color:#fff}.cb-doelstrook i.zone.jij{background:#204ECF;color:#fff}
@@ -1164,6 +1171,9 @@ html.cb-lot-open{overflow:hidden}
 .cb-szcijfers div{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:rgba(251,246,241,.07);box-shadow:inset 0 0 0 1px rgba(131,165,242,.3)}
 .cb-szcijfers span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:#83A5F2;font-weight:600}.cb-szcijfers b{font-size:1.7rem;font-weight:600;color:#FBF6F1;line-height:1.1}
 .cb-szcijfers em{font-style:normal;font-size:.78rem;color:#C9D3F2}.cb-szcijfers small{font-size:.75rem;font-weight:600;color:#C9D3F2}.cb-szcijfers small.op{color:#83A5F2}.cb-szcijfers small.af{color:#F26749}
+.cb-szfilm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(131,165,242,.16);box-shadow:inset 0 0 0 1px rgba(131,165,242,.5)}.cb-szfilm small{flex:1 1 240px;font-size:.875rem;line-height:1.45;color:#FBF6F1}
+.cb-szmeer{margin:0 0 14px}.cb-szmeer summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem;font-weight:600;color:#83A5F2}.cb-szmeer summary::before{content:"+";font-size:1.2rem;line-height:1}.cb-szmeer[open] summary::before{content:"\2212"}.cb-szmeer summary::-webkit-details-marker{display:none}.cb-szmeer summary:focus-visible{outline:3px solid #EA9836;outline-offset:2px;border-radius:8px}
+.cb-ruim .cb-szfilm small,.cb-ruim .cb-szmeer summary{font-size:1.1rem}
 .cb-szgala{margin:16px 0 8px;font:600 1rem Poppins,sans-serif;color:#FBF6F1}
 .cb-szverder{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(234,152,54,.16);box-shadow:inset 0 0 0 1px rgba(234,152,54,.5);font-size:.9rem;color:#FBF6F1}
 .cb-gs .cb-link{font-size:.78rem;font-weight:500;margin-left:6px}
@@ -1761,7 +1771,7 @@ html.cb-volopen{overflow:hidden}
 .cb-szscene{height:210px;padding-bottom:34px;margin:0 0 12px}
 .cb-szscene .cb-sz3d{position:relative;transform-style:preserve-3d;animation:cbSzIn .9s cubic-bezier(.2,1.4,.4,1) both,cbSzDraai 4.5s ease-in-out .9s infinite alternate;filter:drop-shadow(0 10px 0 rgba(20,34,76,.5))}
 .cb-szscene.degradatie .cb-sz3d,.cb-szscene.klaar .cb-sz3d,.cb-szscene.podium .cb-sz3d{animation:cbSzIn .7s ease-out both}
-.cb-szplek{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#EA9836;border:4px solid #14224C;color:#14224C;font:700 3rem Poppins,sans-serif;line-height:1}
+.cb-szplek{display:flex;align-items:center;justify-content:center;width:112px;height:112px;border-radius:50%;background:#EA9836;border:4px solid #14224C;color:#14224C;font:700 3rem Poppins,sans-serif;line-height:1}
 .cb-szplek small{font-size:1.2rem;margin-left:2px}
 .cb-szscene.klaar .cb-szplek{background:#83A5F2}
 .cb-szschild{position:absolute;left:14px;top:12px;filter:drop-shadow(0 3px 0 rgba(20,34,76,.5))}
@@ -2511,6 +2521,7 @@ html.cb-volopen{overflow:hidden}
 .cb-watnu-later{display:grid;gap:6px;margin:0 0 12px}
 .cb-watnu-later p{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgb(var(--op) / .05);border:1px solid var(--rand);font-size:.84rem;color:var(--ink)}
 .cb-watnu-later p .cb-knop{flex:none}
+.cb-watnu-twee{display:flex;flex:none;flex-wrap:wrap;gap:6px}
 /* (r2) rood alleen voor echte actie: nieuws en kansen rustig blauw, op de telefoon een open ringetje */
 .cb-tabreden.cb-tabreden-rustig{background:#83A5F2;color:#14224C}
 @media(max-width:720px){
@@ -2531,6 +2542,7 @@ html.cb-volopen{overflow:hidden}
 @media(max-width:720px){
   .cb-watnu-later p{flex-wrap:nowrap;font-size:.8rem}
   .cb-watnu-later p > span{min-width:0}
+  .cb-watnu-later p > .cb-watnu-twee{flex-direction:column}
 }
 
 /* (r2) keuzes bovenaan op een smal scherm: bod en voorstellen boven de veiling, een rij om te springen */
@@ -2754,7 +2766,7 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 
 /* ---------- (r4) munten deze week in Zo werkt het ---------- */
 .cb-muntweeksom{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 0;padding:8px 12px;border-radius:10px;background:rgb(var(--op) / .05);border:1px solid var(--rand)}
-.cb-muntweeksom b{color:var(--ink)}
+.cb-muntweeksom b{color:#FBF6F1}
 .cb-muntweekuitleg{margin:6px 0 0}
 /* (r4) opstelling: chips in plaats van tegels, de assistent als een regel, wisselregels ingeklapt, meters links */
 .cb-opstchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -3142,3 +3154,123 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-3dk-goal{position:absolute;inset:0;z-index:3;width:100%;height:100%;display:block;pointer-events:none;opacity:0}
 .cb-lens.cb-3dkaan>.cb-stadion{visibility:hidden}.cb-lens.cb-3dkaan>.cb-stadion *{visibility:hidden!important;animation:none!important}
 .cb-lens.cb-3dkaan::after{background:radial-gradient(ellipse at 50% 55%,transparent 62%,rgba(6,9,26,.26) 100%)}
+/* ---------- (2.2) Wat kan ik al? bij de vragen ---------- */
+.cb-kent{display:block;padding-top:6px;padding-bottom:6px}
+.cb-kent summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;color:var(--ink)}
+.cb-kent summary::-webkit-details-marker{display:none}
+.cb-kent summary::after{content:'';flex:none;width:7px;height:7px;margin:-3px 3px 0 2px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+.cb-kent details[open]>summary::after,.cb-kent[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.cb-kent summary:focus-visible{outline:2px solid #F26749;outline-offset:2px;border-radius:8px}
+.cb-kent>summary h3{flex:1;margin:0}.cb-kent>summary b{font:600 .82rem Poppins,sans-serif}
+.cb-kent>p{margin:4px 0 10px}
+.cb-kentvak{border-top:1px solid var(--rand)}
+.cb-kentvak>summary span{flex:1;font-weight:600;font-size:.94rem}.cb-kentvak>summary small{font-size:.8rem;color:var(--zacht)}
+.cb-kentvak ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.cb-kentvak li{display:flex;align-items:center;gap:10px;padding:8px 10px 10px 12px;border-radius:12px;background:rgb(var(--op) / .05)}
+.cb-kentvak li div{flex:1;min-width:0}.cb-kentvak li b{display:block;margin-bottom:4px;font-size:.9rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.cb-kentvak li .cb-knop{flex:none;min-height:44px}
+.cb-kentw{display:inline-block;margin:0 0 2px;padding:2px 10px;border-radius:999px;border:1.5px solid var(--rand);color:var(--ink);font-size:.78rem;font-weight:500;white-space:nowrap}
+.cb-kentw.s1{background:rgba(131,165,242,.22);border-color:transparent}
+.cb-kentw.s2{background:#204ECF;border-color:#204ECF;color:#FBF6F1}
+.cb-kentw.dubbel{background:#EA9836;border-color:#EA9836;color:#14224C}
+.cb-kentset{display:grid;gap:6px;justify-items:start;margin:4px 0 12px;padding:12px;border-radius:12px;box-shadow:inset 0 0 0 2px #EA9836}.cb-kentset p{margin:0}
+.cb-vraagvak:focus{outline:none}
+/* de vorige keer, op de wedstrijdkaart */
+.cb-vorigekeer{align-self:center;min-height:40px;font-size:.9rem;text-align:center}.cb-scout .cb-vorigekeer{align-self:flex-start}
+/* ---------- (2.2) leestekst minstens 14 en labels minstens 12 punten; en de schakelaar Grotere letters (html.cb-ruim) ----------
+   Het veld, tabellen en de herhaling doen niet mee: daar staan de maten vast. */
+.cb-letterrij{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(251,246,241,.07)}
+.cb-letterrij small{display:block;margin-top:2px;font-size:.8rem;line-height:1.45;color:#C9D3F2}
+.cb-letterknop{flex:none;width:64px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.cb-letterknop i{display:block;position:relative;width:56px;height:30px;border-radius:99px;border:2px solid #FBF6F1;box-sizing:border-box}
+.cb-letterknop i::after{content:'';position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#FBF6F1;transition:transform .15s}
+.cb-letterknop[aria-checked="true"] i{background:#EA9836;border-color:#EA9836}.cb-letterknop[aria-checked="true"] i::after{transform:translateX(26px);background:#14224C}
+.cb-letterknop:focus-visible{outline:3px solid #83A5F2;outline-offset:2px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.cb-letterknop i::after{transition:none}}
+.cb-lees22 :is(.cb-update,.cb-spk) :is(.cb-klein,.cb-tipregel,.cb-uitlegrijen li>span,li p,.cb-letterrij small,.cb-muntweekuitleg){font-size:.875rem}
+.cb-lees22 .cb-uitlegvenster h3{font-size:.8rem}
+.cb-lees22 #cb-vragen .cb-vakchips span{font-size:.75rem}.cb-lees22 #cb-vragen .cb-kentvak>summary small{font-size:.8rem}
+.cb-lees22 .kr-krant :is(.kr-kort li,.kr-jouw-tekst,.kr-cijfers dd,.kr-vast-onder,.kr-vast-onder *,.kr-top li,.kr-poll button,figcaption,.kr-lees>small,.kr-mvdw span,.kr-mvdw small,.kr-30 li,.kr-route>small,.kr-trek-voet small){font-size:.875rem}
+.cb-lees22 .kr-krant :is(.kr-kort li>b,.kr-cijfers dt,figcaption i,.kr-filmlabel,.kr-soort,.kr-vast-label,.kr-boven,.kr-boven *,.kr-archiefknop,.kr-archiefpunt,.cb-divsel button,.kr-vorm,.kr-lees h4 small,.kr-mvdw b){font-size:.75rem}
+/* grotere letters: de vraag, de antwoorden en de uitleg */
+.cb-ruim .cb-vraag{font-size:1.75rem;line-height:1.5}
+.cb-ruim .cb-optie{font-size:1.25rem;line-height:1.5;min-height:72px}
+.cb-ruim .cb-vraagvak :is(.cb-uitleg p,.cb-uitlegtekst>b,.cb-winst,.cb-typhint,.cb-vraagnog){font-size:1.2rem;line-height:1.65}
+.cb-ruim .cb-vraagvak .cb-typ input{font-size:1.3rem}
+.cb-ruim .cb-vraagvak :is(.cb-klein,.cb-label){font-size:1.05rem;line-height:1.6}
+.cb-ruim .cb-vraagvak .cb-knop{font-size:1.05rem}
+/* de kolom ernaast: vak kiezen, Wat kan ik al?, de doelen, en Lees voor */
+.cb-ruim #cb-vragen .cb-kol :is(.cb-klein,.cb-waarschuw,.cb-veld select,.cb-kent li b,.cb-kentset b,.cb-kentvak>summary span,.cb-doelen summary span){font-size:1.05rem;line-height:1.6}
+.cb-ruim #cb-vragen .cb-kol :is(.cb-veld,.cb-rij,.cb-doelen summary b,.cb-doelen .cb-knop,.cb-kent .cb-knop,.cb-kent>summary b,.cb-kentvak>summary small,.cb-kentw,.cb-vakchips span),.cb-ruim #cb-vragen .cb-vraagvoor{font-size:1rem}
+.cb-ruim #cb-vragen .cb-kol h3{font-size:1.08rem}.cb-ruim #cb-vragen .cb-kent>summary b{font-size:.95rem}
+/* de krant: de voorpagina en het leesscherm */
+.cb-ruim .kr-krant :is(.kr-art>p,.kr-intro,.kr-kort li,.kr-30 li,.kr-jouw-tekst,.kr-vast-onder,.kr-vast-onder *,.kr-top li,figcaption,.kr-poll button){font-size:1.1rem;line-height:1.65}
+.cb-ruim .kr-kolommen .kr-kaart .kr-intro{font-size:1.1rem}
+.cb-ruim .kr-leeskolom .kr-art>p{font-size:1.4rem;line-height:1.8}.cb-ruim .kr-leeskolom .kr-art>p.kr-intro{font-size:1.5rem;line-height:1.7}
+.cb-ruim .kr-krant .kr-lees h4{font-size:1.5rem;line-height:1.45}
+.cb-ruim .kr-lees .kr-lees-o button{font-size:1.25rem;line-height:1.5}
+.cb-ruim .kr-krant :is(.kr-lees>small,.kr-tip p,.kr-woorden,.kr-mvdw span){font-size:1.1rem;line-height:1.65}
+.cb-ruim .kr-art .kr-lees p.kr-lees-uit{font-size:1.2rem;line-height:1.65}
+/* vensters; tabellen en de race door de stand blijven zoals ze zijn */
+.cb-ruim :is(.cb-update:not(.cb-race),.cb-spk) :is(p,li p,.cb-klein,.cb-tipregel,.cb-uitlegrijen li>span,.cb-uitlegrijen b,.cb-uitlegrijen em,.cb-kalender b,.cb-kalender small,.cb-letterrij b,.cb-letterrij small,.cb-roadlijst b,.cb-roadlijst small,.cb-uitlegdag span,.cb-uitlegdag b,li b){font-size:1.1rem;line-height:1.6}
+/* het stadion in 3D: de tekst eronder, niet de knoppen bij het beeld */
+.cb-ruim .cb-verb :is(p,b,span,summary),.cb-ruim .cb-3dk .cb-3dk-noot{font-size:1.1rem;line-height:1.6}.cb-ruim .cb-verb h3{font-size:1.25rem}
+@media(min-width:721px){.cb-ruim .cb-3dk:has(.cb-verb) .cb-3dk-beeld{height:min(520px,calc(100dvh - 430px))}}
+.cb-ruim .cb-update .cb-update-sub{font-size:1.5rem}.cb-ruim .cb-uitlegvenster h3{font-size:1rem}
+.cb-ruim .cb-update .cb-uitlegrijen li{grid-template-columns:170px minmax(0,1fr) auto}
+@media(max-width:640px){.cb-ruim .cb-update .cb-uitlegrijen li{grid-template-columns:minmax(0,1fr)}.cb-ruim .cb-vraag{font-size:1.5rem}.cb-ruim .cb-optie{font-size:1.15rem}.cb-ruim .kr-leeskolom .kr-art>p{font-size:1.25rem}.cb-ruim .kr-leeskolom .kr-art>p.kr-intro{font-size:1.35rem}}
+.cb-ruim .kr-krant .kr-route-knop{font-size:1.05rem;line-height:1.5}
+.v22 .cb-vraagvak{scroll-margin-top:84px}
+.cb-ruim :is(.cb-update:not(.cb-race),.cb-spk) p b{font-size:inherit}
+.cb-lees22 .cb-spk :is(.cb-spk-rol,.cb-spk-lijf h3,.cb-spk-getal small){font-size:.75rem}
+.cb-ruim .cb-spk .cb-spk-kop p.cb-spk-rol,.cb-ruim .cb-spk .cb-spk-lijf h3{font-size:.86rem}
+.cb-ruim .cb-spk :is(.cb-spk-getal span,.cb-spk-beste span,.cb-spk-beste span b,small){font-size:.95rem;line-height:1.45}
+
+/* ---------- de aanloop naar seizoen 2 ---------- */
+/* de gouden rand om het logo van de kampioen van vorig seizoen: volgt de vorm van het logo */
+.cb-goudrand{display:inline-block;line-height:0;vertical-align:middle;filter:drop-shadow(var(--gr) 0 0 #E3B341) drop-shadow(calc(var(--gr) * -1) 0 0 #E3B341) drop-shadow(0 var(--gr) 0 #E3B341) drop-shadow(0 calc(var(--gr) * -1) 0 #E3B341)}
+.cb svg.cb-s1{display:inline-block;flex:none;vertical-align:-5px;margin-left:7px}
+.cb-s1rij{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:.84rem;line-height:1.45;color:var(--ink2)}.cb .cb-s1rij svg.cb-s1{margin:0}.cb-s1rij b{display:block;color:var(--ink);font-size:.95rem}
+.cb-szverder .cb-link{color:#FFD694}.cb-hypelijst{margin:18px 0 0}.cb-hypelijst h3{margin:0 0 8px;font-size:1rem}
+.cb-hypelijst ol{list-style:none;margin:0;padding:0;display:grid}
+.cb-hypelijst li{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:6px 12px;min-height:44px;padding:6px 0;border-top:1px solid rgba(251,246,241,.18);font-size:.9rem;line-height:1.45;color:#C9D3F2}
+.cb-hypelijst time{font-weight:600;color:#FBF6F1;white-space:nowrap}.cb-hypelijst li>div{display:grid;gap:6px}.cb-hypelijst li>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px 12px}.cb-hypelijst .cb-knop{flex:none}.cb-hypelijst .al time{color:#EA9836}
+@media(max-width:560px){.cb-hypelijst li{grid-template-columns:84px minmax(0,1fr)}.cb-hypelijst li>div>div{flex-direction:column;align-items:flex-start}}
+.cb-update .cb-hypelijst li span{font-size:.9rem;line-height:1.45}.cb-ruim .cb-update .cb-hypelijst li span{font-size:1.1rem;line-height:1.6}
+.cb-kol>button.cb-live.cb-showlink{width:100%;min-height:48px;border:1.5px solid #EA9836;font-family:inherit;font-size:.9rem;cursor:pointer}
+.cb-kampvsp .cb-klein{margin:6px 0 0}.cb-kampvorm{display:flex;gap:8px;margin-top:10px}.cb-kampvorm select{flex:1;min-width:0;min-height:44px;padding:0 10px;border-radius:12px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink);font:inherit}
+.cb-kampvsp:focus{outline:none}.cb-kampkeus{display:flex;align-items:center;gap:10px;margin:8px 0 0;font-size:1.05rem}
+.kr-hypeplaat{position:relative;overflow:hidden;border-radius:6px;background:#14224C;aspect-ratio:16/8}.kr-hypeplaat>svg{position:absolute;inset:auto 0 0;width:100%;height:auto;opacity:.75;box-shadow:none}
+.kr-hypeplaat>span{position:absolute;inset:0;display:grid;align-content:end;padding:0 18px 14px;color:#FBF6F1;background:linear-gradient(180deg,rgba(11,16,41,.1),rgba(11,16,41,.86))}.kr-hypeplaat small{font:700 1.5rem/1 Caveat,cursive;color:#FFD694}.kr-hypeplaat b{font:600 clamp(1.5rem,5vw,2.4rem)/1.1 Poppins,sans-serif}
+.kr-schimmen ul{list-style:none;margin:0;padding:18px 12px 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-radius:6px;background:radial-gradient(ellipse at 50% 20%,#2B469E,#14224C 72%);color:#FBF6F1}
+.kr-schimmen li{display:grid;justify-items:center;align-content:start;gap:8px;text-align:center}.kr-schimmen b{font:600 .82rem/1.3 Poppins,sans-serif}
+.kr-schim{position:relative;display:grid;place-items:center;width:100%;max-width:76px;aspect-ratio:1;border-radius:50%;background:#83A5F2;box-shadow:0 0 0 3px #0B1029,0 0 0 5px rgba(131,165,242,.6)}
+.kr-foto .kr-schim svg{width:100%;height:100%;border-radius:50%;box-shadow:none;filter:brightness(0) invert(7%) sepia(38%) saturate(2200%) hue-rotate(205deg)}
+@media(max-width:560px){.kr-schimmen ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px}}
+.kr-schim i{position:absolute;font:600 1.9rem/1 Poppins,sans-serif;font-style:normal;color:#FFD694}
+
+/* (2.1) de kaart waarmee je het Clubatelier opent. Het Clubatelier zelf heeft een eigen bestand: clubbaas-atelier.css */
+.cb-atelierbeeld{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:0 0 16px;padding:14px;border-radius:14px;background:rgba(251,246,241,.08)}.cb-atelierbeeld svg{display:block;flex:0 1 auto;min-width:0;max-width:24%;height:auto}.cb-roadlijst .cb-atelierbeeld{margin:0 14px 14px}
+.cb .cb-kaart.cb-atelier{display:flex;flex-direction:row;align-items:center;gap:24px;justify-content:space-between;padding:26px 34px}.cb-atelier-t{max-width:420px;display:grid;gap:10px;justify-items:start}.cb-atelier-t p{margin:0;color:var(--zacht)}.cb-atelier-p{display:flex;align-items:flex-end;gap:14px}.cb-atelier-p svg{display:block}
+@media(max-width:760px){.cb .cb-kaart.cb-atelier{flex-direction:column;align-items:stretch;padding:18px}.cb-atelier-p{justify-content:center;gap:8px}.cb-atelier-p>svg{width:23%;height:auto}.cb-atelier-t .cb-knop{width:100%}}
+
+/* (2.4) de tip van je docent, boven de vragen */
+.cb-doctip{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 14px;padding:14px 18px;border-radius:16px;background:var(--kaart);color:var(--ink);box-shadow:inset 0 0 0 2px #EA9836}
+.cb-doctip>div{min-width:0;display:grid;gap:2px}.cb-doctip h2{margin:0;font:600 1.35rem/1.1 Caveat,cursive;color:var(--okertekst,#EA9836)}.cb-doctip p{margin:0}
+.cb-tipwat{font-size:1rem;line-height:1.4;overflow-wrap:anywhere}.cb-tipwat b{font-weight:600}.cb-tipwat q{margin-left:10px}.cb-tipmag{font-size:.84rem;color:var(--zacht)}
+.cb-doctip .cb-knop{flex:none}.cb-tipbezig{flex:none;font-weight:600;font-size:.9rem;color:var(--link)}
+@media(max-width:560px){.cb-doctip{flex-direction:column;align-items:stretch}.cb-tipwat q{display:block;margin:2px 0 0}}
+.cb-ruim .cb-doctip :is(.cb-tipwat,.cb-tipmag,.cb-tipbezig){font-size:1.1rem;line-height:1.5}
+/* (2.4) de tussenstappen bij het seizoensdoel */
+.cb .cb-stappen{display:grid;gap:8px;margin:8px 0;padding:0;list-style:none}
+.cb-stappen li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.cb-stappen li>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:600 .8rem/1 Poppins,sans-serif;font-style:normal;color:var(--ink);box-shadow:inset 0 0 0 2px var(--rand)}
+.cb-stappen .klaar>i{background:#204ECF;color:#FBF6F1;box-shadow:none}
+.cb-stappen b{font-weight:600;font-size:.88rem;color:var(--ink)}.cb-stappen small{margin-left:8px;font-size:.78rem;color:var(--zacht);white-space:nowrap}
+.cb-stappen em{font-style:normal;font-weight:600;font-size:.85rem;color:var(--okertekst,#EA9836)}.cb-stappen em.binnen{color:var(--link)}
+.cb-stappen .cb-meter{grid-column:2/4;height:6px;text-decoration:none}.cb-doelrest{margin:0}.cb-doelrest b{color:var(--ink)}
+.cb-ruim .cb-stappen :is(b,small,em){font-size:1.05rem}
+/* (2.4) het clubboek op de erelijst */
+.cb-boekrij{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 0;padding:12px;border-radius:12px;background:rgb(var(--op) / .06)}
+.cb-boekrij svg{display:block}.cb-boekrij b{display:block;font-weight:600;color:var(--ink)}.cb-boekrij small{font-size:.82rem;line-height:1.35;color:var(--zacht)}
+@media(max-width:420px){.cb-boekrij{grid-template-columns:auto minmax(0,1fr)}.cb-boekrij .cb-knop{grid-column:1/-1}}

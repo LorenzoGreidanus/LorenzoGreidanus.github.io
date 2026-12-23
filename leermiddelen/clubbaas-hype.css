@@ -1,0 +1,174 @@
+/* Clubbaas: de trailer, de indelingsshow en de slotdag (clubbaas-hype.js). Een donker podium, in licht en donker gelijk, net als de loting. */
+html.ch-open{overflow:hidden}
+.ch{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:radial-gradient(ellipse at 50% 30%,#24357A 0%,#14224C 48%,#0B1029 100%);color:#FBF6F1;font-family:Poppins,system-ui,sans-serif;overflow:hidden}
+.ch[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.ch::backdrop{background:#0B1029}
+.ch-kop{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 20px;background:#0B1029;flex-wrap:wrap}
+.ch-kop h2{margin:0;font-size:1.15rem;font-weight:600;color:#FBF6F1;outline:none}
+.ch-knoppen,.ch-eigen{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ch .cb-knop[hidden]{display:none}
+.ch .cb-rand{color:#FBF6F1;border-color:rgba(251,246,241,.5);background:transparent}
+.ch .cb-rand[aria-pressed="true"]{background:#FBF6F1;color:#14224C}
+.ch :focus-visible{outline:3px solid #83A5F2;outline-offset:2px}
+.ch :is(h2,h3):focus-visible{outline:none}
+.ch-div select{min-height:44px;max-width:280px;padding:0 10px;border-radius:12px;border:1.5px solid rgba(251,246,241,.5);background:#14224C;color:#FBF6F1;font:600 .88rem Poppins,sans-serif}
+.ch-div span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ch-lijf{position:relative;min-height:0;overflow:auto}
+.ch-wacht{margin:0;height:100%;display:grid;place-items:center}
+.ch-start{position:absolute;inset:0;display:grid;place-items:center;padding:20px;overflow:auto}
+.ch-startkaart{display:grid;justify-items:center;gap:12px;width:min(460px,100%);box-sizing:border-box;text-align:center}
+.ch-startkaart h3{margin:0;font-size:clamp(1.9rem,5vw,3.2rem);line-height:1.05;font-weight:600;color:#FBF6F1;text-wrap:balance}
+.ch-startkaart p{margin:0;line-height:1.55;color:#E3E8F7;text-wrap:pretty}
+.ch p.ch-hand{margin:0;font:700 1.7rem/1 Caveat,cursive;color:#EA9836}
+.ch p.ch-let{padding:10px 14px;border-radius:12px;background:rgba(131,165,242,.16);font-size:.9rem}
+.ch-startkaart .cb-knop{min-width:210px}
+.ch-fout{max-width:420px;text-align:center;line-height:1.55}
+
+/* ---------- de trailer ---------- */
+.ch-trailer .ch-lijf{display:grid;overflow:hidden;background:#0B1029}
+.ch-doek{position:relative;overflow:hidden;width:100%;height:100%;container-type:size}
+.ch-beeld,.ch-beeld>*{position:absolute;inset:0;width:100%;height:100%}
+.ch-beeld{isolation:isolate;z-index:0}
+.ch-doek[data-stand="start"] .ch-beeld{visibility:hidden}
+.ch-doek[data-stand="start"] .ch-beeld *{visibility:hidden!important}
+.ch-doek[data-stand="speelt"] .ch-start{display:none}
+.ch-doek[data-stand="eind"] .ch-start{place-items:end center;padding-bottom:5cqh}
+.ch-intro .cbi-titel,.ch-intro .cbi-over,.ch-intro .cbi-kaart,.ch-intro .cbi-opst,.ch-intro .cbi-prisma{display:none!important}
+.ch-intro .cb-intro3d{opacity:1!important}
+.ch-intro .cbi-tag.club{top:auto;left:4cqw;bottom:15cqh;font-size:max(18px,4.6cqh);letter-spacing:.02em}
+.ch-taggz{flex:none;display:grid;place-items:center;width:max(46px,min(11cqh,16cqw));aspect-ratio:1;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 3px var(--k)}.ch-intro .cbi-tag.club .ch-taggz svg{width:100%;height:100%;filter:none}
+.ch-intro .cbi-tag.club small{font-size:.66em;letter-spacing:.02em;text-transform:none;opacity:1;color:#F7C98F}
+.ch-doek[data-scene="duik"] .cbi-tag{display:none}
+.ch-woord{position:absolute;inset:0;pointer-events:none}
+.ch-groot{position:absolute;left:4cqw;bottom:11cqh;display:grid;gap:.4cqh;text-shadow:0 2px 3px rgba(5,8,26,.75),0 0 30px rgba(5,8,26,.7)}
+.ch-groot span{font:700 max(24px,6cqh)/1 Caveat,cursive;color:#FFD694}
+.ch-groot b{font-size:clamp(34px,12cqh,11cqw);line-height:1;font-weight:600;color:#FBF6F1}
+.ch-wie{position:absolute;right:4cqw;bottom:11cqh;display:flex;align-items:center;gap:10px;max-width:44cqw;padding:8px 16px 8px 10px;border-radius:14px;background:rgba(11,16,41,.86)}
+.ch-wie span{display:grid;font-size:max(13px,2.1cqh);line-height:1.3;color:#C9D3F2}.ch-wie b{font-size:1.15em;color:#FBF6F1;font-weight:600}
+.ch-wie svg{flex:none}
+.ch-goalregel{position:absolute;left:4cqw;bottom:2.4cqh;display:flex;flex-wrap:wrap;gap:2px 14px;max-width:92cqw;font-size:max(14px,2.6cqh);text-shadow:0 1px 3px rgba(5,8,26,.95),0 0 12px rgba(5,8,26,.8)}
+.ch-goalregel b{font-weight:600}.ch-goalregel span{color:#C9D3F2}
+.ch-doek::after{content:"";position:absolute;inset:auto 0 0;height:42%;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(11,16,41,0),rgba(11,16,41,.72))}
+.ch-doek[data-stand="start"]::after,.ch-doek[data-scene="goal"]::after,.ch-doek[data-scene="slot"]::after{display:none}
+.ch-woord,.ch-start,.ch-veeg,.ch-balkje{z-index:1}
+.ch-balkje{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(251,246,241,.18)}.ch-balkje i{display:block;height:100%;width:0;background:#EA9836}
+.ch-veeg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ch-veeg::before,.ch-veeg::after{content:"";position:absolute;top:-10%;bottom:-10%;left:-70%;width:60%;transform:skewX(-16deg);background:#F26749;visibility:hidden}
+.ch-veeg::after{background:#14224C;left:-130%;width:62%}
+@media(prefers-reduced-motion:no-preference){
+  .ch-veeg.gaat::before{animation:chVeeg .62s cubic-bezier(.4,0,.3,1)}.ch-veeg.gaat::after{animation:chVeeg .62s .03s cubic-bezier(.4,0,.3,1)}
+  .ch-woord.aan .ch-groot b{animation:chOp .55s cubic-bezier(.16,1,.3,1)}.ch-woord.aan .ch-groot span{animation:chOp .55s .07s cubic-bezier(.16,1,.3,1) backwards}.ch-woord.aan .ch-wie{animation:chOp .55s .15s cubic-bezier(.16,1,.3,1) backwards}
+  .ch-doek.stil *{animation-play-state:paused!important}
+}
+@keyframes chVeeg{from{visibility:visible;transform:translateX(-60%) skewX(-16deg)}to{visibility:visible;transform:translateX(480%) skewX(-16deg)}}
+@keyframes chOp{from{transform:translateY(24px);opacity:0}}
+.ch-slotkaart{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 46%,rgba(32,78,207,.9),rgba(20,34,76,.95) 58%,rgba(11,16,41,.97))}
+.ch-slottekst{position:relative;margin-top:-8cqh;display:grid;justify-items:center;gap:1.4cqh;text-align:center}
+.ch-slottekst span{font:700 max(26px,6.5cqh)/1 Caveat,cursive;color:#FFD694}
+.ch-slottekst b{font-size:clamp(46px,19cqh,15cqw);line-height:.95;font-weight:600;color:#FBF6F1}
+.ch-slottekst em{font-style:normal;font-size:clamp(24px,7cqh,8cqw);line-height:1.2;font-weight:600;color:#14224C;background:#EA9836;padding:.1em .7em;border-radius:12px}
+.ch-krans{position:absolute;left:50%;top:46%}
+.ch-krans{--l:max(56px,9cqh)}
+.ch-krans i{position:absolute;left:0;top:0;width:var(--l);height:var(--l);margin:calc(var(--l) / -2);--a:calc(360deg / var(--n) * var(--i));transform:translate(calc(cos(var(--a)) * min(40cqw,86cqh)),calc(sin(var(--a)) * 36cqh))}
+.ch-krans svg{display:block;width:100%;height:100%}
+.ch-slottekst .ch-belofte{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em 1.5em;margin:.6cqh 0 0;font-size:max(16px,3.1cqh);line-height:1.35;font-weight:600}
+.ch-belofte i{font-style:normal;color:#FBF6F1}.ch-belofte i+i::before{content:"";display:inline-block;width:.4em;height:.4em;margin:0 .55em .12em -.95em;border-radius:50%;background:#F26749}
+/* het startscherm: hetzelfde blauw als het slot, met de logo's van de divisie eromheen */
+.ch-poster{background:radial-gradient(ellipse at 50% 46%,#204ECF,#14224C 62%,#0B1029)}.ch-poster .ch-startkaart{position:relative;margin-top:-6cqh}
+.ch-doek[data-stand="start"] .ch-poster .ch-krans i{opacity:.92}
+@media(prefers-reduced-motion:no-preference){.ch-krans i{animation:chKrans .7s calc(var(--i) * 45ms) cubic-bezier(.16,1,.3,1) backwards}.ch-slottekst>*{animation:chOp .6s cubic-bezier(.16,1,.3,1) backwards}.ch-slottekst b{animation-delay:.15s}.ch-slottekst em{animation-delay:.5s}}
+@keyframes chKrans{from{transform:translate(0,0) scale(.3);opacity:0}}
+.ch-plat{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#2B469E,#14224C 70%)}
+.ch-platstadion{width:min(92cqw,150cqh);margin-top:-8cqh}.ch-platstadion svg{display:block;width:100%;height:auto}
+.ch-platgoal{display:grid;justify-items:center;gap:2.5cqh;margin-top:-10cqh}
+.ch-platgz{display:grid;place-items:center;width:44cqh;max-width:60cqw;aspect-ratio:1;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 1.4cqh var(--k),0 0 0 1.9cqh #FBF6F1}.ch-platgz svg{width:100%;height:100%}
+.ch-platnaam .ch-taggz{display:none}.ch-platnaam{display:flex;align-items:center;gap:14px;font-size:max(20px,4.5cqh);font-weight:600}.ch-platnaam small{display:block;font-size:.72em;color:#FFD694}
+.ch-platbeker{margin-top:-12cqh}.ch-platrij{display:flex;flex-wrap:wrap;justify-content:center;gap:4cqh 4cqw;max-width:78cqw;margin-top:-14cqh}
+.ch-eindknoppen{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+@container (aspect-ratio < 9/10){
+  .ch-wie{left:4cqw;right:auto;bottom:auto;top:4cqh;max-width:92cqw}
+  .ch-groot{bottom:9cqh}.ch-groot b{font-size:min(11cqh,14cqw);text-wrap:balance}
+  /* staand: het kaartje bovenaan, boven de tribune, en geen zwarte balken */
+  .ch-intro .cbi-balk{display:none}.ch-intro .cbi-tag.club{top:2.4cqh;bottom:auto;font-size:min(3cqh,5cqw);max-width:94cqw}.ch-intro .cbi-tag.club>svg{width:38px}
+  .ch-goalregel{bottom:2.4cqh;flex-direction:column;font-size:15px}
+  .ch-doek[data-scene="goal"]::after{display:block;height:20%}
+  .ch-slottekst .ch-belofte{display:grid;gap:.15em;font-size:max(17px,2.5cqh)}.ch-belofte i+i::before{display:none}
+  /* staand: de logo's in rijen boven en onder de tekst */
+  .ch-krans{inset:5cqh 7cqw 13cqh;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto 1fr auto auto;gap:3cqh 0;justify-items:center}
+  .ch-krans i{position:static;width:clamp(46px,7cqh,72px);height:clamp(46px,7cqh,72px);margin:0;transform:none}.ch-krans i:nth-child(n+9){grid-row:4}.ch-krans i:nth-child(n+13){grid-row:5}
+  .ch-slottekst b{font-size:19cqw}
+}
+
+/* ---------- de gouden schaal, gezichtjes en confetti ---------- */
+.ch-schaal{position:relative;display:inline-grid;place-items:center;width:var(--m);height:var(--m)}.ch-schaal>svg{width:100%;height:100%;filter:drop-shadow(0 10px 18px rgba(5,8,26,.45))}.ch-schaal i{position:absolute;display:grid;place-items:center}
+.ch-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ch-confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:chValt 3s linear forwards;opacity:0}
+@keyframes chValt{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ch-confetti{display:none}}
+
+/* ---------- de indelingsshow ---------- */
+.ch-ind{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.25fr);gap:28px;align-items:center;min-height:100%;padding:18px 28px;box-sizing:border-box}
+.ch-indmidden{display:grid;gap:14px;justify-items:center}
+.ch-spot{position:relative;display:grid;place-items:center;width:100%;min-height:360px;border-radius:24px;background:radial-gradient(circle at 50% 45%,rgba(251,246,241,.13),rgba(251,246,241,0) 66%)}
+.ch-regel{margin:0;min-height:1.5em;text-align:center;color:#C9D3F2}
+.ch-indtitel{display:grid;gap:4px;justify-items:center;text-align:center}.ch-indtitel span{font:700 1.9rem/1 Caveat,cursive;color:#EA9836}.ch-indtitel b{font-size:clamp(2.2rem,5vw,4.2rem);line-height:1.05;font-weight:600;text-wrap:balance}.ch-indtitel.klein b{font-size:clamp(1.7rem,3.6vw,2.8rem)}
+.ch-kaart{display:grid;justify-items:center;gap:8px;width:min(330px,100%);padding:26px 20px;border-radius:22px;box-sizing:border-box;background:#0B1029;text-align:center}
+.ch-kaart.jij{box-shadow:inset 0 0 0 3px #F26749}
+.ch-kaart b{font-size:1.45rem;line-height:1.2;font-weight:600;overflow-wrap:anywhere}.ch-kaart em{font-style:normal;color:#C9D3F2;font-size:.95rem;line-height:1.45}
+.ch-kaartlogo svg{display:block;filter:brightness(0) opacity(.86);transition:filter .45s ease}.ch-kaart.open .ch-kaartlogo svg{filter:none}
+/* donker op een lichte schijf: de vorm is ook achterin de klas te zien */
+.ch-kaartlogo{display:grid;place-items:center;box-sizing:border-box;width:180px;aspect-ratio:1;border-radius:50%;background:#83A5F2;box-shadow:0 0 0 5px rgba(131,165,242,.3);transition:background .45s ease}.ch-kaart.open .ch-kaartlogo{background:#24357A}
+.ch-plekken{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px}
+.ch-plekken li{display:flex;align-items:center;gap:11px;min-height:clamp(50px,9dvh,84px);padding:4px 14px;border-radius:12px;box-sizing:border-box;background:rgba(251,246,241,.05);min-width:0}
+.ch-plekken svg{flex:none}.ch-plekken b{flex:1;min-width:0;font-size:1.02rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-plekken small{flex:none;font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(131,165,242,.22);color:#DCE5FF}.ch-plekken small.op{background:#EA9836;color:#14224C}
+.ch-plekken .vol{background:rgba(251,246,241,.12)}.ch-plekken .jij{background:rgba(242,103,73,.3);box-shadow:inset 0 0 0 2px #F26749}
+@media(prefers-reduced-motion:no-preference){.ch-kaart{animation:chKaart .5s cubic-bezier(.16,1,.3,1)}.ch-plekken .vol{animation:chPlek .4s cubic-bezier(.16,1,.3,1)}}
+@keyframes chKaart{from{transform:translateY(40px) scale(.9);opacity:0}}@keyframes chPlek{from{transform:translateX(-26px);background:rgba(234,152,54,.65)}}
+
+/* ---------- de slotdag ---------- */
+.ch-slotdag{--rij:clamp(27px,calc((100dvh - 190px) / var(--n)),42px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:10px 26px;padding:12px 26px;align-content:start}
+.ch-sdkop{grid-column:1/-1;display:flex;align-items:center;gap:18px;min-height:50px}
+.ch-minuut{flex:none;min-width:98px;padding:4px 12px;border-radius:12px;box-sizing:border-box;background:#0B1029;text-align:center;font-size:1.8rem;line-height:1.3;font-weight:600;color:#EA9836;font-variant-numeric:tabular-nums}
+.ch-goalbalk{margin:0;font-size:1.15rem;line-height:1.4}.ch-goalbalk b{color:#FFD694}.ch-goalbalk .cb-knop{margin-left:10px}
+.ch-sdhoofd,.ch-sdrij{display:grid;grid-template-columns:36px minmax(0,1fr) 54px 60px 64px;align-items:center;gap:8px}
+.ch-sdhoofd{padding:0 12px 4px;font-size:.78rem;color:#C9D3F2}.ch-sdhoofd span:nth-child(n+3),.ch-sdrij>:nth-child(n+3){text-align:right}
+.ch-sdrijen{position:relative;height:calc(var(--n) * var(--rij))}
+.ch-sdrij{position:absolute;left:0;right:0;top:0;height:calc(var(--rij) - 3px);padding:0 12px;border-radius:9px;box-sizing:border-box;background:rgba(251,246,241,.08);transform:translateY(calc(var(--pl,0) * var(--rij)));transition:transform .7s cubic-bezier(.25,1,.5,1);font-size:.95rem;font-variant-numeric:tabular-nums}
+.ch-sdrij .pl{display:grid;place-items:center;width:27px;height:22px;border-radius:7px;font-weight:600;font-size:.85rem}
+.ch-sdrij[data-z="eerste"] .pl,.ch-sdleg .eerste{background:#EA9836;color:#14224C}.ch-sdrij[data-z="op"] .pl,.ch-sdleg .op{background:#83A5F2;color:#14224C}.ch-sdrij[data-z="neer"] .pl,.ch-sdleg .neer{background:#0B1029;box-shadow:inset 0 0 0 1.5px #83A5F2;color:#FBF6F1}
+.ch-sdrij .cl{display:flex;align-items:center;gap:9px;min-width:0}.ch-sdrij .cl b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-sdrij .cl svg{flex:none}
+.ch-sdrij .nu{color:#C9D3F2}.ch-sdrij .pt{font-weight:600;font-size:1.05rem}
+.ch-sdrij.jij,.ch-sdwed.jij{box-shadow:inset 0 0 0 2px #F26749}
+.ch-sdweds{display:grid;gap:8px;align-content:start;padding-top:21px}
+.ch-sdwed{display:grid;grid-template-columns:minmax(0,1fr) 26px 70px 26px minmax(0,1fr);align-items:center;gap:2px 8px;align-content:center;min-height:56px;box-sizing:border-box;padding:5px 12px;border-radius:12px;background:rgba(11,16,41,.6);font-size:.92rem}.ch-sdwed small:empty{display:none}
+.ch-sdwed>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-sdwed>span:first-child{text-align:right}.ch-sdwed>b{text-align:center;font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums}
+.ch-sdwed small{grid-column:1/-1;min-height:1.3em;text-align:center;font-size:.8rem;color:#C9D3F2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-sdleg{grid-column:1/-1;list-style:none;display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;font-size:.82rem;color:#C9D3F2}.ch-sdleg li{display:flex;align-items:center;gap:7px}.ch-sdleg i{width:16px;height:14px;border-radius:4px}
+@media(prefers-reduced-motion:no-preference){.ch-sdwed.raak{animation:chRaak 1.6s ease-out}.ch-sdrij.stijgt{animation:chStijgt 1.4s ease-out}}
+@media(prefers-reduced-motion:reduce){.ch-sdrij{transition:none}}
+@keyframes chRaak{from{background:#F26749}}@keyframes chStijgt{from{background:rgba(131,165,242,.75)}}
+.ch-huldig{position:relative;display:grid;justify-items:center;align-content:center;gap:10px;min-height:100%;padding:16px 20px;box-sizing:border-box;text-align:center;overflow:hidden}
+.ch-huldig>*{position:relative}.ch-huldig>.ch-confetti,.ch-huldig>.ch-stralen{position:absolute}
+.ch-stralen{inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 42%,rgba(234,152,54,.13) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle at 50% 42%,#000,transparent 58%);mask:radial-gradient(circle at 50% 42%,#000,transparent 58%)}
+.ch-huldig h3{margin:0;font-size:clamp(2rem,6vw,4.4rem);line-height:1.05;font-weight:600;outline:none;text-wrap:balance}
+.ch-ploeg{display:flex;align-items:end;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:-34px;max-width:1040px}
+.ch-gz{display:grid;place-items:center;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 4px var(--k),0 0 0 6px #FBF6F1;margin:6px}.ch-gz svg{display:block}
+.ch-hsfeit{margin:4px 0 0;font-size:1.1rem}.ch-hsop{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 9px;margin:0;color:#C9D3F2}.ch-hsop b{color:#FBF6F1;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.ch-hsschaal{animation:chSchaal .9s cubic-bezier(.16,1,.3,1)}.ch-ploeg .ch-gz{animation:chHup .5s ease-in-out infinite alternate}.ch-ploeg .ch-gz:nth-child(2n){animation-delay:-.27s}.ch-ploeg .ch-gz:nth-child(3n){animation-delay:-.4s}}
+@keyframes chSchaal{from{transform:translateY(120px) scale(.5);opacity:0}}@keyframes chHup{to{transform:translateY(-9px)}}
+
+@media(max-width:820px){
+  .ch-kop{padding:8px 12px}.ch-knoppen{display:contents}.ch-eigen{order:3;width:100%}.ch-eigen:empty{display:none}.ch-trailer .ch-eigen{order:0;width:auto;margin-left:auto}.ch-div{flex:1 1 150px;min-width:0}.ch-div select{width:100%;max-width:none}.ch-eigen [data-chdoe="tempo"]{display:none}
+  .ch-kop .cb-knop{min-height:44px;padding:0 12px;font-size:.82rem}.ch-kop [data-chdoe="vol"]{display:none}
+  .ch-ind{grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding:10px 14px}.ch-spot{min-height:300px}.ch-plekken{gap:6px}.ch-plekken li{min-height:40px;padding:3px 8px;gap:7px}.ch-plekken b{font-size:.8rem}.ch-plekken small{display:none}
+  .ch-kaart{padding:18px 16px}.ch-kaartlogo{width:142px}.ch-kaartlogo svg{width:98px;height:98px}
+  .ch-slotdag{--rij:31px;grid-template-columns:minmax(0,1fr);padding:10px 12px}.ch-sdkop{position:sticky;top:0;z-index:2;background:#14224C;gap:12px;min-height:64px}.ch-minuut{min-width:82px;font-size:1.4rem}.ch-goalbalk{font-size:.95rem}
+  .ch-sdhoofd,.ch-sdrij{grid-template-columns:30px minmax(0,1fr) 38px 44px 46px;gap:5px}.ch-sdhoofd{padding:0 8px 4px}.ch-sdrij{padding:0 8px;font-size:.86rem}.ch-sdweds{padding-top:4px}.ch-ploeg{margin-top:-20px;gap:2px}
+  /* je eigen wedstrijd boven de stand, de uitleg van de kleuren er direct onder, dan de andere wedstrijden */
+  .ch-sdweds{display:contents}.ch-sdwed{order:4}.ch-sdwed.jij{order:1}.ch-sdstand{order:2}.ch-sdleg{order:3}.ch-slot .ch-eigen{flex-wrap:nowrap}
+  .ch-ploeg{max-width:340px}.ch-ploeg .ch-gz:not(.held) svg{width:42px;height:42px}.ch-ploeg .held{order:-1;margin:6px 110px}
+}
+@media(min-width:821px) and (max-height:800px){.ch-hsschaal .ch-schaal{--m:150px!important}.ch-sdweds{gap:6px}.ch-sdwed{padding:4px 12px}.ch-slotdag{gap:6px 26px;padding:8px 26px}}
+/* het digibord: alles groter, zodat je het achterin de klas leest */
+@media(min-width:1600px) and (min-height:850px){.ch-startkaart,.ch-ind,.ch-slotdag,.ch-huldig{zoom:1.4}.ch-ind .ch-startkaart{zoom:1}.ch-slotdag{--rij:clamp(27px,calc((100dvh / 1.4 - 182px) / var(--n)),42px)}.ch-plekken li{min-height:clamp(50px,6.4dvh,84px)}}

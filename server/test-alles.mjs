@@ -27,7 +27,7 @@ if (mag.indexOf(staat) < 0) fouten.push("LATER_V in clubbaas.js is " + staat + "
 const versie = (/VERSIE = "(v\d+)"/.exec(lees("sw.js").toString()) || [])[1]; if (!versie) fouten.push("sw.js heeft geen VERSIE");
 
 const tests = [["kalender", "server/test-clubbaas.mjs"], ["vragen en bewaking", "server/test-clubbaas-vragen.mjs"], ["Teambaas", "server/test-teambaas.mjs"], ["motor", "server/test-clubbaas-motor.mjs"], ["seizoen", "server/test-clubbaas-seizoen.mjs"]]
-  .concat(readdirSync(path.join(wortel, "server")).filter(f => f === "test-clubbaas-uitleg.mjs").map(f => ["uitleg en eregalerij", "server/" + f]));
+  .concat(readdirSync(path.join(wortel, "server")).filter(f => f === "test-clubbaas-uitleg.mjs").map(f => ["uitleg en eregalerij", "server/" + f]), [["tip, tussenstappen en clubboek", "server/test-clubbaas-boek.mjs"], ["atelier", "server/test-clubbaas-atelier.mjs"], ["atelier met de server", "server/test-clubbaas-atelier-server.mjs"]]);
 await Promise.all(tests.map(async ([naam, f]) => {
   const t = Date.now(), r = await draai([f]); console.log((r.code ? "FOUT  " : "goed  ") + naam + " (" + Math.round((Date.now() - t) / 1000) + " s)");
   if (r.code) fouten.push(naam + ":\n" + r.uit.trim().split("\n").slice(-12).map(x => "    " + x.slice(0, 240)).join("\n"));

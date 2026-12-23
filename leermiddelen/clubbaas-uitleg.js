@@ -33,7 +33,7 @@
   var REGEL = [
     /* [wat er gebeurde, effect in goals] in dezelfde volgorde als C.TEGEN. Gemeten door dezelfde
        wedstrijden met en zonder de regel te spelen; het effect is klein, dus deze oorzaak staat zelden bovenaan */
-    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06]
+    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06], ['om de diepe linie heen', 0.1]
   ];
   var GRENS = 0.1;   /* wat minder dan een tiende goal scheelt, noemen we niet */
   function thuisV(w){ return w.vriend ? 0 : R.thuisVoordeel((w.thuis && w.thuis.stadion) || 1); }
@@ -53,7 +53,7 @@
     var s = w && w.sim;
     return !!(s && s.motor && s.xg && s.score && s.tactiek && s.elf && [0, 1].every(function(k){ return s.elf[k] && s.elf[k].length === 11 && s.elf[k].every(function(x){ return x.kw > 0 && x.fit != null && x.pf > 0; }); }));
   }
-  function regelsVan(a, d){ var uit = []; C.TEGEN.forEach(function(x, i){ if (REGEL[i] && C.tegenRegels(a, d).indexOf(x) >= 0) uit.push(REGEL[i]); }); return uit; }
+  function regelsVan(a, d, v){ var uit = [], nu = C.tegenRegels(a, d, v); C.TEGEN.forEach(function(x, i){ if (REGEL[i] && nu.indexOf(x) >= 0) uit.push(REGEL[i]); }); return uit; }
   /* de oorzaken voor ploeg k, de grootste eerst. d: verwacht verschil in goals (plus: in het voordeel van ploeg k). ik: spreek ploeg k
      aan met jullie; anders met de clubnamen. */
   function oorzaken(w, k, ik){
@@ -75,7 +75,7 @@
     }
     /* plan tegen plan: sinds motorversie 8 tellen de regels 'sterk tegen' */
     if ((sim.motor.v || 4) >= 8){
-      var tk = [C.tactiek(sim.tactiek[0]), C.tactiek(sim.tactiek[1])], mijn = regelsVan(tk[k], tk[o]), hun = regelsVan(tk[o], tk[k]), som = function(l){ return l.reduce(function(a, x){ return a + x[1]; }, 0); }, dp = som(mijn) - som(hun);
+      var tk = [C.tactiek(sim.tactiek[0]), C.tactiek(sim.tactiek[1])], mv = sim.motor.v || 4, mijn = regelsVan(tk[k], tk[o], mv), hun = regelsVan(tk[o], tk[k], mv), som = function(l){ return l.reduce(function(a, x){ return a + x[1]; }, 0); }, dp = som(mijn) - som(hun);
       if (mijn.length + hun.length){
         var beste = mijn.map(function(x){ return [x, x[1], k]; }).concat(hun.map(function(x){ return [x, -x[1], o]; })).filter(function(x){ return x[1] * dp > 0; }).sort(function(a, b){ return Math.abs(b[1]) - Math.abs(a[1]); })[0];
         if (beste) erbij('plan', dp, 'Plan tegen plan: ' + (beste[2] === k ? wij : zij) + (beste[0][1] > 0 ? (beste[2] === k && ww ? ' vonden' : ' vond') + ' ruimte' : (beste[2] === k && ww ? ' liepen' : ' liep') + ' vast') + ' <b>' + beste[0][0] + '</b>.', dp < 0 ? 'Kijk bij Opstelling wat sterk is tegen het plan van je volgende tegenstander.' : 'Bewaar deze tactiek voor een tegenstander die net zo speelt.');
@@ -190,19 +190,31 @@
   /* ---------- 3. fitheid vooruit ----------
      Dezelfde regels als de server: C.fitNu voor het herstel en de kosten van een wedstrijd uit speelMotor (moeKost). Wie gewisseld
      wordt betaalt toch de volle prijs, dus de elf die begint betaalt altijd alles. */
-  function moeKost(tk, geheim){ var t = C.tactiek(tk); return Math.round(R.moe[t.druk] * C.TKM.moeTempo[t.tempo] * (t.linie === 'hoog' ? 1.05 : 1) * (t.dekking === 'man' ? 1.15 : 1)) + (geheim ? 2 : 0); }
+  function moeKost(tk, geheim, stukken){ return C.wedMoe(tk, stukken, 90, geheim); }
+  /* (2.3) moeheid per gespeelde minuut: wat de wedstrijd zeker kost (een wijziging die altijd in de rust gebeurt telt mee), en wat hij hoogstens
+     kost als een voorwaarde uitkomt: omschakelen in de rust bij voor, gelijk of achter, en plan B na een uur */
+  function moeRuim(tk, o){
+    var t = C.tactiek(tk), ru = o.rust, na = ru && ru.tk ? Object.assign({}, t, ru.tk) : null, zeker = na && ru.als === 'altijd' ? [{ m: 46, tk: na }] : [], kost = moeKost(t, o.geheim, zeker), meest = kost;
+    if (na && ru.als !== 'altijd') meest = Math.max(meest, moeKost(t, o.geheim, [{ m: 46, tk: na }]));
+    if (t.planB === 'aanvallen' || t.planB === 'beide') (na ? [t, na] : [t]).forEach(function(x, i){
+      if (!i && zeker.length) return;
+      meest = Math.max(meest, moeKost(t, o.geheim, (i ? [{ m: 46, tk: na }] : []).concat([{ m: 60, tk: Object.assign({}, x, { stijl: 'aanvallend', tempo: 'snel' }) }])));
+    });
+    return { kost: kost, extra: meest - kost };
+  }
   function herstelVan(s, o){ return s.herst || (o.medisch ? R.medischHerstel[o.medisch] : 0) || 1; }
   function alsNu(s, o){ return { fit: s.fit, fitT: s.fitT || o.nu, herst: herstelVan(s, o) }; }
-  /* spelers: de selectie. elf: elf id's. wedstrijden: tijdstippen, of { t, uit: true }. o: { nu, medisch, geheim, tactiekUit }.
-     Op de pagina is s.fit de fitheid van nu (geen fitT); op de server die van fitT. Geeft per wedstrijd { t, gem, moe, per }. */
+  /* spelers: de selectie. elf: elf id's. wedstrijden: tijdstippen, of { t, uit: true }. o: { nu, medisch, geheim, tactiekUit, perMinuut, rust }.
+     perMinuut: vanaf seizoen 2 telt elke tactiek voor de minuten dat hij gespeeld is. rust: { als, tk }, wat er in de rust verandert.
+     Op de pagina is s.fit de fitheid van nu (geen fitT); op de server die van fitT. Geeft per wedstrijd { t, gem, moe, per, extra }. */
   function fitVooruit(spelers, elf, tactiek, wedstrijden, o){
     o = Object.assign({ nu: Date.now() }, o || {});
     var per = {}; (spelers || []).forEach(function(s){ if (elf.indexOf(s.id) >= 0) per[s.id] = alsNu(s, o); });
     var ids = Object.keys(per);
     return (wedstrijden || []).slice(0, 3).map(function(x){
-      var t = typeof x === 'number' ? x : x.t, nu = {}, kost = moeKost(x.uit && o.tactiekUit ? o.tactiekUit : tactiek, o.geheim);
+      var t = typeof x === 'number' ? x : x.t, nu = {}, tkW = x.uit && o.tactiekUit ? o.tactiekUit : tactiek, mr = o.perMinuut ? moeRuim(tkW, o) : { kost: moeKost(tkW, o.geheim), extra: 0 }, kost = mr.kost;
       ids.forEach(function(id){ var s = per[id], f = C.fitNu(s, t); nu[id] = f; s.fit = Math.max(0, f - kost); s.fitT = t; });
-      return { t: t, gem: Math.round(gem(ids.map(function(id){ return nu[id]; }))), moe: ids.filter(function(id){ return nu[id] < 70; }).length, per: nu };
+      return { t: t, gem: Math.round(gem(ids.map(function(id){ return nu[id]; }))), moe: ids.filter(function(id){ return nu[id] < 70; }).length, per: nu, extra: mr.extra };
     });
   }
   function kanSpelen(s, t){ return !s.geschorst && !((s.blessure || 0) > t) && !((s.academie || 0) > t); }
@@ -230,6 +242,7 @@
     var n = rust ? rust.wissels.length : 0, som = function(l){ return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1]; }, kort = function(s){ return esc(String(s.naam).split(' ').slice(1).join(' ') || s.naam); };
     return '<section class="cu-fit" aria-label="Fitheid vooruit"><div class="cu-fitkop"><b>Fitheid vooruit</b><span>als deze elf steeds begint</span></div><ol>' + lijst.map(function(x){
       return '<li class="' + fitSoort(x.gem) + '"><span>' + dagKort(x.t) + '</span><b>' + x.gem + '%</b><i aria-hidden="true"><u style="width:' + x.gem + '%"></u></i>' + (x.moe ? '<small>' + x.moe + (x.moe === 1 ? ' speler moe' : ' spelers moe') + '</small>' : '<small>iedereen fit</small>') + '</li>'; }).join('') + '</ol>' +
+      (lijst[0].extra >= 3 ? '<p class="cb-klein" style="margin:6px 0 0">Schakel je tijdens de wedstrijd om, dan kan die wedstrijd tot ' + lijst[0].extra + ' punten fitheid extra kosten.</p>' : '') +
       (n ? '<div class="cu-rust"><button type="button" class="cb-knop cb-oker cb-smal" data-curust="1">Laat de moeste ' + ({ 1: 'speler', 2: 'twee', 3: 'drie' }[n] || n) + ' rusten</button><span>' + som(rust.wissels.map(function(q){ return kort(q['in']) + ' voor ' + kort(q.uit); })) + '</span></div>' : '') + '</section>';
   }
 
@@ -239,7 +252,7 @@
   function dag(t){ var d = new Date(t); return d.getUTCDate() + ' ' + MND[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   function gezicht(naam, maat, pos, o){
     var kit = o && (typeof o.tenue === 'function' ? o.tenue(naam, pos) : o.tenue);
-    return '<span class="cb-gz" style="--ring:' + (C.POSKLEUR[pos] || '#83A5F2') + '">' + (g.AVATAR ? (kit ? C.gezichtTenue(naam, maat, kit) : g.AVATAR.svg(naam, maat)) : '') + '</span>';
+    return '<span class="cb-gz" style="--ring:' + (C.POSKLEUR[pos] || '#83A5F2') + '">' + (g.AVATAR ? (kit ? C.gezichtTenue(naam, maat, kit, true) : g.AVATAR.svg(naam, maat)) : '') + '</span>';
   }
   function achternaam(n){ return String(n).split(' ').slice(1).join(' ') || n; }
   function tel(n, een, meer){ return n + ' ' + (n === 1 ? een : meer); }

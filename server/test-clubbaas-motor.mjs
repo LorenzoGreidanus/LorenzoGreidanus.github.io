@@ -116,11 +116,14 @@ if (anders === MOTOR){
     const echt = MOTOR.wedstrijd;
     for (let vNu = MOTOR.VERSIE; vNu <= NIEUWST; vNu++){
       MOTOR.wedstrijd = o => echt(Object.assign({}, o, { v: vNu }));
-      const N = 300, F = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2"], tel = { goals: 0, xg: 0, gelijk: 0, thuis: 0, linie: {} };
+      /* vanaf versie 11 met alle formaties: met deze vier alleen vallen er iets meer goals dan gemiddeld */
+      const N = 300, F = vNu >= 11 ? Object.keys(C.FORMATIES) : ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2"], F2 = i => vNu >= 11 ? F[(i * 5 + Math.floor(i / 13)) % F.length] : F[(i >> 2) % 4], tel = { goals: 0, xg: 0, gelijk: 0, thuis: 0, linie: {}, ver: 0, kopVer: 0, pen: 0 };
       for (let i = 0; i < N; i++){
-        const x = speelMotor(club("Rood", F[i % 4], 70, 50000 + i), club("Blauw", F[(i >> 2) % 4], 70, 90000 + i), C.hash("p" + i), C.REGELS.thuisVoordeel(1));
+        const x = speelMotor(club("Rood", F[i % F.length], 70, 50000 + i), club("Blauw", F2(i), 70, 90000 + i), C.hash("p" + i), C.REGELS.thuisVoordeel(1));
         tel.goals += x.score[0] + x.score[1]; tel.xg += x.xg[0] + x.xg[1]; if (x.score[0] === x.score[1]) tel.gelijk++; if (x.score[0] > x.score[1]) tel.thuis++;
-        x.momenten.forEach(e => { if (e.s === "goal"){ const q = x.elf[e.k][e.sp].pos; tel.linie[q] = (tel.linie[q] || 0) + 1; } });
+        x.momenten.forEach(e => {
+          if (e.pad && !e.blok){ const dx = Math.abs(e.pad[0][0] - (e.k ? 0 : 100)) * 1.05, dy = Math.abs(e.pad[0][1] - 50) * 0.68; if (e.kop && Math.hypot(dx, dy) > 20.5) tel.kopVer++; if (e.s === "goal" && (dx > 16.5 || dy > 20.16)) tel.ver++; if (e.sh === "pen") tel.pen++; }
+          if (e.s === "goal"){ const q = x.elf[e.k][e.sp].pos; tel.linie[q] = (tel.linie[q] || 0) + 1; } });
       }
       const g = tel.goals / N, xg = tel.xg / N, d = 100 * tel.gelijk / N;
       klopt(g >= 2.5 && g <= 3.1, "versie " + vNu + ", doelpunten per wedstrijd: " + g.toFixed(2) + ", hoort tussen 2,5 en 3,1");
@@ -128,9 +131,33 @@ if (anders === MOTOR){
       klopt(Math.abs(xg - g) <= 0.45, "verwachte goals " + xg.toFixed(2) + " passen niet bij de doelpunten " + g.toFixed(2));
       console.log("balans versie " + vNu + ": " + N + " gelijke wedstrijden, " + g.toFixed(2) + " goals, " + xg.toFixed(2) + " verwacht, " + d.toFixed(0) + "% gelijk, thuis wint " + (100 * tel.thuis / N).toFixed(0) + "% (" + sec() + ")");
       const deel = q => Math.round(100 * (tel.linie[q] || 0) / Math.max(1, tel.goals));
-      if (vNu >= 11) klopt(deel("MID") >= 22 && deel("MID") <= 48, "goals van middenvelders: " + deel("MID") + "%, hoort in versie 11 tussen 22 en 48% (vier formaties samen)");
+      if (vNu >= 11) klopt(deel("MID") >= 22 && deel("MID") <= 55, "goals van middenvelders: " + deel("MID") + "%, hoort in versie 11 tussen 22 en 55% (alle formaties samen; veel formaties hebben meer middenvelders dan aanvallers)");
+      /* (versie 11) een kopbal van ver hoort niet voor te komen. Gemeten: ongeveer 19% van de goals van buiten de zestien en 0,28 strafschop per wedstrijd */
+      /* (versie 11) na een steekbal schiet niemand van ver, ook niet bij de ploeg die het diepst staat en de meeste ruimte voor zich heeft */
+      if (vNu >= 11){ let al = 0, ver = 0; const bus = C.PLANNEN.filter(p => p[0] === "bus")[0][3];
+        for (let i = 0; i < 40; i++) MOTOR.wedstrijd({ C, zaad: C.hash("bus" + i), formatie: ["5-4-1", "4-3-3"], tk: [bus, {}], clubs: ["a", "b"], ploeg: [{}, {}], bank: [[], []], elf: ["5-4-1", "4-3-3"].map(f => C.plekken(f).map((p, j) => ({ naam: "S" + j, pos: p.pos, kw: 70, fit: 90, pf: 1 }))) }).MO.ev.forEach(e => { if (e.s === "schot" && e.uit && e.sh === "alleen"){ al++; if (e.gd > 20) ver++; } });
+        klopt(al >= 30 && ver === 0, "steekballen bij Bus parkeren in 5-4-1: " + ver + " van de " + al + " schoten van meer dan 20 m"); }
+      /* (versie 11) geen steekbal en geen voorgezette vrije trap naar iemand die al buitenspel staat, de keeper speelt niet kort uit met een
+         tegenstander bij hem of bij de baan van de bal, en een strafschop of directe vrije trap heeft geen aangever */
+      if (vNu >= 11){ let steek = 0, vrij = 0, mis = 0, kort = 0, vol = 0, aang = 0; const fm = Object.keys(C.FORMATIES), pl = C.PLANNEN.map(p => p[3]);
+        for (let i = 0; i < 60; i++){
+          const f2 = [fm[i % fm.length], fm[(i * 5 + 3) % fm.length]], V = MOTOR.wedstrijd({ C, zaad: C.hash("bsp" + i), formatie: f2, tk: [pl[i % pl.length], pl[(i * 2 + 1) % pl.length]], clubs: ["a", "b"], ploeg: [{}, {}], bank: [[], []], elf: f2.map(f => C.plekken(f).map((p, j) => ({ naam: "S" + j, pos: p.pos, kw: 70, fit: 90, pf: 1 }))) }), O = V.MO;
+          V.kansen.forEach(x => { if ((x.sh === "pen" || (x.sh === "vrij" && !x.kop)) && x.as >= 0) aang++; });
+          const plek = (b, k, j) => [O.PX[b * 22 + k * 11 + j] * 1.05, O.PY[b * 22 + k * 11 + j] * 0.68], diep = (k, x) => k ? 105 - x : x;
+          O.ev.forEach((e, n) => {
+            if (e.s !== "pass" || e.naar < 0) return; const b = Math.max(0, Math.round(e.t / 0.05) - 1), o = 1 - e.k, tegen = [];
+            for (let j = 0; j < 11; j++) if (!(O.FL[b * 22 + o * 11 + j] & 8)) tegen.push([j, ...plek(b, o, j)]);
+            const isSteek = n > 0 && O.ev[n - 1].s === "steek" && O.ev[n - 1].t === e.t && e.nk === e.k, isVrij = e.nk === e.k && e.hoog === 0.8 && !O.ev.slice(Math.max(0, n - 40), n).some(q => q.s === "hoek" && e.t - q.t < 6) && !O.ev.slice(n + 1, n + 3).some(q => q.s === "voorzet" && q.t === e.t);
+            if (isSteek || isVrij){ if (isSteek) steek++; else vrij++; const l = tegen.map(q => diep(e.k, q[1])).sort((x, y) => y - x), grens = Math.max(l[1], diep(e.k, O.BX[b] * 1.05), 52.5); if (diep(e.k, plek(b, e.k, e.naar)[0]) > grens + 0.5) mis++; }
+            const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0);
+            if (f2[e.k] && C.plekken(f2[e.k])[e.i].pos === "KEE" && d < 34.5 && !e.hoog){ kort++; if (tegen.some(q => { const u = Math.max(0, Math.min(1, ((q[1] - e.x0) * (e.x1 - e.x0) + (q[2] - e.y0) * (e.y1 - e.y0)) / (d * d))); return q[0] > 0 && Math.hypot(q[1] - e.x0 - u * (e.x1 - e.x0), q[2] - e.y0 - u * (e.y1 - e.y0)) < 4.5; })) vol++; }
+          });
+        }
+        klopt(steek >= 60 && vrij >= 40 && mis === 0, "passes naar buitenspel: " + mis + " bij " + steek + " steekballen en " + vrij + " vrije trappen");
+        klopt(kort >= 200 && vol === 0, "de keeper speelt kort uit langs een tegenstander: " + vol + " van de " + kort + " keer"); klopt(aang === 0, "strafschoppen of directe vrije trappen met een aangever: " + aang); }
+      if (vNu >= 11){ const v = 100 * tel.ver / tel.goals, p = tel.pen / N; klopt(tel.kopVer <= 6, "kopballen van meer dan 20 m: " + tel.kopVer + " in " + N + " wedstrijden"); klopt(v >= 12 && v <= 25, "goals van buiten de zestien: " + v.toFixed(0) + "%, hoort tussen 12 en 25%"); klopt(p <= 0.45, "strafschoppen per wedstrijd: " + p.toFixed(2)); console.log("versie " + vNu + ": " + v.toFixed(0) + "% van de goals van buiten de zestien, " + tel.kopVer + " kopballen van ver, " + p.toFixed(2) + " strafschop per wedstrijd"); }
       console.log("goals per linie: aanval " + deel("AAN") + "%, middenveld " + deel("MID") + "%, verdediging " + deel("VER") + "%");
-      /* tien punten beter: om en om thuis en uit. Gemeten over 1500 wedstrijden per versie: 56% winst in versie 10 en 59% in versie 11; bij 120 wedstrijden is de toevallige afwijking 4,5% */
+      /* tien punten beter: om en om thuis en uit. Gemeten over 1500 wedstrijden per versie: 56% winst in versie 10; versie 11 zit rond 60%; bij 120 wedstrijden is de toevallige afwijking 4,5% */
       const M = 120; let win = 0, verlies = 0;
       for (let i = 0; i < M; i++){
         const s = club("Sterk", "4-3-3", 76, 1500 + i), z = club("Zwak", "4-3-3", 66, 1900 + i), k = i % 2, x = speelMotor(k ? z : s, k ? s : z, C.hash("sterk:" + i), C.REGELS.thuisVoordeel(1)).score, v2 = x[k] - x[1 - k];

@@ -505,8 +505,11 @@ async function verdeel(req, env, ctx){
         if (m && typeof m === "object") zet.markt = { div: +m.div || 0, open: !!m.open, tot: +m.tot || 0, weg: m.weg ? 1 : 0 };
         if (b && typeof b === "object") zet.beker = { dag: String(b.dag || "").slice(0, 10), uur: +b.uur || 0, min: +b.min || 0, weg: b.weg ? 1 : 0 };
         const u = opdr && opdr.update;
-        if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0, deel: u.deel ? String(u.deel).slice(0, 12) : undefined };
-        if (!zet.markt && !zet.beker && !zet.update) return json({ fout: "geen opdracht" }, 400);
+        if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0, deel: u.deel ? String(u.deel).slice(0, 12) : undefined, hype: u.hype ? String(u.hype).slice(0, 12) : undefined };
+        /* (2.4) de tip van de docent */
+        const tip = opdr && opdr.tip;
+        if (tip && typeof tip === "object"){ zet.tip = { vak: String(tip.vak || "").slice(0, 8), tp: String(tip.tp || "").slice(0, 40), reden: String(tip.reden || "").slice(0, 200), weg: tip.weg ? 1 : 0, delen: tip.delen ? String(tip.delen).slice(0, 8) : undefined }; zet.origin = url.origin; }
+        if (!zet.markt && !zet.beker && !zet.update && !zet.tip) return json({ fout: "geen opdracht" }, 400);
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
       }
       /* (2.0) een apparaat aanmelden voor een melding als er iets misgaat met een speelronde */
@@ -528,7 +531,7 @@ async function verdeel(req, env, ctx){
         let opdr; try { opdr = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
         const id = String((opdr && opdr.id) || "");
         if (!id || id.length > 80 || /^bot:/.test(id)) return json({ fout: "geen club" }, 400);
-        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam", "marktUit"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
+        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam", "embleemTekst", "marktUit"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/beheer-zet", { method: "POST", body: JSON.stringify(zet) });
       }
       if (bm[1] === "mededeling"){

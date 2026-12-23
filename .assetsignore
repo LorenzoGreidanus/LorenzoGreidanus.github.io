@@ -25,3 +25,12 @@ _*.html
 # wrangler dev struikelde ook over een tijdelijk bestand in graft/.cache
 graft/
 .trail/
+# losse notities en proefbestanden in de hoofdmap: nooit op de site
+PLAN-*.md
+VRAGEN-*.md
+HANDOVER-*.md
+n1.txt
+.mcp.json
+.ignore
+privacybijsluiter.html
+logo/voorstel/

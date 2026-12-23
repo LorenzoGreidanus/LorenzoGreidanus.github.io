@@ -49,6 +49,16 @@ function kalender(){
     klopt(C.bekerNetGeweest(x + 30000), "de klok herkent de bekerronde van " + dag(x) + " niet");
   });
   Object.keys(C.BEKERANDERS).filter(d => d >= dag(van)).forEach(d => klopt(bek.some(x => dag(x) === d), "afwijkende bekertijd op " + d + " valt niet op een bekerronde"));
+  /* de beker van een seizoen begint niet voor dat seizoen, en past met zeven rondes (tot 128 clubs) voor het einde */
+  C.SEIZOENEN.filter(s => s.nr > 1).forEach(s => {
+    const wissel = Date.parse(C.SEIZOENEN[s.nr - 2].tot + "T12:01:00Z") - 2 * 864e5, l = []; C.zetVanaf(C.seizoenVanaf(s.nr));
+    for (let x = C.volgendeBeker(wissel), i = 0; i < 7; i++, x = C.volgendeBeker(x + 60000)) l.push(x);
+    klopt(dag(l[0]) >= s.van, "de beker van seizoen " + s.nr + " begint te vroeg: " + dag(l[0]));
+    klopt(dag(l[6]) <= s.tot, "de bekerfinale van seizoen " + s.nr + " is te laat: " + dag(l[6]));
+    if (s.nr === 2){ klopt(dag(l[0]) === "2027-03-05" && dag(l[6]) === "2027-04-16", "beker seizoen 2: " + l.map(dag).join(" ")); klopt(!C.bekerNetGeweest(Date.UTC(2027, 1, 19, 11, 1)), "de klok speelt toch een beker op 19 februari"); }
+    C.zetVanaf(0);
+  });
+  klopt(C.gesprekNu(Date.UTC(2027, 2, 1, 12)) === null && (C.gesprekNu(Date.UTC(2027, 2, 8, 12)) || {}).id === "g-2027-02-seizoen", "het gesprek na seizoen 1 hoort op 8 maart te beginnen");
   /* Kerstbeker: alleen in de kerstvakantie, op gewone speeldagen */
   const kerst = C.VAKANTIES.filter(v => v[2] === "kerst")[0], kd = kerst ? C.kerstDagen(kerst) : [];
   kd.forEach(x => klopt(dag(x) >= kerst[0] && dag(x) < kerst[1] && uur(x) === "12.00", "Kerstbeker buiten de vakantie of niet om 12.00 uur: " + dag(x)));

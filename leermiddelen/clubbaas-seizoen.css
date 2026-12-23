@@ -1,0 +1,71 @@
+/* Clubbaas: Jouw seizoen en Volg een talent (clubbaas-seizoen.js laadt dit bestand). Het venster is altijd donker, net als het
+   seizoensoverzicht en de jeugddag: vaste vlakken met de merkkleuren. */
+.cb-szov.cs-aan{width:min(860px,calc(100% - 24px))}
+/* het filmpje groeit mee op een groot scherm, tot de hoogte op is */
+.cb-szov.cs-film{width:min(1200px,calc(100% - 24px),max(860px,calc((100dvh - 290px)*1.544 + 48px)))}
+.cs .cs-kop{margin:0 0 10px}.cs-kop:focus,.cs-uit:focus,.cs-talent h2:focus{outline:none}
+.cs-wacht{margin:0;padding:60px 0;text-align:center;color:#C9D3F2}
+.cs-stippen{display:flex;gap:5px;margin:0 0 10px}
+.cs-stip{flex:1;height:5px;border-radius:3px;background:rgba(251,246,241,.22);overflow:hidden}.cs-stip i{display:block;width:0;height:100%;background:#EA9836}.cs-stip.af i{width:100%}
+/* het doek heeft de vorm van het veld en past met de knoppen op een scherm van 768 hoog. Maten in cqw: alles schaalt mee */
+.cs-doek{position:relative;container-type:inline-size;width:min(100%,calc((100dvh - 290px)*1.544));aspect-ratio:105/68;margin:0 auto;border-radius:14px;overflow:hidden;background:#0B1029;box-shadow:0 0 0 2px rgba(131,165,242,.35)}
+.cs-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;padding:4cqw;text-align:center;color:#FBF6F1;background:radial-gradient(ellipse 70% 80% at 50% 45%,#204ECF,#14224C 62%,#0B1029)}
+.cs-t h3{margin:0;font:600 8.6cqw/1.05 Poppins,sans-serif;color:#FBF6F1;overflow-wrap:anywhere}.cs-t h3 small{font-size:.5em;font-weight:500;color:#C9D3F2}
+.cb-szov .cs-t p{margin:0;font:500 3.2cqw/1.3 Poppins,sans-serif;color:#C9D3F2}.cb-szov .cs-t .cs-hand{font:600 6cqw/1 Caveat,cursive;color:#EA9836}
+.cs-logo svg{display:block;width:21cqw;height:21cqw}
+.cs-goal{padding:0;background:none}.cs-goal .kr-film{display:block;width:100%;height:100%;margin:0}.cs-goal .kr-filmvak{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}.cs-goal figcaption{display:none}
+.cs-goal .kr-filmlabel{font-size:max(12px,1.9cqw);left:1.4cqw}.cs-goal .balkboven .kr-filmlabel{top:auto;bottom:1.4cqw}.cs-goal .balkonder .kr-filmlabel{top:1.4cqw}
+.cs-goal .kr-filmnaam{font:600 3.1px Poppins,sans-serif;fill:#FBF6F1;stroke:#0B1029;stroke-width:.8;paint-order:stroke;stroke-linejoin:round}
+/* de scorebalk: logo's, namen en de stand */
+.cs-balk{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;height:7.4cqw;background:rgba(11,16,41,.88)}.balkonder .cs-balk{top:auto;bottom:0}
+.cs-balk span{display:flex;align-items:center;gap:1.2cqw;min-width:0;padding:0 1.6cqw}.cs-balk span:first-child{flex-direction:row-reverse}
+.cs-balk svg{flex:none;display:block;width:5.4cqw;height:5.4cqw}.cs-balk i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 max(12px,2.3cqw)/1.2 Poppins,sans-serif;color:#FBF6F1}
+.cb-szov .cs-balk b{display:grid;place-items:center;min-width:14cqw;font:600 4.4cqw/1 Poppins,sans-serif;font-variant-numeric:tabular-nums;color:#FBF6F1;background:#204ECF}.cb-szov .cs-balk b.nieuw{color:#14224C;background:#EA9836}
+.cs-held{flex-direction:row;gap:6cqw;text-align:left}.cs-held>div:last-child{min-width:0}
+.cs-gz{flex:none;width:32cqw;height:32cqw;border-radius:50%;background:#FBF6F1;box-shadow:0 0 0 1.2cqw var(--ring),0 0 0 1.8cqw #FBF6F1}.cs-gz svg{display:block;width:100%;height:100%;border-radius:50%}
+.cs-held h3{font-size:6.4cqw;margin:.6cqw 0 1cqw}.cb-szov .cs-t .cs-getal{font-size:4cqw;color:#FBF6F1}.cb-szov .cs-t .cs-getal b{font:600 10cqw/1 Poppins,sans-serif;color:#EA9836}
+.cs-bord{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4cqw;align-items:center;width:100%;margin-top:3cqw}
+.cs-bord span{display:grid;justify-items:center;gap:1.6cqw;min-width:0}.cs-bord svg{display:block;width:17cqw;height:17cqw}.cb-szov .cs-bord b{font:600 3cqw/1.2 Poppins,sans-serif;color:#C9D3F2;overflow-wrap:anywhere}.cb-szov .cs-bord .mijn b{color:#FBF6F1}
+.cs-bord strong{font:600 14cqw/1 Poppins,sans-serif;color:#FBF6F1;font-variant-numeric:tabular-nums;white-space:nowrap}.cs-bord strong i{font-style:normal;color:#EA9836;margin:0 1.4cqw}
+.cb-szov .cs-t .cs-los{font:600 18cqw/1 Poppins,sans-serif;color:#FBF6F1}
+.cs-plek{justify-content:space-between;padding-bottom:0}.cs-plek h3{font-size:11cqw}
+.cs-trap{display:flex;align-items:flex-end;gap:1cqw;width:100%;height:28cqw}
+.cs-trap i{position:relative;flex:1;height:var(--h);border-radius:.8cqw .8cqw 0 0;background:rgba(131,165,242,.45);transform-origin:bottom}.cs-trap i.ik{background:#EA9836}
+.cs-trap span{position:absolute;left:50%;bottom:calc(100% + 1cqw);transform:translateX(-50%)}.cs-trap svg{display:block;width:9cqw;height:9cqw}
+@media(prefers-reduced-motion:no-preference){
+  .cs-t:not(.cs-goal)>*{animation:csOp .6s cubic-bezier(.2,.8,.3,1) both}.cs-t:not(.cs-goal)>:nth-child(2){animation-delay:.15s}.cs-t:not(.cs-goal)>:nth-child(3){animation-delay:.3s}.cs-t:not(.cs-goal)>:nth-child(4){animation-delay:.45s}
+  .cs-trap i{animation:csTrap .7s cubic-bezier(.2,.8,.3,1) both}.cs-trap i.ik{animation-delay:.5s}
+  .cs-balk b.nieuw{animation:csNieuw .5s cubic-bezier(.2,.8,.3,1)}
+  .cs-doek.stil *{animation-play-state:paused!important}
+}
+@keyframes csOp{from{opacity:0;transform:translateY(12px)}}
+@keyframes csNieuw{from{transform:scale(1.35)}}
+@keyframes csTrap{from{transform:scaleY(0)}}
+.cb-szov .cs-zin{margin:12px 0 0;min-height:3em;font-size:clamp(.95rem,1.15vw,1.4rem);line-height:1.5;color:#FBF6F1;text-align:center;text-wrap:balance}
+.cs-knoppen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.cs-knoppen .cs-over{margin-left:auto}.cs-knoppen small{flex:1 1 220px;font-size:.875rem;line-height:1.45;color:#C9D3F2}
+.cs-knoppen .cb-knop:disabled{opacity:.35}
+/* de vragen */
+.cb-szov .cs-vraag{max-width:62ch;margin:0 0 16px;font-size:1.12rem;line-height:1.6;color:#FBF6F1}
+.cs-vorm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.cs-vorm label{flex:1 0 100%;font-size:.9rem;font-weight:600;color:#C9D3F2}
+.cs-in{display:inline-flex;align-items:center;gap:10px}.cs-in input{width:140px;min-height:48px;padding:0 14px;border:2px solid #83A5F2;border-radius:12px;background:#FBF6F1;color:#14224C;font:600 1.2rem Poppins,sans-serif}.cs-in input:focus-visible{outline:3px solid #EA9836;outline-offset:2px}.cs-in em{font-style:normal;color:#FBF6F1}
+.cb-szov .cs-fout{min-height:1.5em;margin:8px 0 0;font-size:.9rem;font-weight:600;color:#FCDED6}
+.cs-uit{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:rgba(251,246,241,.08);box-shadow:inset 0 0 0 1.5px rgba(251,246,241,.35)}.cs-uit.goed{background:rgba(131,165,242,.2);box-shadow:inset 0 0 0 1.5px #83A5F2}.cs-uit.mis,.cs-uit.nog{background:rgba(234,152,54,.16);box-shadow:inset 0 0 0 1.5px #EA9836}
+.cb-szov .cs-uit b{font-size:1rem}.cb-szov .cs-uit p{margin:4px 0 0;font-size:.95rem;line-height:1.5;color:#FBF6F1}
+.cb-update .cs-lijst{grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 6px}.cb-update .cs-lijst li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:10px 14px;border-radius:12px;background:rgba(251,246,241,.07);border-left:4px solid #EA9836}.cb-update .cs-lijst li.goed{border-left-color:#83A5F2}
+.cb-update .cs-lijst li>span{font-size:.9rem;line-height:1.45}.cb-update .cs-lijst b{white-space:nowrap}.cs-lijst small{grid-column:1/-1;font-size:.875rem;line-height:1.45;color:#C9D3F2}
+.cs button:focus-visible,.cs-talent button:focus-visible{outline:3px solid #EA9836;outline-offset:2px}
+/* volg een talent */
+.cs-talent>p{line-height:1.5}
+.cs-talrij{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center;gap:12px;margin:16px 0}
+.cs-talvoet{position:sticky;bottom:-20px;margin:0 -22px -20px;padding:12px 22px 20px;background:#14224C}.cs-talent .cb-jeugdkaart small{font-size:.875rem}
+@media(max-width:560px){
+  .cs-doek{width:100%}.cb-szov .cs-zin{min-height:4.5em}.cs-talrij{grid-template-columns:minmax(0,1fr);gap:8px}
+  .cs-goal .kr-filmnaam{font-size:4.2px}.cs-balk{height:9cqw}.cs-balk svg{width:6.6cqw;height:6.6cqw}.cb-szov .cs-balk b{font-size:5cqw}
+  .cb-szov .cs-t .cs-hand{font-size:7.4cqw}.cb-szov .cs-t p{font-size:4.2cqw}.cb-szov .cs-bord b{font-size:3.6cqw}
+  /* op de telefoon een lijst: gezichtje links, de tekst ernaast */
+  .cs-talrij .cb-jeugdkaart{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;justify-items:start;padding:10px 14px;text-align:left}.cs-talrij .cb-jeugdkaart>svg{grid-row:1/5;align-self:center;width:52px;height:52px}
+  .cb-update .cs-lijst li{grid-template-columns:minmax(0,1fr)}.cs-vorm .cb-knop{flex:1 1 120px}
+  .cs-knoppen .cb-knop{flex:1 1 0;padding:0 10px}.cs-knoppen .cs-over{flex-basis:100%;margin-left:0}
+}
+.cb-ruim .cs :is(.cs-zin,.cs-uit b,.cs-uit p,.cs-knoppen small,.cs-lijst li>span,.cs-lijst small,.cs-fout,.cs-vorm label,.cs-in em){font-size:1.1rem;line-height:1.6}.cb-ruim .cb-szov .cs-vraag{font-size:1.3rem}.cb-ruim .cs-talent .cb-jeugdkaart :is(span,small){font-size:1rem}
+.cb-ruim .cs-doek{width:min(100%,calc((100dvh - 320px)*1.544))}

@@ -38,6 +38,7 @@
 .rm-punten{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .rm-punten li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
 .rm-punten i{font-style:normal;font-size:1.2rem;line-height:1.3}.rm-punten span{color:var(--muted)}.rm-punten b{display:block}
+.cb-atelierbeeld{display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:12px;margin:0 0 16px;padding:14px;border-radius:14px;background:#14224C}.cb-atelierbeeld svg{display:block;flex:0 1 auto;min-width:0;max-width:24%;height:auto}
 .rm-voet{margin:28px 0 50px;display:grid;gap:16px;justify-items:start;max-width:62ch;color:var(--muted)}
 .rm-knop{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:#F26749;color:#14224C;font-weight:600;text-decoration:none}
 .rm-knop:hover{background:#ff7a5d}.rm-knop:focus-visible{outline:3px solid var(--focusring);outline-offset:3px}
@@ -63,6 +64,8 @@
   <noscript><p>Voor de roadmap heb je JavaScript nodig.</p></noscript>
 </main>
 <script src="clubbaas-data.js"></script>
+<script src="clubbaas-tenue.js"></script>
+<script src="clubbaas-embleem.js"></script>
 <script>
 (function(){
   'use strict';
@@ -78,7 +81,7 @@
     document.getElementById('rmLijst').innerHTML = l.map(function(x){
       var u = x.u, wanneer = x.later ? 'Nog geen datum' : x.t ? dag(x.t) : 'Nu te spelen';
       return '<li class="' + (x.open ? 'open' : x === eerst ? 'eerst' : '') + '"><span class="rm-stip" aria-hidden="true">' + esc(u.id) + '</span><article class="rm-kaart"><div class="rm-regel"><span class="rm-datum">' + esc(wanneer.charAt(0).toUpperCase() + wanneer.slice(1)) + '</span><span class="rm-staat">' + (x.open ? 'Zit in het spel' : x === eerst ? 'Eerstvolgende' : x.later ? 'Uitgesteld' : 'Gepland') + '</span></div>' +
-        '<h2>' + esc(u.naam) + '</h2><p class="rm-kort">' + esc(u.kort) + '</p><ul class="rm-punten">' + u.punten.map(function(p){ return '<li><i aria-hidden="true">' + p[0] + '</i><div><b>' + esc(p[1]) + '</b><span>' + esc(p[2]) + '</span></div></li>'; }).join('') + '</ul></article></li>';
+        '<h2>' + esc(u.naam) + '</h2><p class="rm-kort">' + esc(u.kort) + '</p>' + (u.id === '2.1' && C.deelAan('atelier') && C.atelierBeeld ? C.atelierBeeld() : '') + '<ul class="rm-punten">' + u.punten.map(function(p){ return '<li><i aria-hidden="true">' + p[0] + '</i><div><b>' + esc(p[1]) + '</b><span>' + esc(p[2]) + '</span></div></li>'; }).join('') + '</ul></article></li>';
     }).join('');
     var v = document.getElementById('rmVolgend'); v.hidden = !eerst;
     if (eerst){ var n = nachten(eerst.t); v.innerHTML = '<div><p>De volgende update</p><b>' + esc(eerst.u.naam) + '</b><p>' + esc(dag(eerst.t)) + '</p></div><span class="rm-tel">' + (n <= 0 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Nog ' + n + ' dagen') + '</span>'; }

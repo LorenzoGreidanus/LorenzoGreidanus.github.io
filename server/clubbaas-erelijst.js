@@ -19,7 +19,7 @@ export const evSleutel = id => "ev:" + id;
 const dagVanSleutel = k => k.slice(4, 14);
 
 /* wie er in een wedstrijd stond, met linie en kwaliteit: de basis, en de invallers van de bank */
-function wieStond(sim, k){
+export function wieStond(sim, k){
   const uit = {}, elf = ((sim.elf || [])[k]) || [], bank = ((sim.bank || [])[k]) || [];
   bank.forEach(s => { uit[s.naam] = [s.pos, heel(s.kw)]; });
   (sim.momenten || []).forEach(m => { if (m.s === "wissel" && m.k === k && m.in){ const p = elf[m.sp], b = uit[m.in]; uit[m.in] = [(p && p.pos) || (b && b[0]) || "MID", b ? b[1] : 0]; } });
@@ -89,19 +89,19 @@ export async function erelijstWeg(storage, id){ await storage.delete(evSleutel(i
 export function erelijstScore(s){ return (s[4] ? s[3] / s[4] : 60) + Math.min(20, s[0]); }
 /* wat de pagina krijgt. rec: het record van de club, hier: de namen in de selectie van nu, verhuurd: de namen die bij een andere
    club zijn, maar van deze club blijven. Een speler die er niet meer is, krijgt tot: zijn laatste wedstrijd. */
-export function erelijstUit(rec, hier, verhuurd, klaar){
-  const sp = (rec && rec.v === EV_V && rec.sp) || {}, nu = new Set(hier || []), huur = new Set(verhuurd || []);
+export function erelijstUit(rec, hier, verhuurd, klaar, min){
+  const MIN = min || MINW, sp = (rec && rec.v === EV_V && rec.sp) || {}, nu = new Set(hier || []), huur = new Set(verhuurd || []);
   const alle = Object.keys(sp).map(naam => {
     const s = sp[naam]; let p = 0; for (let i = 1; i < 4; i++) if (s[8 + i] > s[8 + p]) p = i;
     const u = { naam, pos: LINIES[p], w: s[0], g: s[1], a: s[2], c: s[4] ? Math.round(s[3] / s[4]) / 10 : 0, van: s[5] * DAG, kw: s[7], sc: Math.round(erelijstScore(s) * 10) / 10 };
     if (huur.has(naam)) u.uit = 1; else if (!nu.has(naam)) u.tot = s[6] * DAG;
     return u;
   });
-  const opNaam = (x, y) => x.naam < y.naam ? -1 : 1, kan = alle.filter(x => x.w >= MINW).sort((x, y) => y.sc - x.sc || y.w - x.w || y.g - x.g || opNaam(x, y)), elf = [];
+  const opNaam = (x, y) => x.naam < y.naam ? -1 : 1, kan = alle.filter(x => x.w >= MIN).sort((x, y) => y.sc - x.sc || y.w - x.w || y.g - x.g || opNaam(x, y)), elf = [];
   /* te weinig spelers in een linie: de plek blijft vrij (null), nooit iemand op een plek waar hij niet hoort */
   ELF.forEach(([pos, n]) => { const l = kan.filter(x => x.pos === pos).slice(0, n); for (let i = 0; i < n; i++) elf.push(l[i] || null); });
   const top = v => { const x = alle.slice().sort((p, q) => q[v] - p[v] || p.w - q.w || opNaam(p, q))[0]; return x && x[v] > 0 ? { naam: x.naam, n: x[v], pos: x.pos, tot: x.tot } : null; };
-  return { klaar: !!klaar, min: MINW, formatie: "4-3-3", elf, spelers: alle.length, records: { w: top("w"), g: top("g"), a: top("a") } };
+  return { klaar: !!klaar, min: MIN, formatie: "4-3-3", elf, spelers: alle.length, records: { w: top("w"), g: top("g"), a: top("a") } };
 }
 export async function erelijstLees(storage, id, hier, verhuurd){
   const m = await storage.get([evSleutel(id), CUR]), cur = m.get(CUR);
