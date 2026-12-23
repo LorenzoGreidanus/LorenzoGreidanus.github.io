@@ -57,6 +57,8 @@ const pushVragenMoment = nu => {
   }
   return nu + 864e5;
 };
+/* is dit de laatste keeper van de club zelf? Een gehuurde keeper telt niet mee: als die teruggaat, staat er anders niemand op doel */
+function laatsteKeeper(tm, sp){ return sp.pos === "KEE" && tm.spelers.filter(s => s.pos === "KEE" && !s.huur).length <= 1; }
 function json(o, status){ return new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }); }
 function willekeur(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); }
 const klem = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -2094,7 +2096,15 @@ export class Clubbaas extends DurableObject {
     tm.nieuws = tm.nieuws.slice(0, 12);
     return iets;
   }
+  /* twee pagina's van dezelfde club (laptop en telefoon) halen na een speelronde tegelijk hun uitslagen op. /lees wacht daarom op de
+     vorige: anders verwerken ze allebei dezelfde wedstrijd en tellen munten, zeges en goals dubbel */
   async clubFetch(p, o, url){
+    if (p !== "/lees") return this.clubVraag(p, o, url);
+    const vorige = this.leesRij; let klaar;
+    this.leesRij = new Promise(k => { klaar = k; });
+    try { await vorige; return await this.clubVraag(p, o, url); } finally { klaar(); }
+  }
+  async clubVraag(p, o, url){
     const tm = await this.laadClub();
     if (p === "/weg") return json(await this.weg());
     /* alleen voor de liga: de stand van de club van dit moment (de basiself zoals hij nu staat) */
@@ -3230,7 +3240,7 @@ export class Clubbaas extends DurableObject {
           if (sp.huur) return json({ fout: sp.naam + " is zelf gehuurd" }, 409);
           if ((sp.academie || 0) > Date.now()) return json({ fout: sp.naam + " zit op de academie: haal hem eerst terug" }, 409);
           if (tm.spelers.length <= R.selectieMin) return json({ fout: "je hebt minstens " + R.selectieMin + " spelers nodig" }, 409);
-          if (sp.pos === "KEE" && tm.spelers.filter(y => y.pos === "KEE").length <= 1) return json({ fout: "je hebt een keeper nodig" }, 409);
+          if (laatsteKeeper(tm, sp)) return json({ fout: "je hebt een eigen keeper nodig. Een gehuurde keeper gaat weer terug" }, 409);
           r = await this.naarLiga("vs-antwoord", { id: tm.id, vs: vid, keuze, speler: sp });
           if (!r.ok) return json({ fout: r.fout || "dat lukte niet" }, 409);
           tm.spelers = tm.spelers.filter(y => y !== sp); tm.munten += bij.bedrag; zorgElf(tm);
@@ -3303,7 +3313,7 @@ export class Clubbaas extends DurableObject {
         if (sp.huur) return json({ fout: sp.naam + " is gehuurd: hij gaat terug naar " + sp.huur.club }, 409);
         if ((sp.academie || 0) > Date.now()) return json({ fout: sp.naam + " zit op de academie: haal hem eerst terug" }, 409);
         if (tm.spelers.length <= R.selectieMin) return json({ fout: "je hebt minstens " + R.selectieMin + " spelers nodig" }, 409);
-        if (sp.pos === "KEE" && tm.spelers.filter(s => s.pos === "KEE").length <= 1) return json({ fout: "je hebt een keeper nodig" }, 409);
+        if (laatsteKeeper(tm, sp)) return json({ fout: "je hebt een eigen keeper nodig. Een gehuurde keeper gaat weer terug" }, 409);
         const opbrengst = p === "/bod" ? tm.bod.prijs : Math.round(basisWaarde(sp) * R.verkoop / 10) * 10;
         tm.munten += opbrengst; tm.spelers = tm.spelers.filter(s => s.id !== id);
         if (tm.bod && tm.bod.id === id) tm.bod = null;

@@ -1821,8 +1821,8 @@
   /* een speler uit je selectie: basis of bank, fit, wat hij oplevert en of de assistent hem zou laten gaan */
   function selectieRij(s, per, open){
     var t = K.club, basis = t.basis.indexOf(s.id) >= 0, x = per[K.linie(s)];
-    var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(y){ return y.pos === 'KEE'; }).length <= 1, terugVanaf = s.huur && s.huur.sinds ? s.huur.sinds + K.R.huurTerugDagen * 864e5 : 0, teVroeg = !!s.huur && terugVanaf > K.nu(), kan = (open || !!s.huur) && t.spelers.length > K.R.selectieMin && !laatsteKee && !teVroeg;
-    var waarom = teVroeg ? 'Terugsturen kan na ' + K.R.huurTerugDagen + ' dagen: vanaf ' + K.dagKort(terugVanaf) : s.huur && kan ? 'Stuur hem eerder terug naar ' + s.huur.club + '. De huur krijg je niet terug.' : !open && !s.huur ? 'De markt is dicht' : laatsteKee ? 'Je hebt een keeper nodig' : t.spelers.length <= K.R.selectieMin ? 'Je hebt minstens ' + K.R.selectieMin + ' spelers nodig' : '';
+    var laatsteKee = s.pos === 'KEE' && t.spelers.filter(function(y){ return y.pos === 'KEE' && (s.huur || !y.huur); }).length <= 1, terugVanaf = s.huur && s.huur.sinds ? s.huur.sinds + K.R.huurTerugDagen * 864e5 : 0, teVroeg = !!s.huur && terugVanaf > K.nu(), kan = (open || !!s.huur) && t.spelers.length > K.R.selectieMin && !laatsteKee && !teVroeg;
+    var waarom = teVroeg ? 'Terugsturen kan na ' + K.R.huurTerugDagen + ' dagen: vanaf ' + K.dagKort(terugVanaf) : s.huur && kan ? 'Stuur hem eerder terug naar ' + s.huur.club + '. De huur krijg je niet terug.' : !open && !s.huur ? 'De markt is dicht' : laatsteKee ? 'Je hebt een eigen keeper nodig' : t.spelers.length <= K.R.selectieMin ? 'Je hebt minstens ' + K.R.selectieMin + ' spelers nodig' : '';
     var tip = '';
     if (s.jeugd && s.kw < s.pot) tip = '<p class="cb-tip houden">Talent: hij groeit nog tot ' + s.pot + '. Houden loont.</p>';
     else if (!basis && !s.legende && x.beste && x.beste.id !== s.id && s.kw <= x.beste.kw - 6 && x.n > x.plekken + 1) tip = '<p class="cb-tip">Tip: verkopen. Hij zit op de bank en is ' + (x.beste.kw - s.kw) + ' zwakker dan je beste ' + K.LINIE[K.linie(s)] + '.</p>';
