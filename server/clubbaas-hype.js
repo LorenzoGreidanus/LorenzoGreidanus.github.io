@@ -41,7 +41,7 @@ export function slotVan(o){
   const k = eind.filter(e => !e.c.bot)[0]; let kamp = null;
   if (k){
     const v = o.weds.filter(x => x.A.id === k.c.id || x.B.id === k.c.id)[0], z = v && v.B.id === k.c.id ? 1 : 0, club = o.voor[k.i].c;
-    kamp = { i: k.i, p: k.p, elf: ((v && v.sim.elf && v.sim.elf[z]) || club.elf || []).slice(0, 11).map(s => s.naam), bot: eind[0].c.bot ? eind[0].c.naam : undefined, top: o.top && o.top.club === k.c.naam ? { naam: o.top.naam, g: o.top.g } : null };
+    kamp = { i: k.i, p: k.p, elf: ((v && v.sim.elf && v.sim.elf[z]) || club.elf || []).slice(0, 11).map(s => s.naam), bot: eind[0].c.bot ? eind[0].c.naam : undefined, stadion: club.stadion || 1, stoelen: club.stoelen || undefined, stadionNaam: club.stadionNaam || undefined, top: o.top && o.top.club === k.c.naam ? { naam: o.top.naam, g: o.top.g } : null };
   }
   return { sz: o.sz, ronde: o.ronde, div: o.div, dag: o.dag, t: o.t, promotie: o.promotie, omlaag: o.omlaag, clubs, weds, kamp };
 }

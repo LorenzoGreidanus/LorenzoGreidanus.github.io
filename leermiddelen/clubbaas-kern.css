@@ -554,6 +554,10 @@ html:has(.cb-navbalk){scroll-padding-top:88px}
 .cb svg.cb-s1{display:inline-block;flex:none;vertical-align:-5px;margin-left:7px}
 .cb-atelierbeeld{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:0 0 16px;padding:14px;border-radius:14px;background:rgba(251,246,241,.08)}
 .cb-atelierbeeld svg{display:block;flex:0 1 auto;min-width:0;max-width:24%;height:auto}
+.cb .cb-kaart.cb-terreinkaart{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.cb-terreinkaart .cb-stadionplaat svg{max-height:110px}
+.cb-terreinkaart>div:last-child{display:grid;gap:8px;justify-items:start}
+@media(max-width:760px){.cb .cb-kaart.cb-terreinkaart{grid-template-columns:110px minmax(0,1fr);gap:12px}}
 .cb .cb-stappen{display:grid;gap:8px;margin:8px 0;padding:0;list-style:none}
 .cb-stappen li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 10px;align-items:center}
 .cb-stappen li>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:600 .8rem/1 Poppins,sans-serif;font-style:normal;color:var(--ink);box-shadow:inset 0 0 0 2px var(--rand)}

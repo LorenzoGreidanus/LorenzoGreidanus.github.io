@@ -46,7 +46,7 @@
     return m;
   }
   /* jouw wedstrijden die je nog niet zag, de oudste eerst */
-  function ongezien(){ return ((K.club && K.club.nieuws) || []).filter(function(n){ return n.s === 'beker' && n.lente && K.ongezien(n); }).sort(function(a, b){ return String(a.dag) < String(b.dag) ? -1 : 1; }); }
+  function ongezien(){ return K.club ? K.lenteOngezien() : []; }
   function dicht(m, dag, finale){ return !!(m.D && dag && dag >= m.D) || !!(finale && m.finDicht); }
 
   /* ---------- waar sta jij? { st, w, ronde, t, soort }. st: kijk (er staat een wedstrijd klaar), poule, later, speelt, vrij, wacht, uit, prijs (plek) of niet ---------- */
@@ -317,7 +317,7 @@
     if (!x || !x.hulde) return; s = s || {}; var n = x.clubs.length, t = s.volgende || 0, morgen = t && C.dagVan(t) === C.dagVan(K.nu() + 864e5), nieuw = t && !s.ronde && s.seizoen > 1;
     var o = { plekken: [0, 1, 2].map(function(i){ return x.hulde.goud[i] || null; }).concat([x.hulde.zilver[0] || null]), begin: n + ' clubs begonnen op ' + dl(x.stappen[0][0]) + '. Dit zijn de winnaars van de Lentebeker en de Zilveren Lentebeker.',
       slot: nieuw ? { hand: morgen ? 'morgen begint' : 'straks begint', kop: 'seizoen ' + s.seizoen, zin: 'Speelronde 1 is ' + dl(t) + ' om ' + uur(t) + '.' } : { hand: 'dit was de', kop: 'Lentebeker', zin: t ? 'De competitie gaat verder op ' + dl(t) + ' om ' + uur(t) + '.' : '' } };
-    met(['beker', 'intro', 'hulde'], function(ok){ if (!ok) return mis(); var nog = 2, af = function(){ if (--nog) return; CBLENTEHULDE.start(o); }; K.metIntro(af); K.met3d(af, af); });
+    met(['beker', 'intro', 'hulde'], function(ok){ if (!ok) return mis(); var nog = 2, af = function(){ if (--nog) return; window.CBLENTE.huldeT = Date.now(); CBLENTEHULDE.start(o); }; K.metIntro(af); K.met3d(af, af); });
   }
   /* de poules: de lentesfeer zonder beker. De knock-out en de finales: de camera draait ook om de beker. Alleen de gouden finale heeft de lange intro */
   function metIntro(w, f){

@@ -12,7 +12,8 @@
      node server/test-clubbaas-seizoen.mjs --laat=2027-02-01   een leerling die pas dan instapt
      node server/test-clubbaas-seizoen.mjs --vertrek=2027-01-16   een club die dan stopt en een die een andere naam krijgt
      node server/test-clubbaas-seizoen.mjs --geheugen=uit   zonder het geheugen van de liga (snel 4); gewoon kijkt elke test bij elk gebruik of het klopt, met --geheugen=vlug niet
-     node server/test-clubbaas-seizoen.mjs --afdruk=C:/pad/a.txt   van elk antwoord een regel, om twee keer draaien te vergelijken (test-clubbaas-geheugen.mjs)
+     node server/test-clubbaas-seizoen.mjs --afdruk=C:/pad/a.txt   van elk antwoord een regel, om twee keer draaien te vergelijken (test-clubbaas-geheugen.mjs).
+                                                                met --zonderwed zonder de wedstrijd bij een beker: die bewaart de server pas sinds v803
      node server/test-clubbaas-seizoen.mjs --hype=C:/pad      de gegevens van de shows op weg naar seizoen 2 als json bewaren, om de pagina mee te bekijken
      node server/test-clubbaas-seizoen.mjs --streng             ook bekende fouten geven code 1
 
@@ -93,7 +94,7 @@ export async function resolve(s, c, n){
 var C = createRequire(pathToFileURL(SERVER))("../leermiddelen/clubbaas-data.js");
 const S = await import(pathToFileURL(SERVER).href), R = C.REGELS;
 if (S.GEHEUGEN){ S.GEHEUGEN.aan = waarde("--geheugen", "") !== "uit"; S.GEHEUGEN.controle = waarde("--geheugen", "") !== "vlug"; }
-const AFDRUK = waarde("--afdruk", ""), regels = [];
+const AFDRUK = waarde("--afdruk", ""), regels = [], ZONDERWED = process.argv.includes("--zonderwed") ? /(?<="seizoen":\d+),"wed":\{[^{}]*\}/g : /(?!)/;
 
 /* ---------- opslag en objecten, zoals Cloudflare ze geeft ---------- */
 function maakOpslag(){
@@ -130,7 +131,7 @@ async function vraagAan(id, pad, body){
   const url = new URL("https://test.invalid/api/clubbaas" + pad);
   const r = await S.behandel(new Request(url, body ? { method: "POST", body: JSON.stringify(body) } : {}), env, url, hulp(id)), j = await r.json();
   if (VOLG) volg(id + " " + pad + (body ? " " + JSON.stringify(body).slice(0, 160) : ""));
-  if (AFDRUK) regels.push(klok(nu) + " " + id + " " + pad + " " + createHash("md5").update(JSON.stringify(j).replace(PUSHSLEUTEL, "")).digest("hex"));   /* de sleutel voor meldingen is elke keer anders */
+  if (AFDRUK) regels.push(klok(nu) + " " + id + " " + pad + " " + createHash("md5").update(JSON.stringify(j).replace(PUSHSLEUTEL, "").replace(ZONDERWED, "")).digest("hex"));   /* de sleutel voor meldingen is elke keer anders */
   { /* (snel 8) een club-id is het account van een leerling: in een antwoord mag alleen je eigen staan. k0, k1 en k2 zijn ook namen van velden (kleuren, groei) */
     const t = JSON.stringify(j).replace(/"k[012]":/g, ""), x = [...t.matchAll(/(?<![\w.-])(k\d+|later\d|laat1)(?![\w.-])/g)].filter(m => m[1] !== id);
     klopt(!x.length, "het id van een ander in een antwoord", pad + " aan " + id + ": " + x.slice(0, 2).map(m => t.slice(Math.max(0, m.index - 50), m.index + 12)).join("  ")); }
@@ -526,6 +527,9 @@ if (heel){
   }
   klopt(lg.kerst && lg.kerst.klaar && lg.kerst.winnaar, "Kerstbeker heeft geen winnaar", "");
   if (C.LENTE) klopt(lg.lente && lg.lente.klaar && lg.lente.eind.goud[0] && lg.lente.eind.zilver[0], "Lentebeker heeft geen winnaars", JSON.stringify(lg.lente && lg.lente.stappen));
+  /* bij elke gewonnen beker staat de wedstrijd, op de echte speeldag, en die is er ook. Alleen een finale die niet gespeeld is, heeft er geen */
+  { let met = 0; for (const [k, o] of Object.entries(opslag)){ const tm = k.startsWith("c:") && o.m.get("club"); for (const b of (tm && tm.bekers) || []){ if (!b.wed) continue; met++; const w = opslag.liga.m.get("wed:" + b.wed.dag + ":0:" + b.wed.m); klopt(w && w.beker && w.ids.indexOf(tm.id) >= 0 && C.dagVan(b.t) === b.wed.dag.slice(0, 10) && !!w.kerst === (b.soort === "kerst"), "bij een beker hoort een andere wedstrijd", tm.id + " " + JSON.stringify(b)); } }
+    klopt(met >= 4 && Object.values(opslag).some(o => ((o.m.get("club") || {}).bekers || []).some(b => b.soort === "kerst" && !b.plek && b.wed && C.dagVan(b.t) === "2027-01-02")), "de finale van de Kerstbeker op 2 januari is niet bij de beker bewaard", met + " prijzen met een wedstrijd"); }
   ["speelronde", "beker", "kerstbeker"].concat(lg.seizoen > 2 ? ["play-offs"] : []).forEach(k => klopt(gedaan[k] > 0, "onderdeel niet geraakt", k));   /* na seizoen 1 zijn er geen play-offs: de divisies worden dan kleiner */
   ["antwoord", "training of bouw", "opstelling", "koop", "bod op een veiling", "verkoop", "voorstel"].forEach(k => klopt(deed[k] > 0, "onderdeel niet geraakt", k));
 }

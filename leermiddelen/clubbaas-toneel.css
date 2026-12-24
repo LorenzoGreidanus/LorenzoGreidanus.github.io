@@ -1,0 +1,57 @@
+/* TONEEL en CBW_PODIUM (clubbaas-toneel.js en clubbaas-podium.js), update 2.2 en later. metToneel in clubbaas.js laadt dit pas als het nodig is */
+
+/* het toneel: het doek ligt los in zijn vak en telt niet mee in de hoogte */
+.tn-vak{position:relative;overflow:hidden}
+.tn-doek{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.tn-doek:active{cursor:grabbing}
+.tn-doek:focus-visible{box-shadow:inset 0 0 0 3px #EA9836}
+.tn-laag{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tn-doel{position:absolute;left:0;top:0;pointer-events:auto;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #14224C;background:#FBF6F1;color:#14224C;font:600 .88rem Poppins,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.tn-doel.heet,.tn-doel:focus-visible{background:#14224C;color:#FBF6F1;outline:3px solid #EA9836;outline-offset:2px;z-index:2}
+.tn-doel.achter:not(:focus-visible){opacity:0;pointer-events:none}
+.tn-plat,.tn-plat canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* de laag waarin een onderdeel over het hele scherm staat (laagje in clubbaas-later.js) */
+.tn-dlg{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#14224C}.tn-dlg::backdrop{background:#14224C}.tn-dlg>:focus{outline:none}
+
+/* een venster over het hele scherm: de presentatie van een nieuwe speler */
+.pd{--pd-vlak:var(--kaart,#fff);--pd-inkt:var(--ink,#14224C);--pd-zacht:var(--zacht,#46527A);--pd-bg:var(--bg,#F3EEE7);--pd-rand:color-mix(in srgb,var(--pd-bg) 80%,#7A6656);--pd-b:var(--sab,env(safe-area-inset-bottom,0px));--pd-l:var(--sal,env(safe-area-inset-left,0px));--pd-r:var(--sar,env(safe-area-inset-right,0px));
+  position:fixed;inset:0;z-index:9000;background:#14224C;color:var(--pd-inkt);font:500 15px/1.45 Poppins,system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain}
+:root[data-theme="dark"] .pd{--pd-vlak:var(--kaart,#121A3D);--pd-inkt:var(--ink,#FBF6F1);--pd-zacht:var(--zacht,#C9D2EE);--pd-bg:var(--bg,#0B1029);--pd-rand:color-mix(in srgb,var(--pd-vlak) 76%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pd{--pd-vlak:var(--kaart,#121A3D);--pd-inkt:var(--ink,#FBF6F1);--pd-zacht:var(--zacht,#C9D2EE);--pd-bg:var(--bg,#0B1029);--pd-rand:color-mix(in srgb,var(--pd-vlak) 76%,#fff)}}
+.pd *{box-sizing:border-box}
+.pd [hidden]{display:none}
+.pd h2,.pd h3,.pd p{margin:0;color:inherit}
+.pd-beeld{position:absolute;inset:0;opacity:0;transition:opacity .45s ease-out}.pd.is-klaar .pd-beeld{opacity:1}
+.pd .pd-laad{position:absolute;inset:0;margin:0;display:grid;place-content:center;font-weight:600;color:#FBF6F1}.pd .pd-laad[hidden]{display:none}
+.pd-knop{min-height:44px;padding:0 18px;border:2px solid var(--pd-rand);border-radius:12px;background:var(--pd-vlak);color:var(--pd-inkt);font:600 15px Poppins,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pd-knop:hover{border-color:var(--pd-inkt)}.pd-hoofd{background:#204ECF;border-color:#204ECF;color:#FBF6F1}.pd-hoofd:hover{background:#1A40AC;border-color:#1A40AC}
+.pd button:focus-visible{outline:3px solid #EA9836;outline-offset:2px}
+
+/* de films */
+.pd-film::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(to top,rgba(12,20,52,.9),rgba(12,20,52,.55) 45%,rgba(12,20,52,0));pointer-events:none;opacity:0;transition:opacity .5s ease-out}.pd-film.is-naam::after{opacity:1}
+.pd-titel{position:absolute;z-index:2;left:max(36px,var(--pd-l));bottom:max(30px,var(--pd-b));max-width:58%;color:#FBF6F1;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+.is-naam .pd-titel{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.pd .pd-titel h2{font-weight:600;font-size:clamp(2rem,4.6vw,4.6rem);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.pd .pd-hand{font:600 clamp(1.4rem,2.3vw,2.4rem)/1.1 Caveat,cursive;color:#FFD694}
+.pd .pd-feit{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:clamp(.95rem,1.25vw,1.25rem)}.pd-feit b{flex:none;min-width:2.1em;padding:.08em .3em;border-radius:12px;background:#FBF6F1;color:#14224C;font-size:1.9em;line-height:1.35;font-weight:600;text-align:center}
+.pd-voet{position:absolute;z-index:3;right:max(24px,var(--pd-r));bottom:max(24px,var(--pd-b));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.pd-film .pd-voet .pd-knop:not(.pd-hoofd){background:rgba(20,34,76,.72);border-color:#FBF6F1;color:#FBF6F1}.pd-film .pd-voet .pd-knop:not(.pd-hoofd):hover{background:#FBF6F1;color:#14224C}
+.pd-na,.is-eind .pd-film-uit{display:none}.is-eind .pd-na{display:block}.is-plat:not(.is-eerst) .pd-na[data-d=weer]{display:none}
+.pd-flits{position:absolute;inset:0;z-index:1;background:#FFF4DE;opacity:0;pointer-events:none;transition:opacity .4s ease-out}.flits .pd-flits{opacity:1;transition:opacity .2s ease-in}
+
+/* zonder 3D: een tribune van stippen, met het gezichtje en het shirt op een podium */
+.pd-tribune{position:absolute;inset:0;display:grid;place-items:end center;padding:0 20px 33vh;background:radial-gradient(ellipse 60% 46% at 50% 42%,rgba(131,165,242,.28),transparent),linear-gradient(rgba(20,34,76,.8),rgba(20,34,76,.52) 56%,#2F62DE 56%,#204ECF),radial-gradient(circle at 50% 46%,#FBF6F1 0 23%,transparent 24%) 0 0/36px 34px,radial-gradient(circle at 50% 46%,var(--k1) 0 23%,transparent 24%) 18px 17px/36px 34px,#1B2A66}
+.pd-tribune>div{display:flex;align-items:flex-end;justify-content:center;gap:28px;padding:0 34px 2px;border-bottom:34px solid #FBF6F1;border-radius:0 0 14px 14px}.pd-tribune svg{display:block;max-width:40vw;max-height:46vh;height:auto}
+.pd-schijf{display:block;border:9px solid var(--k1);border-radius:50%;background:#FBF6F1;overflow:hidden}.pd-schijf svg{width:min(clamp(110px,14vw,190px),32vh)}
+
+@media (max-width:760px) and (orientation:portrait){
+  .pd-titel{left:20px;right:20px;max-width:none;bottom:calc(88px + var(--pd-b))}.pd-voet{left:20px;right:20px}.is-eind .pd-voet .pd-knop{flex:1 1 auto}.is-meer.is-eind .pd-voet .pd-knop{padding:0 8px}
+  .pd.is-meer .pd-titel{bottom:calc(142px + var(--pd-b))}
+  .pd-tribune{padding:0 10px 42vh}.pd-tribune>div{padding:0 10px 10px;gap:12px}
+}
+@media (max-height:480px){
+  .pd-tribune{padding-bottom:35vh}.pd-tribune>div{border-bottom-width:12px;padding-bottom:6px}
+  .pd-titel{bottom:max(14px,var(--pd-b))}.pd .pd-titel h2{font-size:2rem}.pd-voet{bottom:max(14px,var(--pd-b))}
+}
+@media (prefers-reduced-motion:reduce){.pd-beeld,.pd-titel,.pd-film::after,.pd-flits{transition:none}}

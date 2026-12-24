@@ -2049,13 +2049,14 @@ window.AVATAR = (function(){
      opties.klasse: extra klasse op de svg, zoals 'av-juich' voor een sprongetje.
      opties.kijk: [x, y] van -1 tot 1, de kant die het hoofd op kijkt.
      opties.leef: true of een sleutel; opties.volg: hoe sterk het hoofd de muis of vinger volgt (0 tot 1). */
-  /* een gezicht in de kleuren van een tenue: kit = { k1, laag } (laag: het patroon als svg, 120 breed, midden op 60) */
+  /* een gezicht in de kleuren van een tenue: kit = { k1, laag } (laag: het patroon als svg, 120 breed, midden op 60; effen: rond ogen en mond is
+     het patroon weg, dan tellen alleen de shirtkleur en donkere of lichte ogen) */
   function metKit(m, kit){
     if (!kit || !/^#[0-9a-fA-F]{6}$/.test(kit.k1 || '')) return m;
     var n = {}, k; for (k in m) n[k] = m[k];
     n.kleur = kit.k1; n.helder = licht(kit.k1); n.kit = kit.laag || '';
     /* op een patroon vallen donkere ogen weg: dan witte ogen met een donkere pupil */
-    n.donker = n.helder < 0.5 || !!n.kit;
+    n.donker = n.helder < 0.5 || (!!n.kit && !kit.effen);
     return n;
   }
   function svg(naam, maat, spec, opties){

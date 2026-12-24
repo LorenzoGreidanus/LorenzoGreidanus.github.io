@@ -1,0 +1,45 @@
+/* de prijzenkast en de huldiging van Clubbaas (clubbaas-kamer.js en clubbaas-hulde.js), update 2.3. De basis van het venster staat in clubbaas-toneel.css */
+.pd-terug{display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-6px;padding:0 14px 0 6px;border:0;border-radius:12px;background:none;color:inherit;font:600 15px Poppins,system-ui,sans-serif;cursor:pointer}.pd-terug:hover{background:color-mix(in srgb,var(--pd-vlak) 85%,#204ECF)}
+.pd-lees{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* de prijzenkast: kop, kamer, strook met planken; daartussen het beeld */
+.pd-kamer{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--pd-vlak)}
+.pd-kamer .pd-beeld{position:relative;inset:auto;grid-row:2;min-height:0}
+.pd.pd-kamer .pd-laad{color:var(--pd-inkt)}
+.pd-kop{grid-row:1;display:flex;align-items:center;gap:12px;padding:max(10px,var(--sat,env(safe-area-inset-top,0px))) max(20px,var(--pd-r)) 10px max(20px,var(--pd-l))}
+.pd-kop>div{flex:1}.pd-kop h2{font-size:1.35rem;line-height:1.2;font-weight:600}.pd-kop p{font-size:.92rem;color:var(--pd-zacht)}
+.pd-strook{grid-row:3;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;justify-content:safe center;padding:10px max(16px,var(--pd-r)) max(10px,var(--pd-b)) max(16px,var(--pd-l))}
+.pd-strook button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--pd-bg);color:var(--pd-inkt);font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}
+.pd-strook button:hover{background:color-mix(in srgb,var(--pd-bg) 86%,#204ECF)}.pd-strook b{display:inline-block;min-width:22px;margin-left:4px;border-radius:7px;background:var(--pd-inkt);color:var(--pd-vlak);font-weight:600;font-size:.82rem;text-align:center}.pd-stil{font-weight:500;color:var(--pd-zacht)}
+.pd-kaart{position:absolute;z-index:3;right:max(28px,var(--pd-r));top:50%;transform:translateY(-50%);width:min(340px,36vw);max-height:calc(100% - 40px);overflow:auto;padding:22px;border-radius:18px;background:var(--pd-vlak);color:var(--pd-inkt);box-shadow:0 0 0 2px var(--pd-rand),0 14px 40px rgba(20,34,76,.28);display:grid;gap:12px}
+.pd-kaart[hidden]{display:none}.pd-kaart h3{font-size:1.45rem;line-height:1.2;font-weight:600;text-wrap:balance}
+.pd .pd-metaal{color:#14224C}.pd-metaal{justify-self:start;padding:3px 11px;border-radius:8px;font-weight:600;font-size:.86rem;background:#F2C064}.pd-metaal.zilver{background:#D3DAE6}.pd-metaal.brons{background:#E3A574}.pd-metaal.leeg{background:#C9D8FA}
+.pd-blader{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.92rem;font-variant-numeric:tabular-nums;white-space:nowrap}.pd-blader .pd-knop{padding:0 12px}.pd-hulp{font-size:.86rem}.pd .pd-hulp{color:var(--pd-zacht)}.is-plat .pd-hulp{display:none}
+.pd-los{display:grid;place-items:center;padding:14px;border-radius:12px;background:#2E4196}
+:root[data-theme="dark"] .pd-kaart{background:color-mix(in srgb,var(--pd-vlak) 90%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pd-kaart{background:color-mix(in srgb,var(--pd-vlak) 90%,#fff)}}
+
+/* de huldiging: de titel staat links, het podium rechts; het verloop zit alleen achter de titel */
+.pd-hulde .pd-titel h2{font-size:clamp(2rem,3.7vw,4.6rem)}.pd-hulde .pd-titel{display:grid;gap:12px;max-width:37%}.pd-hulde::after{background:radial-gradient(ellipse 46% 62% at 8% 100%,rgba(12,20,52,.92),rgba(12,20,52,.6) 52%,rgba(12,20,52,0));height:100%}.pd-logo svg{display:block;width:clamp(64px,8vw,150px);height:auto}.pd-club{font-size:clamp(1.05rem,1.7vw,1.8rem);font-weight:600;margin-top:4px!important}
+.pd-wie{position:absolute;z-index:2;left:max(36px,var(--pd-l));bottom:max(30px,var(--pd-b));display:flex;align-items:center;gap:.5em;padding:.3em .75em .3em .35em;border-radius:14px;background:#14224C;color:#FBF6F1;font-weight:600;font-size:clamp(1.15rem,2.1vw,2.3rem);line-height:1.3;visibility:hidden}.pd-wie.aan{visibility:visible}.pd-wie b{min-width:1.75em;border-radius:10px;background:#FBF6F1;color:#14224C;font-weight:600;text-align:center}.pd-wie span:first-child{padding-left:.4em}
+
+/* zonder 3D */
+.pd-kast{position:absolute;inset:0;padding:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#F4CDB4;overflow:auto}
+.pd-kast button{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);min-width:0;gap:8px;min-height:150px;padding:14px 8px 8px;border:3px solid #FBF6F1;border-radius:12px;background:radial-gradient(circle at 50% 0,#5C74D6,#2E4196 55%,#1B2A66);cursor:pointer;color:#14224C;font:600 .92rem Poppins,system-ui,sans-serif}
+.pd-kast span{display:flex;align-items:flex-end;justify-content:center;gap:4px}.pd-kast svg{min-width:0;flex:0 1 auto;height:auto}.pd-kast svg:first-child{flex-shrink:.6}.pd-kast .leeg svg{opacity:.35}.pd-kast b{padding:5px;border-radius:8px;background:#FFE4AE}
+.pd-tribune .pd-platpod{flex-direction:column;align-items:center;gap:4px}.pd-platpod p{display:flex;justify-content:center;gap:4px}.pd-platpod .pd-schijf{border-width:5px}.pd-platpod .pd-schijf svg{width:min(clamp(40px,6vw,84px),12vh)}.pd-platpod>svg{width:auto;height:24vh}
+
+@media (max-width:760px) and (orientation:portrait){
+  .pd-kop{padding-left:16px;padding-right:12px}.pd-kop h2{font-size:1.15rem}.pd-kop p{font-size:.84rem}
+  .pd-strook{justify-content:flex-start}.is-vast .pd-strook,.is-kaart .pd-strook{visibility:hidden}
+  .pd-kaart{left:10px;right:10px;top:auto;bottom:max(10px,var(--pd-b));transform:none;width:auto;max-height:52%;padding:16px;gap:9px}.pd-kaart h3{font-size:1.2rem}
+  .pd-wie{left:20px;bottom:calc(96px + var(--pd-b))}.pd-hulde .pd-titel{max-width:none;grid-template-columns:auto 1fr;align-items:center;gap:14px}.pd-hulde .pd-logo svg{width:84px}.pd-hulde::after{height:40%;background:linear-gradient(to top,rgba(12,20,52,.92),rgba(12,20,52,.6) 55%,rgba(12,20,52,0))}
+  .pd-kast{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}.pd-los{padding:4px}.pd-los svg{height:92px;width:auto}.is-plat .pd-kaart{max-height:64%}.is-prent .pd-kop p{display:none}
+}
+@media (max-height:480px){
+  .pd-kop{padding-top:max(4px,var(--sat,env(safe-area-inset-top,0px)));padding-bottom:4px}.pd-kop h2{font-size:1.05rem}.pd-kop p{display:none}.pd-strook{padding-top:5px;padding-bottom:max(5px,var(--pd-b))}
+  .is-vast .pd-strook,.is-kaart .pd-strook{visibility:hidden}.pd-kaart{padding:14px;gap:8px;max-height:calc(100% - 12px)}.pd-kaart h3{font-size:1.15rem}.pd-hulp{display:none}
+  .pd-hulde .pd-titel{bottom:calc(68px + var(--pd-b));gap:4px}.pd-hulde .pd-logo{display:none}.pd-hulde::after{background:radial-gradient(ellipse 52% 90% at 4% 100%,rgba(12,20,52,.95),rgba(12,20,52,.72) 55%,rgba(12,20,52,0))}.pd-hulde.is-eind .pd-voet{right:auto;left:max(36px,var(--pd-l))}
+}
+/* het digibord: alles een maat groter */
+@media (min-width:1600px) and (min-height:850px){.pd-hulde .pd-knop{min-height:58px;padding:0 28px;font-size:21px}.pd-kamer .pd-kaart{width:440px;padding:28px;font-size:19px}.pd-kamer .pd-kop h2{font-size:1.8rem}.pd-kamer .pd-kop p,.pd-kamer .pd-knop,.pd-kamer .pd-strook button{font-size:18px}.pd-kamer .pd-strook button,.pd-kamer .pd-knop{min-height:52px}}

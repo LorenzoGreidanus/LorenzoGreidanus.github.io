@@ -234,7 +234,7 @@
     if (!A || !A.svg || !kit || !C.kleurOk(kit.k1)) return OUD.gezichtTenue(naam, maat, kit, zacht);
     var t = tenue(kit), e = extraVan(kit); if (!heeft(NIEUW, t.patroon) && !e.schaal && !e.draai) return OUD.gezichtTenue(naam, maat, kit, zacht);
     var id = 'gzx' + (++nr);
-    return A.svg(naam, maat, '', { kit: { k1: t.k1, laag: patroon(t, id) + '<defs><radialGradient id="' + id + 'r"><stop offset=".5" stop-color="' + t.k1 + '" stop-opacity=".9"/><stop offset="1" stop-color="' + t.k1 + '" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="68" rx="40" ry="33" fill="url(#' + id + 'r)"/>' } });
+    return A.svg(naam, maat, '', { kit: { k1: t.k1, effen: zacht === 'groot', laag: patroon(t, id) + '<defs><radialGradient id="' + id + 'r"><stop offset="' + (zacht === 'groot' ? '.7' : '.5') + '" stop-color="' + t.k1 + '" stop-opacity="' + (zacht === 'groot' ? '.97' : '.9') + '"/><stop offset="1" stop-color="' + t.k1 + '" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="68" rx="40" ry="33" fill="url(#' + id + 'r)"/>' } });
   }
 
   /* ---------- prijzen ---------- */

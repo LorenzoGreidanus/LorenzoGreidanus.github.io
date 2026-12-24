@@ -551,7 +551,7 @@ async function verdeel(req, env, ctx){
         let opdr; try { opdr = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
         const id = String((opdr && opdr.id) || "");
         if (!id || id.length > 80 || /^bot:/.test(id)) return json({ fout: "geen club" }, 400);
-        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam", "embleemTekst", "marktUit"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
+        const zet = {}; ["naam", "vast", "stadionNaam", "sponsor", "letters", "rugnaam", "embleemTekst", "marktUit", "doekWeg", "doekTerug"].forEach(k => { if (opdr[k] !== undefined) zet[k] = opdr[k]; });
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + id)).fetch("https://club/beheer-zet", { method: "POST", body: JSON.stringify(zet) });
       }
       if (bm[1] === "mededeling"){

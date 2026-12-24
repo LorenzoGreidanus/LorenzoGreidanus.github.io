@@ -340,8 +340,8 @@
   /* een beker- of vorige wedstrijd die je nog niet zag, en een uitnodiging om te oefenen */
   function klaarRegels(M){
     var h = '';
-    M.los.concat((K.club.nieuws || []).filter(function(n){ return n.s === 'beker' && K.ongezien(n); }).slice(-1)).forEach(function(n){
-      h += '<section class="cp-regel"><b>' + (n.s === 'beker' ? 'Je bekerwedstrijd staat klaar' : 'Je wedstrijd staat klaar') + '</b><p>' + (n.s === 'beker' ? esc(hl(bekNaam(n))) + ' ' : '') + 'tegen ' + esc(n.tegen) + '. Zie je hem eerst, dan lees je hier niets te vroeg.</p>' + knop(RAND, 'data-kijk="' + esc(K.wedSleutel(n)) + '"', 'Bekijk je wedstrijd') + '</section>';
+    M.los.concat(bekOng().slice(-1)).forEach(function(n){
+      h += '<section class="cp-regel"><b>' + (n.s === 'beker' ? 'Je bekerwedstrijd staat klaar' : 'Je wedstrijd staat klaar') + '</b><p>' + (n.wat ? 'Je ' + n.wat : (n.s === 'beker' ? esc(hl(bekNaam(n))) + ' ' : '') + 'tegen ' + esc(n.tegen)) + '. Zie je hem eerst, dan lees je hier niets te vroeg.</p>' + knop(RAND, 'data-kijk="' + esc(K.wedSleutel(n)) + '"', 'Bekijk je wedstrijd') + '</section>';
     });
     return h;
   }
@@ -443,7 +443,9 @@
     }).join('') + '</ul></section>' + (l.kampvsp ? '<div class="cp-kampvak">' + L.kampKaart(l) + '</div>' : '');
   }
   /* een bekerronde die je nog niet zag: alles van die beker vanaf die dag blijft dicht */
-  function bekDicht(){ var d = {}; (K.club.nieuws || []).forEach(function(n){ if (n.s !== 'beker' || !K.ongezien(n)) return; var s = n.playoff ? 'Play-offs' : n.supercup ? 'Supercup' : n.lente ? 'Lentebeker' : n.kerst ? 'Kerstbeker' : 'Klassenbeker'; if (!d[s] || String(n.dag) < d[s]) d[s] = String(n.dag); }); return d; }
+  /* (een pagina die nog openstaat van voor deze versie, kent K.bekerOngezien niet) */
+  function bekOng(){ return K.bekerOngezien ? K.bekerOngezien() : (K.club.nieuws || []).filter(function(n){ return n.s === 'beker' && K.ongezien(n); }); }
+  function bekDicht(){ var d = {}; bekOng().forEach(function(n){ var s = n.playoff ? 'Play-offs' : n.supercup ? 'Supercup' : n.lente ? 'Lentebeker' : n.kerst ? 'Kerstbeker' : 'Klassenbeker'; if (!d[s] || String(n.dag) < d[s]) d[s] = String(n.dag); }); return d; }
   function agLijst(M){
     var A = L.agendaItems(M.l), d = bekDicht();
     var lijst = A.lijst.filter(function(x){ return !(x.beker && d[x.r.soort] && (x.r.t || x.r.open)); }), po = M.l.playoff, w = po && po.weds.filter(mijnW)[0];
@@ -542,7 +544,7 @@
   /* ---------- beker ---------- */
   function mijnW(w){ return !!((w.a && w.a.jij) || (w.b && w.b.jij)); }
   function dSleutel(w){ return w && w.dag ? w.dag + '|0|' + w.m : ''; }
-  function ongezienW(w){ var s = dSleutel(w); return !!s && (K.club.nieuws || []).some(function(n){ return n.s === 'beker' && K.ongezien(n) && K.wedSleutel(n) === s; }); }
+  function ongezienW(w){ var s = dSleutel(w); return !!s && bekOng().some(function(n){ return K.wedSleutel(n) === s; }); }
   function prijzen(l){ return '<ul class="cp-prijs cp-num">' + l.map(function(x){ return '<li><b>' + x[0] + '</b> munten <span>' + x[1] + '</span></li>'; }).join('') + '</ul>'; }
   /* een bekerduel. o.dicht: de uitslag nog niet tonen; o.laat: ook niet wie er speelt; o.bron: de twee duels waar de clubs uit komen; o.t: de aftrap */
   function duel(w, o){
@@ -860,7 +862,7 @@
     if (h('data-cpronde')) naarRonde(+g('data-cpronde'));
     else if (h('data-cpwmode')){ st.wmode = g('data-cpwmode'); if (st.wmode === 'ronde') st.ronde = 0; opnieuw('.cp-wissel [data-cpwmode="' + st.wmode + '"]'); }
     else if (h('data-cpvsp')) zetVsp(+g('data-cpvsp'), g('data-k'));
-    else if (h('data-cptoon')){ var wat = g('data-cptoon'); (K.club.nieuws || []).filter(function(n){ return K.ongezien(n) && (wat === 'beker' ? n.s === 'beker' : n.s === 'wedstrijd' || n.s === 'vrij'); }).forEach(function(n){ K.markeer(K.wedSleutel(n)); }); K.naar(K.scherm, 'stil'); var sf = K.$('cbSub') && K.$('cbSub').querySelector('[aria-selected="true"]'); if (sf) sf.focus({ preventScroll: true }); }
+    else if (h('data-cptoon')){ var wat = g('data-cptoon'); (wat === 'beker' ? bekOng() : (K.club.nieuws || []).filter(function(n){ return K.ongezien(n) && (n.s === 'wedstrijd' || n.s === 'vrij'); })).forEach(function(n){ K.markeer(K.wedSleutel(n)); }); K.naar(K.scherm, 'stil'); var sf = K.$('cbSub') && K.$('cbSub').querySelector('[aria-selected="true"]'); if (sf) sf.focus({ preventScroll: true }); }
     else if (h('data-cpbk')){ K.bekerSoort = g('data-cpbk'); opnieuw('[data-cpbk="' + K.bekerSoort + '"]'); }
     else if (h('data-cpbeker')){ K.bekerSoort = BK[g('data-cpbeker')] || 'klassen'; K.naar('beker', 'ronde'); }
     else if (h('data-cpbkalles')){ var id = g('data-cpbkalles'); if (st.bkalles[id]) delete st.bkalles[id]; else st.bkalles[id] = 1; opnieuw('[data-cpbkalles="' + id + '"]'); }

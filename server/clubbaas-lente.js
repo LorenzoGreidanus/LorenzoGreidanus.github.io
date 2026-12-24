@@ -419,11 +419,13 @@ async function rondeKrant(L, x, st, dag, weds, klaar, h){
 
 /* ---------- wat een club te zien krijgt ---------- */
 /* de prijzen van een club: [{ soort, nr, plek, sz, t, wed }]. De club zet erbij wat hij nog niet heeft, dus dit mag zo vaak als nodig */
+/* wanneer de prijs gewonnen is: goud bij de finale, de andere finales tien minuten eerder */
+const gespeeld = (x, k, i) => ((x.stappen || []).find(s => s.s === (k === "goud" && i < 2 ? "f" : "v")) || {}).klaar || x.klaar || 0;
 export function lentePrijzen(lg, id){
   const uit = []; if (!id) return uit;
   /* na de finale houdt iedereen zijn prijs, ook als de docent de Lentebeker daarna uitzet */
   (lg.lenteOud || []).concat(lg.lente && lg.lente.eind && (lg.lente.klaar || !lenteUit()) ? [lg.lente] : []).forEach(x => ["goud", "zilver"].forEach(k => {
-    const i = ((x.eind && x.eind[k]) || []).indexOf(id); if (i >= 0) uit.push({ soort: k === "goud" ? "lente" : "lentez", nr: x.nr, plek: i + 1, sz: x.eind.sz || 2, wed: x.eind.wed[k][i] ? Object.assign({ div: 0 }, x.eind.wed[k][i]) : null }); }));
+    const i = ((x.eind && x.eind[k]) || []).indexOf(id); if (i >= 0) uit.push({ soort: k === "goud" ? "lente" : "lentez", nr: x.nr, plek: i + 1, sz: x.eind.sz || 2, t: gespeeld(x, k, i), wed: x.eind.wed[k][i] ? Object.assign({ div: 0 }, x.eind.wed[k][i]) : null }); }));
   return uit;
 }
 /* te zien van de loting tot drie weken na de finale */

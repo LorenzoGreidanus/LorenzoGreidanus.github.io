@@ -33,6 +33,8 @@
                                          en de gezichtjes naar hun plek bij de aftrap, zodat de overgang niet te zien is. Mag ontbreken
        o.laad3d                          functie (klaar, mislukt) die clubbaas-3d.js laadt; zonder: de intro laadt het zelf
        o.stoelen                         true: de stoelen die de thuisclub koos (update 2.1); zonder: de gewone blauwe
+       o.doek                            het spandoek en de sjaal van de thuisclub (server/clubbaas-doek.js), met clubbaas-doek.js al geladen: ze hangen dan
+                                         op de lange tribune; zonder: gewoon publiek
        o.oud                             true: altijd de oude weg (voor tests)
        o.hand                            true: niets loopt vanzelf, teken(t) zet het beeld op seconde t (voor tests)
        o.cam                             functie (nr van het doelpunt of 'beker', seconde, staand) die { oog, doel, fov } geeft: een eigen camera, geschreven naar het
@@ -661,7 +663,8 @@ window.CBINTRO = (function(){
       function(){ T = D.toneel(X); },
       function(){ muntB = D.munt(X); balB = X.buf(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1])); X.prog('munt', D.VM, D.FM); X.prog('bal', D.VB, D.FB); },
       function(){
-        var c = opt.thuis; G = D.bouw({ niv: opt.niv, k1: c.k1, k2: c.k2 || '#FBF6F1', naam: c.stadionNaam || c.naam, club: c.naam, logo: D.logo(c), stoelen: opt.stoelen ? c.stoelen : '', klein: true, extra: spullen, boom: KLEED && KLEED.boom });
+        var c = opt.thuis, maak = function(){ return D.bouw({ niv: opt.niv, k1: c.k1, k2: c.k2 || '#FBF6F1', naam: c.stadionNaam || c.naam, club: c.naam, logo: D.logo(c), stoelen: opt.stoelen ? c.stoelen : '', klein: true, extra: spullen, boom: KLEED && KLEED.boom }); };
+        G = opt.doek ? window.CBW_DOEK.metDoek(c, maak, opt.doek) : maak();
         G.stappen.push(function(){
           /* een van de reclameborden is van de beker */
           if (KLEED) KLEED.bord(G.uit.tekstPlaat.getContext('2d'));
@@ -670,7 +673,7 @@ window.CBINTRO = (function(){
           /* achter het doel aan de westkant (het tweede en vierde doelpunt) alleen het donkere bord: daar moeten de bal en het net tegen afsteken */
           for (i = 0; i < U.tp.length; i += 18) if (U.tp[i] < -53 && U.tp[i] > -54.2 && U.tp[i + 1] < 0.5 && Math.min(Math.abs(U.tp[i + 2]), Math.abs(U.tp[i + 5]), Math.abs((U.tp[i + 2] + U.tp[i + 5]) / 2)) < 9) for (j = i / 3 * 2 + 1; j < i / 3 * 2 + 12; j += 2) U.tu[j] = U.tu[j] - Math.floor(U.tu[j] * 8) / 8 + 1 / 8;
           /* tot niveau 4 ligt de clubnaam in de stoelen van de lange tribune en blijven die plekken leeg. Als de naam oplost (zw), komen daar mensen */
-          if (m.niv < 5) m.rijen.forEach(function(q, ri){ if (q.ring || !ri) return; for (var x = -27.5; x < 28; x += 0.96){ if (q.y < 3.6 && Math.abs(x) < 4 || Math.abs((x + 105) % 1.75) < 0.4 || rnd2() < 0.2) continue; var kl = maalK(rnd2() < 0.72 ? hex(c.k1) : hex(c.k2 || '#FBF6F1'), 0.84 + rnd2() * 0.2); U.ppos.push(x, q.y + 0.42, -34 - q.d - 0.62); U.pkl.push(Math.min(255, kl[0] * 255), Math.min(255, kl[1] * 255), Math.min(255, kl[2] * 255), 200); U.pfa.push(2 + rnd2()); } });
+          if (m.niv < 5 && !(opt.doek && !opt.doek.doek.weg)) m.rijen.forEach(function(q, ri){ if (q.ring || !ri) return; for (var x = -27.5; x < 28; x += 0.96){ if (q.y < 3.6 && Math.abs(x) < 4 || Math.abs((x + 105) % 1.75) < 0.4 || rnd2() < 0.2) continue; var kl = maalK(rnd2() < 0.72 ? hex(c.k1) : hex(c.k2 || '#FBF6F1'), 0.84 + rnd2() * 0.2); U.ppos.push(x, q.y + 0.42, -34 - q.d - 0.62); U.pkl.push(Math.min(255, kl[0] * 255), Math.min(255, kl[1] * 255), Math.min(255, kl[2] * 255), 200); U.pfa.push(2 + rnd2()); } });
         }, function(){ M = G.uit.M; T.laad(G.uit); G = null;
           if (M.niv >= 4){ var sb = [5, 6.5, 8, 10][M.niv - 4], dd = M.dak.over + 1.4; var pt = M.dak.pt, i = 0, yb; while (i < pt.length - 2 && dd < pt[i + 1][0]) i++;
             /* de bovenkant van het scherm, zoals clubbaas-3d.js hem ophangt: vlak onder het dak, dat zelf heel blijft */
@@ -802,9 +805,26 @@ window.CBINTRO = (function(){
     }
     function begin3d(){
       if (modus !== 'wacht' || N || klaar) return; var D = window.CB3D && CB3D.deel;
-      try { if (D) N = maakNieuw(D, cv, { thuis: thuis, stoelen: o.stoelen, niv: nivN, kerst: o.kerst !== false, smal: (cv.clientWidth || 640) / (cv.clientHeight || 360) < 0.9, beker: !o.kort && !KLEED }); } catch (e){ N = null; }
-      if (!N) return oud(); doelGezichten();
+      try { if (D) N = maakNieuw(D, cv, { thuis: thuis, stoelen: o.stoelen, niv: nivN, kerst: o.kerst !== false, smal: (cv.clientWidth || 640) / (cv.clientHeight || 360) < 0.9, beker: !o.kort && !KLEED, doek: DOEK }); } catch (e){ N = null; }
+      if (!N) return oud(); doelGezichten(); doekVerf();
       if (o.hand && !o.stap){ while (bouwStap()); teken(0); }
+    }
+    /* (2.3) het spandoek en de sjaals: vaste driehoeken met hun eigen plaat, in het licht van de avond. Lukt er iets niet, dan hangen ze er gewoon niet */
+    var DOEK = o.doek && window.CBW_DOEK ? window.CBW_DOEK.keur(o.doek, thuis) : null, doekL = [];
+    function doekVerf(){
+      if (!DOEK) return; var W = window.CBW_DOEK;
+      Promise.all([DOEK.doek.weg ? null : W.tekenDoek(thuis, DOEK, 1024), DOEK.sjaal.weg ? null : W.tekenSjaal(thuis, DOEK, 512)]).then(function(l){
+        l.forEach(function(c, i){ if (!c || klaar || gl.isContextLost()) return; var p = document.createElement('canvas'), t = gl.createTexture(); p.width = i ? 512 : 1024; p.height = i ? 128 : 256; p.getContext('2d').drawImage(c, 0, 0, p.width, p.height);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p); gl.generateMipmap(gl.TEXTURE_2D); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function(q){ gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); });
+          doekL[i] = { t: t, soort: i ? 'sjaal' : 'doek' }; });
+      }).catch(function(){});
+    }
+    function doekTeken(licht){
+      doekL.forEach(function(q){
+        if (!q.n){ var v = window.CBW_DOEK.vlakken(N.M(), DOEK)[q.soort]; if (!v) return; q.n = v.p.length / 3; q.p = buf(new Float32Array(v.p)); q.uv = buf(new Float32Array(v.uv)); }
+        N.schoon(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P3); gl.uniformMatrix4fv(plekU(P3, 'm'), false, mat); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.t); gl.uniform1i(plekU(P3, 's'), 0);
+        attr(P3, 'p', q.p, 3); attr(P3, 'uv', q.uv, 2); gl.vertexAttrib4f(plekA(P3, 'c'), licht, licht, licht, 1); gl.drawArrays(gl.TRIANGLES, 0, q.n); N.schoon();
+      });
     }
     var MAXB = 48, bp = new Float32Array(MAXB * 18), bu = new Float32Array(MAXB * 12), bc = new Float32Array(MAXB * 24), Bp = buf(bp, true), Bu = buf(bu, true), Bc = buf(bc, true);
 
@@ -1138,6 +1158,7 @@ window.CBINTRO = (function(){
         var kn = clip && nr === 0 ? (t < T_CLIPS ? klem((t - 8.68) / 0.12, 0, 1) : 1) : 0, buitenom = t < 8.6, na = clip && t >= T_CLIPS ? tl - clip.raak : -1;
         N.teken(m, { oog: c.oog, doel: c.doel, fov: fov }, cv.width, cv.height, { tijd: t, licht: 1 + (licht - 1) * 0.5 - lg * 0.1, om: 1 - 0.7 * lg, flits: flits, knip: kn * kant, buiten: buitenom, juich: na > 0 ? klem(na * 3, 0, 1) : 0,
           bord: clip ? zacht((t - 7.9) / 0.6) : 0, donker: clip ? 0.5 * zacht((t - 8.4) / 0.7) : 0, naamWeg: t >= T_SLOT ? zacht((t - T_SLOT - 0.25) / 0.5) : 0 });
+        if (doekL.length) doekTeken(0.94 * (1 - 0.7 * lg));
         /* na het laatste doelpunt staat de beker op de middenstip, tot de affiche hem afdekt */
         var bk = N.set.beker && t >= T_SLOT ? zacht((t - T_SLOT + 0.12) / 0.3) * (1 - zacht((t - T_SLOT - 1.5) / 0.4)) : 0;
         if (KLEED) KLEED.beker(gl, N, m, c.oog, { t: t, tw: tw, van: o.kort ? 6.6 : T_SLOT - 0.12, tot: T_SLOT + 0.9 }, function(pl, mt, k){ bord(pl, mt, 1, k, true); }, function(){ spoel(tex); });

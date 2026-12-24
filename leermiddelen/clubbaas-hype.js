@@ -382,6 +382,8 @@
         '<p class="ch-hsfeit">' + k.p + ' punten in seizoen ' + j.sz + (k.top ? '. Topscorer: ' + esc(k.top.naam) + ' met ' + k.top.g + (k.top.g === 1 ? ' goal' : ' goals') : '') + '.' + (k.bot ? ' ' + esc(k.bot) + ' eindigde hoger, maar dat is een computerclub.' : '') + '</p>' + (j.promotie && op.length > 1 ? '<p class="ch-hsop">' + op.map(function(r){ return logo(r.c, 28) + '<b>' + esc(r.c.naam) + '</b>'; }).join('<span>en</span>') + '<span>gaan naar de ' + esc(C.divNaam(j.div - 1)) + '</span></p>' : '') +
         '<div class="ch-eindknoppen">' + knop('cb-koraal', 'eindstand', 'Bekijk de eindstand') + knop('cb-rand', 'speel', 'Slotdag opnieuw') + '</div></div>';
       p.lijf.querySelector('h3').focus({ preventScroll: true });
+      /* (2.3) een echte kampioen: eerst de huldiging in zijn stadion. Sluit je die, dan staat dit er nog */
+      if (!k.bot && k.stadion && k.elf.length && C.updateAan('2.3', K.nu())) K.later(function(L){ if (!p.leeft()) return; var h = !o.bord && c.jij && ((K.club && K.club.hulde) || []).filter(function(x){ return x.soort === 'schaal' && x.seizoen === j.sz; })[0]; L.huldeOpen({ viert: h && h.id, club: Object.assign({}, c, { stadion: k.stadion, stoelen: k.stoelen, stadionNaam: k.stadionNaam }), prijs: { soort: 'schaal', metaal: 'goud', titel: 'Kampioen, ' + dn }, namen: k.elf, kapitein: held }); });
     }
     p.doe.speel = begin; p.doe.huldig = huldig; p.doe.eerst = function(){ verder(p, 'data-kijk', sp.dag + '|' + sp.div + '|' + sp.m); };
     p.doe.over = function(){ kl.stop(); while (gedaan < goals.length) goal(goals[gedaan++], true); fluit(); };

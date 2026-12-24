@@ -1,7 +1,7 @@
 /* Schermtest voor Clubbaas: klikt de belangrijkste knoppen aan in een echte browser. Draaien voor elke release.
 
      node server/test-clubbaas-scherm.mjs                          testclub q2 op http://127.0.0.1:8787
-     node server/test-clubbaas-scherm.mjs http://127.0.0.1:8787 q3  een andere testclub
+     node server/test-clubbaas-scherm.mjs http://127.0.0.1:8787 q3  een andere testclub; een vierde woord is de poort van de browser
 
    Nodig: de lokale testworker (npx wrangler dev --port 8787) en een Edge of Chrome met --remote-debugging-port=9222
    (headless mag, altijd met --mute-audio). Op de echte site werkt dit niet: daar bestaat ?test= niet.
@@ -11,7 +11,7 @@
    een scriptfout komt, of de server een fout teruggeeft, en of het scherm daarna klopt.
    Hij verandert de testclub: hij beantwoordt een vraag, slaat het tenue op en doet (als het kan) een bod.
    Sluit af met code 1 als er iets niet klopt. */
-const BASIS = process.argv[2] || "http://127.0.0.1:8787", CLUB = process.argv[3] || "q2";
+const BASIS = process.argv[2] || "http://127.0.0.1:8787", CLUB = process.argv[3] || "q2", CDP = process.argv[4] || 9222;
 const wacht = ms => new Promise(k => setTimeout(k, ms));
 const uit = [];
 const meld = (ok, naam, extra) => { uit.push({ ok, naam, extra: extra || "" }); console.log((ok === true ? "ok    " : ok === null ? "let op" : "FOUT  ") + " " + naam + (extra ? " : " + extra : "")); };
@@ -20,7 +20,7 @@ function verbind(adres){
   return new Promise((klaar, mis) => {
     const ws = new WebSocket(adres); let nr = 0; const open = new Map(), luister = [];
     ws.onopen = () => klaar({ zeg, op: f => luister.push(f), dicht: () => ws.close() });
-    ws.onerror = () => mis(new Error("geen browser op poort 9222"));
+    ws.onerror = () => mis(new Error("geen browser op poort " + CDP));
     ws.onmessage = e => { const b = JSON.parse(e.data);
       if (b.id && open.has(b.id)){ const w = open.get(b.id); open.delete(b.id); b.error ? w.mis(new Error(b.error.message)) : w.klaar(b.result); }
       else if (b.method) luister.forEach(f => f(b)); };
@@ -34,7 +34,7 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
 
 (async () => {
   let v;
-  try { v = await (await fetch("http://127.0.0.1:9222/json/version")).json(); }
+  try { v = await (await fetch("http://127.0.0.1:" + CDP + "/json/version")).json(); }
   catch (e){ console.log("Geen browser gevonden. Start Edge of Chrome met --remote-debugging-port=9222 --headless=new --mute-audio."); process.exit(1); }
   try { const r = await fetch(BASIS + "/leermiddelen/clubbaas.html"); if (!r.ok) throw new Error(String(r.status)); }
   catch (e){ console.log("De testworker op " + BASIS + " antwoordt niet. Start hem met: npx wrangler dev --port 8787"); process.exit(1); }

@@ -1,5 +1,5 @@
 /* CLUBBAAS: de Lentebeker in 3D, voor de intro (clubbaas-lente-intro.js) en de huldiging (clubbaas-lente-huldiging.js): een kelk van zes bloemblaadjes op een steel met bladeren, met twee bloesemtakken als oren.
-     CBLENTEBEKER.vorm(soort)          de punten van de beker, soort 'goud' of 'zilver' (blijft bewaard)
+     CBLENTEBEKER.vorm(soort)          de punten van de beker, soort 'goud', 'zilver' of 'brons' (blijft bewaard)
      CBLENTEBEKER.tekenaar(gl)         { teken(m, oog, o), weg() } in een WebGL-beeld dat er al is (de intro, de huldiging)
      (de beker als plaatje: CBLENTE.foto(soort) in clubbaas-lente.js)
    Maten: y omhoog, van 0 tot 4,8 hoog en 4,8 breed. */
@@ -21,7 +21,9 @@ window.CBLENTEBEKER = (function(){
   /* stoffen: het vierde getal van de kleur. 1 metaal, 0.5 email, 0.25 marmer, 0 de band met de naam */
   var STOF = {
     goud:   { metaal: [1, .765, .36], blad: [.98, .55, .36], email: hex('#FCDED6'), emailD: hex('#F26749'), bl: [hex('#FFF1EC'), hex('#FCDED6'), hex('#F26749')], hart: [1, .8, .4] },
-    zilver: { metaal: [.87, .9, .97], blad: [.5, .64, .97], email: hex('#A9C0F5'), emailD: hex('#204ECF'), bl: [hex('#FBF6F1'), hex('#E4EBFD'), hex('#83A5F2')], hart: [.95, .96, 1] }
+    zilver: { metaal: [.87, .9, .97], blad: [.5, .64, .97], email: hex('#A9C0F5'), emailD: hex('#204ECF'), bl: [hex('#FBF6F1'), hex('#E4EBFD'), hex('#83A5F2')], hart: [.95, .96, 1] },
+    /* de derde plek in de prijzenkast (clubbaas-bekers.js) */
+    brons:  { metaal: [.72, .44, .26], blad: [.66, .36, .22], email: hex('#FCDED6'), emailD: hex('#B4532F'), bl: [hex('#FFF1EC'), hex('#F6CDBD'), hex('#C9643C')], hart: [.9, .62, .4] }
   };
   var bewaard = {};
   /* grof: half zoveel vakjes rondom, voor als de beker klein in beeld staat (de intro en de huldiging) */
