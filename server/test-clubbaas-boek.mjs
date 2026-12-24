@@ -31,7 +31,7 @@ klopt(a.tm && a.tm.div, "de club is niet gestart");
 /* ---------- het schema ---------- */
 {
   const u = C.UPDATES.find(x => x.id === "2.4"); klopt(u && C.dagVan(u.t) === "2027-05-10" && C.dagVan(u.t - 1000) === "2027-05-09", "2.4 gaat niet open op maandag 10 mei om middernacht");
-  klopt(u.punten.length === 3 && !/[\u2013\u2014]/.test(JSON.stringify(u)), "de punten van 2.4"); klopt(C.UPDATES[C.UPDATES.length - 1] === u, "2.4 staat niet achteraan");
+  klopt(u.punten.length === 4 && !/[\u2013\u2014]/.test(JSON.stringify(u)), "de punten van 2.4"); klopt(C.UPDATES[C.UPDATES.length - 1] === u, "2.4 staat niet achteraan");
 }
 /* ---------- de tip ---------- */
 {

@@ -116,11 +116,13 @@
       ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
       ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
-    { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe krant, competitie en agenda', kort: 'Een echte krant, een duidelijke stand, een nieuwe agenda en een rustiger clubhuis.', punten: [
+    { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe transfermarkt, krant en agenda', kort: 'Een nieuwe transfermarkt, een echte krant, een duidelijke stand en een rustiger clubhuis.', punten: [
+      ['\uD83D\uDED2', 'Een nieuwe transfermarkt', 'Zet een speler naast je eigen elftal en zie wat hij oplevert en kost. Is de markt dicht, dan maak je een plan om voor te sparen.'],
+      ['\uD83D\uDC55', 'Welkom in het stadion', 'Een nieuwe speler komt door de tunnel het stadion in en krijgt zijn shirt. Elke speler heeft een vast rugnummer.'],
       ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. In een verslag speel je de goal af op de plek waar je erover leest.'],
       ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
       ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],
-      ['\uD83D\uDED2', 'Een nieuwe transfermarkt', 'Zet een speler naast je eigen elftal en zie wat hij oplevert en kost. Is de markt dicht, dan maak je een plan om voor te sparen.'],
+      ['\uD83D\uDCF8', 'De elftalfoto', 'Zet je basiself op de foto voor je eigen tribune. Bewaar hem of print hem. Je vindt hem bij Opstelling.'],
       ['\uD83D\uDCAA', 'Wat kan ik al?', 'Bij Vragen zie je per vak wat al goed gaat. Met Oefen dit ga je meteen verder met een onderdeel.'],
       ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
       ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt, met nieuwe iconen. Bouwen doe je op een eigen scherm bij Team.'],
@@ -132,7 +134,11 @@
       ['\uD83C\uDFC6', 'Twee bekers', 'Word je eerste of tweede in je poule, dan speel je om de Lentebeker. Word je derde of vierde, dan speel je om de Zilveren Lentebeker.'],
       ['\uD83D\uDCC5', 'Loting met de hele klas', 'De loting zie je op het digibord. Daarna zijn er drie rondes in de poules, en dan is het winnen of eruit. Ook de finale kijk je samen.'],
       ['\uD83D\uDCAA', 'Iedereen is fit', 'Je hoeft in de vakantie niets te doen: je club speelt vanzelf. Moeheid, blessures en schorsingen tellen niet mee.']] },
-    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, een talent om te volgen en een filmpje van je seizoen.', punten: [
+    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Je hele club in 3D, een prijzenkast, een jeugddag en een filmpje van je seizoen.', punten: [
+      ['\uD83C\uDFDF\uFE0F', 'Je hele club in 3D', 'Draai je stadion, je velden en je gebouwen rond. Tik op een gebouw en je bent er. Alles groeit mee met je club.'],
+      ['\uD83C\uDFC6', 'Je prijzenkast in 3D', 'Al je bekers en titels achter glas. Pak er een op, draai hem rond en kijk de finale terug.'],
+      ['\uD83D\uDCE3', 'Een spandoek en een sjaal', 'Ontwerp ze gratis in het Clubatelier, met je eigen tekst. Je tegenstanders zien ze in de intro als jij thuis speelt.'],
+      ['\uD83D\uDC51', 'De huldiging', 'Win je een beker of word je kampioen, dan staat je elftal op het podium in je eigen stadion. Ook op het digibord.'],
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
       ['\uD83C\uDFAC', 'Jouw seizoen', 'Een kort filmpje over je seizoen, met daarna drie rekenvragen over je eigen cijfers. Het staat klaar zodra een seizoen voorbij is.'],
@@ -141,7 +147,8 @@
       ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
       ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
       ['\uD83E\uDDE9', 'Balbezit helpt tegen een muur', 'Rustig rondspelen is nu een goede keuze tegen een ploeg die diep staat, zoals Counteren of Bus parkeren.']] },
-    { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Tussenstappen bij je seizoensdoel, tips van je docent en een clubboek om te bewaren.', punten: [
+    { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Het Elftal van het jaar, tussenstappen bij je seizoensdoel en een clubboek om te bewaren.', punten: [
+      ['\uD83C\uDFC5', 'Elftal van het jaar', 'In juni stem je op de beste spelers van alle divisies. De elf winnaars zie je samen op het digibord.'],
       ['\uD83E\uDDED', 'Tussenstappen', 'Bij je seizoensdoel horen drie stappen met munten. Wat je haalt, raak je niet meer kwijt.'],
       ['\uD83D\uDCA1', 'Tip van je docent', 'Je docent kan een onderwerp klaarzetten, bijvoorbeeld voor een toets. Je vindt het bij Vragen en meedoen mag.'],
       ['\uD83D\uDCD6', 'Je clubboek', 'Na seizoen 3 krijg je een boek van je schooljaar, met je mooiste wedstrijd en je beste elf. Je kunt het printen.']] }
