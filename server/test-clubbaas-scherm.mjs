@@ -82,7 +82,7 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
   for (const sch of ["huis", "vragen", "opstelling", "transfers", "stand", "wedstrijd", "beker", "krant", "erelijst", "club"])
     await stap("scherm " + sch + " opent", async () => (await naar(sch)) || "het scherm bleef leeg");
 
-  await stap("update 2.2 dicht: de oude krant en Competitie, geen nieuw bestand", async () => await js("CLUBBAAS.updateAan('2.2')") ? "let op: 2.2 staat op deze server al open" : (await js("!window.CBKRANT&&!window.CBCOMP&&!document.querySelector('.kk-krant,.cp')")) || "er is al iets van 2.2 geladen");
+  await stap("update 2.2 dicht: de oude krant en Competitie, geen nieuw bestand", async () => await js("CLUBBAAS.updateAan('2.2')") ? "let op: 2.2 staat op deze server al open" : (await js("!window.CBKRANT&&!window.CBCOMP&&!window.CBTRANS&&!document.querySelector('.kk-krant,.cp')")) || "er is al iets van 2.2 geladen");
 
   /* 2: een vraag beantwoorden en doorgaan */
   await stap("vraag: een antwoord kiezen geeft uitleg", async () => {
@@ -243,6 +243,16 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
     for (const x of await js("[...document.querySelectorAll('[data-cpbk]')].map(x=>x.getAttribute('data-cpbk'))")){ await klik('[data-cpbk="' + x + '"]'); await wacht(300); const t = await js("(document.querySelector('#cb-beker').innerText.match(/undefined|NaN|\\[object/)||[''])[0]"), b = await js(VAST); if (t || b !== true) return x + ": " + (t || b); }
     return true;
   });
+  await stap("2.2 transfers: alle delen openen, en kopen of verkopen vraagt eerst", async () => {
+    if (!await inNu("transfers", "#cb-transfers .tm .nu")) return "het nieuwe transferscherm kwam niet"; if (!await tot("!/cb-sk/.test(document.getElementById('tmIn').innerHTML)", 6000)) return "de spelers komen niet binnen";
+    for (const tab of ["kopen", "selectie", "andere"]){
+      await klik('#tm-' + tab); await wacht(200); const n = tab === "kopen" ? await js("document.querySelectorAll('.kz button').length") : 1;
+      for (let i = 0; i < n; i++){ if (tab === "kopen") await js("document.querySelectorAll('.kz button')[" + i + "].click();1"); await wacht(150); const x = await js("(document.getElementById('tmIn').innerText.match(/undefined|NaN|\\[object/)||[''])[0]"), b = await js(VAST); if (x || b !== true) return tab + " " + i + ": " + (x || b); }
+    }
+    await klik("#tm-selectie"); await wacht(200); if (!await klik("#cb-transfers .eig .rj")) return "geen speler in de selectie"; if (!await tot("document.querySelector('#tmDlg[open] .ekop')", 2000)) return "de speler ging niet open";
+    if (await klik('#tmDlg [data-a="verkoop"]')){ if (!await tot("document.querySelector('#tmDlg .zeker')", 2000)) return "verkopen vraagt niet eerst om een ja"; }
+    await klik('#tmDlg [data-a="sluit"]'); await wacht(150); return (await js("!document.getElementById('tmDlg').open")) || "het venster sluit niet";
+  });
   await stap("2.2 digibord: begint dicht, gaat open en sluit", async () => {
     if (!await inNu("stand", "[data-cpbord]")) return "let op: nog geen ronde voor het digibord"; await klik("#cb-stand [data-cpbord]");
     if (!await tot("document.querySelector('#cpBord .cp-bord')", 4000)) return "het digibord ging niet open"; if (await js("document.querySelectorAll('#cpBord .cp-br li.cp-o').length")) return "er staan al uitslagen open";
@@ -250,7 +260,7 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
     await klik("[data-cpborddicht]"); return (await js("!document.getElementById('cpBord')")) || "het digibord sluit niet";
   });
   await s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await wacht(400);
-  for (const [sch, wat] of [["krant", ".kk-krant"], ["stand", "#cb-stand .cp"], ["wedstrijd", "#cpRail"], ["beker", "#cb-beker .cp"]])
+  for (const [sch, wat] of [["krant", ".kk-krant"], ["stand", "#cb-stand .cp"], ["wedstrijd", "#cpRail"], ["beker", "#cb-beker .cp"], ["transfers", "#cb-transfers .tm .nu"]])
     await stap("2.2 telefoon: " + sch + " past in de breedte", async () => (await inNu(sch, wat)) ? js("(function(){var r=[...document.querySelectorAll('#cb-" + sch + " .cp-wissel button')].filter(x=>x.offsetWidth&&x.getBoundingClientRect().right>x.parentNode.getBoundingClientRect().right+1)[0];return r?'knop valt buiten de rij: '+r.textContent:" + VAST + "})()") : "het scherm opent niet");
 
   /* 8c: Grotere letters: elk venster van Competitie past op het scherm en de knoppen zijn te bereiken */

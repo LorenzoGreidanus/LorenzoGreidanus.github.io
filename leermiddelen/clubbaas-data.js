@@ -120,6 +120,7 @@
       ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. In een verslag speel je de goal af op de plek waar je erover leest.'],
       ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
       ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],
+      ['\uD83D\uDED2', 'Een nieuwe transfermarkt', 'Zet een speler naast je eigen elftal en zie wat hij oplevert en kost. Is de markt dicht, dan maak je een plan om voor te sparen.'],
       ['\uD83D\uDCAA', 'Wat kan ik al?', 'Bij Vragen zie je per vak wat al goed gaat. Met Oefen dit ga je meteen verder met een onderdeel.'],
       ['\uD83D\uDD0D', 'Waarom deze uitslag?', 'Je ziet de belangrijkste oorzaken en wat je kunt doen. Speel de wedstrijd nog twintig keer en ontdek hoeveel geluk meespeelde.'],
       ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt, met nieuwe iconen. Bouwen doe je op een eigen scherm bij Team.'],
