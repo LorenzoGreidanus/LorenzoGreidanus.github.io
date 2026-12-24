@@ -36,6 +36,7 @@ import { behandel as clubbaasBehandel } from "./clubbaas.js";
 import { behandel as accountBehandel, ingelogd as accountIngelogd, mogelijk as accountMogelijk, isEigenaar, naamVan as accountNaam, kenmerkVan as accountKenmerk, vanSchool as accountVanSchool, eigenaarVan as accountEigenaar, zorgVoorCode as accountZorgVoorCode, verhuisCode as accountVerhuisCode } from "./account.js";
 import { behandel as pmtBehandel } from "./pmt.js";
 import { videoDeel } from "./video.js";
+import { filmBeheer } from "./clubbaas-film.js";
 const KLASSEMENTEN = { toren: true, zwaard: true, dag: true, mijnwerker: true, poortrace: true, kaarttoren: true, torendag: true };   /* dag en torendag: per datum een lijst, dag-2026-09-19 */
 /* de klassementen die per datum gaan: de Dagelijkse uitdaging en de daguitdaging van Torenverdediging */
 const PER_DAG = { dag: true, torendag: true };
@@ -391,7 +392,9 @@ async function verdeel(req, env, ctx){
          Clubs die er al zijn, spelen gewoon door */
       let school = "";
       if (env.CLUBBAAS_TENANT && id && /\/start\/?$/.test(p)) school = await accountVanSchool(req, env, env.CLUBBAAS_TENANT);
-      return clubbaasBehandel(req, env, url, { id, lokaal, school, magDoor: (wat, per, s) => magDoor(env, req, wat, per, s) });
+      /* de besloten trailer op het digibord, voor wie geen club heeft: het beheeraccount of (met CLUBBAAS_TENANT) een account van de school */
+      const bordMag = async () => await isEigenaar(req, env) || (!!env.CLUBBAAS_TENANT && await accountVanSchool(req, env, env.CLUBBAAS_TENANT) === "ja");
+      return clubbaasBehandel(req, env, url, { id, lokaal, school, bordMag, magDoor: (wat, per, s) => magDoor(env, req, wat, per, s) });
     }
     /* inloggen met Microsoft, optioneel, gekoppeld aan een speelcode (account.js) */
     if (p === "/api/account" || p.startsWith("/api/account/")){
@@ -474,7 +477,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-namen|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-namen|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht|clubbaas-trailer|clubbaas-film)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -523,6 +526,18 @@ async function verdeel(req, env, ctx){
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-wacht", { method: "POST", body: JSON.stringify({ sub: s && typeof s === "object" ? { endpoint: s.endpoint, keys: s.keys } : undefined, uit: typeof (opdr && opdr.uit) === "string" ? opdr.uit.slice(0, 600) : undefined }) });
       }
       if (bm[1] === "clubbaas-eco") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-eco", { method: "POST", body: "{}" });
+      /* de clubs voor de trailer: naam, kleuren, embleem, tenue, divisie en stadion. GET leest alleen; POST vinkt een club uit of aan */
+      if (bm[1] === "clubbaas-trailer"){
+        let w = {};
+        if (req.method === "POST"){
+          let o; try { o = await leesJson(req); } catch (e){ o = null; }
+          if (!o || (o.doe !== "alles" && (o.doe !== "zet" || typeof o.naam !== "string"))) return json({ fout: "geen geldige opdracht" }, 400);
+          w = { doe: o.doe, naam: o.naam, uit: !!o.uit };
+        } else if (req.method !== "GET") return json({ fout: "alleen GET of POST" }, 405);
+        return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-trailer", { method: "POST", body: JSON.stringify(w) });
+      }
+      /* de besloten trailer: neerzetten, bekijken, wissen, aan en uit */
+      if (bm[1] === "clubbaas-film") return filmBeheer(req, env, url, leesJson);
       /* hoeveel spelersnamen er nog vrij zijn en hoeveel er bij twee clubs horen: alleen lezen */
       if (bm[1] === "clubbaas-namen") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-namen", { method: "POST", body: "{}" });
       /* (v739) de beoordelingsgesprekken (burgerschap) van alle clubs */

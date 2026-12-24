@@ -53,6 +53,7 @@ import { FILM_V, VRAAG_V, momentPunt, filmVan, vragenVan, keur as keurSeizoen, g
 import { TRAILER_V, trailerGoals, slotVan, indelingReden, kopje as hypeKop, schrijfTrailer, schrijfJeugd, schrijfOpening } from "./clubbaas-hype.js";
 import { weet, beter as beterKoppen, beker as bekerKop, zacht as zachteTekst } from "./clubbaas-koppen.js";
 import { lenteBeurt, lenteLoten, lenteStap, lenteParen, lenteClub, lenteOpen, lenteWek, lenteDuel, lenteStraks, lenteOverzicht, lentePlan, lentePrijzen, lenteBeheer, lenteZet, handelDicht, meldStap, meldTijden, voorspel as lenteVoorspel, dagSleutel as lenteDag, zaad as lenteZaad, thuis as lenteThuis } from "./clubbaas-lente.js";
+import { clubsUit, filmFetch, filmSpeel } from "./clubbaas-film.js";
 import { geldig as pushGeldig, openbaar as pushOpenbaar, stuur as pushStuur } from "./push.js";
 
 const C = CLUBBAAS, R = C.REGELS;
@@ -2057,6 +2058,8 @@ export class Clubbaas extends DurableObject {
     MOTOR_TEL = 0;
     const url = new URL(req.url), p = url.pathname;
     if (p === "/liga/live") return this.ligaLijn(url, req);
+    /* alleen het object "film": de besloten trailer (clubbaas-film.js) */
+    if (p.startsWith("/film/")) return filmFetch(this, p, req, url);
     let o = {};
     if (req.method === "POST"){ try { o = await req.json(); } catch (e){ o = {}; } }
     if (p.startsWith("/liga/")){ const r = await this.ligaFetch(p.slice(5), o, url); this.seinen(); return r; }
@@ -2298,6 +2301,8 @@ export class Clubbaas extends DurableObject {
   async clubVraag(p, o, url){
     const tm = await this.laadClub();
     if (p === "/weg") return json(await this.weg());
+    /* is er een club? Voor de besloten trailer: die is alleen voor wie meedoet */
+    if (p === "/heeft") return json({ ja: !!tm });
     /* alleen voor de liga: de stand van de club van dit moment (de basiself zoals hij nu staat) */
     if (p === "/snapnu"){ if (tm && this.talentGift()) await this.ctx.storage.put("club", tm); return json(tm ? Object.assign(snap(tm), { doel: tm.doel && tm.doel.seizoen === tm.seizoen && C.doel(tm.doel.k) ? tm.doel.k : "" }) : {}); }
     /* alleen voor de liga: een pushmelding naar de apparaten van deze club */
@@ -6781,6 +6786,7 @@ export class Clubbaas extends DurableObject {
     }
     /* (2.0) voor de openbare roadmap: alleen wat beheer aan het schema veranderde */
     /* de tip van de docent (2.4) is voor de leerlingen, niet voor de openbare roadmap */
+    if (p === "/traileraan") return json({ aan: C.trailerAan(+o.nu || Date.now()) });
     if (p === "/updates") return json({ updates: Object.assign({}, (lg.inst && lg.inst.updates) || {}, { tip: undefined }) });
     /* (2.1) alleen voor een club, na /beheer-zet: deze teksten staan nog in kopieen van zijn embleem (zie EMBWEG) */
     if (p === "/embleemweg"){
@@ -7071,6 +7077,8 @@ export class Clubbaas extends DurableObject {
       await this.ctx.storage.put("gesprek:" + id, { naam: String(o.naam || "").slice(0, 40), div: o.div | 0, lijst: Array.isArray(o.lijst) ? o.lijst.slice(-12) : [] });
       return json({ ok: true });
     }
+    /* de clubs voor de trailer: alleen hoe ze eruitzien (zie clubUit), en wie de docent uitvinkte */
+    if (p === "/beheer-trailer"){ const r = await clubsUit(this, o, e => KLEDING.zonderWeg(e, EMBWEG)); return json(r, r.fout ? 409 : 200); }
     if (p === "/beheer-gesprek"){
       const m = await this.ctx.storage.list({ prefix: "gesprek:" }), clubs = [];
       for (const [k, v] of m) clubs.push({ id: k.slice(8), naam: v.naam, div: v.div, lijst: v.lijst || [] });
@@ -8715,6 +8723,7 @@ export async function behandel(req, env, url, hulp){
     return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify({ update: u }) });
   }
   if (!hulp.id) return json({ fout: "log in om een club te hebben", uit: true }, 401);
+  if (p === "/film" || p.startsWith("/film/")) return filmSpeel(req, env, url, hulp, p);
   const club = env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + hulp.id));
   const liga = env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga"));
   const post = (pad, body) => club.fetch("https://club" + pad, { method: "POST", body: JSON.stringify(body || {}) });

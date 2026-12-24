@@ -1,7 +1,8 @@
 /* Clubbaas: de trailer over de komende updates (4 januari 2027). window.CBTRAILER.
    Werkt los van het spel: ook de voorpagina van de site gebruikt hem. Laadt pas als iemand hem opent.
 
-     open(o)   o: { van: de knop die de aandacht terugkrijgt, bord: 1 op het digibord, klaar: na het sluiten, club: adres voor de knop Naar je club }
+     open(o)   o: { van: de knop die de aandacht terugkrijgt, bord: 1 op het digibord, klaar: na het sluiten, club: adres voor de knop Naar je club,
+                  film: { liggend|staand|bord: { src, duur } } de besloten film met de echte clubs. Lukt die niet (meer), dan speelt de gewone }
 
    Niets speelt vanzelf: een browser laat geluid pas toe na een tik, en zo haalt niemand ongevraagd 6 MB op. */
 (function(){
@@ -28,23 +29,27 @@
     if (open) return; o = o || {};
     if (!document.getElementById('cbtStijl')){ var st = document.createElement('style'); st.id = 'cbtStijl'; st.textContent = CSS; document.head.appendChild(st); }
     var staand = !o.bord && window.innerHeight > window.innerWidth, soort = staand ? 'staand' : 'liggend';
+    var film = (o.film || {})[o.bord ? 'bord' : soort] || null, tijd = film && film.duur ? film.duur + ' seconden' : '';
     var d = document.createElement('dialog'); open = d; d.className = 'cbt'; d.setAttribute('aria-labelledby', 'cbtKop');
-    d.innerHTML = '<video playsinline preload="none" aria-label="Trailer van Clubbaas, 36 seconden, met muziek en zonder gesproken tekst" hidden></video>' +
+    d.innerHTML = '<video playsinline preload="none" aria-label="Trailer van Clubbaas, ' + (tijd || '36 seconden') + ', met muziek en zonder gesproken tekst" hidden></video>' +
       '<img class="cbt-poster" alt="" src="' + MAP + soort + '.jpg">' +
-      '<div class="cbt-start"><h2 id="cbtKop" tabindex="-1">Dit komt eraan in Clubbaas</h2><p role="status">De trailer duurt een halve minuut en heeft muziek.</p><button type="button" data-cbt="speel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Bekijk de trailer</button></div>' +
+      '<div class="cbt-start"><h2 id="cbtKop" tabindex="-1">Dit komt eraan in Clubbaas</h2><p role="status">De trailer duurt ' + (tijd || 'een halve minuut') + ' en heeft muziek.</p><button type="button" data-cbt="speel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Bekijk de trailer</button></div>' +
       '<p class="cbt-lees">In de trailer: 4 januari de Pupil van de week. 8 januari je stadion in 3D, het Clubatelier en goals van dichtbij. 12 januari een nieuwe krant, Competitie, agenda en transfermarkt. 1 maart begint seizoen 2, met de jeugddag.</p>' +
       '<p class="cbt-wacht" role="status" hidden>Even laden.</p>' +
       '<div class="cbt-eind" hidden><h2 tabindex="-1">Tot straks op het veld</h2><div class="cbt-rij">' + (o.club ? '<a class="cbt-knop" href="' + o.club + '">Naar je club</a>' : '<button type="button" data-cbt="dicht">' + (o.bord ? 'Sluiten' : 'Naar je club') + '</button>') + '<button type="button" class="cbt-rand" data-cbt="speel">Nog een keer</button></div></div>' +
       '<button type="button" class="cbt-rand cbt-weg" data-cbt="dicht">Overslaan</button>';
     if (!d.showModal){ open = null; if (o.van) location.href = MAP + soort + '.mp4'; else if (o.klaar) o.klaar(); return; }   /* een heel oude browser: alleen de film */
-    var v = d.querySelector('video'), wacht = d.querySelector('.cbt-wacht'), begin = d.querySelector('.cbt-start'), eind = d.querySelector('.cbt-eind'), poster = d.querySelector('.cbt-poster'), weg = d.querySelector('.cbt-weg'), traag = 0;
+    var v = d.querySelector('video'), wacht = d.querySelector('.cbt-wacht'), begin = d.querySelector('.cbt-start'), eind = d.querySelector('.cbt-eind'), poster = d.querySelector('.cbt-poster'), weg = d.querySelector('.cbt-weg'), traag = 0, beurt = 0;
     function status(t){ clearTimeout(traag); wacht.textContent = t; wacht.hidden = !t; }
-    function mis(){ if (!v.src || !open) return; status(''); v.hidden = true; poster.hidden = false; begin.hidden = false; eind.hidden = true; begin.querySelector('p').textContent = 'De trailer laden lukte niet. Probeer het nog een keer.'; v.removeAttribute('src'); }
+    function mis(){ if (!v.src || !open) return; status('');
+      /* de besloten film is net uitgezet of vervangen: dan de gewone */
+      if (film){ film = null; v.removeAttribute('src'); return speel(); }
+      v.hidden = true; poster.hidden = false; begin.hidden = false; eind.hidden = true; begin.querySelector('p').textContent = 'De trailer laden lukte niet. Probeer het nog een keer.'; v.removeAttribute('src'); }
     function speel(){
-      if (!v.getAttribute('src')) v.src = MAP + (o.bord ? 'bord' : soort) + '.mp4';
+      if (!v.getAttribute('src')) v.src = film ? film.src : MAP + (o.bord ? 'bord' : soort) + '.mp4';
       begin.hidden = eind.hidden = true; v.hidden = false; v.controls = true; weg.textContent = 'Overslaan'; try { v.currentTime = 0; } catch (e){}
       clearTimeout(traag); traag = setTimeout(function(){ if (v.readyState < 3) status('Even laden.'); }, 600);
-      var p = v.play(); if (p && p.catch) p.catch(function(e){ if (e && e.name !== 'AbortError') mis(); }); weg.focus({ preventScroll: true });
+      var b = ++beurt, p = v.play(); if (p && p.catch) p.catch(function(e){ if (!open || b !== beurt || !e || e.name === 'AbortError') return; if (e.name !== 'NotAllowedError') return mis(); status(''); v.hidden = true; poster.hidden = begin.hidden = false; begin.querySelector('p').textContent = 'Tik nog een keer op de knop om de trailer te starten.'; }); weg.focus({ preventScroll: true });
     }
     v.addEventListener('playing', function(){ status(''); poster.hidden = true; });
     v.addEventListener('waiting', function(){ if (!v.ended) status('Even laden.'); });

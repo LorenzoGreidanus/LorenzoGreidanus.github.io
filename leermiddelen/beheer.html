@@ -534,6 +534,18 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   .cbvenster{padding:16px}
 }
 .cbknopjes td:nth-child(n+3){white-space:nowrap}
+/* de clubs voor de trailer: een vinkje met het embleem per club */
+.cbtr-div{border:0;margin:18px 0 0;padding:0;min-width:0}.cbtr-div legend{padding:0;font-weight:600;font-size:.95rem}
+.cbtr-lijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px;margin-top:8px}
+.cbtr-club{display:grid;grid-template-columns:22px 40px minmax(0,1fr);align-items:center;gap:12px;min-height:58px;padding:8px 12px;border:1.5px solid var(--rand2);border-radius:12px;background:var(--kaart);cursor:pointer}
+.cbtr-club input{width:22px;height:22px;margin:0;accent-color:var(--ocean)}.cbtr-club i{display:grid;place-items:center;width:40px;height:40px}.cbtr-club i svg{max-width:40px;max-height:40px}
+.cbtr-club b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.cbtr-club small{display:block;color:var(--muted);font-size:.82rem;line-height:1.3;overflow-wrap:anywhere}
+.cbtr-club:has(input:not(:checked)){border-style:dashed;background:none}.cbtr-club:has(input:not(:checked)) i{opacity:.4}.cbtr-club:has(input:not(:checked)) b{color:var(--muted);text-decoration:line-through}
+.cbtr-club:has(input:focus-visible){outline:3px solid var(--ocean);outline-offset:2px}
+.cbfm-rij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 0;border-top:1px solid var(--rand)}.cbfm-rij>div:first-child{flex:1 1 230px;min-width:0}
+.cbfm-rij b{display:block;font-weight:600}.cbfm-rij small{display:block;color:var(--muted);font-size:.86rem;line-height:1.4}.cbfm-knop{display:flex;flex-wrap:wrap;gap:8px}.cbfm-rij .knop.klein{min-height:44px}
+.cbfm-loop{flex:1 1 100%;display:flex;align-items:center;gap:12px}.cbfm-loop progress{flex:1;min-width:0;height:10px;accent-color:var(--ocean)}.cbfm-loop span{font-variant-numeric:tabular-nums;font-size:.86rem}
+.cbfm-kijk{width:min(900px,calc(100vw - 24px))}.cbfm-kijk video{display:block;width:100%;max-height:calc(100dvh - 190px);margin:12px 0;border-radius:12px;background:#0B1029}
 .cbinhaal{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.72rem;font-weight:600;background:#FCDED6;color:#14224C}
 </style>
 <script src="/vangnet.js" defer></script>
@@ -789,6 +801,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <button type="button" role="tab" data-cbdeel="winkans">Winkans</button>
         <button type="button" role="tab" data-cbdeel="economie">Economie</button>
         <button type="button" role="tab" data-cbdeel="gesprekken">Gesprekken</button>
+        <button type="button" role="tab" data-cbdeel="trailer">Trailer</button>
       </div>
     </div>
     <div id="cbKlok" hidden></div>
@@ -907,6 +920,25 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <p class="tip" id="cbGesStatus" role="status" aria-live="polite"></p>
         <div id="cbGesLijst" style="overflow-x:auto"></div>
       </div>
+    </div>
+    <div class="cbpaneel" data-cbpaneel="trailer" hidden>
+      <div class="kaart">
+        <h2>Clubs voor de trailer</h2>
+        <p class="tip">Vertel je leerlingen dat hun club in de trailer komt. Wil iemand dat niet, vink die club dan uit. De club blijft uit, ook met een andere naam en op een andere computer. In het bestand staan per club alleen de naam, de kleuren, het embleem, het tenue, de divisie en het stadion.</p>
+        <div class="rij" style="margin-top:12px"><button class="knop" id="cbTrDown" type="button" disabled>Download de clubs</button><button class="knop stil" id="cbTrAlles" type="button" disabled>Alles aanvinken</button></div>
+        <p class="tip" id="cbTrStatus" role="status" aria-live="polite"></p>
+        <div id="cbTrLijst"></div>
+      </div>
+      <div class="kaart">
+        <h2>Film met de echte clubs</h2>
+        <p class="tip">Leerlingen zien deze film in Clubbaas als ze zijn ingelogd en een club hebben. Op de voorpagina blijft de gewone trailer staan. Zet je de film uit, dan ziet iedereen meteen weer de gewone. Vink je een club pas later uit, dan blijft die in de film tot je de film vervangt of uitzet.</p>
+        <p class="tip" id="cbFmBord"></p>
+        <div class="rij" style="margin:10px 0 14px"><button class="knop" id="cbFmAan" type="button" hidden></button><span class="tip" id="cbFmNu" style="margin:0"></span></div>
+        <div id="cbFmLijst"></div>
+        <p class="tip" id="cbFmStatus" role="status" aria-live="polite"></p>
+        <input type="file" id="cbFmBestand" accept="video/mp4,.mp4" aria-label="Kies een film" hidden>
+      </div>
+      <dialog class="cbvenster cbfm-kijk" id="cbFmKijk" aria-labelledby="cbFmKop"><h2 id="cbFmKop"></h2><video id="cbFmVideo" controls playsinline></video><div class="rij"><button class="knop" id="cbFmDicht" type="button">Sluiten</button></div></dialog>
     </div>
     <dialog class="cbvenster" id="cbBewerk" aria-labelledby="cbBewerkKop">
       <h2 id="cbBewerkKop">Club aanpassen</h2>
@@ -1074,7 +1106,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbdeel]'); if (!b) return;
     cbDeelNu = b.getAttribute('data-cbdeel'); try { localStorage.setItem('lg-cb-deel', cbDeelNu); } catch (x){}
-    cbDeelToon();
+    cbDeelToon(); if (cbDeelNu === 'trailer' && !cbTr) cbTrHaal();
     var k = document.querySelector('.cbkop'); if (k && k.getBoundingClientRect().top < 80) window.scrollTo(0, 0);
   });
   /* op de telefoon worden de tabellen kaartjes: elke cel krijgt het kopje van zijn kolom mee */
@@ -1098,6 +1130,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     return m < 3 ? 'nu online' : m < 60 ? m + ' min geleden' : m < 1440 ? Math.round(m / 60) + ' uur geleden' : Math.round(m / 1440) + ' dagen geleden';
   }
   function cbHaal(){
+    cbDeelToon(); if (cbDeelNu === 'trailer') cbTrHaal();
     $('cbStatus').textContent = 'Even laden…';
     haal('/api/beheer/clubbaas').then(function(r){
       if (!r.ok){ $('cbStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
@@ -1180,10 +1213,161 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     el.innerHTML = h; el.hidden = !h;
     if ($('cbWachtAan')){ $('cbWachtAan').addEventListener('click', function(){ cbWacht(true, w.sleutel); }); $('cbWachtUit').addEventListener('click', function(){ cbWacht(false, w.sleutel); }); }
   }
+  /* de tekeningen van Clubbaas, pas als ze nodig zijn: eerst de gegevens, dan het tenue en het embleem */
+  var cbLaadRij = null;
+  function cbLaad(soort, f){
+    if (soort === 'data' && window.CLUBBAAS) return f();
+    if (window.CLUBBAAS && CLUBBAAS.clubLogo) return f();
+    if (cbLaadRij) return cbLaadRij.push([soort, f]);
+    var rij = [[soort, f]], lijst = window.CLUBBAAS ? [] : ['clubbaas-data.js']; cbLaadRij = rij;
+    if (soort !== 'data') lijst.push('clubbaas-tenue.js', 'clubbaas-embleem.js');
+    (function door(){
+      var n = lijst.shift();
+      if (!n){ cbLaadRij = null; rij.forEach(function(x){ cbLaad(x[0], x[1]); }); return; }
+      var sc = document.createElement('script'); sc.src = n; sc.onload = door; sc.onerror = function(){ sc.remove(); cbLaadRij = null; rij.forEach(function(x){ x[1](true); }); }; document.head.appendChild(sc);
+    })();
+  }
+  /* ---------- Clubbaas: de clubs voor de trailer ---------- */
+  /* wie is uitgevinkt, bewaart de server bij de club zelf. cbTrUit: de plekken in cbTr die niet meedoen */
+  var cbTr = null, cbTrUit = [], cbTrRij = Promise.resolve();
+  function cbTrMee(){ return (cbTr || []).filter(function(c, i){ return cbTrUit.indexOf(i) < 0; }); }
+  function cbTrTel(){
+    var n = cbTrMee().length, m = cbTr.length;
+    $('cbTrStatus').textContent = !m ? 'Er zijn nog geen clubs.' : n === m ? (m === 1 ? 'De ene club doet mee.' : 'Alle ' + m + ' clubs doen mee.') : n + ' van de ' + m + ' clubs doen mee.';
+    $('cbTrDown').disabled = !n; $('cbTrAlles').disabled = n === m;
+  }
+  function cbTrTeken(){
+    var C = window.CLUBBAAS, divs = []; cbTr.forEach(function(c){ if (divs.indexOf(c.div) < 0) divs.push(c.div); });
+    $('cbTrLijst').innerHTML = divs.map(function(d){
+      return '<fieldset class="cbtr-div"><legend>' + schoon(cbDn(d)) + '</legend><div class="cbtr-lijst">' + cbTr.map(function(c, i){
+        if (c.div !== d) return '';
+        return '<label class="cbtr-club"><input type="checkbox" data-cbtr="' + i + '"' + (cbTrUit.indexOf(i) < 0 ? ' checked' : '') + '><i aria-hidden="true">' + (C && C.clubLogo ? C.clubLogo(c, 40) : '') + '</i><span><b>' + schoon(c.naam) + '</b><small>' + (c.stadionNaam ? schoon(c.stadionNaam) + ', stadion ' : 'Stadion ') + 'niveau ' + c.stadion + '</small></span></label>';
+      }).join('') + '</div></fieldset>';
+    }).join('');
+    cbTrTel();
+  }
+  function cbTrHaal(zeg){
+    if (!geladen) return;
+    cbFmHaal();
+    $('cbTrStatus').textContent = 'De clubs worden opgehaald\u2026';
+    haal('/api/beheer/clubbaas-trailer').then(function(r){
+      if (!r.ok || !r.j || !r.j.clubs){ $('cbTrStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      cbTr = r.j.clubs; cbTrUit = r.j.uit || []; cbLaad('logo', function(){ cbTrTeken(); if (zeg) $('cbTrStatus').textContent = zeg; });
+    }).catch(function(){ $('cbTrStatus').textContent = 'Geen verbinding.'; });
+  }
+  /* ---------- Clubbaas: de besloten film met de echte clubs ---------- */
+  /* de film gaat in stukken naar de server. Kijken gaat via fetch, want de sleutel mag niet in een adres staan */
+  var CBFM = [['liggend', 'Liggend', 'voor laptops', 'liggende film'], ['staand', 'Staand', 'voor telefoons', 'staande film'], ['bord', 'Digibord', 'voor in de klas', 'film voor het digibord']], CBFMAX = 24 * 1048576;
+  var cbFm = null, cbFmBezig = null, cbFmKies = '';
+  function cbFmNaam(soort){ return CBFM.filter(function(s){ return s[0] === soort; })[0][3]; }
+  function cbFmZeg(t){ $('cbFmStatus').textContent = t; }
+  function cbFmMb(n){ return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
+  function cbFmHaal(na){
+    haal('/api/beheer/clubbaas-film').then(function(r){ if (!r.ok || !r.j.soorten){ cbFmZeg((r.j && r.j.fout) || 'Dat lukte niet.'); return; } cbFm = r.j; cbLaad('data', cbFmTeken); if (na) na(); }).catch(function(){ cbFmZeg('Geen verbinding.'); });
+  }
+  function cbFmTeken(){
+    if (!cbFm) return;
+    var C = window.CLUBBAAS, er = Object.keys(cbFm.soorten).length, T = C && C.TRAILER, nu = Date.now();
+    $('cbFmBord').textContent = 'Op het digibord speelt de film als je bent ingelogd met het beheeraccount van de site' + (cbFm.school ? ', met een account van school' : '') + ' of met een account dat een club heeft. Met een ander account zie je daar de gewone trailer.';
+    $('cbFmAan').hidden = !er; $('cbFmAan').textContent = cbFm.uit ? 'Zet de film aan' : 'Zet de film uit'; $('cbFmAan').className = 'knop' + (cbFm.uit ? '' : ' rood');
+    $('cbFmNu').textContent = !er ? 'Er is nog geen film. Iedereen ziet de gewone trailer.' : cbFm.uit ? 'De film staat uit. Iedereen ziet de gewone trailer.' : cbFm.open ? 'De film staat aan en is nu te zien.' : T && nu < T.van ? 'De film staat klaar en is te zien vanaf ' + cbWanneer(T.van) + '.' : 'De film staat aan, maar de trailer is nu niet te zien.';
+    $('cbFmLijst').innerHTML = CBFM.map(function(s){
+      var f = cbFm.soorten[s[0]], loopt = cbFmBezig && cbFmBezig.soort === s[0], dicht = cbFmBezig ? ' disabled' : '', L = ' data-cbfm="' + s[0] + '" aria-label="' + s[1] + ': ';
+      return '<div class="cbfm-rij"><div><b>' + s[1] + '</b><small>' + (f ? new Date(f.t).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) + ', ' + (f.duur ? f.duur + ' seconden, ' : '') + cbFmMb(f.n) + (f.b && f.h && (f.h > f.b) !== (s[0] === 'staand') ? '. Let op: deze film is ' + (f.h > f.b ? 'staand.' : 'liggend.') : '') : s[2] + ', nog geen film') + '</small></div>' +
+        (loopt ? '<div class="cbfm-loop"><progress max="100" value="0" aria-label="Uploaden"></progress><span>0%</span><button type="button" class="knop stil klein" data-wat="stop"' + L + 'stop het uploaden">Stop</button></div>' :
+        '<div class="cbfm-knop">' + (f ? '<button type="button" class="knop stil klein" data-wat="kijk"' + L + 'bekijken"' + dicht + '>Bekijken</button>' : '') + '<button type="button" class="knop ' + (f ? 'stil ' : '') + 'klein" data-wat="kies"' + L + (f ? 'vervangen' : 'kies een film') + '"' + dicht + '>' + (f ? 'Vervangen' : 'Kies een film') + '</button>' + (f ? '<button type="button" class="knop stil klein" data-wat="wis"' + L + 'wissen"' + dicht + '>Wissen</button>' : '') + '</div>') + '</div>';
+    }).join('');
+  }
+  function cbFmDoe(w){ return haal('/api/beheer/clubbaas-film', { method:'POST', body:JSON.stringify(w) }).then(function(r){ if (!r.ok) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); }
+  function cbFmMaten(b){
+    return new Promise(function(klaar, mis){
+      var v = document.createElement('video'), u = URL.createObjectURL(b), af = function(f, x){ clearTimeout(t); v.removeAttribute('src'); URL.revokeObjectURL(u); f(x); }, t = setTimeout(function(){ af(klaar, {}); }, 8000);
+      v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = function(){ af(klaar, { duur:Math.round(v.duration) || 0, b:v.videoWidth, h:v.videoHeight }); }; v.onerror = function(){ if (v.getAttribute('src')) af(mis, new Error('Deze browser kan de film niet afspelen. Kies een mp4.')); }; v.src = u;
+    });
+  }
+  function cbFmStuur(soort, best){
+    if (best.size > CBFMAX){ cbFmZeg('Deze film is ' + cbFmMb(best.size) + '. Hij mag hoogstens 24 MB zijn.'); return; }
+    var ik = cbFmBezig = { soort:soort }, naam = cbFmNaam(soort); cbFmTeken(); cbFmZeg('De film wordt verstuurd.');
+    cbFmMaten(best).then(function(m){ if (ik.stop) throw 0; return cbFmDoe({ doe:'begin', soort:soort, n:best.size, duur:m.duur, b:m.b, h:m.h }); }).then(function(j){
+      ik.id = j.id;
+      var i = 0, tel = Math.ceil(best.size / j.stuk);
+      /* een stuk dat niet aankomt, gaat nog drie keer */
+      function een(poging){
+        if (ik.stop) throw 0;
+        return fetch('/api/beheer/clubbaas-film?soort=' + soort + '&id=' + j.id + '&i=' + i, { method:'POST', headers:{ 'content-type':'application/octet-stream', 'x-beheer':sleutel() }, body:best.slice(i * j.stuk, (i + 1) * j.stuk) }).then(function(r){
+          return r.json().catch(function(){ return {}; }).then(function(x){ if (!r.ok) throw Object.assign(new Error(x.fout || 'Dat lukte niet.'), { vast:r.status < 500 }); });
+        }).catch(function(e){ if (!e || e.vast || poging > 2 || ik.stop) throw e && e.name === 'TypeError' ? new Error('De verbinding viel weg. Probeer het nog een keer.') : e; return new Promise(function(k){ setTimeout(k, 1000 * (poging + 1)); }).then(function(){ return een(poging + 1); }); });
+      }
+      function door(){
+        return een(0).then(function(){ i++; var p = Math.round(i / tel * 100), b = document.querySelector('.cbfm-loop'); if (b){ b.querySelector('progress').value = p; b.querySelector('span').textContent = p + '%'; } if (i < tel) return door(); });
+      }
+      return door().then(function(){ if (ik.stop) throw 0; return cbFmDoe({ doe:'klaar', soort:soort, id:j.id }); });
+    }).then(function(){ cbFmZeg('De ' + naam + ' staat klaar.'); }).catch(function(e){
+      if (ik.id) cbFmDoe({ doe:'stop', soort:soort }).catch(function(){});
+      cbFmZeg(ik.stop ? 'Het uploaden is gestopt.' : (e && e.message) || 'Dat lukte niet.');
+    }).then(function(){ cbFmBezig = null; cbFmTeken(); cbFmHaal(function(){ var b = document.querySelector('[data-cbfm="' + soort + '"]'); if (b && (!document.activeElement || document.activeElement === document.body)) b.focus(); }); });
+  }
+  $('cbFmLijst').addEventListener('click', function(e){
+    var b = e.target.closest('[data-wat]'); if (!b) return; var soort = b.getAttribute('data-cbfm'), wat = b.getAttribute('data-wat'), naam = cbFmNaam(soort);
+    if (wat === 'stop'){ if (cbFmBezig) cbFmBezig.stop = true; b.disabled = true; return; }
+    if (wat === 'kies'){ cbFmKies = soort; $('cbFmBestand').value = ''; $('cbFmBestand').click(); return; }
+    if (wat === 'wis'){
+      if (!confirm('De ' + naam + ' wissen? Dat kun je niet terugdraaien.')) return;
+      b.disabled = true; cbFmDoe({ doe:'wis', soort:soort }).then(function(){ cbFmZeg('De ' + naam + ' is gewist.'); cbFmHaal(); }).catch(function(x){ b.disabled = false; cbFmZeg(x.message); }); return;
+    }
+    b.disabled = true; cbFmZeg('De film wordt opgehaald\u2026');
+    fetch('/api/beheer/clubbaas-film?soort=' + soort, { headers:{ 'x-beheer':sleutel() }, cache:'no-store' }).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(x){
+      cbFmZeg(''); $('cbFmKop').textContent = naam.charAt(0).toUpperCase() + naam.slice(1); $('cbFmVideo').src = URL.createObjectURL(x); $('cbFmKijk').showModal();
+    }).catch(function(){ cbFmZeg('De film ophalen lukte niet.'); }).then(function(){ b.disabled = false; });
+  });
+  $('cbFmBestand').addEventListener('change', function(){ var f = this.files && this.files[0]; if (f && cbFmKies && !cbFmBezig) cbFmStuur(cbFmKies, f); });
+  $('cbFmDicht').addEventListener('click', function(){ $('cbFmKijk').close(); });
+  $('cbFmKijk').addEventListener('close', function(){ var v = $('cbFmVideo'), u = v.src; v.pause(); v.removeAttribute('src'); v.load(); if (u) URL.revokeObjectURL(u); });
+  $('cbFmAan').addEventListener('click', function(){
+    var b = this, aan = cbFm && cbFm.uit; b.disabled = true;
+    cbFmDoe({ doe:aan ? 'aan' : 'uit' }).then(function(){ cbFmZeg(aan ? 'De film staat weer aan.' : 'De film staat uit. Iedereen ziet nu de gewone trailer.'); cbFmHaal(); }).catch(function(x){ cbFmZeg(x.message || 'Geen verbinding.'); }).then(function(){ b.disabled = false; });
+  });
+  /* de opdrachten gaan na elkaar naar de server, en downloaden wacht daarop */
+  function cbTrStuur(w){
+    var p = cbTrRij.then(function(){ return haal('/api/beheer/clubbaas-trailer', { method:'POST', body:JSON.stringify(w) }); }).then(function(r){ if (!r.ok) throw { fout:(r.j && r.j.fout) || '' }; });
+    cbTrRij = p.catch(function(){}); return p;
+  }
+  $('cbTrLijst').addEventListener('change', function(e){
+    var c = cbTr && cbTr[+e.target.getAttribute('data-cbtr')], lijst = cbTr, mee = e.target.checked; if (!c) return;
+    /* twee clubs met dezelfde naam gaan samen aan en uit */
+    function zet(aan){
+      if (cbTr !== lijst) return;
+      [].forEach.call(document.querySelectorAll('[data-cbtr]'), function(x){ var i = +x.getAttribute('data-cbtr'); if (cbTr[i].naam !== c.naam) return; x.checked = aan; cbTrUit = cbTrUit.filter(function(n){ return n !== i; }); if (!aan) cbTrUit.push(i); });
+      cbTrTel();
+    }
+    zet(mee);
+    cbTrStuur({ doe:'zet', naam:c.naam, uit:!mee }).catch(function(x){
+      if (x && x.fout) return cbTrHaal('Dit is niet bewaard. ' + x.fout);
+      zet(!mee); $('cbTrStatus').textContent = 'Dit is niet bewaard, want er is geen verbinding. Probeer het nog een keer.';
+    });
+  });
+  $('cbTrAlles').addEventListener('click', function(){
+    if (!confirm('Alle clubs weer aanvinken? Ook de clubs van leerlingen die niet mee willen doen, staan dan weer aan.')) return;
+    cbTrStuur({ doe:'alles' }).then(function(){ cbTrUit = []; cbTrTeken(); $('cbTrDown').focus(); }).catch(function(){ $('cbTrStatus').textContent = 'Dat lukte niet. Probeer het nog een keer.'; });
+  });
+  /* eerst de lijst van nu ophalen: er kan intussen een club zijn gestopt, uitgevinkt of van naam veranderd */
+  $('cbTrDown').addEventListener('click', function(){
+    $('cbTrDown').disabled = true;
+    cbTrRij.then(function(){ return haal('/api/beheer/clubbaas-trailer'); }).then(function(r){
+      if (!r.ok || !r.j || !r.j.clubs) throw 0;
+      cbTr = r.j.clubs; cbTrUit = r.j.uit || []; cbTrTeken(); cbTrPak();
+    }).catch(function(){ $('cbTrDown').disabled = false; $('cbTrStatus').textContent = 'De clubs ophalen lukte niet. Probeer het nog een keer.'; });
+  });
+  function cbTrPak(){
+    var l = cbTrMee(); if (!l.length) return;
+    var a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ soort:'clubbaas-trailer', v:1, clubs:l }, null, 1)], { type:'application/json' }));
+    a.href = u; a.download = 'clubs-voor-de-trailer.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000);
+    $('cbTrStatus').textContent = l.length + (l.length === 1 ? ' club staat' : ' clubs staan') + ' in clubs-voor-de-trailer.json.';
+  }
   /* (2.0) het updateschema: per update de dag, en knoppen om hem eerder aan, uit of op een andere dag te zetten */
   function cbUpdTeken(){
     var el = $('cbUpdLijst'), C = window.CLUBBAAS, i = (cbData.inst && cbData.inst.updates) || {}; if (!el) return;
-    if (!C){ if (!cbUpdTeken.laadt){ cbUpdTeken.laadt = true; var sc = document.createElement('script'); sc.src = 'clubbaas-data.js'; sc.onload = cbUpdTeken; document.head.appendChild(sc); } return; }
+    if (!C){ if (!cbUpdTeken.laadt){ cbUpdTeken.laadt = true; cbLaad('data', function(mis){ cbUpdTeken.laadt = false; if (!mis) cbUpdTeken(); }); } return; }
     C.zetUpdates(i);
     el.innerHTML = '<table><thead><tr><th>Update</th><th>Staat</th><th>Andere dag</th><th></th></tr></thead><tbody>' + C.UPDATES.map(function(u){
       /* 2.0 zit in de code zelf en heeft geen schakelaar */
@@ -2582,7 +2766,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   $('vergeet').addEventListener('click', function(){
     if (!confirm('De beheersleutel vergeten op dit apparaat? Daarna vul je hem opnieuw in.')) return;
     try { localStorage.removeItem('lg-beheer'); } catch (e){}
-    $('sleutel').value = ''; geladen = false; probeert = false;
+    $('sleutel').value = ''; geladen = false; probeert = false; cbTr = cbFm = null; if (cbFmBezig) cbFmBezig.stop = true; $('cbTrLijst').innerHTML = $('cbFmLijst').innerHTML = ''; $('cbFmBord').textContent = ''; $('cbFmAan').hidden = true; $('cbTrStatus').textContent = ''; $('cbTrDown').disabled = $('cbTrAlles').disabled = true;
     $('stip').classList.remove('aan'); $('verbonden').textContent = 'Niet verbonden';
     $('vernieuw').hidden = true; $('vergeet').hidden = true; $('status').textContent = '';
     toonPaginas(); menuDicht();

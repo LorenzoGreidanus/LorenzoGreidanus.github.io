@@ -34,3 +34,7 @@ n1.txt
 .ignore
 privacybijsluiter.html
 logo/voorstel/
+# de echte clubs voor de besloten trailer (download uit beheer) en de films ervan: nooit in de repo of op de site
+clubs-voor-de-trailer*.json
+trailer-club/
+trailer-besloten/

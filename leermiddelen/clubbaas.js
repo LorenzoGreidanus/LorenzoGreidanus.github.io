@@ -1442,17 +1442,25 @@
   function trailerOpen(van){
     if (trailerWacht) return; laad.trailer = true; var bezig = false, tik = function(){ bezig = true; };
     if (!van) ['pointerdown', 'keydown'].forEach(function(n){ document.addEventListener(n, tik, { once: true, capture: true }); });
-    if (window.CBTRAILER) return ga(); trailerWacht = true;
+    trailerWacht = true; var film = null, nog = 2;
+    /* is er een besloten film met de echte clubs? Weet de server het niet binnen drie tellen, dan speelt de gewone trailer */
+    var filmAf = function(){ if (filmAf.al) return; filmAf.al = true; klaar(); }; setTimeout(filmAf, 3000);
+    api('/film' + (bordModus ? '?bord=1' : '')).then(function(j){
+      if (j.aan && j.film && !filmAf.al){ film = {}; Object.keys(j.film).forEach(function(s){ film[s] = { duur: j.film[s].duur, src: '/api/clubbaas/film/' + s + '.mp4?v=' + j.film[s].v + (TEST ? '&test=' + TEST : '') }; }); }
+      filmAf();
+    });
+    function klaar(){ if (!--nog){ trailerWacht = false; if (window.CBTRAILER) ga(); } }
+    if (window.CBTRAILER) return klaar();
     function ga(){
       /* deed de leerling al iets terwijl hij laadde, of staat er iets anders open? Dan wacht hij tot het clubhuis weer in beeld is */
       ['pointerdown', 'keydown'].forEach(function(n){ document.removeEventListener(n, tik, { capture: true }); });
       if (!van && ((bezig && !trailerVrij()) || $('cbKlaag') || document.querySelector('dialog[open]'))){ laad.trailer = false; naKaartje(); return; }
       ls('cb-updtrailer', '1'); if (bordModus){ var pz = $('cbPauze'); if (pz && pz.textContent === 'Pauze') pz.click(); }
-      window.CBTRAILER.open({ van: van, bord: bordModus ? 1 : 0, klaar: bordModus ? null : naKaartje });
+      window.CBTRAILER.open({ van: van, film: film, bord: bordModus ? 1 : 0, klaar: bordModus ? null : naKaartje });
     }
     var el = document.createElement('script'); el.src = 'clubbaas-trailer.js';
-    el.onload = function(){ trailerWacht = false; if (window.CBTRAILER) ga(); };
-    el.onerror = function(){ trailerWacht = false; el.remove(); if (van) melding('De trailer laden lukte niet. Probeer het straks nog eens.'); };
+    el.onload = klaar;
+    el.onerror = function(){ nog = -1; trailerWacht = false; el.remove(); if (van) melding('De trailer laden lukte niet. Probeer het straks nog eens.'); };
     document.head.appendChild(el);
   }
   document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-updtrailer]'); if (b) trailerOpen(b); });
