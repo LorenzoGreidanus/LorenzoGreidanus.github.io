@@ -152,6 +152,8 @@ function volgende(t){
   l.push({ t: C.volgendeBeker(t), soort: "beker" });
   const k = C.volgendeKerst(t); if (k && k < Date.UTC(2027, 0, 10)) l.push({ t: k, soort: "kerstbeker" });
   if (lg.supercup && !lg.supercup.klaar && lg.supercup.t > t) l.push({ t: lg.supercup.t, soort: "supercup" });
+  if (C.lenteT && !lg.lente && C.lenteT("loting") > t) l.push({ t: C.lenteT("loting"), soort: "loting lente" });
+  { const s = lg.lente && lg.lente.stappen.find(x => !x.klaar && x.t > t); if (s) l.push({ t: s.t, soort: "lentebeker" }); }
   const eerst = Math.min(...l.map(x => x.t));
   return { t: eerst, wat: l.filter(x => x.t === eerst).map(x => x.soort) };
 }
@@ -160,7 +162,7 @@ function kijkWekker(waar){
   const wek = opslag.liga.wek(), v = volgende(nu);
   klopt(wek != null, "geen wekker", waar + ": de liga heeft geen wekker");
   /* loopt het volgende moment af zonder dat er iets te doen is (een beker die al klaar is), dan is een latere wekker ook goed */
-  const nodig = v.wat.some(s => s === "speelronde" || s === "supercup" || (s === "beker" && !(lg.beker && lg.beker.klaar && lg.beker.seizoen >= lg.seizoen)) || (s === "kerstbeker" && !(lg.kerst && lg.kerst.klaar)));
+  const nodig = v.wat.some(s => s === "speelronde" || /lente/.test(s) || s === "supercup" || (s === "beker" && !(lg.beker && lg.beker.klaar && lg.beker.seizoen >= lg.seizoen)) || (s === "kerstbeker" && !(lg.kerst && lg.kerst.klaar)));
   if (nodig && wek != null) klopt(wek <= v.t + 1000, "wekker staat te laat", waar + ": wekker " + klok(wek) + ", maar " + v.wat.join(" en ") + " is om " + klok(v.t));
 }
 
@@ -255,8 +257,8 @@ function controle(){
 }
 const gespeeldOp = t => [...opslag.liga.m.entries()].filter(([k, v]) => k.startsWith("wed:") && Math.abs(v.gespeeld - t) < 3 * UUR);
 /* de stand van zaken net voor een moment, en daarna wat er gebeurd moet zijn */
-const foto = () => { const lg = LG(); return { ronde: lg.ronde, seizoen: lg.seizoen, dagen: lg.dagen.slice(), beker: (lg.bekerDagen || []).slice(), po: !!(lg.playoff && !lg.playoff.klaar), bekerOpen: !(lg.beker && lg.beker.klaar && lg.beker.seizoen >= lg.seizoen), bekerNr: lg.beker ? lg.beker.nr : 0, bekerRonde: lg.beker ? lg.beker.rondes.length : 1, kerstOpen: !(lg.kerst && lg.kerst.klaar), kerst: lg.kerst ? Object.keys(lg.kerst.gespeeld).length : 0, vol: Object.keys(lg.divs).map(k => [k, (lg.divs[k].rest || []).length]) }; };
-let vorige = null, gedaan = { speelronde: 0, beker: 0, kerstbeker: 0, supercup: 0, "play-offs": 0 };
+const foto = () => { const lg = LG(); return { lente: lg.lente ? lg.lente.stappen.filter(x => x.klaar).length : -1, ronde: lg.ronde, seizoen: lg.seizoen, dagen: lg.dagen.slice(), beker: (lg.bekerDagen || []).slice(), po: !!(lg.playoff && !lg.playoff.klaar), bekerOpen: !(lg.beker && lg.beker.klaar && lg.beker.seizoen >= lg.seizoen), bekerNr: lg.beker ? lg.beker.nr : 0, bekerRonde: lg.beker ? lg.beker.rondes.length : 1, kerstOpen: !(lg.kerst && lg.kerst.klaar), kerst: lg.kerst ? Object.keys(lg.kerst.gespeeld).length : 0, vol: Object.keys(lg.divs).map(k => [k, (lg.divs[k].rest || []).length]) }; };
+let vorige = null, gedaan = { speelronde: 0, beker: 0, kerstbeker: 0, supercup: 0, "play-offs": 0, lentebeker: 0 };
 const paren = {};   /* seizoen:divisie -> { "thuis>uit": aantal } */
 function nakijken(m, voor){
   const lg = LG(), dag = C.dagVan(m.t), weds = gespeeldOp(m.t), fout = (soort, t) => klopt(false, soort, klok(m.t) + " " + t);
@@ -294,6 +296,10 @@ function nakijken(m, voor){
       if (n !== 1) fout("ronde van de Kerstbeker niet precies een keer gespeeld", "staat " + n + " keer bij de gespeelde dagen");
       klopt(Object.keys(lg.kerst.gespeeld).length === voor.kerst + 1, "ronde van de Kerstbeker overgeslagen", dag);
       const kb = lg.kerst; if (kb.gespeeld[2] && !kb.klaar){ const w = kb.ko[kb.ko.length - 1] || []; klopt(w.length && w.every(x => !x.door && x.a && x.b), "de volgende ronde van de Kerstbeker staat niet meteen klaar", dag); }
+    } else if (soort === "loting lente"){ klopt(lg.lente && lg.lente.groepen.flatMap(g => g.ids).length === clubs.length, "loting van de Lentebeker", dag);
+    } else if (soort === "lentebeker"){
+      gedaan.lentebeker++; klopt(lg.lente.stappen.filter(x => x.klaar).length === voor.lente + 1, "stap van de Lentebeker overgeslagen", klok(m.t));
+      klopt((lg.bekerDagen || []).filter(x => x.startsWith(dag + "-l" + klok(m.t).slice(11, 16).replace(":", ""))).length === 1, "stap van de Lentebeker niet precies een keer gespeeld", klok(m.t));
     } else if (soort === "supercup"){ gedaan.supercup++; klopt(!VANAF[voor.seizoen] || m.t >= VANAF[voor.seizoen], "supercup voor het begin van het seizoen", dag); klopt(lg.supercup.klaar && lg.supercup.winnaar, "supercup niet gespeeld", dag); }
   }
 }
@@ -301,7 +307,7 @@ function nakijken(m, voor){
 function pushKijken(){
   if ((C.vakantieVan(nu) || [])[2] === "zomer") return fout("melding in de zomervakantie", C.dagVan(nu));
   const d = new Date(nu + C.verschil(nu)); let lg = null; try { lg = LG(); } catch (e){ return; }
-  if (nu < C.seizoenVanaf(lg.seizoen) && d.getUTCHours() === 11 && d.getUTCDay() !== 5) fout("aftrap aangekondigd terwijl de competitie stilligt", C.dagVan(nu));
+  if (nu < C.seizoenVanaf(lg.seizoen) && d.getUTCHours() === 11 && d.getUTCDay() !== 5 && !(lg.lente && !lg.lente.klaar)) fout("aftrap aangekondigd terwijl de competitie stilligt", C.dagVan(nu));
 }
 /* tussen twee momenten in mag er geen ronde bij komen */
 function rustig(){ const f = foto(); if (vorige) klopt(f.ronde === vorige.ronde && f.dagen.length === vorige.dagen.length && f.beker.length === vorige.beker.length, "ronde buiten een speelmoment", "ronde " + vorige.ronde + " werd " + f.ronde + ", gespeelde dagen " + f.dagen.slice(-3).join(", ")); return f; }
@@ -519,6 +525,7 @@ if (heel){
     klopt([...v.voor].join() === "10" && [...v.na].join() === "11", "motorversie wisselt niet met het seizoen", [...v.voor].join() + " en daarna " + [...v.na].join());
   }
   klopt(lg.kerst && lg.kerst.klaar && lg.kerst.winnaar, "Kerstbeker heeft geen winnaar", "");
+  if (C.LENTE) klopt(lg.lente && lg.lente.klaar && lg.lente.eind.goud[0] && lg.lente.eind.zilver[0], "Lentebeker heeft geen winnaars", JSON.stringify(lg.lente && lg.lente.stappen));
   ["speelronde", "beker", "kerstbeker"].concat(lg.seizoen > 2 ? ["play-offs"] : []).forEach(k => klopt(gedaan[k] > 0, "onderdeel niet geraakt", k));   /* na seizoen 1 zijn er geen play-offs: de divisies worden dan kleiner */
   ["antwoord", "training of bouw", "opstelling", "koop", "bod op een veiling", "verkoop", "voorstel"].forEach(k => klopt(deed[k] > 0, "onderdeel niet geraakt", k));
 }
@@ -529,7 +536,7 @@ if (C.updateAan("2.2")){
   for (const id of clubs){
     const r = await (await env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/eregalerij", { method: "POST", body: JSON.stringify({ id, namen: TM(id).spelers.map(s => s.naam) }) })).json();
     if ((r.elf || []).filter(Boolean).length >= 9) elven++;
-    klopt(!r.records || !r.records.w || r.records.w.n <= gedaan.speelronde + gedaan.beker + gedaan.kerstbeker + gedaan.supercup + gedaan["play-offs"], "eregalerij telt te veel wedstrijden", id + " " + JSON.stringify(r.records && r.records.w).slice(0, 80));
+    klopt(!r.records || !r.records.w || r.records.w.n <= gedaan.speelronde + gedaan.beker + gedaan.kerstbeker + gedaan.supercup + gedaan["play-offs"] + gedaan.lentebeker, "eregalerij telt te veel wedstrijden", id + " " + JSON.stringify(r.records && r.records.w).slice(0, 80));
   }
   if (ruim) klopt(elven >= clubs.length - 2, "eregalerij is leeg", elven + " van " + clubs.length + " clubs hebben een elf");
 }

@@ -1,0 +1,92 @@
+/* CLUBBAAS: de huldiging van de Lentebeker, op het digibord en op de pagina van de leerling (pas als die de finale zag). Laadt met CBLENTE.met.
+   Het stadion van de winnaar in de avondzon, een podium op de middenstip en zes stappen: de zilveren beker, drie, twee, een, en seizoen 2.
+     CBLENTEHULDE.start(o) geeft { stop, naar(stap) }
+       o.plekken   [goud 1, goud 2, goud 3, zilver 1], elk { club, s, g, a, r } uit liga.lente.hulde (maakHulde in server/clubbaas-lente.js)
+       o.begin     de zin op het eerste scherm, o.slot: { hand, kop, zin } voor het laatste, o.klaar: na het sluiten
+   Naast elke beker staan de topscorer van het toernooi en de aanvoerder. Tot de winnaar bekend is, heeft het stadion de kleuren van de Lentebeker. */
+window.CBLENTEHULDE = (function(){
+  'use strict';
+  var C = window.CLUBBAAS, B = window.CBLENTEBEKER, D = window.CBLENTEDECOR, P = B.PODIUM;
+  function lerp(a, b, f){ return a + (b - a) * f; } function zacht(f){ f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); } function v3(a, b, f){ return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]; }
+  function hex(h){ var n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function esc(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  /* waar de camera staat per stap (breed beeld): oog, doel */
+  var CAM = [ [[6, 6.4, 37], [6, 5.4, 0]], [[12.2, 3.9, 17.5], [13.0, 3.1, 2.6]], [[2.6, 3.9, 15.8], [3.0, 2.9, .5]], [[-9.6, 4.3, 15.8], [-9.6, 3.1, .5]], [[-.9, 5.3, 11.6], [0, 3.55, -.6]], [[6, 8, 33.5], [6, 4.7, 0]] ];
+  /* wie op het podium staat, kijkt blij of trots */
+  function blij(naam, kit, stem){ var A = window.AVATAR, oud = A.svg; A.svg = function(n, m, s, x){ return oud.call(A, n, m, s, Object.assign({ stemming: stem }, x)); }; try { return C.gezichtTenue(naam, 100, kit); } finally { A.svg = oud; } }
+  function start(o){
+    var houder = document.body, L4 = o.plekken, kleedL = null, kleedNu = 0, kleedKlaar = false, el = document.createElement('div'), stap = -1, stop = false, raf = 0, klok = 0, stil = false, N = null, gl = null, T = null, tex = {}, camV = null, camT = 0, t0 = performance.now(), blaad = null, plat = false, schaal = 1, duur = [], stilBeeld = false, open = 0, rust = D.rustig();
+    var plek = -1, K = L4.map(function(q){ return q && q.club; });
+    var STAP = [
+      { d: 5200, h: '<p class="lh-hand">de huldiging van de</p><h2 class="lh-groot">Lentebeker</h2><p class="lh-sub">' + esc(o.begin) + '</p>' },
+      { d: 7000, k: K[3], q: L4[3], p: 'winnaar van de', t: 'Zilveren Lentebeker', kl: 'zilb' }, { d: 6200, k: K[2], q: L4[2], p: 'Lentebeker', t: 'Derde plek', kl: 'brons' }, { d: 6200, k: K[1], q: L4[1], p: 'Lentebeker', t: 'Tweede plek', kl: 'zilver' },
+      { d: 10000, k: K[0], q: L4[0], p: 'winnaar van de', t: 'Lentebeker', kl: 'goud' },
+      { d: 0, h: '<p class="lh-hand">' + esc(o.slot.hand) + '</p><h2 class="lh-groot">' + esc(o.slot.kop) + '</h2><p class="lh-sub">' + esc(o.slot.zin) + '</p>' } ].filter(function(s){ return s.h || s.k; });
+    /* een plek kan leeg zijn (de club is gestopt): dan slaan we die stap over. nr: welke van de zes het is */
+    STAP.forEach(function(s){ s.nr = s.h ? (s.d ? 0 : 5) : { zilb: 1, brons: 2, zilver: 3, goud: 4 }[s.kl]; });
+    el.className = 'lh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Huldiging van de Lentebeker');
+    el.innerHTML = '<div class="lh-plat"></div><canvas class="lh-cv" aria-hidden="true"></canvas><div class="lh-tekst" aria-live="polite"></div><div class="lh-knop"><span class="lh-stip" aria-hidden="true">' + STAP.map(function(){ return '<i></i>'; }).join('') + '</span><button type="button" class="cb-knop cb-rand cb-smal" data-d="pauze" aria-pressed="false">Pauze</button><button type="button" class="cb-knop cb-rand cb-smal" data-d="verder">Verder</button><button type="button" class="cb-knop cb-oker cb-smal" data-d="dicht">Sluiten</button></div><i class="lh-uit" aria-hidden="true"></i><div class="lh-laad">Het stadion gaat open...</div>';
+    houder.appendChild(el); var cv = el.querySelector('canvas'), laagT = el.querySelector('.lh-tekst'), oudF = document.activeElement;
+    function sluit(){ if (stop) return; stop = true; cancelAnimationFrame(raf); clearTimeout(klok); if (blaad) blaad.stop(); window.removeEventListener('resize', opm); try { if (gl){ if (T) T.weg(); B.laatLos(gl); } } catch (e){} N = T = gl = null; el.remove(); document.documentElement.classList.remove('cb-lot-open'); if (oudF && oudF.isConnected && oudF.focus) oudF.focus({ preventScroll: true }); if (o.klaar) o.klaar(); }
+    el.addEventListener('click', function(e){ var b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'dicht') sluit(); else if (b.dataset.d === 'verder') naar((plek + 1) % STAP.length); else { stil = !stil; b.setAttribute('aria-pressed', stil); b.textContent = stil ? 'Speel af' : 'Pauze'; if (stil) clearTimeout(klok); else plan(); } });
+    el.addEventListener('keydown', function(e){ if (e.key === 'Escape') sluit(); });
+    function plan(){ clearTimeout(klok); if (!stil && STAP[plek].d) klok = setTimeout(function(){ naar(plek + 1); }, STAP[plek].d); }
+    /* het platte beeld: de foto van de beker en de clublogo's op een getekend podium, voor een apparaat zonder WebGL */
+    function platBeeld(){ plat = true; el.classList.add('isplat'); el.querySelector('.lh-laad').hidden = true; cv.remove(); el.querySelector('.lh-plat').innerHTML = D.achter({ zon: .5 }) + '<div class="lh-pod">' + [[1, 'twee', '2'], [0, 'een', '1'], [2, 'drie', '3'], [3, 'zil', '']].filter(function(q){ return K[q[0]]; }).map(function(q){ return '<div class="' + q[1] + '"><span>' + (q[0] === 0 ? '<img alt="" src="' + CBLENTE.foto('goud') + '">' : q[0] === 3 ? '<img alt="" src="' + CBLENTE.foto('zilver') + '">' : '') + C.clubLogo(K[q[0]], 96) + '</span><b>' + (q[2] || 'zilver') + '</b></div>'; }).join('') + '</div>'; }
+    function tekst(){ var s = STAP[plek]; laagT.className = 'lh-tekst ' + (s.h ? 'mid' : 'zij ' + s.kl); laagT.innerHTML = s.h || (s.kl === 'zilb' ? '<img class="lh-bek" alt="" src="' + CBLENTE.foto('zilver') + '">' : '') + '<div class="lh-tk"><p class="lh-hand">' + s.p + '</p><h2>' + s.t + '</h2></div><div class="lh-club">' + C.clubLogo(s.k, 120) + '<div><b>' + esc(s.k.naam) + '</b>' + (s.q.s ? '<small>Topscorer ' + esc(s.q.s) + ', ' + s.q.g + (s.q.g === 1 ? ' goal' : ' goals') + '</small>' : '') + (s.q.a && s.q.a !== s.q.s ? '<small>Aanvoerder ' + esc(s.q.a) + '</small>' : '') + '</div></div>'; }
+    function naar(n){ if (stop || n === plek) return; plek = n; stap = n = STAP[n].nr; el.dataset.stap = n; el.querySelectorAll('.lh-stip i').forEach(function(i, k){ i.className = k === plek ? 'nu' : k < plek ? 'af' : ''; }); tekst(); camV = cam && cam.slice(); camT = performance.now(); if (blaad) blaad.storm(n === 4 ? (kleedL ? 0 : 170) : n === 1 ? 60 : n ? 24 : 0); plan(); if (n >= 4) kleurOm(); if (stilBeeld || rust){ camV = null; teken(); } }
+    /* tot de winnaar bekend is, heeft het stadion de kleuren van de Lentebeker. Bij de winnaar gaat het licht even uit en staat het in zijn kleuren.
+       Het tweede stadion wordt in kleine stukjes klaargezet tijdens de eerste stappen */
+    var NEUTRAAL = { naam: 'Lentebeker', stadionNaam: 'Lentebeker', k1: '#F6B8A8', k2: '#83A5F2' };
+    /* hetzelfde stadion nog een keer in andere clubkleuren: de stappen rekenen in kleine beetjes, de laatste zet hem in beeld */
+    function kleed(c){ var g2 = CB3D.deel.bouw({ niv: 7, k1: c.k1, k2: c.k2 || '#FBF6F1', naam: c.stadionNaam || c.naam, club: c.naam, logo: CB3D.deel.logo(c), stoelen: c.stoelen || '', klein: true, extra: function(){}, boom: CBLENTEINTRO.kleed('').boom }); return g2.stappen.concat([function(){ CBLENTEINTRO.kleed('').bord(g2.uit.tekstPlaat.getContext('2d')); }, function(){ if (!gl.isContextLost()) N.T().laad(g2.uit); g2 = null; }]); }
+    function opm(){ if (stilBeeld || rust) teken(); }
+    function kleedBouw(tijd){ if (!kleedL || !N) return; try { var b0 = performance.now(); while (kleedNu < kleedL.length - 1 && performance.now() - b0 < tijd) kleedL[kleedNu++](); } catch (e){ kleedL = null; } }
+    function kleedLus(){ if (stop || !kleedL) return; kleedBouw(6); if (kleedL && kleedNu < kleedL.length - 1) setTimeout(kleedLus, 40); }
+    function kleurOm(){ if (kleedKlaar || !kleedL || plat) return; kleedKlaar = true; var zet = function(){ if (stop || !N || !kleedL) return; kleedBouw(1e9); try { if (kleedL) kleedL[kleedL.length - 1](); } catch (e){} kleedL = null; if (stilBeeld || rust) teken(); }; if (rust || stilBeeld) return zet(); el.classList.add('donker'); setTimeout(function(){ zet(); setTimeout(function(){ el.classList.remove('donker'); if (blaad) blaad.storm(170); }, 260); }, 420); }
+    var cam = null, fovN = .62;
+    function camera(nu){ var c = CAM[stap], z = (nu - t0) / 1000, sm = cv.clientWidth / cv.clientHeight, f = camV ? zacht((nu - camT) / 1700) : 1, wil = Math.max(1, 1.62 / sm), ver;
+      /* een staand beeld: de trommel midden in beeld, boven de kaart. De camera blijft altijd binnen het veld; is het beeld smal, dan kijkt hij wijder */
+      if (sm < 1.1){ var q = [null, P.zilver, P.drie, P.twee, P.een][stap]; c = stap === 4 ? [[0, 6, 14.5], [0, 2, -.6]] : q ? [[q.x, 5.4, q.z + 15], [q.x, .9, q.z]] : [[0, 10, 34], [0, 1.6, 0]]; wil = stap === 4 ? 1.95 : q ? 1.55 : 1.9; }
+      ver = Math.min(wil, Math.max(1, (37 - c[1][2]) / (c[0][2] - c[1][2]))); fovN = 2 * Math.atan(Math.tan(.31) * wil / ver); if (rust || stilBeeld) z = 0, f = 1;
+      var oog = [c[0][0] + Math.sin(z * .22) * (stap === 0 || stap === 5 ? 2.6 : .9), c[0][1] + Math.sin(z * .17) * .25, c[0][2]], doel = c[1]; oog = v3(doel, oog, ver); oog[1] = Math.max(1.4, oog[1]); if (camV){ oog = v3(camV[0], oog, f); doel = v3(camV[1], doel, f); if (f < 1){ var bo = Math.sin(f * Math.PI); oog = [oog[0], oog[1] + bo * .6, oog[2] + bo * 2.6]; } } return [oog, doel]; }
+    function vlakje(X, m, hoeken, t, kl){ var g = X.gl, p = X.gebruik(X.prog('plaat')); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.uniformMatrix4fv(X.U(p, 'm'), false, m); g.uniform1f(X.U(p, 'groei'), 1); g.uniform3f(X.U(p, 'hor'), 0, 0, 0); g.uniform4fv(X.U(p, 'kl'), kl || [1, 1, 1, 1]); g.uniform1i(X.U(p, 's'), 0); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); X.attr(p, 'p', hoeken.p, 3); X.attr(p, 'uv', hoeken.u, 2); g.drawArrays(g.TRIANGLES, 0, hoeken.n); g.depthMask(true); g.disable(g.BLEND); }
+    function hoek(X, L){ var p = [], u = []; L.forEach(function(q){ [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(function(e){ var v = q(e[0], e[1]); p.push(v[0], v[1], v[2]); u.push(e[0], 1 - e[1]); }); }); return { p: X.buf(new Float32Array(p)), u: X.buf(new Float32Array(u)), n: p.length / 3 }; }
+    /* een plaatje dat om een trommel ligt: op kleine stukjes, zodat het de ronding volgt */
+    function rondom(X, d, y0, y1, br, nr, van){ var p = [], u = [], n = 14, a = br / d.r; for (var i = 0; i < n; i++) [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(function(e){ var f = (i + e[0]) / n, h = (f - .5) * a, r = d.r + .012; p.push(d.x + Math.sin(h) * r, lerp(y0, y1, e[1]), d.z + Math.cos(h) * r); u.push(f, 1 - e[1]); }); return { p: X.buf(new Float32Array(p)), u: X.buf(new Float32Array(u)), n: p.length / 3 }; }
+    function cijfer(t, maak){ var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FBF6F1'; g.font = '600 210px Poppins, sans-serif'; if (t) g.fillText(t, 128, 142); if (maak) maak(g, c); return c; }
+    var X, H = {}, spelers = [];
+    function maakAf(){
+      X = N.X; T = B.tekenaar(gl, true); T.laad('goud'); T.laad('zilver'); T.laad('podium');
+      H.een = [rondom(X, P.een, .76, 2.2, 1.44), X.plaat(cijfer('1'))]; H.twee = [rondom(X, P.twee, .7, 1.68, .98), X.plaat(cijfer('2'))]; H.drie = [rondom(X, P.drie, .66, 1.3, .64), X.plaat(cijfer('3'))];
+      var vl = document.createElement('canvas'); vl.width = vl.height = 128; var g = vl.getContext('2d'), r = g.createRadialGradient(64, 64, 34, 64, 64, 64); r.addColorStop(0, 'rgba(12,20,56,.62)'); r.addColorStop(1, 'rgba(12,20,56,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); tex.vlek = X.plaat(vl);
+      H.vlek = hoek(X, [[0, 0, 12.1, .06], [P.zilver.x, P.zilver.z, 5.6, .06], [P.een.x, P.een.z, 4.5, P.vloer.h + .012], [P.twee.x, P.twee.z, 3.1, P.vloer.h + .014], [P.drie.x, P.drie.z, 3.1, P.vloer.h + .016], [P.zilver.x, P.zilver.z, 3.75, P.vloer.h + .012], [P.een.x, P.een.z, 1.15, P.een.h + .012], [P.zilver.x, P.zilver.z, 1.15, P.zilver.h + .012]].map(function(q){ return function(a, b){ return [q[0] + (a * 2 - 1) * q[2], q[3], q[1] - (b * 2 - 1) * q[2]]; }; }));
+      /* de spelers: twee per club, naast de beker of samen op hun trommel */
+      var pl = [['een', 2.78], ['twee', 1.16], ['drie', 1.16], ['zilver', 2.02]];
+      pl.forEach(function(q, k){ var w = L4[k]; if (w) [-1, 1].forEach(function(t, j){ var d = P[q[0]], c = K[k], nm = j ? (w.a && w.a !== w.s ? w.a : w.r) : w.s || w.r; if (!nm) return; spelers.push({ x: d.x + t * q[1], z: d.z + (k === 0 || k === 3 ? .25 : 0), y0: d.h, i: spelers.length, vak: spelers.length, ring: hex(c.k2 && c.k1 === '#FBF6F1' ? c.k2 : c.k1), club: k, zijde: t }); N.gezicht(spelers.length - 1, blij(nm, Object.assign({ k1: c.k1, k2: c.k2, patroon: c.patroon || 'effen' }, C.px && C.px(c, 't')), j ? 'trots' : 'blij'), null); }); });
+    }
+    function teken(){
+      if (!N || !T || stop || stap < 0) return; var nu = performance.now(), t = (nu - t0) / 1000, b = cv.clientWidth, h = cv.clientHeight; if (!b || !h) return; if (rust || stilBeeld) t = 1.2; var d = Math.min(1.25, window.devicePixelRatio || 1) * schaal, W = Math.round(b * d), Hh = Math.round(h * d); if (cv.width !== W || cv.height !== Hh){ cv.width = W; cv.height = Hh; }
+      cam = camera(nu); var I = CBINTRO.deel, k = I.kijk(cam[0], cam[1]), m = I.maal(I.persp(fovN, W / Hh, .5, 4000), k.m), feest = stap === 5, groot = stap === 4;
+      N.teken(m, { oog: cam[0], doel: cam[1], fov: fovN }, W, Hh, { tijd: t, juich: stap ? 1 : 0, flits: groot ? .7 : feest ? .5 : .12, licht: .94, donker: groot ? .5 : feest ? 0 : .32 }); N.net(m, 1, -1);
+      T.teken(m, cam[0], { soort: 'podium', sfeer: 'avond' }); vlakje(X, m, H.vlek, tex.vlek); ['een', 'twee', 'drie'].forEach(function(n){ vlakje(X, m, H[n][0], H[n][1]); });
+      /* wie nog niet aan de beurt is geweest, staat nog niet op het podium: zo verklapt het beeld niets */
+      var komt = [4, 3, 2, 1], op = function(c){ /* bij de winnaar is het podium even alleen van hem */ if (groot && c) return rust || stilBeeld ? 0 : 1 - zacht((nu - camT) / 420); if (stap === 5 && c && !rust && !stilBeeld) return zacht((nu - camT - 500 - c * 120) / 650); if (stap < komt[c]) return 0; if (stap > komt[c] || rust || stilBeeld) return 1; return zacht((nu - camT - 650) / 650); };
+      N.munten(m, cam[0], spelers.filter(function(s){ return op(s.club) > .02; }).map(function(s){ var f = op(s.club), bij = stap === komt[s.club] || stap === 5 && s.club === 0; return { x: s.x, z: s.z, y: s.y0 + (1 - f) * 5 * (1 - f) + (bij && f > .98 && !rust && !stilBeeld ? Math.abs(Math.sin(t * 4.2 + s.i * 1.4)) * .55 : 0), i: s.i, vak: s.vak, ring: s.ring, rol: bij ? Math.sin(t * 2.1 + s.i) * .12 : 0 }; }), null, 1);
+      N.schoon(); T.teken(m, cam[0], { soort: 'goud', plek: [P.een.x, P.een.h + .01, P.een.z], maat: .66, draai: .25 + t * .3, sfeer: 'avond' }); T.teken(m, cam[0], { soort: 'zilver', plek: [P.zilver.x, P.zilver.h + .01, P.zilver.z], maat: .47, draai: .25 + t * .3, sfeer: 'avond' }); N.schoon();
+    }
+    function lus(nu){ if (stop) return; if (stilBeeld) return; raf = requestAnimationFrame(lus); if (stil && !camV && cam) return; teken(); var d = nu - (lus.oud || nu); lus.oud = nu; if (d > 0 && d < 1500) duur.push(d);
+      /* te traag: eerst minder beeldpunten, en helpt dat niet, dan een stilstaand beeld per stap */
+      if (duur.length === 5 && duur.slice(1).sort(function(a, b){ return a - b; })[2] > 200){ stilBeeld = true; el.dataset.stil = 1; cancelAnimationFrame(raf); schaal = .8; camV = null; teken(); return; }
+      if (duur.length >= 14){ var md = duur.sort(function(a, b){ return a - b; })[7]; duur = []; if (md > 55){ if (schaal > .55) schaal -= .22; else if (md > 110){ stilBeeld = true; el.dataset.stil = 1; cancelAnimationFrame(raf); schaal = .8; camV = null; teken(); } } } }
+    function begin(){ el.querySelector('.lh-laad').hidden = true; t0 = performance.now(); if (!stop){ blaad = D.blaad(el, { aantal: 26 }); (function(b){ if (b) el.insertBefore(b, laagT); })(el.querySelector('.l-blaad')); naar(0); if (!plat){ if (rust) teken(); else raf = requestAnimationFrame(lus); } } }
+    cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); if (!stop && !plat){ cancelAnimationFrame(raf); N = null; platBeeld(); } });
+    try { if (!window.CB3D || !window.CBINTRO || !CBINTRO.kan() || !CBINTRO.deel || !K[0]) throw 0; CBINTRO.deel.kleed(CBLENTEINTRO.kleed('')); N = CBINTRO.deel.maakNieuw(CB3D.deel, cv, { thuis: NEUTRAAL, niv: 7, kerst: false, stoelen: true, smal: false, beker: false }); if (!N) throw 0; gl = N.X.gl; } catch (e){ N = null; }
+    if (!N){ platBeeld(); begin(); } else { var nr = 0; (function bouw(){ if (stop) return; try { var b0 = performance.now(); while (nr < N.stappen().length && performance.now() - b0 < 14) N.stappen()[nr++](); if (nr < N.stappen().length){ raf = requestAnimationFrame(bouw); return; } N.af(); maakAf(); kleedL = [null]; setTimeout(function(){ if (stop || !N) return; try { kleedL = kleed(K[0]); if (stap >= 4) kleurOm(); else kleedLus(); } catch (e){ kleedL = null; } }, 700); } catch (e){ if (window.console) console.warn('huldiging 3d', e); try { B.laatLos(gl); } catch (x){} N = null; platBeeld(); } begin(); })(); }
+    window.addEventListener('resize', opm);
+    setTimeout(function(){ if (!stop){ var k = el.querySelector('[data-d="verder"]'); if (k) k.focus({ preventScroll: true }); } }, 50);
+    document.documentElement.classList.add('cb-lot-open');
+    return { stop: sluit, naar: naar, el: el, staat: function(){ return { plat: plat, stil: stilBeeld, schaal: schaal, md: duur.slice(-1)[0], stap: stap }; } };
+  }
+  return { start: start };
+})();

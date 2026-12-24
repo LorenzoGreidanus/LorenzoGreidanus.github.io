@@ -1,0 +1,112 @@
+/* Clubbaas: de Lentebeker op de pagina (clubbaas-lente.js). Laadt pas als de Lentebeker te zien is. De grote schermen (loting, intro, huldiging) hebben
+   hun eigen opmaak in clubbaas-lente-groot.css. cl- is de kaart en de kleine onderdelen, ll- het scherm bij Beker */
+.cl-kaart{border-color:rgba(242,103,73,.55)}
+.cl-kaart p{margin:0 0 8px}.cl-kaart p:last-child{margin:0}
+.cl-rijen{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl-prijs{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--zacht)}
+.cl-prijs b{color:var(--ink)}
+.cl-plan{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px;max-width:68ch}
+.cl-plan li{display:grid;grid-template-columns:104px 1fr;gap:10px}
+.cl-poules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.cl-poule{border:1px solid var(--rand);border-radius:12px;padding:12px 14px;min-width:0}
+.cl-poule h3{margin-top:0}
+.cl-club{display:flex;align-items:center;gap:7px;min-width:0}
+.cl-club>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cl-zoek{display:grid;gap:4px;max-width:320px;margin:0 0 12px;font-size:13px}.cl-zoek input{min-height:44px;border-radius:10px;background:var(--kaart);color:var(--ink);border:1px solid var(--rand);font:inherit;padding:0 12px}
+.cl{container-type:inline-size}
+.cl-kaart{position:relative;min-height:148px;align-content:start}.cl-kaartbeker{position:absolute;right:16px;bottom:14px;height:84px;width:auto}.cl-kaart>:not(.cb-rij):not(.cl-kaartbeker){margin-right:92px!important}
+.cl-poule{background:none}.cl-poule details>summary,.ll-alle>summary{font-size:.9rem}
+.cl .sronly{position:absolute}
+.cl-poule table{table-layout:fixed}.cl-poule th,.cl-poule td{padding-left:3px;padding-right:3px}.cl-poule :is(th,td):first-child{width:32px}.cl-poule :is(th,td):nth-child(3){width:28px}.cl-poule :is(th,td):nth-child(4){width:46px}.cl-poule :is(th,td):nth-child(5){width:32px}
+.ll-cl>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll td:nth-child(2){max-width:0;width:60%}
+.ll-vak>h2+p{margin:4px 0 14px;color:var(--vz);max-width:78ch}.ll-vak>h2+p b{color:var(--vi)}
+#clPoules>p:empty{display:none}#clPoules>p{margin:0 0 10px;color:var(--vz)}
+.cl .cb-pl-vsp{padding-left:0;padding-right:0}
+.ll button.ll-duel{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.ll button.ll-duel:hover{border-color:var(--vh)}
+.ll-noot{display:block;font-size:.875rem;color:var(--vz);padding:0 0 4px}
+.ll-duels.drie{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.ll-zoekrij{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin-top:12px}.ll-zoekrij .cl-zoek{margin:0;flex:0 1 340px}
+.ll-troost{max-width:340px;margin:18px 0 0 auto;display:grid;gap:8px}.ll-troost h3 small{display:block;font-weight:400;font-size:.875rem;color:var(--vz)}
+.ll .ll-alle{margin-top:16px}.ll .ll-alle h3{margin:18px 0 8px}.ll-alle h3 small{font-weight:400;color:var(--vz)}.ll .ll-alle .cb-klein{margin-top:8px}
+/* kleuren van het scherm: het thema van de pagina, met een eigen tint voor je eigen rij en voor wat nog dicht is */
+.ll{--vk:var(--kaart);--vi:var(--ink);--vz:var(--zacht);--vl:var(--rand);--vh:#9DB8F5;--vt:rgba(131,165,242,.2);--vr:#3A2A45;font:400 .95rem/1.5 Poppins,system-ui,sans-serif;color:var(--vi)}
+:root[data-theme="light"] .ll{--vh:#204ECF;--vt:#E9EEFC;--vr:#FCDED6}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .ll{--vh:#204ECF;--vt:#E9EEFC;--vr:#FCDED6}}
+.ll :is(h2,h3,p){margin:0}.ll h2{font-size:1.22rem;font-weight:600;line-height:1.25}.ll h3{font-size:.95rem;font-weight:600}
+.ll-weg{background:#204ECF;color:#FBF6F1;border-radius:20px;padding:24px 26px 22px;position:relative;overflow:hidden}
+.ll-kop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
+.ll-hand{font:600 1.5rem/1 Caveat,cursive;color:#FCDED6}
+.ll .ll-titel{font-size:1.85rem;line-height:1.16;font-weight:600;margin:4px 0 8px;text-wrap:balance;color:#FBF6F1}
+.ll-weg .ll-kop p:not(.ll-hand){max-width:62ch}
+.ll-beker{height:158px;width:auto;margin:-10px 6px -14px 0;position:relative;z-index:1}
+.ll-knoppen{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ll .ll-weg .cb-knop.cb-rand{color:#FBF6F1;border-color:rgba(251,246,241,.65)}.ll-weg .cb-knop{min-height:46px;font-size:.92rem;gap:9px}
+.ll button:focus-visible,.ll summary:focus-visible{outline:3px solid #EA9836;outline-offset:2px}
+.ll-weg ol{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.ll-weg li{position:relative;display:grid;align-content:start;gap:7px;padding-right:8px}
+.ll-weg li::before{content:"";position:absolute;left:0;right:0;top:19px;height:5px;background:#14224C;border-radius:3px}
+.ll-weg li:first-child::before{left:18px;}.ll-weg li:last-child::before{right:auto;width:22px}
+.ll-weg li.dicht::before,.ll-weg li.klaar::before{background:#5F84E6;height:3px;top:20px}
+.ll-weg li.klaar::before{background:linear-gradient(90deg,#14224C,#5F84E6 60%)}
+.ll-bol{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%}
+.ll-weg li.dicht .ll-bol,.ll-weg li.klaar .ll-bol{background:#204ECF}
+.ll-weg li.nu .ll-bol{background:#FBF6F1;box-shadow:0 0 0 5px rgba(252,222,214,.38)}
+.ll-wat{display:grid;gap:1px;min-width:0;align-content:start;font-size:.875rem;line-height:1.35}
+.ll-wat>small{font-size:.875rem;color:#D8E2FC}.ll-wat>b{font-weight:600;font-size:.88rem}
+.ll-teg{display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0}.ll-teg svg{flex:none}.ll-teg i{font-style:normal;font-size:.875rem;overflow-wrap:anywhere;line-height:1.25}
+.ll-wat strong{font-weight:600;font-size:1.05rem;font-variant-numeric:tabular-nums}.ll-wat strong small{display:block;font-size:.875rem;font-weight:400}.ll-wat .ll-kijk{font-size:.875rem;color:#FCDED6}
+.ll-lijf{margin:26px 0 0;display:grid;gap:30px}
+.ll-rij{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:36px;align-items:start}
+.ll table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+.ll th{font-weight:400;font-size:.875rem;color:var(--vz);text-align:left;padding:4px 8px;position:relative}.ll td{height:46px;padding:0 8px;border-top:1px solid var(--vl)}.ll th:nth-child(n+3),.ll td:nth-child(n+3){text-align:right}.ll th:first-child,.ll td:first-child{width:42px}
+.ll abbr{text-decoration:none}
+.ll tr.ik td{background:var(--vt);font-weight:600}.ll tr.ik td:first-child{border-radius:10px 0 0 10px}.ll tr.ik td:last-child{border-radius:0 10px 10px 0}
+.ll tr.streep td{border-bottom:3px solid var(--vl)}
+.ll-pl{display:inline-grid;place-items:center;min-width:25px;height:25px;border-radius:8px;font-weight:600;font-style:normal;color:#14224C;font-size:.875rem}.ll-pl.g{background:#EA9836}.ll-pl.z{background:#C9D8FA}
+.ll-cl{display:flex;align-items:center;gap:10px;min-width:0}.ll-cl svg{flex:none}
+.ll-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.875rem;color:var(--vz);padding-top:10px}.ll-leg span{display:flex;align-items:center;gap:7px}.ll-leg .ll-pl{min-width:15px;height:15px;border-radius:5px}
+.ll-let{display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:12px;background:var(--vr);font-size:.88rem;margin-top:10px!important}.ll-let svg{flex:none}
+.ll-duels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:10px}.ll-duels h3{grid-column:1/-1;font-size:.875rem;font-weight:400;color:var(--vz);margin-top:6px}
+.ll-duel{position:relative;display:grid;border-radius:12px;background:var(--vk);padding:5px 12px;border:1.5px solid transparent;overflow:hidden}.ll-duel.ik{border-color:var(--vh)}
+.ll-k{display:flex;align-items:center;gap:9px;min-height:34px;font-size:.88rem;min-width:0}.ll-k svg{flex:none;width:22px;height:auto}.ll-k b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll-k.wint b,.ll-k.ik b{font-weight:600}.ll-k em{font-style:normal;color:var(--vz);font-size:.875rem}
+.ll-k u{margin-left:auto;text-decoration:none;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}.ll-k.wint u{font-weight:600}.ll-k u small{margin-left:4px;font-size:.875rem;color:var(--vz)}
+.ll-leeg{width:22px;height:24px;border-radius:6px;border:1.5px dashed var(--vl);flex:none}
+.ll-slot{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.875rem;font-weight:600;margin:3px -12px -5px;padding:7px;background:var(--vr)}
+.ll-na>p{margin-top:4px;color:var(--vz)}
+.ll-twee{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.ll-twee>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;border-radius:18px;padding:16px 22px;color:#14224C;background:#FCDED6}.ll-twee>.z{background:#DDE6FB}.ll-twee img{height:136px}.ll-twee h3{font-size:1.12rem;margin-bottom:4px}.ll-twee p{font-size:.88rem}.ll-twee small{display:flex;align-items:center;gap:7px;margin-top:8px;font-weight:600;font-size:.875rem}
+.ll-twee{--icr:transparent;--ico:#14224C}
+.ll-skop{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}.ll-keus{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--vk)}.ll-keus button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;border:0;border-radius:11px;background:transparent;color:var(--vi);font-weight:600;font-size:.875rem;cursor:pointer}.ll-keus button[aria-pressed=true]{background:var(--vt)}.ll-keus .ll-pl{min-width:15px;height:15px;border-radius:5px}
+.ll-schema>p{color:var(--vz);margin-top:4px}
+.ll-schema>p.ll-let{color:var(--vi)}
+.ll-ander{padding:12px 0}
+.ll-boom{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr)) minmax(170px,.8fr);gap:30px;margin-top:14px}.ll-kolom{display:grid;grid-template-rows:auto 1fr;gap:10px;min-width:0}.ll-kolom h3 small{display:block;font-weight:400;font-size:.875rem;color:var(--vz)}.ll-kolom>div{display:grid;gap:12px;align-items:center;position:relative}
+.ll-boom{--t:rgba(131,165,242,.75)}.ll-tak{position:relative;display:grid;align-content:center;height:100%;min-width:0}.ll-kolom:not(.ll-eindkol)>div{align-items:stretch}
+/* de lijnen naar de volgende ronde: van het midden van elke wedstrijd naar het midden ertussen */
+.ll-tak::after{content:"";position:absolute;left:calc(100% + 1px);top:50%;width:15px;height:calc(50% + 6px);border:0 solid var(--t);border-width:2px 2px 0 0;border-radius:0 8px 0 0}.ll-tak:nth-child(2n)::after{top:auto;bottom:50%;border-width:0 2px 2px 0;border-radius:0 0 8px 0}.ll-kolom.a1 .ll-tak::after{height:0;width:28px;border-radius:0;border-width:2px 0 0}
+.ll-kolom+.ll-kolom:not(.ll-eindkol) .ll-tak::before{content:"";position:absolute;right:calc(100% + 1px);top:50%;width:14px;border-top:2px solid var(--t)}.ll-duel.vrij.ik{border-color:var(--vh)}
+.ll-kolom.ll-eindkol img{height:190px;justify-self:center}@container (min-width:981px){.ll-troost{width:max(170px,calc((100% - var(--k)*30px)*.8/(var(--k) + .8)))}}
+.ll-regels ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.ll-regels li{display:flex;gap:13px}.ll-regels li svg{flex:none;margin-top:1px}.ll-regels b{font-weight:600}.ll-regels p{font-size:.88rem;color:var(--vz)}
+.ll details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.ll details summary::before{content:"";width:9px;height:9px;margin:0 12px 0 4px;border-right:2.5px solid;border-bottom:2.5px solid;transform:rotate(-45deg);transition:transform .2s}.ll details[open] summary::before{transform:rotate(45deg)}
+@container (max-width:980px){.ll-weg ol{grid-template-columns:repeat(var(--n),118px);overflow-x:auto;padding:6px 6px 10px;margin-left:-6px;scrollbar-width:thin;scrollbar-color:#83A5F2 transparent}.ll-rij{grid-template-columns:minmax(0,1fr)}.ll-boom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 24px}.ll-tak::after,.ll-tak::before{display:none!important}}
+@container (max-width:620px){
+  .ll{font-size:.92rem}
+  .ll-weg{border-radius:16px;padding:20px 18px 14px}.ll-lijf{margin:22px 0 0;gap:26px}
+  .ll-kop{grid-template-columns:minmax(0,1fr) 92px;gap:8px}.ll-troost{max-width:none}.ll-beker{height:100px;margin:0;justify-self:end}.ll .ll-titel{font-size:1.42rem}.ll-weg .ll-kop p:not(.ll-hand){font-size:.9rem}.ll-knoppen{margin-right:-100px}
+  .ll-weg ol{grid-template-columns:minmax(0,1fr);overflow:visible;margin:20px 0 0;padding:0}
+  .ll-weg li{grid-template-columns:42px minmax(0,1fr);gap:13px;padding:0 0 13px;min-height:62px}
+  .ll-weg li::before,.ll-weg li:first-child::before,.ll-weg li:last-child::before{left:18.5px;right:auto;top:20px;bottom:-20px;width:5px;height:auto}.ll-weg li:last-child::before{display:none}.ll-weg li.dicht::before,.ll-weg li.klaar::before{width:3px;height:auto;left:19.5px;top:20px}
+  .ll-wat{grid-template-columns:minmax(0,1fr) auto;column-gap:10px}.ll-wat>small{grid-column:1/-1}.ll-wat>b{grid-column:1}.ll-teg{grid-column:1}.ll-wat strong{grid-column:2;grid-row:2/4;align-self:center;text-align:right;font-size:1.15rem}.ll-wat strong small{font-size:.875rem}.ll-wat .ll-kijk{max-width:84px;font-size:.875rem;line-height:1.25}
+  .ll-duels,.ll-twee,.ll-regels ul,.ll-boom{grid-template-columns:minmax(0,1fr)}.ll-regels ul{gap:16px}.ll-twee>div{padding:14px 16px;gap:14px}.ll-twee img{height:108px}.ll-keus{width:100%}.ll-keus button{flex:1;justify-content:center;padding:0 6px;font-size:.875rem}.ll-kolom.ll-eindkol img{height:150px}
+}
+.ll h2:focus{outline:none}
+@container (min-width:621px){.ll-weg .ll-teg{flex-direction:column;align-items:flex-start;gap:3px}}
+.ll-meer{display:none;min-height:44px;width:100%;margin:2px 0 6px;padding:0 14px;border:1.5px solid rgba(251,246,241,.6);border-radius:12px;background:transparent;color:#FBF6F1;font-weight:600;font-size:.875rem;text-align:left;cursor:pointer}
+/* na je laatste wedstrijd stopt de tak: de rondes zonder jou staan er dun achter */
+.ll-weg li.weg::before{background:none;border-top:3px dotted #83A5F2;height:0;border-radius:0;top:20px}.ll-weg li.weg .ll-bol{background:#204ECF}.ll-weg li.weg .ll-wat>b{font-weight:400}.ll-weg li.weg.ll-laatste .ll-wat>b{font-weight:600}
+.ll-weg li.laatst::before{right:auto;width:30px}
+.ll-duel.vrij{border:1.5px dashed var(--vl);background:none}
+.ll-straks ol{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.ll-straks li{display:flex;gap:14px}.ll-straks li>svg{flex:none}.ll-straks .l-bloem.b-dicht,.ll-straks .l-bloem.b-knop{padding:4px;border-radius:50%;background:#204ECF}
+.ll-straks small,.ll-volg>div>small{display:block;color:var(--vz);font-size:.875rem}.ll-straks b,.ll-volg b{font-weight:600}.ll-straks p,.ll-volg p{font-size:.92rem;margin-top:4px}
+.ll-volg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:12px}.ll-volg .ll-duel{margin:10px 0}.ll-volg .ll-duel b{font-weight:400}.ll-volg>div>b{font-size:1.02rem}.ll-fin{display:flex;align-items:center;gap:16px;margin-top:8px}.ll-fin img{height:92px}
+@container (max-width:900px){.ll-straks ol,.ll-volg{grid-template-columns:minmax(0,1fr);gap:20px}}
+@container (max-width:620px){.ll-meer{display:block}.ll-weg ol:not(.alles) li.extra,.ll-weg ol:not(.alles) li:has(+li.extra)::before{display:none!important}.ll-weg li.weg::before,.ll-weg li.laatst::before{border-top:0;border-left:3px dotted #83A5F2;background:none;width:0!important;height:auto!important;left:19px!important;top:20px;bottom:-20px;right:auto}}

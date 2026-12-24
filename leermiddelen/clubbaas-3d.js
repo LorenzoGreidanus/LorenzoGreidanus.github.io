@@ -238,8 +238,9 @@ window.CB3D = (function(){
     function vlag(x, z, h, k, m){ buis([x, 0, z], [x, h, z], 0.09, ROOM, 0, 0.06, 8); bol(x, h + 0.08, z, 0.16, 0.16, 0.16, hex('#EA9836'), 0); var i, N = 5, w = 2.9 * m, hv = 1.8 * m; for (i = 0; i < N; i++) (function(a, b){ var g = function(f){ return Math.sin(f * 5.2 + x) * 0.34 * f * m; }; [1, -1].forEach(function(t){ vlak([x + a * w, h - 0.15 - hv - a * 0.25, z + g(a)], [x + b * w, h - 0.15 - hv - b * 0.25, z + g(b)], [x + b * w, h - 0.15 - b * 0.25, z + g(b)], [x + a * w, h - 0.15 - a * 0.25, z + g(a)], k, [0, 0, t], 0.72, 0.95); }); })(i / N, (i + 1) / N); }
     function lamp(x, z){ buis([x, 0, z], [x, 4.4, z], 0.1, INKT, 0, 0.06, 6); buis([x, 0, z], [x, 0.4, z], 0.2, INKT, 0, 0.16, 6); bol(x, 4.6, z, 0.34, 0.34, 0.34, hex('#FFF1D6'), 0, 0.85); }
     function bank(x, z, h){ op3(x, z, h, function(){ [-0.8, 0.8].forEach(function(t){ blok(t, 0, 0, 0.07, 0.45, 0.25, INKT); }); blok(0, 0.45, 0, 1.1, 0.09, 0.3, hex('#EA9836')); blok(0, 0.72, -0.3, 1.1, 0.34, 0.04, hex('#EA9836')); }); }
-    var BOMEN = [], AUTOS = [], BK = ['#7F9FE8', '#F2A18C', '#A9C0F5', '#F7C3B2', '#EDB066', '#94AFEF'].map(hex);
+    var BOMEN = [], HULP = { blok: blok, buis: buis, bol: bol, vlak: vlak, pers: pers, op3: op3, punt: P, vier: V4, nr: function(){ return nv; }, rnd: rnd, bomen: BOMEN }, AUTOS = [], BK = ['#7F9FE8', '#F2A18C', '#A9C0F5', '#F7C3B2', '#EDB066', '#94AFEF'].map(hex);
     function boom(x, z, m, soort, ki){
+      if (o.boom) return o.boom(HULP, x, z, m, soort, ki);
       var k = maal(BK[ki % 6], 0.97 + rnd() * 0.1), st = hex('#7A6482'); BOMEN.push([x, z, m * (soort === 2 ? 0.7 : 1)]);
       buis([x, 0, z], [x, m * 1.35, z], m * 0.11, st, 0, m * 0.07, 6);
       if (soort === 1){ [[0.75, 1.02, 1.7], [1.5, 0.8, 1.5], [2.25, 0.55, 1.35]].forEach(function(e){ buis([x, m * e[0], z], [x, m * (e[0] + e[2]), z], m * e[1], k, 0.2, 0.02, 10); buis([x, m * e[0], z], [x, m * e[0] + 0.02, z], m * e[1], maal(k, 0.6), 0, 0.02, 10); }); }
@@ -344,7 +345,7 @@ window.CB3D = (function(){
       for (n = 0; n < 60 && BOMEN.length < 74; n++){ a = rnd() * 2 * PI; var rr = 66 + rnd() * 62, cx = Math.cos(a) * rr * 1.2, cz = Math.sin(a) * rr, soort = Math.floor(rnd() * 3), ki = Math.floor(rnd() * 6), m = 2 + Math.floor(rnd() * 4); for (i = 0; i < m; i++){ var x = cx + (rnd() - 0.5) * 15, z = cz + (rnd() - 0.5) * 15; if (Math.hypot(x, z) > 140 || vol(x, z, 5)) continue; boom(x, z, 1.7 + rnd() * 1.1, soort, i === 2 ? ki + 1 : ki); } }
     });
 
-    if (o.extra) stappen.push(function(){ o.extra({ blok: blok, buis: buis, bol: bol, vlak: vlak, pers: pers, op3: op3 }, M, Z0, PLEIN, WEG, BOMEN); });
+    if (o.extra) stappen.push(function(){ o.extra(HULP, M, Z0, PLEIN, WEG, BOMEN); });
     stappen.push(function(){
       var N = o.klein ? 1024 : 2048, c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d'), R = 170, s = N / 2 / R, w = niv >= 3 ? M.wand + 9 : 7, i, j;
       g.setTransform(s, 0, 0, s, N / 2, N / 2); g.fillStyle = '#B9CBF5'; g.fillRect(-R, -R, 2 * R, 2 * R);

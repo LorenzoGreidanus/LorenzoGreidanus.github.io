@@ -298,6 +298,32 @@ window.__api=[];(function(){var f=window.fetch;window.fetch=function(u,o){var pa
   });
   await s("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await wacht(300);
 
+  /* 8e: de Lentebeker. De testworker loot en speelt een heel toernooi (/test/lente); daarna is alles weer weg. Vanaf acht clubs */
+  const lente = async o => js("fetch('/api/clubbaas/test/lente?test=" + encodeURIComponent(CLUB) + "',{method:'POST',headers:{'content-type':'application/json'},body:'" + JSON.stringify(o || {}) + "'}).then(function(r){return r.json()}).then(function(j){return j.lente?{klaar:!!j.lente.klaar,ko:!!j.lente.ko}:null})");
+  const lenteOpen = async () => { await s("Page.navigate", { url: BASIS + "/leermiddelen/clubbaas.html?test=" + encodeURIComponent(CLUB) }); apiVan = 0; if (!await tot("window.CBKERN&&CBKERN.liga&&CBKERN.liga.lente&&window.CBLENTE", 20000)) return false; await js("CLUBBAAS.zetUpdates({'2.1':{aan:1},'2.2':{aan:1}});CLUBBAAS.zetUpdates=function(){};1"); await dicht(); await js("CBKERN.bekerSoort='lente';CBKERN.naar('beker','ronde')"); return tot("document.querySelector('#cb-beker .ll-weg')", 8000); };
+  const ALLESGEZIEN = "CBKERN.club.nieuws.filter(function(x){return x.lente&&x.dag}).forEach(function(x){CBKERN.markeer(x.dag+'|'+x.div+'|'+x.m)});var f=CBLENTE.maak(CBKERN.liga.lente).fin;if(f)CBKERN.markeer(f);CBKERN.naar('beker','ronde');1";
+  await s("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); let lenteKan = false;
+  await stap("lentebeker: je poule staat er en de loting opent, gaat naar de uitslag en sluit", async () => {
+    await lente({ weg: 1 }); if (!await lente({ loot: 1 })) return "let op: geen loting (minder dan acht clubs op deze testworker)"; lenteKan = true;
+    if (!await lenteOpen()) return "het scherm kwam niet"; if (!await js("!!document.querySelector('#cb-beker .ll-poule tr.ik')")) return "je eigen poule ontbreekt"; const v = await js(VAST); if (v !== true) return v;
+    await klik("[data-lenteloting]"); if (!await tot("CBKERN.lot&&document.querySelector('.cb-lot.lente .l-achter')", 8000)) return "de loting opent niet";
+    await klik("#cbLotKlaar"); await wacht(500); const n = await js("[CBKERN.liga.lente.clubs.length,document.querySelectorAll('.cb-lot-plek.vol').length].join()"); if (n.split(",")[0] !== n.split(",")[1]) return "niet elke club heeft een plek: " + n;
+    await klik("#cbLotSluit"); return (await js("!CBKERN.lot&&!document.querySelector('.cb-lot')&&!document.documentElement.classList.contains('cb-lot-open')")) || "de loting sluit niet";
+  });
+  if (lenteKan) await stap("lentebeker: het schema, zoeken en de andere beker", async () => {
+    for (let i = 0; i < 4; i++) await lente(); if (!await lenteOpen()) return "het scherm kwam niet"; await js(ALLESGEZIEN); if (!await tot("document.querySelector('#clSchema .ll-boom')", 5000)) return "het schema ontbreekt";
+    const nm = await js("(function(){var x=CBKERN.liga.lente,c=x.zilver.rondes[0].wed[0][0];return x.clubs[c].naam})()"); await js("(function(n){var i=document.getElementById('clZoekS');i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}))})(" + JSON.stringify(nm) + ");1");
+    if (!await js("document.querySelector('[data-lentetab=zilver]').getAttribute('aria-pressed')==='true'&&document.querySelector('#clSchema .ll-boom').textContent.indexOf(" + JSON.stringify(nm) + ")>=0")) return "zoeken brengt je niet naar die club"; await klik("[data-lentetab=goud]");
+    if (!await js("document.querySelector('[data-lentetab=goud]').getAttribute('aria-pressed')==='true'")) return "de knop Lentebeker werkt niet"; const t = await js("(document.querySelector('#cb-beker').innerText.match(/undefined|NaN|\\[object/)||[''])[0]"); return t ? "er staat " + t : js(VAST);
+  });
+  if (lenteKan) await stap("lentebeker: de huldiging opent en sluit", async () => {
+    for (let i = 0; i < 12; i++) if ((await lente() || {}).klaar) break; if (!await lenteOpen()) return "het scherm kwam niet"; await js(ALLESGEZIEN);
+    if (!await tot("document.querySelector('#cb-beker [data-lentehulde]')", 5000)) return "de knop ontbreekt"; await klik("#cb-beker [data-lentehulde]"); if (!await tot("document.querySelector('.lh')&&document.querySelector('.lh').dataset.stap==='0'", 25000)) return "de huldiging begint niet";
+    for (let i = 0; i < 4; i++){ await klik(".lh [data-d=verder]"); await wacht(250); } const w = await js("document.querySelector('.lh').dataset.stap==='4'&&document.querySelector('.lh-club b').textContent===CBKERN.liga.lente.hulde.goud[0].club.naam"); await klik(".lh [data-d=dicht]"); return w ? (await js("!document.querySelector('.lh')")) || "hij sluit niet" : "de winnaar klopt niet";
+  });
+  for (const [sch, br, ho] of lenteKan ? [["telefoon", 390, 844]] : []) await stap("lentebeker: past op een " + sch, async () => { await s("Emulation.setDeviceMetricsOverride", { width: br, height: ho, deviceScaleFactor: 1, mobile: true }); await wacht(500); return js(VAST); });
+  if (lenteKan){ await lente({ weg: 1 }); await s("Page.navigate", { url: BASIS + "/leermiddelen/clubbaas.html?test=" + encodeURIComponent(CLUB) }); await tot("document.querySelector('#cbBalk .cb-club b')", 15000); apiVan = 0; await dicht(); }
+
   /* 9: de embleemtafel van het Clubatelier. De update gaat alleen in deze pagina open en er wordt niets opgeslagen. Tafel, knoppen en keuzes
      mogen elkaar op geen enkel scherm raken */
   await stap("atelier: de embleemtafel opent", async () => {

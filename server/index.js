@@ -510,7 +510,9 @@ async function verdeel(req, env, ctx){
         /* (2.4) de tip van de docent */
         const tip = opdr && opdr.tip;
         if (tip && typeof tip === "object"){ zet.tip = { vak: String(tip.vak || "").slice(0, 8), tp: String(tip.tp || "").slice(0, 40), reden: String(tip.reden || "").slice(0, 200), weg: tip.weg ? 1 : 0, delen: tip.delen ? String(tip.delen).slice(0, 8) : undefined }; zet.origin = url.origin; }
-        if (!zet.markt && !zet.beker && !zet.update && !zet.tip) return json({ fout: "geen opdracht" }, 400);
+        const le = opdr && opdr.lente;
+        if (le && typeof le === "object") zet.lente = { uit: le.uit ? 1 : 0, aan: le.aan ? 1 : 0, weg: le.weg ? 1 : 0, loting: +le.loting || 0, finale: +le.finale || 0 };
+        if (!zet.markt && !zet.beker && !zet.update && !zet.tip && !zet.lente) return json({ fout: "geen opdracht" }, 400);
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-inst", { method: "POST", body: JSON.stringify(zet) });
       }
       /* (2.0) een apparaat aanmelden voor een melding als er iets misgaat met een speelronde */

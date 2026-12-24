@@ -26,13 +26,14 @@ klopt("een seizoen buiten de kalender geeft niets", (await leesAgenda(opslag, { 
 klopt("alleen je eigen biedingen", mijnBod([{ naam: "P", eind: 9, door: "a", biedingen: [{ i: "a" }] }, { naam: "Q", eind: 9, door: "b", biedingen: [{ i: "a" }, { i: "b" }] }, { naam: "R", eind: 9, door: "b" }, { naam: "S", eind: 4, door: "a" }, { naam: "T", eind: 9, door: "a", klaar: true }], "a", 5), [["P", 9, 1], ["Q", 9, 0]]);
 
 /* ---------- de pagina ---------- */
+let bewaard = null;   /* wat er in localStorage staat onder cb-agenda */
 const nl = s => C.lokaal ? C.lokaal(s) : (t => t - C.verschil(t))(Date.parse(s + ":00Z"));
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const kit = { k1: "#204ECF", k2: "#FBF6F1", logo: "ster", vorm: "schild" }, KWAAD = '<img src=x onerror="alert(1)">';
 function pagina(nu, club, liga, klein){
   const t = nl(nu), win = { matchMedia: () => ({ matches: !!klein }) };
   win.CBKERN = { C, R: C.REGELS, esc, club: Object.assign({ naam: "Ik", spelers: [], jobs: [], nieuws: [] }, club), liga, nu: () => t, rustig: () => true, oefenKaart: () => "<form></form>", wedSleutel: q => q.dag + "|" + q.div + "|" + q.m };
-  vm.runInNewContext(readFileSync(new URL("../leermiddelen/clubbaas-agenda.js", import.meta.url), "utf8"), { window: win, matchMedia: win.matchMedia, document: { getElementById: () => null, addEventListener(){} }, localStorage: { getItem: () => null, setItem(){} }, setTimeout, console });
+  vm.runInNewContext(readFileSync(new URL("../leermiddelen/clubbaas-agenda.js", import.meta.url), "utf8"), { window: win, matchMedia: win.matchMedia, document: { getElementById: () => null, addEventListener(){} }, localStorage: { getItem: () => bewaard, setItem(){} }, setTimeout, console });
   return win.CLUBBAASAGENDA;
 }
 const later = (r, naam, dag, o) => ({ soort: "comp", dag, t: nl(dag + "T12:00"), komt: true, r: Object.assign({ ronde: r, naam, thuis: true, t: nl(dag + "T12:00") }, kit, o) });
@@ -82,5 +83,15 @@ const op = (X, dag) => (X.per[dag] || []).map(q => q.k + ":" + q.n), sp = (X, k)
   klopt("eerste dag van een club", [/Morgen speel je je eerste wedstrijd/.test(hn), /Ronde 21 speelde je club nog niet mee/.test(hn), /Beantwoord vragen/.test(hn)], [true, true, true]);
   const gek = { seizoen: 40 }, hg = pagina("2027-01-13T08:40", {}, gek).html(maak(gek, []));
   klopt("een seizoen buiten de kalender en een lege stand geven geen fout", /ka-strook/.test(hg), true);
+}
+{ /* de Lentebeker uit het geheugen van de server: na een wedstrijd die je nog niet zag, staan de knock-outrondes er niet */
+  const l = { seizoen: 2, ronde: 0, programma: [] }, rij = (r, dag) => ["le", r, dag, 1, 1, 2, 1, 0, 1], b = [rij("poule B, ronde 2", "2027-02-21-l1200"), rij("poule B, ronde 3", "2027-02-22-l1200"), rij("achtste finale", "2027-02-24-l1200"), rij("kwartfinale", "2027-02-26-l1200")];
+  bewaard = JSON.stringify({ sl: ["Ik", 2, "2027-02-22", 1].join("|"), j: { clubs: [Object.assign({ naam: "Q" }, kit)], comp: [], beker: b } });
+  const dagen = d => { const X = pagina("2027-02-26T13:00", {}, l).maak(maak(l, [], { dicht: d ? { Lentebeker: d } : {} })); return X.EV.filter(q => q.k === "le" && q.wed).map(q => q.d.slice(8) + (q.dicht ? "dicht" : "")); };
+  klopt("Lentebeker: alles gezien", dagen(""), ["21", "22", "24", "26"]);
+  klopt("Lentebeker: een poulewedstrijd nog dicht", dagen("2027-02-21-l1200"), ["21dicht", "22dicht"]);
+  klopt("Lentebeker: een knock-outwedstrijd nog dicht", dagen("2027-02-24-l1200"), ["21", "22", "24dicht"]);
+  const h = pagina("2027-02-26T13:00", {}, l).html(maak(l, [], { dicht: { Lentebeker: "2027-02-21-l1200" } })); klopt("Lentebeker: niet zeggen dat je klaar bent", /niet meer/.test(h), false);
+  bewaard = null;
 }
 console.log(mis ? "\n" + mis + " van de " + n + " klopt niet." : "\nAlle " + n + " punten kloppen."); process.exit(mis ? 1 : 0);

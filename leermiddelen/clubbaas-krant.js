@@ -241,10 +241,10 @@
     return best ? h.slice(0, best[0]) + '<b>' + best[1] + '</b>' + h.slice(best[0] + best[1].length) : h;
   }
   function kortLijst(max){
-    var l = X.oud ? [] : (X.l.nieuws || []).map(function(n){ return { s: L.NIEUWSSOORT[n.s] || 'Nieuws', t: n.tekst }; });
+    var l = X.oud ? [] : K.zonderLente(X.l.nieuws).map(function(n){ return { s: L.NIEUWSSOORT[n.s] || 'Nieuws', t: n.tekst }; });
     if (!l.length) l = X.uits.map(function(u){ return { s: 'Uitslag', t: u.s[0] === u.s[1] ? u.t + ' en ' + u.u + ' speelden ' + u.s.join('-') + '.' : u.s[0] > u.s[1] ? u.t + ' won met ' + u.s.join('-') + ' van ' + u.u + '.' : u.u + ' won met ' + u.s[1] + '-' + u.s[0] + ' bij ' + u.t + '.' }; });
     /* op de voorpagina eerst wat er bijzonder was: de uitslagen staan al op pagina 2 */
-    if (max <= 3 && !X.oud){ var t0 = ((X.l.nieuws || [])[0] || {}).t || 0, bz = (X.l.nieuws || []).filter(function(n){ return n.s !== 'uitslag' && t0 - n.t < 12 * 36e5; }).map(function(n){ return n.tekst; }); l = l.filter(function(n){ return bz.indexOf(n.t) >= 0; }).concat(l.filter(function(n){ return bz.indexOf(n.t) < 0; })); }
+    if (max <= 3 && !X.oud){ var t0 = ((X.l.nieuws || [])[0] || {}).t || 0, bz = K.zonderLente(X.l.nieuws).filter(function(n){ return n.s !== 'uitslag' && t0 - n.t < 12 * 36e5; }).map(function(n){ return n.tekst; }); l = l.filter(function(n){ return bz.indexOf(n.t) >= 0; }).concat(l.filter(function(n){ return bz.indexOf(n.t) < 0; })); }
     return l.slice(0, max);
   }
   function kort(max, breed){ var l = kortLijst(max); return l.length ? '<ul class="kk-kort' + (breed ? ' kk-breed' : '') + '">' + l.map(function(n){ return '<li><span class="kk-sr">' + ea(n.s) + ': </span>' + vet(n.t) + '</li>'; }).join('') + '</ul>' : ''; }
@@ -253,7 +253,7 @@
   function maakEditie(l){
     var kijk = !!l.kijk, ar = K.krantArchief[l.div || 1], ed = ar && K.krantEditie != null ? L.edities(ar).filter(function(x){ return x.nr === K.krantEditie; })[0] : null;
     if (!ed) K.krantEditie = null;
-    var alle = (ed ? ed.art : l.krant || []).slice(), x = { l: l, kijk: kijk, oud: !!ed, alle: alle, div: l.div || 1 };
+    var alle = K.zonderLente(ed ? ed.art : l.krant).slice(), x = { l: l, kijk: kijk, oud: !!ed, alle: alle, div: l.div || 1 };
     var eds = ed ? [ed] : L.edities(alle), nu = eds[0] || { art: [], ronde: 0, t: 0 };
     x.ronde = nu.ronde || (ed ? 0 : l.ronde || 0);
     x.t = (alle[0] && alle[0].t) || K.nu();

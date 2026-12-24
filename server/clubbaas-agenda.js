@@ -4,7 +4,7 @@
    GET /api/clubbaas/agenda?oud=1    ook wat dit schooljaar al gespeeld is en niet meer in /stand staat:
      clubs: [{ naam, k1, k2, logo, vorm, letters, emb }]
      comp:  [[seizoen, ronde, dag, div, m, thuis (1 of 0), voor, tegen, plek in clubs]]            alleen eerdere seizoenen
-     beker: [[soort, ronde, dag, m, thuis, voor, tegen, plek in clubs (-1: vrij), door (1, 0 of -1)]]   soort: b, k, su of po
+     beker: [[soort, ronde, dag, m, thuis, voor, tegen, plek in clubs (-1: vrij), door (1, 0 of -1)]]   soort: b, k, le, su of po
 
    dag is de sleutel van de speeldag: jjjj-mm-dd, bij een beker soms met iets erachter (2026-12-19-k).
    De liga bewaart de uitslag van een speeldag per club maar veertig dagen (res:<dag>). De korte uitslagen per divisie
@@ -42,7 +42,7 @@ export async function leesAgenda(opslag, lg, id, seizoenen){
   /* een voor een: in een bekerdag staan alle clubs, dus niet allemaal tegelijk in het geheugen */
   for (const dag of (lg.bekerDagen || []).filter(d => String(d).slice(0, 10) >= van)){
     const r = ((await opslag.get("bres:" + dag)) || {})[id]; if (!r) continue;
-    uit.beker.push([r.kerst ? "k" : r.supercup ? "su" : r.playoff ? "po" : "b", String(r.rondeNaam || ""), dag, r.m || 0, r.thuis ? 1 : 0, r.voor || 0, r.tegenGoals || 0, r.walk || !r.tegen ? -1 : club(Object.assign({ naam: r.tegen }, r.tk)), r.door == null ? -1 : r.door ? 1 : 0]);
+    uit.beker.push([r.lente ? "le" : r.kerst ? "k" : r.supercup ? "su" : r.playoff ? "po" : "b", String(r.rondeNaam || ""), dag, r.m || 0, r.thuis ? 1 : 0, r.voor || 0, r.tegenGoals || 0, r.walk || !r.tegen ? -1 : club(Object.assign({ naam: r.tegen }, r.tk)), r.door == null ? -1 : r.door ? 1 : 0]);
   }
   return uit;
 }

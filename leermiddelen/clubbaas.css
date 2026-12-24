@@ -3031,10 +3031,10 @@ a.cb-bordlink::before{content:"";flex:none;width:17px;height:14px;border:0;borde
 .cb-ag-c.s-comp{background:#204ECF;color:#FBF6F1}
 .cb-ag-c.s-beker{background:#EA9836;color:#14224C}
 .cb-ag-c.s-super{background:#83A5F2;color:#14224C}
-.cb-ag-c.s-kerst{background:#F26749;color:#14224C}
+.cb-ag-c.s-kerst,.cb-ag-c.s-lente{background:#F26749;color:#14224C}
 
 .cb-ag-c.oud{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--agk,var(--zacht))}
-.cb-ag-c.oud.s-comp{--agk:#204ECF}.cb-ag-c.oud.s-beker{--agk:#EA9836}.cb-ag-c.oud.s-super{--agk:#83A5F2}.cb-ag-c.oud.s-kerst{--agk:#F26749}
+.cb-ag-c.oud.s-comp{--agk:#204ECF}.cb-ag-c.oud.s-beker{--agk:#EA9836}.cb-ag-c.oud.s-super{--agk:#83A5F2}.cb-ag-c.oud.s-kerst,.cb-ag-c.oud.s-lente{--agk:#F26749}
 /* (v780) veiling en transfermarkt als effen kleur, net als de wedstrijden */
 .cb-ag-c.s-veil{background:#FBF6F1;color:#14224C}
 .cb-ag-c.s-markt{background:#FCDED6;color:#14224C}

@@ -126,6 +126,12 @@
       ['\uD83C\uDFE0', 'Een rustig clubhuis', 'Alleen wat je nu nodig hebt, met nieuwe iconen. Bouwen doe je op een eigen scherm bij Team.'],
       ['\uD83D\uDD20', 'Grotere letters', 'E\u00E9n schakelaar voor vragen, uitleg, de krant en vensters. Je vindt hem bij Zo werkt het.'],
       ['\uD83C\uDFC5', 'Eregalerij en vorige keer', 'Je beste elf aller tijden, ook met spelers die al weg zijn. En je ziet hoe het de vorige keer ging tegen deze club.']] },
+    /* gaat open met de aankondiging (LENTE.aank); verzet of stopt de docent het toernooi in beheer, dan verschuift deze regel mee (updateT) */
+    /* 2.2.1 was ooit het Clubatelier: dat nummer blijft leeg, anders pakt hij een oude instelling uit beheer */
+    { id: '2.2.2', t: Date.UTC(2027, 1, 12, 11), naam: 'Lentebeker', kort: 'Een toernooi in de voorjaarsvakantie, voor alle clubs uit alle divisies.', punten: [
+      ['\uD83C\uDFC6', 'Twee bekers', 'Word je eerste of tweede in je poule, dan speel je om de Lentebeker. Word je derde of vierde, dan speel je om de Zilveren Lentebeker.'],
+      ['\uD83D\uDCC5', 'Loting met de hele klas', 'De loting zie je op het digibord. Daarna zijn er drie rondes in de poules, en dan is het winnen of eruit. Ook de finale kijk je samen.'],
+      ['\uD83D\uDCAA', 'Iedereen is fit', 'Je hoeft in de vakantie niets te doen: je club speelt vanzelf. Moeheid, blessures en schorsingen tellen niet mee.']] },
     { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Een jeugddag, een talent om te volgen en een filmpje van je seizoen.', punten: [
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
@@ -144,6 +150,7 @@
   /* wanneer een update opengaat: de dag uit het schema of die uit beheer; Infinity als hij uit staat */
   function updateT(id){
     var u = UPDATES.filter(function(x){ return x.id === id; })[0], i = UPDATEINST[id] || {}; if (!u) return Infinity;
+    if (id === '2.2.2') return lenteT('aank');   /* de regel volgt het toernooi en heeft geen eigen schakelaar */
     return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
   }
   function updateAan(id, t){ return (t == null ? Date.now() : t) >= updateT(id); }
@@ -254,6 +261,16 @@
   /* de loting van de Kerstbeker: een week voor de vakantie om 0.00, tenzij hier een ander moment staat (Nederlandse tijd) */
   var KERSTLOTING = { '2026-12-19': '2026-12-11T12:00' };
   function kerstLoting(v){ return lokaal(KERSTLOTING[v[0]] || new Date(Date.parse(v[0] + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10) + 'T00:00'); }
+  /* de Lentebeker in de voorjaarsvakantie (server/clubbaas-lente.js). Alle tijden in Nederlandse tijd; de poules beginnen op start, of later als
+     seizoen 1 dan nog loopt. aank: vanaf dan kondigt het spel hem aan. Beheer bewaart wijzigingen in lg.inst.updates.lente: { uit: 1 }, { loting: ms }
+     of { finale: ms }, dus ze reizen mee met het updateschema */
+  var LENTE = { id: '2027', aank: '2027-02-12T12:00', loting: '2027-02-19T12:00', start: '2027-02-20', finale: '2027-03-01T12:00', min: 8 };
+  function lenteT(wat){
+    var i = UPDATEINST.lente || {}; if (i.uit) return Infinity;
+    return wat === 'aank' ? Math.min(lokaal(LENTE.aank), (i.loting || lokaal(LENTE.loting)) - DAG) : i[wat] || lokaal(LENTE[wat]);
+  }
+  /* is er op moment t iets van de Lentebeker te zien? Van de aankondiging tot drie weken na de finale */
+  function lenteAan(t){ t = t == null ? Date.now() : t; var a = lenteT('aank'); return t >= a && t < lenteT('finale') + 21 * DAG; }
   function extraVenster(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var a = lokaal(MARKTEXTRA[i][0]), b = lokaal(MARKTEXTRA[i][1]); if (t >= a && t < b) return [a, b]; } return null; }
   /* nog niet kopen: { t, uur } als t in een extra transferperiode voor het koopmoment valt, anders null */
   function koopVanaf(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var e = MARKTEXTRA[i]; if (!e[2]) continue; var a = lokaal(e[0]), k = lokaal(e[2]); if (t >= a && t < k) return { t: k, uur: String(+e[2].slice(11, 13)) + '.' + e[2].slice(14, 16) }; } return null; }
@@ -404,6 +421,10 @@
     /* de Kerstbeker: munten per poulewedstrijd, en voor de winnaar */
     kerstMunten: function(u, goals){ return (u === 'w' ? 60 : u === 'g' ? 35 : 20) + 10 * goals; },
     kerstWinst: 750, kerstZilver: 375, kerstBrons: 190,
+    /* de Lentebeker: de poules zoals bij de Kerstbeker. Daarna per wedstrijd, naar hoeveel rondes het nog is tot de finale (0): een finale is zo altijd
+       evenveel waard. g is goud, z is de Zilveren Lentebeker. lenteVsp: zoveel poules mag je voorspellen */
+    lenteMunten: function(k, door, nog, goals){ return (door ? (k === 'z' ? Math.max(40, 130 - 20 * nog) : Math.max(60, 260 - 40 * nog)) : k === 'z' ? 30 : 40) + 10 * goals; },
+    lentePrijs: { g: [750, 375, 190], z: [300, 150, 75] }, lenteVsp: 5,
     /* de Supercup: kampioen van divisie 1 tegen de bekerwinnaar */
     superWinst: 300, superVerlies: 100,
     /* de play-offs na het seizoen: de nummers 3 en 4 van onderen tegen de nummers 3 en 4 van de divisie eronder */
@@ -701,7 +722,7 @@
   /* (v754) titelsterren. Een club kiest de stijl (boog of rij), de kleur en welke prijzen meetellen. De sterren schalen mee met het logo:
      de boog volgt een cirkel om het midden van het logo. Boven de vijf komt er een grote ster met het aantal. Elke ster weet welke prijs hij is */
   var STERKLEUR = { goud: '#E3B341', zilver: '#C9D1DC', wit: '#FBF6F1' };
-  var STERPRIJS = { kamp: 'Kampioenschap', klassen: 'Klassenbeker', kerst: 'Kerstbeker', 'super': 'Supercup' };
+  var STERPRIJS = { kamp: 'Kampioenschap', klassen: 'Klassenbeker', kerst: 'Kerstbeker', lente: 'Lentebeker', 'super': 'Supercup' };
   function sterOk(s){ s = s || {}; return { st: s.st === 'rij' ? 'rij' : 'boog', kl: (STERKLEUR[s.kl] || s.kl === 'club') ? s.kl : 'goud', nee: (Array.isArray(s.nee) ? s.nee : []).filter(function(c, i, a){ return STERPRIJS[c] && a.indexOf(c) === i; }) }; }
   function sterAlle(c){
     var uit = [];
@@ -1206,6 +1227,6 @@
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
     SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
-    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, lokaal: lokaal, LENTE: LENTE, lenteT: lenteT, lenteAan: lenteAan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;
