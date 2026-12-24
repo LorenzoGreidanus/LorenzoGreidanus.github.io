@@ -116,7 +116,7 @@
       ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
       ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
-    { id: '2.2', t: Date.UTC(2027, 0, 25, 13), naam: 'Nieuwe krant, competitie en agenda', kort: 'Een echte krant, een duidelijke stand, een nieuwe agenda en een rustiger clubhuis.', punten: [
+    { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe krant, competitie en agenda', kort: 'Een echte krant, een duidelijke stand, een nieuwe agenda en een rustiger clubhuis.', punten: [
       ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. In een verslag speel je de goal af op de plek waar je erover leest.'],
       ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
       ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],

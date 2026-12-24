@@ -3,7 +3,7 @@
      node server/test-clubbaas-transfers.mjs
 
    De echte klasse Clubbaas met een nagebootste opslag en een eigen klok, en de echte pagina (clubbaas-transfers.js) die daar met zijn opdrachten bij
-   uitkomt. Loopt na: het transferplan, het venster bij /markt, dat er voor 25 januari niets nieuws uitlekt, dat kopen, verkopen, weigeren en
+   uitkomt. Loopt na: het transferplan, het venster bij /markt, dat er voor de update niets nieuws uitlekt, dat kopen, verkopen, weigeren en
    intrekken eerst om een ja vragen, de korting (niet op een speler die een club verkocht), het sluiten van de markt terwijl de pagina open is, en
    de drie dingen die in het oude scherm hersteld zijn. Hoe het eruitziet, kijkt deze test niet. */
 import { register } from "node:module";
@@ -67,7 +67,7 @@ async function pagina(id, breed, stuk){
 }
 const heel = (P, wat) => { const h = P.html(); klopt(!/undefined|NaN|\[object|>null/.test(h), wat + ": er staat " + (h.match(/.{50}(undefined|NaN|\[object|>null).{20}/) || [""])[0]); klopt((h.match(/<button[^>]*data-a=[^>]*>/g) || []).every(b => /type="button"/.test(b)), wat + ": een knop zonder type"); klopt(!/[\u2013\u2014]/.test(P.tekst()), wat + ": een gedachtestreepje"); };
 
-/* ---------- voor 25 januari: niets nieuws van de server, en het oude scherm hersteld ---------- */
+/* ---------- voor de update: niets nieuws van de server, en het oude scherm hersteld ---------- */
 const oud = bron("clubbaas-later.js");
 function oudScherm(j, m, uit){
   const D = doc(), K = new Proxy(kern(Object.assign({ club: j.club, liga: j.liga, $: i => D.d.getElementById(i), marktLijst: m.spelers, veilLijst: [], vsData: { clubs: [], in: [], uit: [], huur: [] }, marktFilter: "alles", marktSort: "beter", marktZoek: "", kavelToch: {}, api: () => new Promise(() => {}), linie: s => s.pos, speler: i => j.club.spelers.find(s => s.id === i), LINIE: { KEE: "keeper", VER: "verdediger", MID: "middenvelder", AAN: "aanvaller" }, laterKlaar(){},
@@ -76,9 +76,10 @@ function oudScherm(j, m, uit){
   win.CBLATER.tekenTransfers(); return D.el["cb-transfers"].innerHTML;
 }
 {
-  klopt(!C.updateAan("2.2"), "2.2 is op 14 januari al open"); let j = await api("a", "?licht=1"), m = await api("a", "/markt");
-  klopt(!("plan" in j.club) && !("vsGeld" in j.club) && !("venster" in m), "voor 25 januari stuurt de server al iets nieuws mee");
-  { const p = await api("a", "/transferplan", { plek: 3, kw: 70 }); klopt(p.fout && p._status === 409 && !A.tm.plan, "een transferplan kan al voor 25 januari"); }
+  klopt(C.updateT("2.2") === om("2027-01-12T08:00:00+01:00") && !C.updateAan("2.2", om("2027-01-12T07:59:59+01:00")), "2.2 gaat niet op 12 januari om 08.00 uur open, samen met de markt");
+  await api("a", "/test/updates", { id: "2.2", t: om("2027-01-25T14:00:00+01:00") }); klopt(!C.updateAan("2.2"), "een verzette 2.2 is toch al open"); let j = await api("a", "?licht=1"), m = await api("a", "/markt");
+  klopt(!("plan" in j.club) && !("vsGeld" in j.club) && !("venster" in m), "voor de update stuurt de server al iets nieuws mee");
+  { const p = await api("a", "/transferplan", { plek: 3, kw: 70 }); klopt(p.fout && p._status === 409 && !A.tm.plan, "een transferplan kan al voor de update"); }
   const s = m.spelers[0]; await api("a", "/volg", { speler: { id: s.id, naam: s.naam, pos: s.pos, kw: s.kw, prijs: s.prijs }, aan: true });
   /* een zwakke gehuurde speler op de bank, naast een eigen speler die net zo zwak is */
   const h = A.tm.spelers.find(x => A.tm.basis.indexOf(x.id) < 0 && x.pos !== "KEE" && !x.jeugd), e = Object.assign({}, h, { id: "proef1", naam: "Proef Speler" }), derde = Object.assign({}, h, { id: "proef2", naam: "Derde Speler" }); A.tm.spelers.push(e, derde); A.tm.complex = 2;
@@ -221,7 +222,7 @@ await api("a", "/test/updates", { id: "2.2", aan: 1 }); await api("a", "?licht=1
 {
   const js = bron("clubbaas.js"), f = js.slice(js.indexOf("  function tekenTransfers(){"), js.indexOf("\n", js.indexOf("  function tekenTransfers(){")));
   const proef = (aan, X) => { const w = {}, gedaan = []; if (X) w.CBTRANS = X; vm.runInNewContext("(function(){" + f + "tekenTransfers(" + (aan === "stil" ? "" : "undefined") + ")})()", { kan: () => aan !== false, bordModus: false, scherm: "transfers", window: w, eerstSkelet(){}, metTransfers: g => { gedaan.push("nieuw"); g(X); }, later: g => { gedaan.push("oud"); g({ tekenTransfers(){} }); } }); return gedaan.join(); }; let extra = "";
-  klopt(proef(false) === "oud", "voor 25 januari laadt het nieuwe scherm"); klopt(proef(true, { teken: e => { extra = e; } }) === "nieuw" && extra === undefined, "vanaf 25 januari laadt het nieuwe scherm niet"); proef("stil", { teken: e => { extra = e; } }); klopt(extra === "stil", "opnieuw tekenen gooit weg wat er open stond"); klopt(proef(true) === "nieuw,oud", "lukt het laden niet, dan komt het oude scherm niet");
+  klopt(proef(false) === "oud", "voor de update laadt het nieuwe scherm"); klopt(proef(true, { teken: e => { extra = e; } }) === "nieuw" && extra === undefined, "vanaf de update laadt het nieuwe scherm niet"); proef("stil", { teken: e => { extra = e; } }); klopt(extra === "stil", "opnieuw tekenen gooit weg wat er open stond"); klopt(proef(true) === "nieuw,oud", "lukt het laden niet, dan komt het oude scherm niet");
   klopt(!/clubbaas-transfers/.test(bron("clubbaas.html")), "het nieuwe scherm hoort niet bij het eerste beeld"); klopt(js.includes("LATER_V = '" + createHash("md5").update(oud).digest("hex").slice(0, 8) + "'"), "LATER_V klopt niet");
   const css = bron("clubbaas-transfers.css").replace(/\/\*[\s\S]*?\*\//g, ""); klopt((css.match(/[^{}]+(?=\{[^{}]*\})/g) || []).filter(k => !/^\s*(@|from|to|\d)/.test(k)).every(k => /\.tm|tm-vast/.test(k)), "opmaak die ook buiten het transferscherm werkt"); klopt(!/green|#2FA36B/i.test(css), "groen in de opmaak");
 }

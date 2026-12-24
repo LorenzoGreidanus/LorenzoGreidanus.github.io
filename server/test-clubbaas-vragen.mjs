@@ -188,17 +188,17 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
 /* (2.2) Wat kan ik al?: pas met update 2.2 mee naar de pagina, met een van drie standen en nooit een score */
 {
   const tm = a.tm, L = l.lg, club = async () => { console.warn = console.error = () => {}; const j = await lees(a, "/lees?licht=1"); Object.assign(console, stil); return j; };
-  nu = Date.UTC(2027, 0, 20, 9); L.inst = {}; tm.zwakSet = null;
+  nu = Date.UTC(2027, 0, 20, 9); L.inst = { updates: { "2.2": { uit: 1 } } }; tm.zwakSet = null;
   tm.kent = { reken: { n: [30, 12], o: { nieuw: "1101", tien: "0000001111111101", net: "111111111", mis: "00000000000", bijna: "1111111000" }, d: { tien: "tientallen" } } };
   tm.zwak = { "ned|spel": [2, 6, "spelling", nu], "reken|mis": [0, 11, "maten", nu] };
-  klopt(!("kent" in (await club()).club), "het overzicht gaat al voor 25 januari mee");
+  klopt(!("kent" in (await club()).club), "het overzicht gaat al voor de update mee");
   L.inst = { updates: { "2.2": { aan: 1 } } }; const j = await club(), k = j.club.kent, st = {}; (k ? k.reken.o : []).forEach(x => { st[x[0]] = x[2]; });
   klopt(k && k.reken.n === 42 && st.nieuw === 0 && st.tien === 2 && st.net === 1 && st.mis === 1 && st.bijna === 1, "de drie standen kloppen niet: " + JSON.stringify(k));
   klopt(k.reken.o[0][0] === "bijna" && k.reken.o.filter(x => x[0] === "tien")[0][1] === "tientallen" && k.reken.o.filter(x => x[0] === "mis")[0][1] === "maten", "volgorde of namen kloppen niet");
   klopt(k.ned && k.ned.n === 8 && JSON.stringify(k.ned.o) === '[["spel","spelling",1]]' && j.club.zwak.length === 2, "een onderdeel met een oefenset ontbreekt");
   /* gaat goed en dubbele munten gaan niet samen: eerst 5 fout, daarna 8 goed */
   tm.zwak["reken|tien"] = [8, 5, "tientallen", nu]; klopt(!(await club()).club.zwak.some(x => x.tp === "tien"), "dubbele munten voor iets wat al goed gaat");
-  L.inst = {}; klopt((await club()).club.zwak.some(x => x.tp === "tien"), "voor 25 januari verandert de zwakke plek al"); L.inst = { updates: { "2.2": { aan: 1 } } };
+  L.inst = { updates: { "2.2": { uit: 1 } } }; klopt((await club()).club.zwak.some(x => x.tp === "tien"), "voor de update verandert de zwakke plek al"); L.inst = { updates: { "2.2": { aan: 1 } } };
   delete tm.kent; delete tm.zwak; const leeg = (await club()).club; klopt(leeg.kent && !Object.keys(leeg.kent).length, "een oude club zonder teller gaat fout");
   /* de naam wordt bewaard bij het antwoord, en verdwijnt samen met het onderdeel */
   nu += 9e5; tm.vraag = null; tm.wachtTot = 0; await vraag(1); const tp = tm.vraag.tp; await antwoord(true); klopt(tm.kent.reken.d[tp] === "deel " + tp, "de naam van het onderdeel wordt niet bewaard");
@@ -224,13 +224,13 @@ const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new S
   klopt(!await l.laatsteVan(dag, 1, { id: "c", naam: "Dubbel" }, ov) && !await l.laatsteVan(dag, 1, { id: "weg", naam: "Dubbel" }, ov), "zonder competitiewedstrijd staat er een van een ander");
   S.set("wed:" + dag + ":1:4", { ids: ["q", "bot9"] }); klopt((await l.laatsteVan(dag, 1, Bot, ov)).m === 4 && !await l.laatsteVan(dag, 1, Object.assign({}, Bot, { id: "bot8" }), ov), "een computerclub krijgt de wedstrijd van een naamgenoot");
   S.delete("wed:" + dag + ":1:4"); l.wedIds = {}; klopt(!await l.laatsteVan(dag, 1, Bot, ov) && (await l.laatsteVan(dag, 1, Bot, { wedstrijden: ov.wedstrijden.slice(0, 1) })).m === 0, "een oude wedstrijd van een computerclub klopt niet"); zet(dag, { a: mijn(), b: hun() }, ["b", "a"]);
-  /* door de hele stand heen: de echte volgende tegenstander, niet bij je rivaal en niet voor 25 januari */
+  /* door de hele stand heen: de echte volgende tegenstander, niet bij je rivaal en niet voor de update */
   const echteK = l.vorigeKeer; let gevraagd = null; l.vorigeKeer = async (A, T) => { gevraagd = [A.id, T.naam]; return { dag, div: 1, m: 0, t: 5, thuis: true, voor: 1, tegen: 1, u: "g" }; };
   let s2 = (await club()).liga; klopt(s2.tegen && (s2.tegen.vrij || (s2.tegen.vorige && gevraagd[0] === "a" && gevraagd[1] === s2.tegen.naam)), "de vorige keer staat niet bij de volgende tegenstander");
   const echteB = l.bekerTegen; l.bekerTegen = async () => ({ t: { id: "b", naam: "Dubbel" }, thuis: true, soort: "Klassenbeker", ronde: "finale", tijd: nu + 9e5 });
   s2 = (await club()).liga; klopt(s2.tegen.vorige && gevraagd[1] === "Dubbel", "voor een bekerwedstrijd staat de vorige keer er niet");
   const snap = S.get("snap:a"); S.set("snap:a", Object.assign({}, snap, { rivaal: "b" })); l.snapWeg("a"); tm.rivaal = { id: "b", naam: "Dubbel", sinds: nu }; const rv = (await club()).liga.tegen; klopt(rv.naam === "Dubbel" && !rv.vorige, "bij je rivaal staat het er dubbel");
-  delete tm.rivaal; S.set("snap:a", snap); l.snapWeg("a"); L.inst = {}; klopt(!(await club()).liga.tegen.vorige, "de vorige keer staat er al voor 25 januari");
+  delete tm.rivaal; S.set("snap:a", snap); l.snapWeg("a"); L.inst = { updates: { "2.2": { uit: 1 } } }; klopt(!(await club()).liga.tegen.vorige, "de vorige keer staat er al voor de update");
   l.vorigeKeer = echteK; l.bekerTegen = echteB; L.ronde = oud.ronde; L.dagen = oud.dagen; l.resMem = {};
 }
 /* (snel 10) antwoorden op vragen gaan niet elke keer naar de liga; een echte wijziging wel, en een mislukte poging telt niet */

@@ -1,7 +1,7 @@
 /* Video: Safari (iPhone, iPad) speelt alleen af als de server om een stuk gevraagd kan worden (Range, 206), en de bestandsopslag
    van Cloudflare stuurt altijd het hele bestand. Hier gaat het stuk eruit, zonder het hele bestand in het geheugen te zetten. */
 /* de grootte, voor als de opslag die niet meestuurt: dan hoeft de film niet in het geheugen. test-clubbaas-trailer.mjs kijkt of het klopt */
-export const MATEN = { "/leermiddelen/beeld/clubbaas-trailer-liggend.mp4": 5889115, "/leermiddelen/beeld/clubbaas-trailer-staand.mp4": 5403282, "/leermiddelen/beeld/clubbaas-trailer-bord.mp4": 10288864 };
+export const MATEN = { "/leermiddelen/beeld/clubbaas-trailer-liggend.mp4": 5855693, "/leermiddelen/beeld/clubbaas-trailer-staand.mp4": 5350802, "/leermiddelen/beeld/clubbaas-trailer-bord.mp4": 10230842 };
 export async function videoDeel(req, haal){
   const r = await haal(); if (r.status !== 200 || !r.body) return r;
   const h = new Headers(r.headers); h.set("accept-ranges", "bytes"); h.set("content-type", "video/mp4");

@@ -32,7 +32,7 @@
     d.innerHTML = '<video playsinline preload="none" aria-label="Trailer van Clubbaas, 36 seconden, met muziek en zonder gesproken tekst" hidden></video>' +
       '<img class="cbt-poster" alt="" src="' + MAP + soort + '.jpg">' +
       '<div class="cbt-start"><h2 id="cbtKop" tabindex="-1">Dit komt eraan in Clubbaas</h2><p role="status">De trailer duurt een halve minuut en heeft muziek.</p><button type="button" data-cbt="speel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Bekijk de trailer</button></div>' +
-      '<p class="cbt-lees">In de trailer: 4 januari de Pupil van de week. 8 januari je stadion in 3D, het Clubatelier en goals van dichtbij. 25 januari een nieuwe krant, Competitie en agenda. 1 maart begint seizoen 2, met de jeugddag.</p>' +
+      '<p class="cbt-lees">In de trailer: 4 januari de Pupil van de week. 8 januari je stadion in 3D, het Clubatelier en goals van dichtbij. 12 januari een nieuwe krant, Competitie, agenda en transfermarkt. 1 maart begint seizoen 2, met de jeugddag.</p>' +
       '<p class="cbt-wacht" role="status" hidden>Even laden.</p>' +
       '<div class="cbt-eind" hidden><h2 tabindex="-1">Tot straks op het veld</h2><div class="cbt-rij">' + (o.club ? '<a class="cbt-knop" href="' + o.club + '">Naar je club</a>' : '<button type="button" data-cbt="dicht">' + (o.bord ? 'Sluiten' : 'Naar je club') + '</button>') + '<button type="button" class="cbt-rand" data-cbt="speel">Nog een keer</button></div></div>' +
       '<button type="button" class="cbt-rand cbt-weg" data-cbt="dicht">Overslaan</button>';
