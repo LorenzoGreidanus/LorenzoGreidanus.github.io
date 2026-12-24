@@ -639,7 +639,7 @@
   function welkPlan(t){ var tk = tactiek(t); return (PLANNEN.filter(function(p){ return Object.keys(p[3]).every(function(k){ return tk[k] === p[3][k]; }); })[0] || [''])[0]; }
 
   /* ---------- spelers ---------- */
-  /* Spelersnamen: 1440 echte voetballers, elk op zijn eigen positie. Sterren komen alleen voor bij een
+  /* Spelersnamen: ruim 1800 echte voetballers, elk op zijn eigen positie. Sterren komen alleen voor bij een
      hoge kwaliteit (vanaf 74), zodat je ze niet voor een paar munten koopt. De kwaliteit, de fitheid en wat
      ze in het spel doen zijn verzonnen; de gezichtjes komen uit avatar.js, er zijn geen foto's.
      Een speler bestaat maar een keer: de liga geeft namen uit en houdt bij wie wie heeft. */
@@ -730,14 +730,14 @@
   function rng(zaad){ var a = zaad >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   /* een vrije naam voor een positie: eerst de eigen positie, dan de andere posities in dezelfde linie
      (dan krijgt de speler die positie), dan sterren of gewone spelers van de andere soort.
-     Pas als alles bezet is, kan een naam twee keer voorkomen. Geeft { naam, rol }. */
+     Pas als dat op is de reservelijst (extra: server/clubbaas-namen.js), en dan pas een naam twee keer. Geeft { naam, rol }. */
   function kiesNaam(rol, kw, bezet, zaad){
     rol = ROLLEN[rol] ? rol : 'CM'; bezet = bezet || {};
     var hoofd = (kw || 0) >= STER ? 'ster' : 'rest', ander = hoofd === 'ster' ? 'rest' : 'ster';
     var buren = ROLVOLG.filter(function(r){ return r !== rol && ROLLEN[r][1] === ROLLEN[rol][1]; });
-    var rondes = [[rol, hoofd]].concat(buren.map(function(r){ return [r, hoofd]; }), [[rol, ander]], buren.map(function(r){ return [r, ander]; }));
+    var rondes = [[rol, hoofd]].concat(buren.map(function(r){ return [r, hoofd]; }), [[rol, ander]], buren.map(function(r){ return [r, ander]; }), [[rol, 'extra']], buren.map(function(r){ return [r, 'extra']; }));
     for (var i = 0; i < rondes.length; i++){
-      var l = NAMEN[rondes[i][0]][rondes[i][1]], s = hash(zaad + ':' + rondes[i].join(''));
+      var l = NAMEN[rondes[i][0]][rondes[i][1]] || [], s = hash(zaad + ':' + rondes[i].join(''));
       for (var k = 0; k < l.length; k++){ var n = l[(s + k) % l.length]; if (!bezet[n]) return { naam: n, rol: rondes[i][0] }; }
     }
     var h = NAMEN[rol][hoofd]; return { naam: h[hash(zaad) % h.length], rol: rol };

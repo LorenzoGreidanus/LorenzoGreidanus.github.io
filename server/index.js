@@ -474,7 +474,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-namen|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -521,6 +521,8 @@ async function verdeel(req, env, ctx){
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-wacht", { method: "POST", body: JSON.stringify({ sub: s && typeof s === "object" ? { endpoint: s.endpoint, keys: s.keys } : undefined, uit: typeof (opdr && opdr.uit) === "string" ? opdr.uit.slice(0, 600) : undefined }) });
       }
       if (bm[1] === "clubbaas-eco") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-eco", { method: "POST", body: "{}" });
+      /* hoeveel spelersnamen er nog vrij zijn en hoeveel er bij twee clubs horen: alleen lezen */
+      if (bm[1] === "clubbaas-namen") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-namen", { method: "POST", body: "{}" });
       /* (v739) de beoordelingsgesprekken (burgerschap) van alle clubs */
       if (bm[1] === "clubbaas-gesprek") return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-gesprek", { method: "POST", body: "{}" });
       if (bm[1] === "clubbaas-kans"){

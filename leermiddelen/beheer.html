@@ -888,6 +888,13 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         <p class="tip" id="cbEcoStatus" role="status" aria-live="polite"></p>
         <div id="cbEcoLijst" style="overflow-x:auto"></div>
       </div>
+      <div class="kaart">
+        <h2>Spelersnamen</h2>
+        <p class="tip">Elke spelersnaam hoort bij een club. Zijn de gewone namen in een linie op, dan komt de reservelijst. Hier zie je hoeveel namen er nog vrij zijn en hoeveel er bij twee clubs horen. Er wordt niets veranderd.</p>
+        <div class="rij"><button class="knop" id="cbNamen" type="button">Tel de namen</button></div>
+        <p class="tip" id="cbNamenStatus" role="status" aria-live="polite"></p>
+        <div id="cbNamenLijst" style="overflow-x:auto"></div>
+      </div>
     </div>
     <div class="cbpaneel" data-cbpaneel="gesprekken" hidden>
       <div class="kaart">
@@ -1372,6 +1379,16 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       var verloop = log.length < 2 ? '' : '<h3>Verloop</h3><table><thead><tr><th>Dag</th><th class="getal">Clubs</th><th class="getal">Doorsnee</th><th class="getal">Rijkste 10%</th><th class="getal">Samen</th></tr></thead><tbody>' + log.map(function(l){ return '<tr><td>' + schoon(l.d) + '</td><td class="getal">' + l.n + '</td><td class="getal">' + g(l.med) + '</td><td class="getal">' + g(l.p90) + '</td><td class="getal">' + g(l.som) + '</td></tr>'; }).join('') + '</tbody></table>';
       $('cbEcoLijst').innerHTML = kop + rijen + '</tbody></table>' + verloop;
     }).catch(function(){ $('cbEcoStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbEco').disabled = false; });
+  });
+  $('cbNamen').addEventListener('click', function(){
+    $('cbNamen').disabled = true; $('cbNamenStatus').textContent = 'De namen worden geteld…'; $('cbNamenLijst').innerHTML = '';
+    haal('/api/beheer/clubbaas-namen', { method:'POST', body:'{}' }).then(function(r){
+      if (!r.ok || !r.j || !r.j.linies){ $('cbNamenStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      var j = r.j, NM = { KEE:'Keepers', VER:'Verdedigers', MID:'Middenvelders', AAN:'Aanvallers' }, dub = j.linies.reduce(function(a, l){ return a + l.dubbel; }, 0) + j.over;
+      var op = j.linies.filter(function(l){ return !l.gewoonVrij; }).map(function(l){ return NM[l.linie].toLowerCase(); });
+      $('cbNamenStatus').textContent = j.clubs + (j.clubs === 1 ? ' club' : ' clubs') + ' geteld. ' + (dub ? dub + (dub === 1 ? ' spelersnaam hoort' : ' spelersnamen horen') + ' bij twee of meer clubs.' : 'Geen enkele spelersnaam hoort bij twee clubs.') + (op.length ? ' Bij de ' + op.join(' en ') + ' zijn de gewone namen op.' : '') + (j.jeugd ? ' Bij de eigen jeugd ' + (j.jeugd === 1 ? 'komt 1 naam' : 'komen ' + j.jeugd + ' namen') + ' bij twee of meer clubs voor. Dat is normaal: die namen zijn verzonnen.' : '');
+      $('cbNamenLijst').innerHTML = '<table><thead><tr><th>Linie</th><th class="getal">Gewone namen vrij</th><th class="getal">Reservelijst vrij</th><th class="getal">Bij twee clubs</th></tr></thead><tbody>' + j.linies.map(function(l){ return '<tr><td>' + NM[l.linie] + '</td><td class="getal">' + l.gewoonVrij + ' van ' + l.gewoon + '</td><td class="getal">' + l.extraVrij + ' van ' + l.extra + '</td><td class="getal">' + l.dubbel + '</td></tr>'; }).join('') + '</tbody></table>';
+    }).catch(function(){ $('cbNamenStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbNamen').disabled = false; });
   });
   /* winkansen van de volgende speelronde: alleen kijken. (v759) Eerst een snelle schatting (de oude berekening, 200 keer),
      daarna rekent de server elke wedstrijd na met de voetbalmotor waarmee ook echt gespeeld wordt: zes wedstrijden per
