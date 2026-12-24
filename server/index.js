@@ -477,7 +477,7 @@ async function verdeel(req, env, ctx){
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
     }
     /* live: de kamers die nu in gebruik zijn; gebruikers: accounts tellen en klascodes; mededeling: lezen (GET) en zetten (POST) */
-    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-namen|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht|clubbaas-trailer|clubbaas-film)\/?$/);
+    const bm = p.match(/^\/api\/beheer\/(meldingen|tellers|melding-weg|tel-zet|tickets|ticket|ticket-weg|speelcode|munten|live|gebruikers|mededeling|clubbaas|clubbaas-club|clubbaas-kans|clubbaas-eco|clubbaas-namen|clubbaas-gesprek|clubbaas-markt|clubbaas-inst|clubbaas-wacht|clubbaas-trailer|clubbaas-film|clubbaas-elfjaar)\/?$/);
     if (bm){
       const nee = await beheerToegang(env, req); if (nee) return nee;
       if (bm[1] === "speelcode"){
@@ -535,6 +535,11 @@ async function verdeel(req, env, ctx){
           w = { doe: o.doe, naam: o.naam, uit: !!o.uit };
         } else if (req.method !== "GET") return json({ fout: "alleen GET of POST" }, 405);
         return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-trailer", { method: "POST", body: JSON.stringify(w) });
+      }
+      /* het Elftal van het jaar: GET de stand, POST een opdracht (aan, uit, verzetten, kandidaten bekijken en vervangen, de sleutel voor de show) */
+      if (bm[1] === "clubbaas-elfjaar"){
+        let w = {}; if (req.method === "POST"){ try { w = await leesJson(req); } catch (e){ w = null; } if (!w || typeof w !== "object") return json({ fout: "geen geldige opdracht" }, 400); } else if (req.method !== "GET") return json({ fout: "alleen GET of POST" }, 405);
+        return env.CLUBBAAS.get(env.CLUBBAAS.idFromName("liga")).fetch("https://liga/liga/beheer-elfjaar", { method: "POST", body: JSON.stringify({ doe: String(w.doe || "stand").slice(0, 16), wat: String(w.wat || "").slice(0, 8), t: +w.t || 0, n: +w.n || 0, vraag: String(w.vraag || "").slice(0, 4), nr: +w.nr || 0, door: String(w.door || "").slice(0, 60) }) });
       }
       /* de besloten trailer: neerzetten, bekijken, wissen, aan en uit */
       if (bm[1] === "clubbaas-film") return filmBeheer(req, env, url, leesJson);

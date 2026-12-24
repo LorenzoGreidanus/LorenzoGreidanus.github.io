@@ -885,6 +885,10 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <h3 style="margin:18px 0 6px">Lentebeker</h3>
       <p class="tip" style="margin:0 0 8px">Het toernooi in de voorjaarsvakantie. De loting, de poules en de knock-out gaan vanzelf. De loting kun je verzetten tot hij geweest is, de finale tot hij gespeeld is.</p>
       <div id="cbLente"></div>
+      <h3 style="margin:18px 0 6px">Elftal van het jaar</h3>
+      <p class="tip" style="margin:0 0 8px">In juni kiezen de clubs elf spelers uit alle divisies. Alles gaat vanzelf. Je hoeft alleen in de les de show te openen, en ook dat mag je overslaan: dan ziet iedereen de uitslag thuis.</p>
+      <div id="cbElf"></div>
+      <p class="tip" id="cbElfStatus" role="status" aria-live="polite"></p>
       <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -1391,7 +1395,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<td><label class="sronly" for="cbUpdT' + schoon(u.id) + '">Dag en tijd voor ' + schoon(u.naam) + '</label><input class="veld" type="datetime-local" id="cbUpdT' + schoon(u.id) + '"> <button class="knop stil" type="button" data-cbupd="t" data-id="' + schoon(u.id) + '">Zet</button></td>' +
         '<td><button class="knop" type="button" data-cbupd="aan" data-id="' + schoon(u.id) + '">Nu aan</button> <button class="knop stil" type="button" data-cbupd="uit" data-id="' + schoon(u.id) + '">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbupd="weg" data-id="' + schoon(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
-    var dl = i.delen || {}; cbHypeTeken(C, i); cbLenteTeken((cbData.inst || {}).lente); cbTipTeken(C, i.tip);
+    var dl = i.delen || {}; cbHypeTeken(C, i); cbLenteTeken((cbData.inst || {}).lente); cbElfHaal(); cbTipTeken(C, i.tip);
     $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, van = d[0] === 'doek' ? '2.3' : '2.1', dicht = d[0] !== 'intro' && !C.updateAan(van);
       return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra ' + van + ' open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cblos="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
   }
@@ -1436,6 +1440,44 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     if (wat === 'loting' || wat === 'finale'){ var v = $('cbLente' + wat).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } o[wat] = new Date(v).getTime(); } else o[wat] = 1;
     if (wat === 'uit' && b.getAttribute('data-bezig') && !confirm('De Lentebeker loopt al. Leerlingen zien hem dan niet meer en er wordt niet verder gespeeld. Uitslagen blijven bewaard. Uitzetten?')) return;
     cbRegelStuur({ lente:o }, b, 'Lentebeker: ' + (wat === 'aan' ? 'staat nu aan. Hierboven zie je hoe het verdergaat.' : wat === 'uit' ? 'staat nu uit.' : wat === 'weg' ? 'volgt weer het schema.' : 'de ' + wat + ' is verzet.'));
+  });
+  /* het Elftal van het jaar (server/clubbaas-elfjaar.js): hoe ver het is, aan of uit, de tijden, de kandidaten en de show */
+  var CBROL = { K:'Keeper', LA:'Linksachter', CV:'Centrale verdediger', RA:'Rechtsachter', VM:'Verdedigende middenvelder', CM:'Centrale middenvelder', AM:'Aanvallende middenvelder', LB:'Linksbuiten', SP:'Spits', RB:'Rechtsbuiten' };
+  var CBELFT = [['peil', 'Cijfers tot en met'], ['open', 'Stembus open'], ['dicht', 'Stembus dicht'], ['les', 'In de les vanaf'], ['thuis', 'Thuis te zien vanaf']], cbElfLijst = false;
+  function cbElfHaal(o, zeg, knop){
+    if (knop) knop.disabled = true; if (o) $('cbElfStatus').textContent = 'Even wachten…';
+    return haal('/api/beheer/clubbaas-elfjaar', { method:'POST', body:JSON.stringify(Object.assign({ doe:cbElfLijst ? 'kandidaten' : 'stand' }, o || {})) }).then(function(r){
+      if (!r.ok || !r.j || r.j.fout){ $('cbElfStatus').textContent = r.j && r.j.fout ? 'Dat kan niet: ' + r.j.fout + '.' : 'Dat lukte niet.'; return; }
+      if (o) $('cbElfStatus').textContent = (zeg || '') + (r.j.verzet ? ' Er was te weinig tijd over. Daarom is alles wat nog komt ' + (r.j.verzet === 1 ? 'een week' : r.j.verzet + ' weken') + ' later. Kijk de nieuwe tijden na.' : ''); if (cbElfLijst && !r.j.vragen && r.j.kandidaten) return cbElfHaal();
+      if (!/geteld|onthuld/.test(r.j.stap) || r.j.uit || !r.j.update || r.j.laat) return cbElfTeken(r.j);
+      return haal('/api/beheer/clubbaas-elfjaar', { method:'POST', body:JSON.stringify({ doe:'show' }) }).then(function(s){ cbElfTeken(r.j, s.j && s.j.sleutel); });
+    }).catch(function(){ $('cbElfStatus').textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
+  }
+  /* op hoeveel plekken er te weinig stemmen waren. Geen aantallen stemmen */
+  function cbElfCijfers(x){ return !x.cijfers ? '' : x.cijfers >= 11 ? 'Er is te weinig gestemd: op alle plekken beslisten de cijfers. De show zegt daarom niet dat de klas koos. ' : 'Op ' + x.cijfers + ' van de 11 plekken waren te weinig stemmen. Daar beslisten de cijfers. '; }
+  function cbElfTeken(x, sleutel){
+    var el = $('cbElf'), t = x.tijd, w = cbWanneer, k = x.kandidaten, hier = function(v){ var d = new Date(v); return new Date(v - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    var staat = x.uit ? 'uit' : !x.update ? 'uit, want update 2.4 staat uit' : x.laat ? 'gaat niet door' : { klaar:'de ' + k + ' kandidaten staan klaar', open:'de stembus is open', tellen:'de stemmen worden geteld', geteld:'klaar voor de show', onthuld:'de uitslag staat voor iedereen open', bezig:'de cijfers worden geteld', wacht:'de cijfers worden zo geteld' }[x.stap] || 'aan, begint vanzelf';
+    var uitleg = x.uit ? 'Leerlingen zien niets. Zet je hem weer aan, dan gaat hij verder waar hij was. Is er dan te weinig tijd om te stemmen, dan schuift alles een of meer weken door. Stemmen gaan na dertig dagen weg.' : x.laat ? 'Update 2.4 gaat te laat open: er is dan geen tijd meer om te stemmen voor de zomervakantie.' : !x.update ? 'Leerlingen zien niets. Zet je update 2.4 weer aan, dan gaat dit ook verder.' : { klaar:'Leerlingen zien nog niets. De stembus gaat open op ' + w(t.open) + '.', open:'Open tot ' + w(t.dicht) + '. ' + ['Er is nog niet gestemd.', 'Er stemden nog te weinig clubs. Bij minder dan ' + x.grens + ' stemmen op een plek beslissen daar de cijfers.', 'Er stemden genoeg clubs om de stemmen te laten tellen.'][x.animo || 0] + ' Wie op wie stemt, kan niemand zien, ook jij niet.', tellen:'Dit duurt hoogstens een minuut.', geteld:cbElfCijfers(x) + 'Open de show voordat je je scherm deelt. Dezelfde link werkt in elke les. Iedereen ziet de uitslag thuis vanaf ' + w(t.thuis) + '.', onthuld:cbElfCijfers(x) + 'De stemmen zijn gewist. De show blijft te openen.', bezig:(x.geteld || 0) + ' wedstrijden geteld. Dit duurt een paar minuten.', wacht:'De server wacht tot er geen wedstrijd in de buurt is.' }[x.stap] || 'Op ' + w(t.peil) + ' liggen de cijfers vast. Stemmen kan van ' + w(t.open) + ' tot ' + w(t.dicht) + '.';
+    var vast = x.vast, los = !vast.thuis && !x.laat;
+    var knop = function(doe, tekst, stil){ return '<button class="knop' + (stil ? ' stil' : '') + '" type="button" data-cbelf="' + doe + '">' + tekst + '</button> '; };
+    el.innerHTML = '<p><strong>Elftal van het jaar: ' + schoon(staat) + '</strong></p><p class="tip">' + schoon(uitleg) + '</p>' +
+      (x.week && !x.laat ? '<p class="tip">Let op: update 2.4 gaat later open dan gepland. Daarom ' + (x.week === 1 ? 'is het elftal een week' : 'zijn stembus en onthulling ' + x.week + ' weken') + ' later.</p>' : '') +
+      (x.mis && !x.uit ? '<p class="tip">Let op: bij ' + x.mis + ' clubs klopt het aantal getelde wedstrijden niet met de eindstand.</p>' : '') +
+      '<p style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0">' + (!x.uit && sleutel ? '<a class="knop" style="text-decoration:none" target="_blank" rel="noopener" href="clubbaas.html?bord=1#elftal=' + encodeURIComponent(sleutel) + '">Onthulling op het bord</a> ' : '') + (sleutel ? knop('nieuwesleutel', 'Nieuwe link', 1) : '') + (los ? knop('later', 'Een week later', 1) + knop('eerder', 'Een week eerder', 1) : '') + (x.eigen && los ? knop('schema', 'Terug naar het schema', 1) : '') + knop(x.uit ? 'aan' : 'uit', x.uit ? 'Zet aan' : 'Zet uit', !x.uit) + '</p>' +
+      ('<details class="los"' + (el.querySelector('#cbElfTijden[open]') ? ' open' : '') + ' id="cbElfTijden"><summary style="display:list-item;line-height:44px">Alle tijden</summary>' + CBELFT.map(function(q){ return '<p style="margin:0 0 8px"><label for="cbElf' + q[0] + '">' + q[1] + '</label> ' + (vast[q[0]] ? '<strong>' + w(t[q[0]]) + '</strong>' : '<input class="veld" type="datetime-local" id="cbElf' + q[0] + '" value="' + hier(t[q[0]]) + '"> <button class="knop stil" type="button" data-cbelf="zet" data-wat="' + q[0] + '" aria-label="' + q[1] + ' zetten">Zet</button>') + '</p>'; }).join('') + '</details>') +
+      (k && !x.uit ? '<details class="los" id="cbElfKand"' + (cbElfLijst ? ' open' : '') + '><summary style="display:list-item;line-height:44px">De ' + k + ' kandidaten bekijken</summary><p class="tip">Dit hoeft niet. De namen komen uit het spel, niet van leerlingen. Leerlingen zien geen clubnaam. Deel dit scherm dus niet met de klas.</p><div style="overflow-x:auto">' + (x.vragen ? x.vragen.map(function(q){ return '<table style="margin-bottom:12px"><caption style="text-align:left;font-weight:600">' + CBROL[q.rol] + '</caption><thead><tr><th>Speler</th><th>Club</th><th>Divisie</th><th>Cijfer</th><th>Wedstrijden</th><th>Goals</th><th></th></tr></thead><tbody>' + q.k.map(function(s){ return '<tr><td>' + schoon(s.naam) + '</td><td>' + schoon(s.club) + '</td><td>' + s.div + '</td><td>' + String(s.c).replace('.', ',') + '</td><td>' + s.w + '</td><td>' + s.g + '</td><td>' + (vast.dicht || !q.res.length ? '' : '<button class="knop stil" type="button" data-cbelf="vervang" data-v="' + q.v + '" data-nr="' + s.nr + '" data-naam="' + schoon(s.naam) + '" aria-label="' + schoon(s.naam) + ' vervangen">Vervang</button>') + '</td></tr>'; }).join('') + '</tbody></table>'; }).join('') : '<p class="tip">Even wachten…</p>') + '</div></details>' : '');
+    var d = $('cbElfKand'); if (d) d.addEventListener('toggle', function(){ if (d.open === cbElfLijst) return; cbElfLijst = d.open; if (d.open) cbElfHaal(); });
+    el.setAttribute('data-stap', x.stap || '');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbelf]'); if (!b) return; var d = b.getAttribute('data-cbelf'), open = $('cbElf').getAttribute('data-stap') === 'open';
+    if (d === 'later' || d === 'eerder') return cbElfHaal({ doe:'week', n:d === 'later' ? 1 : -1 }, 'Alles wat nog komt, is een week ' + d + '.', b);
+    if (d === 'zet'){ var v = $('cbElf' + b.getAttribute('data-wat')).value; if (!v){ $('cbElfStatus').textContent = 'Kies eerst een dag en tijd.'; return; } return cbElfHaal({ doe:'zet', wat:b.getAttribute('data-wat'), t:new Date(v).getTime() }, 'Het moment is verzet.', b); }
+    if (d === 'vervang'){ if (!confirm(b.getAttribute('data-naam') + ' vervangen door de eerste reserve?' + (open ? ' Stemmen op hem vervallen.' : ''))) return; return cbElfHaal({ doe:'vervang', vraag:b.getAttribute('data-v'), nr:+b.getAttribute('data-nr') }, b.getAttribute('data-naam') + ' doet niet meer mee.', b); }
+    if (d === 'nieuwesleutel') return cbElfHaal({ doe:d }, 'Er is een nieuwe link. De oude werkt niet meer.', b).then(function(){ cbElfHaal(); });
+    if (d === 'uit' && open && !confirm('De stembus is open. Leerlingen zien dan niets meer. Hun stemmen blijven dertig dagen bewaard. Uitzetten?')) return;
+    cbElfHaal({ doe:d }, d === 'uit' ? 'Het staat nu uit.' : d === 'aan' ? 'Het staat weer aan.' : 'Alles volgt weer het schema.', b);
   });
   /* de aanloop naar seizoen 2: een schakelaar voor alles, en per onderdeel een dag (lg.inst.updates.hype) */
   function cbHypeTeken(C, i){

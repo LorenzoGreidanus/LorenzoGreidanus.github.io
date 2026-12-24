@@ -51,16 +51,23 @@
       '<h4>Wat weet jij er nog van?</h4><p class="bk-los">Print het boek en schrijf het erbij.</p><div class="bk-lijnen" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
   }
   /* 3. de beste elf van het schooljaar, met gezichtjes */
+  /* onderaan: het Elftal van het jaar, met je eigen speler in een rand */
+  function elfjaar(b){
+    if (!b.elfjaar) return '';
+    return '<section class="bk-ej"><h4>Elftal van het jaar</h4><ul>' + b.elfjaar.map(function(s){
+      var t = s.club && C.tenues(s.club), kit = t && (s.rol === 'K' && t.keeper ? t.keeper : t.thuis), i = s.naam.indexOf(' ');
+      return '<li class="' + (s.jij ? 'jij' : '') + '"><span class="bk-ejg" style="--r:' + (kit ? kit.k1 : '#83A5F2') + '">' + (window.AVATAR ? (kit ? C.gezichtTenue(s.naam, 56, kit) : AVATAR.svg(s.naam, 56)) : '') + '</span><b>' + esc(s.naam) + '</b><small>' + (s.jij ? 'jouw speler' + (s.ster ? ', speler van het jaar' : '') : (s.ster ? 'speler van het jaar' : '') + (s.club ? (s.ster ? ', ' : '') + esc(s.club.naam) : '')) + '</small></li>'; }).join('') + '</ul></section>';
+  }
   function blad3(b){
     var e = b.elf || { elf: [], formatie: '4-3-3', min: 5 }, er = e.elf.filter(Boolean);
-    if (!er.length) return '';
+    if (!er.length) return elfjaar(b);
     var pl = C.plekken(e.formatie);
-    return '<p class="bk-hand">je beste elf</p><h3>De spelers van ' + esc(b.jaar) + '</h3><div class="bk-elf"><div class="bk-veld" aria-hidden="true"><svg viewBox="0 0 68 105" preserveAspectRatio="none"><path d="M0 52.5H68M13.8 0V16.5H54.2V0M13.8 105V88.5H54.2V105M24.8 0V5.5H43.2V0M24.8 105V99.5H43.2V105"/><ellipse cx="34" cy="52.5" rx="9.15" ry="9.15"/></svg>' +
+    return '<p class="bk-hand">je beste elf</p><h3>De spelers van ' + esc(b.jaar) + '</h3><div class="bk-elf' + (b.elfjaar ? ' klein' : '') + '"><div class="bk-veld" aria-hidden="true"><svg viewBox="0 0 68 105" preserveAspectRatio="none"><path d="M0 52.5H68M13.8 0V16.5H54.2V0M13.8 105V88.5H54.2V105M24.8 0V5.5H43.2V0M24.8 105V99.5H43.2V105"/><ellipse cx="34" cy="52.5" rx="9.15" ry="9.15"/></svg>' +
       e.elf.map(function(s, i){ var p = pl[i], stijl = 'left:' + (50 + (p.y - 50) * 1.2).toFixed(1) + '%;top:' + (95 - (7 + (p.x - 6) * 1.27) * 0.95).toFixed(1) + '%';
         return '<span class="bk-man" style="' + stijl + '">' + (s ? gezicht(s.naam, 52, s.pos) + '<b>' + esc(achternaam(s.naam)) + '</b>' : '<i></i><b>vrij</b>') + '</span>'; }).join('') + '</div>' +
       '<ol>' + e.elf.map(function(s, i){ return s ? '<li><b>' + esc(s.naam) + '</b><span>' + C.POS[s.pos].toLowerCase() + ', ' + tel(s.w, 'wedstrijd', 'wedstrijden') + (s.g ? ', ' + tel(s.g, 'goal', 'goals') : '') + (s.a ? ', ' + tel(s.a, 'assist', 'assists') : '') + '</span>' + (s.c ? '<em title="Gemiddeld cijfer">' + s.c.toFixed(1).replace('.', ',') + '</em>' : '') + '</li>'
         : '<li class="vrij"><b>Nog vrij</b><span>geen ' + C.POS[pl[i].pos].toLowerCase() + ' met ' + tel(e.min, 'wedstrijd', 'wedstrijden') + '</span></li>'; }).join('') + '</ol></div>' +
-      '<p class="bk-los">Gekozen op het gemiddelde cijfer en het aantal wedstrijden, uit iedereen die dit schooljaar minstens ' + tel(e.min, 'wedstrijd', 'wedstrijden') + ' voor je club speelde.</p>';
+      '<p class="bk-los">Gekozen op het gemiddelde cijfer en het aantal wedstrijden, uit iedereen die dit schooljaar minstens ' + tel(e.min, 'wedstrijd', 'wedstrijden') + ' voor je club speelde.</p>' + elfjaar(b);
   }
   /* 4. per vak wat goed gaat */
   function vakLijst(l, h){

@@ -24,8 +24,16 @@
   }
   /* de bekers die je al mag zien: een finale die je nog niet keek, verraadt zich nergens */
   function bekersNu(){ return (K.club.bekers || []).filter(function(b){ return !(K.C.nogNiet && K.C.nogNiet(b)); }); }
+  /* (2.4) wie van deze club er in het Elftal van het jaar stond. Zag de leerling de onthulling nog niet, dan staat het er nog niet */
+  function elfPrijzen(){ return K.elfDicht && K.elfDicht() ? [] : (K.club.elfjaar || []).filter(function(e){ return e && e.sp && e.sp.length; }); }
+  function elfErelijst(){
+    var x = K.elfNu && K.elfNu(), l = elfPrijzen(); if (!l.length && (!x || x.fase !== 'uitslag')) return '';
+    if (K.elfDicht()) return '<section class="cb-kaart cb-elfere"><h3>Elftal van het jaar</h3><p class="cb-klein" style="margin:0">De uitslag is er. Bekijk eerst de onthulling.</p><div class="cb-rij"><button type="button" class="cb-knop cb-koraal cb-smal" data-elfjaar="show">Bekijk de onthulling</button></div></section>';
+    return '<section class="cb-kaart cb-elfere"><div class="cb-rij"><h3>Elftal van het jaar</h3></div>' + (l.length ? '<ul class="cb-svw">' + l.map(function(e){ return e.sp.map(function(s){ return '<li><i class="cb-legendeteken">' + K.ic('&#9733;', 'ster', 16) + '</i> ' + K.esc(s.naam) + ' <small>' + (s.ster ? 'speler van het jaar' : K.esc((K.C.ROLLEN[s.rol] || [''])[0])) + ', ' + K.esc(e.jaar) + '</small></li>'; }).join(''); }).join('') + '</ul>' : '<p class="cb-klein" style="margin:0">De elf beste spelers van het schooljaar, uit alle divisies.</p>') +
+      (x && x.fase === 'uitslag' ? '<div class="cb-rij"><button type="button" class="cb-knop cb-blauw cb-smal" data-elfjaar="na">Bekijk het elftal</button></div>' : '') + '</section>';
+  }
   function prijzen(){
-    var uit = [];
+    var uit = []; elfPrijzen().forEach(function(e){ e.sp.forEach(function(s){ uit.push({ vorm: 'medaille', kleur: '#EA9836', titel: 'Elftal van het jaar ' + e.jaar + ': ' + s.naam + (s.ster ? ', speler van het jaar' : '') }); }); });
     bekersNu().forEach(function(x){ var p = PRIJS[x.soort || 'klassen'] || PRIJS.klassen; uit.push({ vorm: 'beker', kleur: x.plek === 1 ? PRIJS.lentez[1] : x.plek ? PLEKKLEUR[x.plek] : '#D4A93A', titel: p[0] + (x.soort === 'super' ? '' : ' ' + (x.nr || '')) + (x.plek > 1 ? (x.plek === 2 ? ', tweede' : ', derde') : ', gewonnen') }); });
     /* de Derbybeker staat in de kast zolang je de laatste derby tegen je aartsrivaal niet verloor */
     var rv = K.club.rivaal; if (rv && rv.beker === 'ik') uit.push({ vorm: 'beker', kleur: '#83A5F2', titel: 'Derbybeker' + (rv.naam ? ' tegen ' + rv.naam : '') });
@@ -76,6 +84,7 @@
     ev.push({ s: eerste, o: 0, soort: 'start', kop: 'Opgericht', tekst: 'als ' + (g.length && g[0].naam ? g[0].naam : K.club.naam) + (K.club.gemaakt ? ', ' + datumKort(K.club.gemaakt) : '') });
     (K.club.svw || []).forEach(function(x){ ev.push({ s: x.seizoen || seizoenVan(x.t), o: 2, soort: 'svw', kop: 'Speler van de week', tekst: x.naam }); });
     if (K.club.duurste) ev.push({ s: K.club.duurste.seizoen || eerste, o: 3, soort: 'trf', kop: 'Duurste aankoop', tekst: K.club.duurste.naam + ' voor ' + K.munt(K.club.duurste.prijs) + ' munten' });
+    elfPrijzen().forEach(function(e){ ev.push({ s: K.C.SEIZOENEN.filter(function(z){ return z.jaar === e.jaar; }).reduce(function(n, z){ return Math.max(n, z.nr); }, 1), o: 4, soort: 'svw', kop: 'Elftal van het jaar', tekst: e.sp.map(function(x){ return x.naam; }).join(' en ') }); });
     bekersNu().forEach(function(b){ ev.push({ s: b.seizoen || eerste, o: 4, soort: b.plek > 1 ? 'plek' : 'beker', kop: (PLAATSNAAM[b.soort] || 'Beker') + (b.plek > 1 ? ': ' + b.plek + 'e' : ' gewonnen'), tekst: b.plek > 1 ? (b.plek === 2 ? 'zilver' : 'brons') : 'een prijs in de kast' }); });
     g.forEach(function(x, i){
       ev.push({ s: x.seizoen, o: 5, soort: x.plek === 1 ? 'kampioen' : 'eind', kop: x.plek === 1 ? 'Kampioen!' : x.plek + 'e' + (x.van != null ? ' van ' + x.van : ''), tekst: K.C.divNaam(x.div) + (x.p != null ? ', ' + x.p + ' punten' : '') });
@@ -135,7 +144,7 @@
   function tekenErelijst(){
     if (!K.$('cb-erelijst')) return;
     var ere = K.C.updateAan('2.2', K.nu());
-    K.$('cb-erelijst').innerHTML = '<h2 class="sronly">Erelijst</h2>' + (ere ? '<div id="cbEre"></div>' : '') + tijdlijnKaart() + '<div class="cb-erelijst"><section class="cb-kol" aria-label="Prijzen en records">' + prijzenkast() + recordsKaart() + '</section>' +
+    K.$('cb-erelijst').innerHTML = '<h2 class="sronly">Erelijst</h2>' + (ere ? '<div id="cbEre"></div>' : '') + tijdlijnKaart() + '<div class="cb-erelijst"><section class="cb-kol" aria-label="Prijzen en records">' + prijzenkast() + elfErelijst() + recordsKaart() + '</section>' +
       '<section class="cb-kol" aria-label="Geschiedenis en prestaties">' + geschiedenisKaart() + prestatieKaart() + '</section></div>';
     if (ere) eregalerij();
   }
@@ -2429,7 +2438,8 @@
     else if (z.club){ var tc = C.tenues(z.club); kit = l === 'KEE' ? tc.keeper : tc.thuis; }
     var gz = window.AVATAR ? (kit ? C.gezichtTenue(s.naam, 88, kit) : AVATAR.svg(s.naam, 88)) : '';
     var waar = z.eigen ? (s.huur ? 'Gehuurd van ' + K.esc(s.huur.club) : 'Speelt bij ' + K.esc(K.club.naam)) : z.club ? 'Speelt bij ' + K.esc(z.club.naam) : s.club ? 'Op de markt, komt van ' + K.esc(s.club) : 'Vrije speler op de markt';
-    var extra = (s.jeugd && s.pot > s.kw ? '<span class="cb-spk-tag">talent, groeit tot ' + s.pot + '</span>' : '') + (s.legende ? '<span class="cb-spk-tag">legende</span>' : '');
+    var extra = (s.jeugd && s.pot > s.kw ? '<span class="cb-spk-tag">talent, groeit tot ' + s.pot + '</span>' : '') + (s.legende ? '<span class="cb-spk-tag">legende</span>' : '') +
+      (K.elfDicht && K.elfDicht() ? '' : ((car && car.ej) || []).map(function(e){ return '<span class="cb-spk-tag cb-spk-ej">' + K.ic('&#9733;', 'ster', 16) + ' ' + (e.s ? 'Speler' : 'Elftal') + ' van het jaar ' + K.esc(e.j) + '</span>'; }).join(''));
     var getal = function(n, een, meer, klein, onder){ return '<div class="cb-spk-getal"><b' + (klein ? ' class="klein"' : '') + '>' + n + '</b><span>' + (n === 1 ? een : meer) + '</span>' + (onder ? '<small>' + onder + '</small>' : '') + '</div>'; };
     var lijf = '';
     if (!w && !g){

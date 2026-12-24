@@ -47,6 +47,12 @@
 .bk-man>i{width:48px;height:48px;border-radius:50%;border:2px dashed #83A5F2}
 .bk-elf li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-top:1px solid #D5DAE8}.bk-elf li:first-child{border-top:0}
 .bk-elf li b{font-weight:600;line-height:1.3}.bk-elf li span{grid-column:1;font-size:12.5px;line-height:1.35;color:#46527A}.bk-elf li em{grid-row:1/3;grid-column:2;align-self:center;font:600 18px/1 Poppins,sans-serif;font-style:normal;color:#204ECF}
+/* onderaan blad 3: het Elftal van het jaar. Het eigen veld wordt dan smaller, zodat alles op het blad past */
+.bk-elf.klein{grid-template-columns:300px minmax(0,1fr);gap:26px}.bk-elf.klein .bk-man{width:72px}.bk-elf.klein .bk-gz{width:40px;height:40px}.bk-elf.klein .bk-man>i{width:38px;height:38px}.bk-elf.klein .bk-man b{font-size:10.5px}.bk-elf.klein li{padding:5px 0}
+.bk-ej{border-top:3px solid #14224C;margin-top:12px}.bk-blad .bk-ej h4{margin:10px 0 8px;color:#14224C}.bk-ej ul{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 6px}
+.bk-ej li{grid-column:span 2;display:grid;align-content:start;justify-items:center;text-align:center;gap:2px;font-size:12.5px;line-height:1.25}.bk-ej li:nth-child(7){grid-column:2/span 2}
+.bk-ej li b{font-weight:600;overflow-wrap:anywhere}.bk-ej small{font-size:11.5px;line-height:1.25;color:#46527A;overflow-wrap:anywhere}.bk-ejg{display:block;width:56px;height:56px;padding:3px;border-radius:50%;background:var(--r);margin-bottom:2px}.bk-ejg svg{display:block;width:100%;height:100%;border-radius:50%;background:#FBF6F1}
+.bk-ej .jij .bk-ejg{box-shadow:0 0 0 2px #FFFFFF,0 0 0 5px #EA9836}.bk-ej .jij small{color:#B23B22}
 /* 4. wat je leerde */
 .bk-vakken{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;margin:6px 0 14px}.bk-vakken>div{padding:10px 0;border-top:1px solid #D5DAE8;break-inside:avoid}.bk-vakken>div:nth-child(-n+2){border-top:0}
 .bk-vakken :is(h4,h5){margin:0 0 4px}.bk-vakken h5{font:600 15px/1.3 Poppins,sans-serif;color:#14224C}.bk-vakken p{margin:0 0 4px;font-size:13.5px;line-height:1.45}.bk-vakken .goed{display:grid;grid-template-columns:20px 1fr;gap:6px}
@@ -56,7 +62,7 @@
   .bk{width:100%;height:100dvh;border-radius:0}.bk-balk{padding:8px 12px}.bk-balk .cb-knop{min-height:44px}.bk-bladen{gap:10px;padding:10px 8px 24px}
   .bk-blad{min-height:0;padding:20px 16px}.bk-blad h3{font-size:26px}.bk-blad .bk-kop{font-size:28px}
   .bk-kaft{gap:16px;padding:18px 16px}.bk-kaft svg{width:76px;height:auto}.bk-kaft h3{font-size:26px}
-  .bk-cijfers{grid-template-columns:1fr 1fr}.bk-prijzen,.bk-vakken,.bk-elf{grid-template-columns:minmax(0,1fr)}.bk-vakken>div:nth-child(2){border-top:1px solid #D5DAE8}
+  .bk-cijfers{grid-template-columns:1fr 1fr}.bk-prijzen,.bk-vakken,.bk-elf,.bk-elf.klein{grid-template-columns:minmax(0,1fr)}.bk-elf.klein .bk-man{width:88px}.bk-ej ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}.bk-ej li,.bk-ej li:nth-child(7){grid-column:auto}.bk-vakken>div:nth-child(2){border-top:1px solid #D5DAE8}
   .bk-standen li{grid-template-columns:70px 1fr;gap:12px}.bk-standen strong{font-size:28px}
   .bk-bord{gap:10px;padding:18px 12px}.bk-bord svg{width:68px;height:auto}.bk-bord strong{font-size:40px}.bk-bord b{font-size:13px}.bk-blad .bk-lees{font-size:16px}.bk-goals{gap:14px}
 }

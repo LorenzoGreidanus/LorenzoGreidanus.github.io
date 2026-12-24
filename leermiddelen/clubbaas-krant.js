@@ -541,6 +541,8 @@
   /* ---------- tekenen ---------- */
   function open(){ return X && X.lijst.filter(function(a){ return K.krantOpen[sl(a)] && leesbaar(a); })[0] || null; }
   function vindFocus(){ var f = document.activeElement, v = K.$('cb-krant'); if (!f || !v || !v.contains(f) || f === v) return ''; for (var i = 0; i < f.attributes.length; i++) if (/^data-kk/.test(f.attributes[i].name)) return '[' + f.attributes[i].name + '="' + CSS.escape(f.attributes[i].value) + '"]'; return ''; }
+  /* (2.4) de extra editie over het Elftal van het jaar, tot het eind van het schooljaar. Zonder namen zolang je de onthulling nog niet zag */
+  function elfBand(){ var x = K.elfNu && K.elfNu(); if (X.oud || !x || x.fase !== 'uitslag' || K.nu() >= K.C.elfT('tot')) return ''; var d = K.elfDicht(); return '<div class="kk-band kk-elfjaar"><b>Extra editie: het Elftal van het jaar.</b><button type="button" class="kk-lk" data-elfjaar="' + (d ? 'show' : 'krant') + '">' + (d ? 'Bekijk eerst de onthulling' : 'Lees de extra editie') + '</button></div>'; }
   function tekenKrant(anim){
     var el = K.$('cb-krant'), l = K.ligaNu(), sp = K.spoiler('competitie') || K.spoiler('beker'), f = vindFocus(), h, a; if (!el || !l) return; anim = typeof anim === 'string' && /^kk-/.test(anim) ? anim : '';
     if (S.div !== (l.div || 1)){ S.div = l.div || 1; S.pag = 1; S.tafel = false; S.lade = false; }
@@ -555,7 +557,7 @@
       if (!S.tafel && X.pags.indexOf(S.pag) < 0) S.pag = 1;
       /* elk stuk hoort op een pagina: het hoofdverhaal en wat de voorpagina pakt, slaan de andere pagina's over */
       var p1 = voorpagina(), blad = S.tafel ? tafel() : S.pag === 1 ? p1 : [,, wedstrijden, spelers, achter][S.pag]();
-      h = (X.oud && !S.tafel ? '<div class="kk-band"><b>Je leest de krant ' + (X.ronde ? 'van ronde ' + X.ronde : 'van ' + ea(K.dagKort(X.t))) + '.</b><button type="button" class="kk-lk" data-kknieuwste>Naar de nieuwste krant</button></div>' : X.kijk ? '<div class="kk-band"><b>Je leest mee in de ' + ea(K.C.divNaam(X.div)) + '.</b><button type="button" class="kk-lk" data-kkthuis>Terug naar jouw krant</button></div>' : '') + kopstuk() + '<div class="kk-blad ' + anim + '">' + blad + '</div>';
+      h = (X.oud && !S.tafel ? '<div class="kk-band"><b>Je leest de krant ' + (X.ronde ? 'van ronde ' + X.ronde : 'van ' + ea(K.dagKort(X.t))) + '.</b><button type="button" class="kk-lk" data-kknieuwste>Naar de nieuwste krant</button></div>' : X.kijk ? '<div class="kk-band"><b>Je leest mee in de ' + ea(K.C.divNaam(X.div)) + '.</b><button type="button" class="kk-lk" data-kkthuis>Terug naar jouw krant</button></div>' : '') + elfBand() + kopstuk() + '<div class="kk-blad ' + anim + '">' + blad + '</div>';
     }
     el.innerHTML = '<div class="kk-krant' + (a ? ' kk-lees' : '') + '">' + h + '</div>';
     if (f){ var n = el.querySelector(f); if (n) n.focus({ preventScroll: true }); }

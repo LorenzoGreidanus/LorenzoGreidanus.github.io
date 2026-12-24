@@ -382,7 +382,7 @@ async function hypeKijken(){
     for (const k of Object.keys(lg.divs)){
       await vraagAan(clubs.find(id => lg.divs[k].clubs.includes(id)), "/");
       const j = await vraagAan(clubs[0], "/hype?wat=trailer&div=" + k), oud = new Set(lg.dagen.slice(0, -2));
-      klopt(j.clubs.length === lg.divs[k].clubs.length && j.goals.length >= 6 && new Set(j.goals.map(g => g.clubs[g.k].naam)).size >= 5, "trailer zonder genoeg goals", k + ": " + (j.goals || []).length);
+      klopt(j.clubs.length === lg.divs[k].clubs.length && j.goals.length >= Math.min(6, 2 * lg.divs[k].clubs.length) && new Set(j.goals.map(g => g.clubs[g.k].naam)).size >= Math.min(5, lg.divs[k].clubs.length - 1), "trailer zonder genoeg goals", k + ": " + (j.goals || []).length);
       klopt(j.goals.every(g => oud.has(g.dag) && g.elf[g.k].length === 11 && (m.get("wed:" + g.dag + ":" + g.div + ":" + g.m).sim.momenten || []).some(x => x.s === "goal" && x.naam === g.naam && x.m === g.min)), "goal in de trailer klopt niet", k); klopt(!JSON.stringify(j).includes('"id"'), "de trailer verklapt een club-id", k);
       const kr = m.get("krant:" + k); klopt(["trailer", "jeugdblik"].every(s => kr.filter(a => a.soort === s).length === 1), "artikel van de aanloop ontbreekt of staat er dubbel", k + " " + kr.map(a => a.soort).join());
     }
@@ -406,7 +406,8 @@ async function hypeWissel(voor){
     j.weds.forEach(w => [[w.a, 0], [w.b, 1]].forEach(([i, z]) => { const v = w.s[z], t = w.s[1 - z]; st[i][0] += v > t ? 3 : v === t ? 1 : 0; st[i][1] += v; st[i][2] += t; }));
     const ids = m.get("slot:" + k).clubs.map(c => c.id); ids.forEach((id, i) => { if (e.per[id]) klopt(e.per[id].p === st[i][0] && e.per[id].dv === st[i][1] && e.per[id].dt === st[i][2], "slotdag komt niet op de eindstand uit", id + " " + st[i]); });
     klopt((e.per[ids[j.kamp.i]].plek === 1) === !j.kamp.bot && j.kamp.elf.length === 11, "slotdag huldigt de verkeerde club", k);
-    klopt([...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length === (vorigeLg.dagen.slice(-1)[0] > "2027-02-17" ? 4 : 3), "titelverhalen in februari", k + ": " + [...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length + ", hoort elke week een en de slotronde");
+    /* een kleine divisie is al voor februari uitgespeeld: dan is er geen titelstrijd meer */
+    if (m.get("slot:" + k).dag >= "2027-02-01") klopt([...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length === (vorigeLg.dagen.slice(-1)[0] > "2027-02-17" ? 4 : 3), "titelverhalen in februari", k + ": " + [...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length + ", hoort elke week een en de slotronde");
   }
   hype.titel.forEach((a, k) => { klopt(a.lv && a.lv.g >= 0 && a.lv.o.length === 4 && a.tekst.some(t => t.startsWith("Reken maar mee")), "titelverhaal zonder som", k + " " + a.kop); klopt(k.startsWith("2") || a.tekst.some(t => /doorschuiven/.test(t)), "titelverhaal zwijgt over doorschuiven", k); });
   const alle = []; for (const k of Object.keys(LG().divs)){

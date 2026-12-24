@@ -282,6 +282,19 @@
   }
   /* is er op moment t iets van de Lentebeker te zien? Van de aankondiging tot drie weken na de finale */
   function lenteAan(t){ t = t == null ? Date.now() : t; var a = lenteT('aank'); return t >= a && t < lenteT('finale') + 21 * DAG; }
+  /* (2.4) het Elftal van het jaar (server/clubbaas-elfjaar.js), in Nederlandse tijd. peil: tot dan tellen de cijfers. open en dicht: de stembus. les: vanaf dan
+     de onthulling op het digibord. thuis: dan ziet iedereen hem, vanzelf. tot: het einde van het schooljaar. Beheer bewaart wijzigingen in
+     lg.inst.updates.elfjaar: { uit: sinds wanneer } of een eigen tijd per moment. Zonder update 2.4 is er geen verkiezing */
+  var ELFJAAR = { id: '2027', jaar: '2026-2027', seizoenen: [1, 2, 3], peil: '2027-05-29T12:30', open: '2027-06-02T08:00', dicht: '2027-06-11T16:00', les: '2027-06-14T08:00', thuis: '2027-06-18T16:00', tot: '2027-07-04T00:00' };
+  /* de tijden zoals ze gelden, of het nu aan of uit staat. Gaat update 2.4 pas open na de cijfers, dan tellen die tot dat moment, en schuiven stembus en onthulling
+     zo nodig hele weken door (week): er is altijd een echte stemming. laat: de onthulling valt dan na het schooljaar, dus er is geen verkiezing */
+  function elfPlan(eigen){
+    var i = eigen || UPDATEINST.elfjaar || {}, u = updateT('2.4'), T = {}, n = 0; ['peil', 'open', 'dicht', 'les', 'thuis', 'tot'].forEach(function(w){ T[w] = i[w] || lokaal(ELFJAAR[w]); });
+    if (u < Infinity && u > T.peil){ n = Math.max(0, Math.ceil((u + DAG / 2 - T.open) / (7 * DAG))); T.peil = u; ['open', 'dicht', 'les', 'thuis'].forEach(function(w){ T[w] += n * 7 * DAG; }); }
+    return { t: T, week: n, laat: T.thuis >= T.tot };
+  }
+  /* Infinity: het staat uit, hier of met update 2.4 */
+  function elfT(wat){ if ((UPDATEINST.elfjaar || {}).uit || updateT('2.4') === Infinity) return Infinity; var p = elfPlan(); return p.laat ? Infinity : p.t[wat]; }
   function extraVenster(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var a = lokaal(MARKTEXTRA[i][0]), b = lokaal(MARKTEXTRA[i][1]); if (t >= a && t < b) return [a, b]; } return null; }
   /* nog niet kopen: { t, uur } als t in een extra transferperiode voor het koopmoment valt, anders null */
   function koopVanaf(t){ for (var i = 0; i < MARKTEXTRA.length; i++){ var e = MARKTEXTRA[i]; if (!e[2]) continue; var a = lokaal(e[0]), k = lokaal(e[2]); if (t >= a && t < k) return { t: k, uur: String(+e[2].slice(11, 13)) + '.' + e[2].slice(14, 16) }; } return null; }
@@ -1239,6 +1252,6 @@
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
     SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, doekAan: doekAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
-    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, lokaal: lokaal, LENTE: LENTE, lenteT: lenteT, lenteAan: lenteAan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
+    hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, lokaal: lokaal, LENTE: LENTE, lenteT: lenteT, lenteAan: lenteAan, ELFJAAR: ELFJAAR, elfT: elfT, elfPlan: elfPlan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;
