@@ -3210,7 +3210,7 @@ export class Clubbaas extends DurableObject {
     }
     if (p === "/markt"){
       const m = await this.naarLiga("markt", { div: tm.div || 1, id: tm.id, inhaal: this.inhaalVeil() }), k = achter(tm) ? R.marktKorting : 0;
-      const spelers = (m.spelers || []).map(s => Object.assign({}, s, k ? { prijs: kortingPrijs(s.prijs, k), was: s.prijs } : {}, s.car ? { car: carUit(tm, s.car) } : {}));   /* (snel 8) de clubs van een speler zonder hun id */
+      const spelers = (m.spelers || []).map(s => Object.assign({}, s, k && !s.terug ? { prijs: kortingPrijs(s.prijs, k), was: s.prijs } : {}, s.car ? { car: carUit(tm, s.car) } : {}));   /* (snel 8) de clubs van een speler zonder hun id */
       return json({ spelers, veilingen: m.veilingen || [], korting: k });
     }
     /* Een oefenwedstrijd: gratis, twee keer per dag (R.oefenPerDag), niemand wordt moe en hij telt niet mee. Tegen een
@@ -3588,7 +3588,7 @@ export class Clubbaas extends DurableObject {
         const k = await this.naarLiga("koop", { id: tm.id, club: tm.naam, div: tm.div || 1, speler: String(o.id || ""), munten: tm.munten, korting, verleng: !!ext });
         if (!k.speler) return json({ fout: k.fout || "deze speler is er niet meer" }, 409);
         const sp = k.speler;
-        if (korting) sp.prijs = kortingPrijs(sp.prijs, korting);
+        if (korting && !sp.terug) sp.prijs = kortingPrijs(sp.prijs, korting);
         tm.munten = Math.max(0, tm.munten - sp.prijs);
         tm.spelers.push({ id: sp.id, naam: sp.naam, rol: sp.rol, pos: sp.pos, kw: sp.kw, fit: 100, fitT: Date.now(), betaald: sp.prijs, car: carNaar(sp.car, tm), ...(sp.jeugd && sp.pot > sp.kw ? { jeugd: true, pot: sp.pot, groei: sp.groei || 0 } : {}) });
         tm.volg = (tm.volg || []).filter(x => x.id !== sp.id);
@@ -6881,7 +6881,7 @@ export class Clubbaas extends DurableObject {
       const div = +o.div || 1, m = await this.laadMarkt(div), i = m.spelers.findIndex(x => x.id === String(o.speler || ""));
       if (i < 0) return json({ fout: "deze speler is net door een andere club gekocht" });
       const sp = m.spelers[i];
-      const prijs = kortingPrijs(sp.prijs, Math.max(0, Math.min(R.marktKorting, +o.korting || 0)));
+      const prijs = kortingPrijs(sp.prijs, sp.terug ? 0 : Math.max(0, Math.min(R.marktKorting, +o.korting || 0)));
       if ((+o.munten || 0) < prijs) return json({ fout: "niet genoeg munten" });
       m.spelers.splice(i, 1);
       await this.laadEig(); this.eig[sp.naam] = String(o.id || "");
@@ -6966,7 +6966,8 @@ export class Clubbaas extends DurableObject {
         if (o.markt && (this.marktOpen(div) || (o.verleng && verlengNu(Date.now()).length)) && C.ROLLEN[sp.rol] && !C.isLegende(sp.naam)){
           const m = await this.laadMarkt(div);
           const kw = klem(+sp.kw || 50, 40, 90), pot = +sp.pot > kw ? klem(+sp.pot, kw, 90) : 0;
-          m.spelers.push({ id: String(sp.id), naam: sp.naam, rol: sp.rol, pos: C.ROLLEN[sp.rol][1], kw, prijs: C.waarde(kw), club: String(o.club || "").slice(0, 24), ...(pot ? { jeugd: true, pot, groei: Math.max(0, Math.floor(+sp.groei || 0)) } : {}), ...(sp.car ? { car: carSchoon(sp.car) } : {}) });
+          /* terug: verkocht door een club. Daar geldt de inhaalkorting niet op, anders verkoop je voor 80 procent en koop je hem voor 75 procent terug */
+          m.spelers.push({ id: String(sp.id), naam: sp.naam, rol: sp.rol, pos: C.ROLLEN[sp.rol][1], kw, prijs: C.waarde(kw), club: String(o.club || "").slice(0, 24), terug: 1, ...(pot ? { jeugd: true, pot, groei: Math.max(0, Math.floor(+sp.groei || 0)) } : {}), ...(sp.car ? { car: carSchoon(sp.car) } : {}) });
           this.eig[sp.naam] = "markt:" + div;
           await this.ctx.storage.put("markt:" + div, m);
         } else delete this.eig[sp.naam];
