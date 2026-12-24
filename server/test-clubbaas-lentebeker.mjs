@@ -61,11 +61,11 @@ const logboek = []; console.error = (...a) => { logboek.push(a.join(" ").slice(0
   const x = { stappen: K.plan("2027-02-20", nl("2027-03-01T12:00"), 6) }; x.stappen[0].klaar = 1; K.herplan(x, nl("2027-02-27T18:00"), nl("2027-03-16T10:00")); klopt(!x.stappen.slice(1, -2).some(s => druk(s.t)) && klok(x.stappen[x.stappen.length - 1].t) === "2027-03-16 10:00", "opnieuw ingedeeld tegelijk met een andere wedstrijd", x.stappen.map(s => klok(s.t))); C.zetVanaf(0);
 }
 
-/* ---------- 1b. de roadmap: een regel die klopt met de aankondiging, ook als de docent de loting verzet, en de trailer blijft staan ---------- */
+/* ---------- 1b. de roadmap: een regel die klopt met de aankondiging, ook als de docent de loting verzet, en de trailer blijft weg als de Lentebeker uit staat of verzet is ---------- */
 {
   const u = C.UPDATES.find(q => q.id === "2.2.2"), tr = Date.parse("2027-01-05T09:00:00+01:00"); klopt(u && u.t === nl(C.LENTE.aank) && C.UPDATES.every((q, i) => !i || q.t >= C.UPDATES[i - 1].t), "de Lentebeker op de roadmap");
   klopt(u && !/[\u2013\u2014]/.test(JSON.stringify(u)) && !u.punten.some(p => /\d+ (februari|maart)/.test(p.join(" "))), "een vaste datum op de roadmap klopt niet meer als de docent hem verzet"); klopt(C.trailerAan(tr), "de trailer staat er niet");
-  C.zetUpdates({ lente: { loting: nl("2027-02-12T10:00") } }); klopt(C.updateT("2.2.2") === nl("2027-02-11T10:00") && C.trailerAan(tr), "de roadmap schuift niet mee met de loting", klok(C.updateT("2.2.2"))); C.zetUpdates({ lente: { uit: 1 } }); klopt(C.updateT("2.2.2") === Infinity && C.trailerAan(tr), "uitgezet staat hij nog op de roadmap"); C.zetUpdates({ "2.2.2": { uit: 1 } }); klopt(C.updateT("2.2.2") === nl(C.LENTE.aank), "de regel op de roadmap heeft een eigen schakelaar"); C.zetUpdates({});
+  C.zetUpdates({ lente: { loting: nl("2027-02-12T10:00") } }); klopt(C.updateT("2.2.2") === nl("2027-02-11T10:00") && !C.trailerAan(tr), "de roadmap schuift niet mee met de loting", klok(C.updateT("2.2.2"))); C.zetUpdates({ lente: { uit: 1 } }); klopt(C.updateT("2.2.2") === Infinity && !C.trailerAan(tr), "uitgezet staat hij nog op de roadmap of in de trailer"); C.zetUpdates({ "2.2.2": { uit: 1 } }); klopt(C.updateT("2.2.2") === nl(C.LENTE.aank), "de regel op de roadmap heeft een eigen schakelaar"); C.zetUpdates({});
   const bh = readFileSync(path.join(wortel, "leermiddelen/beheer.html"), "utf8"), a = bh.indexOf("if (u.id === '2.2.2') return"), rg = bh.slice(a, bh.indexOf("\n", a)); klopt(a > 0 && /bij <strong>Lentebeker/.test(rg) && !/data-cbupd/.test(rg), "Beheer toont knoppen bij de regel van de Lentebeker");
 }
 

@@ -10,10 +10,13 @@ klopt(!C.trailerAan(om("2027-01-04T07:59:59+01:00")), "de trailer staat al voor 
 klopt(C.trailerAan(om("2027-01-04T08:00:00+01:00")), "de trailer staat om 08.00 uur niet aan");
 klopt(C.trailerAan(om("2027-01-08T13:59:00+01:00")) && !C.trailerAan(om("2027-01-08T14:00:00+01:00")), "de trailer stopt niet als het stadion in 3D opengaat");
 klopt(C.vakantieVan(C.TRAILER.van - 9 * 3600e3) && !C.vakantieVan(C.TRAILER.van), "4 januari is niet de eerste dag na de vakantie");
-["2.0.1", "2.1", "2.2", "2.3"].forEach((id, i) => klopt(C.dagVan(C.updateT(id)) === ["2027-01-04", "2027-01-08", "2027-01-12", "2027-03-01"][i], "de trailer noemt voor " + id + " een andere dag dan het schema"));
+["2.0.1", "2.1", "2.2", "2.3", "2.4"].forEach((id, i) => klopt(C.dagVan(C.updateT(id)) === ["2027-01-04", "2027-01-08", "2027-01-12", "2027-03-01", "2027-05-10"][i], "de trailer noemt voor " + id + " een andere dag dan het schema"));
 const t = om("2027-01-05T09:00:00+01:00");
 C.zetUpdates({ "2.2": { t: om("2027-02-01T00:00:00+01:00") } }); klopt(!C.trailerAan(t), "een verschoven datum houdt de trailer niet tegen");
 C.zetUpdates({ "2.1": { uit: 1 } }); klopt(!C.trailerAan(t), "een update die uit staat houdt de trailer niet tegen");
+C.zetUpdates({}); klopt(C.trailerAan(t) && C.lenteT("loting") === om("2027-02-19T12:00:00+01:00") && C.LENTE.start === "2027-02-20", "de trailer staat uit, of noemt andere dagen van de Lentebeker");
+C.zetUpdates({ lente: { uit: 1 } }); klopt(!C.trailerAan(t), "zonder Lentebeker blijft de trailer staan");
+C.zetUpdates({ lente: { loting: om("2027-02-18T12:00:00+01:00") } }); klopt(!C.trailerAan(t), "een verzette loting houdt de trailer niet tegen");
 C.zetUpdates({ "2.0.1": { aan: 1 } }); klopt(C.trailerAan(t), "een update die al open is houdt de trailer tegen");
 C.zetUpdates({});
 for (const f of ["liggend.mp4", "staand.mp4", "bord.mp4", "liggend.jpg", "staand.jpg"]){
