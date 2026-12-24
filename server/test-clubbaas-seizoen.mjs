@@ -293,6 +293,7 @@ function nakijken(m, voor){
       const n = (lg.bekerDagen || []).filter(x => x === dag + "-k").length;
       if (n !== 1) fout("ronde van de Kerstbeker niet precies een keer gespeeld", "staat " + n + " keer bij de gespeelde dagen");
       klopt(Object.keys(lg.kerst.gespeeld).length === voor.kerst + 1, "ronde van de Kerstbeker overgeslagen", dag);
+      const kb = lg.kerst; if (kb.gespeeld[2] && !kb.klaar){ const w = kb.ko[kb.ko.length - 1] || []; klopt(w.length && w.every(x => !x.door && x.a && x.b), "de volgende ronde van de Kerstbeker staat niet meteen klaar", dag); }
     } else if (soort === "supercup"){ gedaan.supercup++; klopt(!VANAF[voor.seizoen] || m.t >= VANAF[voor.seizoen], "supercup voor het begin van het seizoen", dag); klopt(lg.supercup.klaar && lg.supercup.winnaar, "supercup niet gespeeld", dag); }
   }
 }

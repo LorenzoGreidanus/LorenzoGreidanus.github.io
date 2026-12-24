@@ -126,6 +126,17 @@ klopt(s.liga && s.liga.clubs.length > 1 && s.liga.tegen, "een fout in de krant m
 l.lg.kerst = { groepen: Array.from({ length: 28 }, (_, i) => ({ naam: i < 16 ? "ABCDEFGHIJKLMNOP"[i] : undefined, ids: [], rondes: [] })) }; await l.bewaarLiga(); l.lg = null; await l.laadLiga();
 const nm = l.lg.kerst.groepen.map(x => x.naam); klopt(nm.every(Boolean) && new Set(nm).size === 28 && nm[16] === "Q" && nm[26] === "A2", "poulenamen: " + nm.join(" "));
 
+/* (v796) staan de poules van de Kerstbeker vast en de knock-out nog niet, dan komt die er bij het laden alsnog bij, een keer */
+{
+  const oudeNu = nu; nu = Date.UTC(2026, 11, 24, 13);
+  const v = C.VAKANTIES.filter(x => x[2] === "kerst")[0], L0 = l.lg, st = {}, groepen = [0, 1, 2, 3].map(g => { const ids = [0, 1, 2, 3].map(i => "kb" + g + i); ids.forEach((id, i) => { st[id] = { p: 9 - 3 * i, w: 3 - i, gl: 0, vl: i, g: 3, dv: 8 - 2 * i + g, dt: 2 }; }); return { naam: "ABCD"[g], ids, rondes: [[], [], []] }; });
+  l.lg.kerst = { v: v[0], eind: v[1], nr: 1, dagen: C.kerstDagen(v), groepen, st, q: 8, qv: 2, ko: [], gespeeld: { 0: true, 1: true, 2: true }, klaar: false, winnaar: null };
+  let n = 0; const nieuws = l.nieuwsOveral; l.nieuwsOveral = async (...x) => { n++; return nieuws.apply(l, x); };
+  await l.bewaarLiga(); l.lg = null; await l.laadLiga(); const ko = l.lg.kerst.ko; klopt(ko.length === 1 && ko[0].map(w => w.a + "-" + w.b).join() === "kb30-kb01,kb20-kb11,kb10-kb21,kb00-kb31", "knock-out na de poules: " + JSON.stringify(ko));
+  l.st.m.set("snap:kb20", { id: "kb20", naam: "FC Proef" }); nu = Date.UTC(2026, 11, 28, 9);   /* met acht clubs is 26 december een rustdag */ const t = await l.bekerTegen("kb11", nu); l.st.m.delete("snap:kb20"); klopt(t && t.t.naam === "FC Proef" && !t.thuis && C.dagVan(t.tijd) === "2026-12-29", "de tegenstander in de knock-out is niet bekend: " + JSON.stringify(t));
+  l.lg = null; await l.laadLiga(); klopt(n === 1 && l.lg.kerst.ko.length === 1, "de knock-out is meer dan een keer ingedeeld"); l.nieuwsOveral = nieuws; nu = oudeNu;
+}
+
 /* de jeugddag (2.3): wacht op de update, vier talenten, plafond alleen als schatting, twee kiezen, anders vanzelf */
 {
   const tm = a.tm, L = l.lg; L.kerst = null; nu = Date.UTC(2027, 1, 21, 9); C.zetUpdates({}); L.inst = {};

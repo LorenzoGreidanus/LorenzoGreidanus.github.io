@@ -3846,6 +3846,8 @@ export class Clubbaas extends DurableObject {
         if (lg.divs[g.div]) await this.nieuws(g.div, "transfer", "De transfermarkt van de " + C.divNaam(g.div) + " is open, voor de volgende " + g.rondes + " speelrondes. Er staan nieuwe spelers op.");
       }
       if (this.lg.kerstKlok !== 1){ this.lg.kerstKlok = 1; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
+      /* (v796) zijn de poules al klaar en staat de knock-out er nog niet: nu alsnog indelen */
+      try { if (await this.kerstKoZet(this.lg.kerst)) await this.bewaarLiga(); } catch (e){ console.warn("clubbaas: knock-out indelen mislukt", e && e.message); }
     }
     zetSeizoen(this.lg.seizoen || 1);
     return this.lg;
@@ -5796,6 +5798,20 @@ export class Clubbaas extends DurableObject {
   kerstStand(k, g){
     return g.ids.slice().sort((a, b) => { const x = k.st[a], y = k.st[b]; return y.p - x.p || (y.dv - y.dt) - (x.dv - x.dt) || y.dv - x.dv || (a < b ? -1 : 1); });
   }
+  /* (v796) de eerste knock-outronde: indeling naar plek in de poule. Meteen na de laatste poulewedstrijd, zodat iedereen
+     zijn tegenstander ziet en kan scouten. De uitkomst is dezelfde als bij indelen op het moment van spelen. */
+  async kerstKoZet(k){
+    if (!k || k.klaar || !k.gespeeld || !k.gespeeld[2] || (k.ko && k.ko.length)) return false;
+    this.kerstQ(k);
+    const plekken = [], vgl = this.kerstVgl(k);
+    k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: vgl[id] })));
+    plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
+    const door = plekken.slice(0, k.q).map(x => x.id), eerste = [];
+    for (let i = 0; i < door.length / 2; i++) eerste.push({ a: door[i], b: door[door.length - 1 - i] });
+    k.ko = [eerste];
+    await this.nieuwsOveral("beker", "De poules van de Kerstbeker zijn klaar. Nog " + door.length + " clubs doen mee.");
+    return true;
+  }
   async kerstSpelen(nu, test){
     if (MOTOR_PROEF) try { await this.motorGeheugenLaden(); } catch (e){}
     const lg = this.lg, k = await this.zorgKerst(nu, test);
@@ -5812,16 +5828,8 @@ export class Clubbaas extends DurableObject {
     let paren = [];
     if (poule) k.groepen.forEach(g => (g.rondes[stap] || []).forEach(w => paren.push({ a: w[0], b: w[1], groep: g.naam })));
     else {
-      /* de knock-out: na de poules de loting naar plek in de poule, daarna de winnaars */
-      if (!k.ko.length){
-        const plekken = [];
-        const vgl = this.kerstVgl(k); k.groepen.forEach(g => this.kerstStand(k, g).forEach((id, i) => plekken.push({ id, plek: i, s: vgl[id] })));
-        plekken.sort((a, b) => a.plek - b.plek || b.s.p - a.s.p || (b.s.dv - b.s.dt) - (a.s.dv - a.s.dt) || b.s.dv - a.s.dv);
-        const door = plekken.slice(0, k.q).map(x => x.id), eerste = [];
-        for (let i = 0; i < door.length / 2; i++) eerste.push({ a: door[i], b: door[door.length - 1 - i] });
-        k.ko.push(eerste);
-        await this.nieuwsOveral("beker", "De poules van de Kerstbeker zijn klaar. Nog " + door.length + " clubs doen mee.");
-      }
+      /* de knock-out: normaal al ingedeeld na de laatste poulewedstrijd, daarna de winnaars */
+      await this.kerstKoZet(k);
       paren = k.ko[k.ko.length - 1];
     }
     const naamKo = C.bekerRonde(paren.length * 2), kerstUit = [], kerstWeds = [];
@@ -5861,6 +5869,7 @@ export class Clubbaas extends DurableObject {
       const wn = !poule && paren.map(w => w.door).filter(Boolean).length <= 1 && paren.length === 1 ? await this.ctx.storage.get("snap:" + paren[0].door) : null;
       await this.bekerKrant(dag, "Kerstbeker", poule ? "poulefase (ronde " + (stap + 1) + ")" : naamKo, kerstWeds, kerstUit, wn ? wn.naam : null, null, "", C.hash(dag + ":kb"));
     } catch (e){}
+    if (stap === 2) try { await this.kerstKoZet(k); } catch (e){ console.warn("clubbaas: knock-out indelen mislukt", e && e.message); }
     if (!poule){
       const verder = paren.map(w => w.door).filter(Boolean);
       if (verder.length <= 1){
