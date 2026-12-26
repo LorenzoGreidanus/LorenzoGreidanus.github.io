@@ -1235,7 +1235,7 @@
       '</div>';
   }
   /* het nieuws uit de divisie, als een sportkrant */
-  var NIEUWSSOORT = { derby: 'Derby', talent: 'Talent', svw: 'Speler van de week', uitslag: 'Uitslag', stunt: 'Stunt', hattrick: 'Hattrick', rood: 'Rood', transfer: 'Transfer', legende: 'Legende', koploper: 'Koploper', beker: 'Beker', playoff: 'Play-offs' };
+  var NIEUWSSOORT = { derby: 'Derby', talent: 'Talent', svw: 'Speler van de week', uitslag: 'Uitslag', stunt: 'Stunt', hattrick: 'Hattrick', rood: 'Rood', transfer: 'Transfer', legende: 'Legende', koploper: 'Koploper', beker: 'Beker', playoff: 'Play-offs', programma: 'Programma' };
   function nieuwsLijst(lijst, max){
     return '<ul class="cb-krant">' + lijst.slice(0, max).map(function(n){ var d = new Date(n.t); return '<li class="' + K.esc(n.s) + '"><span class="cb-krantsoort">' + (NIEUWSSOORT[n.s] || 'Nieuws') + '</span><p>' + K.esc(n.tekst) + '</p><small>' + K.DAGKORT[d.getDay()] + ' ' + d.getDate() + ' ' + K.MAANDKORT[d.getMonth()] + '</small></li>'; }).join('') + '</ul>';
   }

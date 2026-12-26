@@ -279,7 +279,7 @@ function nakijken(m, voor){
         v.ids.forEach(id => { klopt(!wie[id], "club speelt twee keer in een ronde", id + " op " + dag); wie[id] = 1; });
         klopt(v.gespeeld >= m.t - MIN && v.gespeeld <= m.t + 2 * MIN, "wedstrijd niet op tijd", k + " om " + klok(v.gespeeld));
         const p = paren[voor.seizoen + ":" + v.div] = paren[voor.seizoen + ":" + v.div] || {}, s = v.ids.join(">"); p[s] = (p[s] || 0) + 1;
-        klopt(p[s] === 1, "zelfde wedstrijd twee keer", s + " in divisie " + v.div);
+        klopt(p[s] <= 1 + Math.ceil(((vorigeLg.divs[v.div] || {}).ex || 0) / 2), "zelfde wedstrijd te vaak", s + " in divisie " + v.div);
         klopt(v.sim.score.every(x => Number.isInteger(x) && x >= 0), "vreemde uitslag", k + " " + v.sim.score);
       });
       klopt(comp.length > 0, "speelronde zonder wedstrijden", dag);
@@ -334,7 +334,9 @@ function seizoenKijken(voor, na){
   }
   klopt(e.per[na.kampioen.id].plek === Math.min(...clubs.filter(id => e.per[id].div === nrs[0]).map(id => e.per[id].plek)), "kampioen staat niet bovenaan", na.kampioen.id);
   /* iedereen precies een keer thuis en een keer uit: P * (P - 1) wedstrijden per divisie */
-  nrs.forEach(k => { const P = Math.max(voor.divs[k].p || R.perDivisie, voor.divs[k].clubs.length), n = Object.values(paren[voor.seizoen + ":" + k] || {}).reduce((a, b) => a + b, 0); klopt(n === P * (P - 1) || (LAAT && voor.divs[k].clubs.indexOf("laat1") >= 0 && n >= (P - 1) * (P - 2)), "programma niet compleet", "divisie " + k + ": " + n + " wedstrijden, hoort " + P * (P - 1)); });
+  /* een kleine divisie speelt extra halve programma's (d.ex): elk paar nog een keer per stuk, en zo is geen divisie een half programma eerder klaar */
+  { const g = k => Math.max(voor.divs[k].p || R.perDivisie, voor.divs[k].clubs.length), half = k => g(k) + g(k) % 2 - 1, tot = k => (2 + (voor.divs[k].ex || 0)) * half(k), max = Math.max(...nrs.map(tot)); nrs.forEach(k => klopt(max - tot(k) < half(k) || VERTREK, "een kleine divisie is veel eerder klaar", "divisie " + k + ": " + tot(k) + " van " + max + " rondes")); }
+  nrs.forEach(k => { const P = Math.max(voor.divs[k].p || R.perDivisie, voor.divs[k].clubs.length), hoort = P * (P - 1) * (1 + (voor.divs[k].ex || 0) / 2), n = Object.values(paren[voor.seizoen + ":" + k] || {}).reduce((a, b) => a + b, 0); klopt(n === hoort || (LAAT && voor.divs[k].clubs.indexOf("laat1") >= 0 && n >= (P - 1) * (P - 2)), "programma niet compleet", "divisie " + k + ": " + n + " wedstrijden, hoort " + hoort); });
   Object.keys(lg.divs).forEach(k => klopt(Object.values(lg.divs[k].st).every(s => !s.p && !s.dv && !s.dt), "nieuw seizoen begint niet op nul", "divisie " + k));
   klopt(C.dagVan(nu) <= C.SEIZOENKLAAR[voor.seizoen], "seizoen te laat klaar", C.dagVan(nu) + ", hoort uiterlijk " + C.SEIZOENKLAAR[voor.seizoen]);
   console.log("  seizoen " + voor.seizoen + " klaar op " + klok(nu) + ": " + Object.keys(verhuisd).length + " clubs wisselen van divisie, extra speeldagen: " + ((lg.extra || []).join(", ") || "geen"));
@@ -409,7 +411,7 @@ async function hypeWissel(voor){
     /* een kleine divisie is al voor februari uitgespeeld: dan is er geen titelstrijd meer */
     if (m.get("slot:" + k).dag >= "2027-02-01") klopt([...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length === (vorigeLg.dagen.slice(-1)[0] > "2027-02-17" ? 4 : 3), "titelverhalen in februari", k + ": " + [...hype.titel.keys()].filter(x => x.startsWith(k + ":")).length + ", hoort elke week een en de slotronde");
   }
-  hype.titel.forEach((a, k) => { klopt(a.lv && a.lv.g >= 0 && a.lv.o.length === 4 && a.tekst.some(t => t.startsWith("Reken maar mee")), "titelverhaal zonder som", k + " " + a.kop); klopt(k.startsWith("2") || a.tekst.some(t => /doorschuiven/.test(t)), "titelverhaal zwijgt over doorschuiven", k); });
+  hype.titel.forEach((a, k) => { klopt(a.lv && a.lv.g >= 0 && a.lv.o.length === 4 && a.tekst.some(t => t.startsWith("Reken maar mee")), "titelverhaal zonder som", k + " " + a.kop); klopt(k.startsWith(Math.max(...Object.keys(vorigeLg.divs).map(Number)) + ":") || a.tekst.some(t => /doorschuiven/.test(t)), "titelverhaal zwijgt over doorschuiven", k); });
   const alle = []; for (const k of Object.keys(LG().divs)){
     const j = await vraagAan(clubs[0], "/hype?wat=indeling&div=" + k), ids = m.get("indeling").divs[k].map(x => x[0]); alle.push(...ids);
     klopt(j.clubs.every((c, i) => { const p = e.per[ids[i]]; return p.div === c.oud && p.plek === c.plek && (c.r === "blijft") === (p.div === +k) && (c.r === "op") === (p.div > +k) && (c.r !== "door" || p.door); }), "indelingsshow klopt niet met de eindstand", k);
@@ -600,7 +602,8 @@ klopt(!buiten, "verzoek naar buiten", buiten + " keer");
 console.log("gespeeld: " + Object.keys(gedaan).map(k => k + " " + gedaan[k]).join(", ") + "; meldingen verstuurd: " + pushes);
 console.log("leerlingen: " + Object.keys(deed).sort().map(k => k + " " + deed[k]).join(", "));
 console.log("opslag: " + Object.keys(per).sort((a, b) => per[b].b - per[a].b).slice(0, 9).map(k => k + " " + per[k].n + "x " + Math.round(per[k].b / 1024) + " kB (grootste " + Math.round(per[k].max / 1024) + ")").join(", "));
-if (AFDRUK) writeFileSync(AFDRUK, regels.concat([...opslag.liga.m].filter(([k]) => /^(liga|snap|uit|res|bres|eig|krant|trf)/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => "opslag " + k + " " + createHash("md5").update(JSON.stringify(v)).digest("hex"))).join("\n"));
+/* vul1 (v807) is alleen een vinkje dat de extra rondes een keer bekeken zijn: dat hoort bij een vergelijking met een oudere versie niet mee te tellen */
+if (AFDRUK) writeFileSync(AFDRUK, regels.concat([...opslag.liga.m].filter(([k]) => /^(liga|snap|uit|res|bres|eig|krant|trf)/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => "opslag " + k + " " + createHash("md5").update(JSON.stringify(k === "liga" ? Object.assign({}, v, { vul1: undefined }) : v)).digest("hex"))).join("\n"));
 /* (snel 8) het verloop na een ronde leest geen hele wedstrijden meer, en is gelijk aan het verloop dat uit de wedstrijden komt */
 if (S.Clubbaas.prototype.wieVan && LG().dagen.length){
   const st = opslag.liga, g = st.get, L = object("liga"); await L.laadLiga(); let k = 0; st.get = async x => { k += [].concat(x).filter(y => y.startsWith("wed:")).length; return g(x); };

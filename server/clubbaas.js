@@ -1500,7 +1500,10 @@ export function schrijfTitel(stand, over, o, zaad){
   const tekst = [], n = o.promotie || 2;
   tekst.push("Er " + (over === 1 ? "is nog een speelronde" : "zijn nog " + telwoord(over) + " speelrondes") + ", dus er zijn nog " + pt(3 * over) + " te verdienen.");
   tekst.push(top.naam + " staat bovenaan met " + pt(top.p) + "." + (stand[1] ? " " + stand[1].naam + (top.p === stand[1].p ? " heeft er evenveel" : " volgt op " + pt(top.p - stand[1].p)) + (stand[2] ? ", " + stand[2].naam + " staat op " + pt(top.p - stand[2].p) + " van de koploper" : "") + "." : ""));
-  if (o.hoger) tekst.push("De bovenste " + telwoord(n) + " promoveren. Dat zijn nu " + stand.slice(0, n).map(c => c.naam).join(" en ") + "." + (stand[n] ? " " + stand[n].naam + " staat " + pt(stand[n - 1].p - stand[n].p) + " achter plek " + n + "." : ""));
+  /* computerclubs promoveren niet: dan gaat het om de beste echte clubs */
+  const echt = stand.filter(c => !c.bot), metBot = echt.length > n && stand.slice(0, n + 1).some(c => c.bot);
+  if (o.hoger && metBot) tekst.push("De beste " + telwoord(n) + " clubs promoveren, en computerclubs tellen daarbij niet mee. Dat zijn nu " + echt.slice(0, n).map(c => c.naam).join(" en ") + ". " + echt[n].naam + " staat " + pt(echt[n - 1].p - echt[n].p) + " achter " + echt[n - 1].naam + ".");
+  else if (o.hoger) tekst.push("De bovenste " + telwoord(n) + " promoveren. Dat zijn nu " + stand.slice(0, n).map(c => c.naam).join(" en ") + "." + (stand[n] ? " " + stand[n].naam + " staat " + pt(stand[n - 1].p - stand[n].p) + " achter plek " + n + "." : ""));
   /* de aanloop naar seizoen 2: de divisies worden kleiner. o.door: { namen: wie er nu omlaag zou gaan (de laatste n degraderen), veilig: { naam, p }, max, munten } */
   if (o.door && o.door.namen.length){
     const l = o.door.namen, weg = l.slice(-n), dr = l.slice(0, -n), lijst = a => a.length > 1 ? a.slice(0, -1).join(", ") + " en " + a[a.length - 1] : a[0];
@@ -4029,6 +4032,8 @@ export class Clubbaas extends DurableObject {
         if (lg.divs[g.div]) await this.nieuws(g.div, "transfer", "De transfermarkt van de " + C.divNaam(g.div) + " is open, voor de volgende " + g.rondes + " speelrondes. Er staan nieuwe spelers op.");
       }
       if (this.lg.kerstKlok !== 1){ this.lg.kerstKlok = 1; await this.ctx.storage.setAlarm(this.volgendAlarm(Date.now())); await this.bewaarLiga(); }
+      /* (v807) een kleine divisie krijgt extra rondes: een keer nu al, zodat de clubs het voor de volgende speeldag zien. Niet tijdens een speelmoment */
+      if (!this.lg.vul1 && this.lg.ronde > 0 && !(this.lg.playoff && !this.lg.playoff.klaar) && !this.openMomenten(Date.now()).length) try { this.lg.vul1 = 1; await this.werkRondes(); this.vies = false; await this.bewaarLiga(); } catch (e){ console.warn("clubbaas: extra rondes mislukt", e && e.message); }
       /* (v796) zijn de poules al klaar en staat de knock-out er nog niet: nu alsnog indelen */
       try { if (await this.kerstKoZet(this.lg.kerst)) await this.bewaarLiga(); } catch (e){ console.warn("clubbaas: knock-out indelen mislukt", e && e.message); }
     }
@@ -4753,7 +4758,7 @@ export class Clubbaas extends DurableObject {
   grootte(d){ return Math.max(d.p || R.perDivisie, d.clubs.length); }
   /* Het programma van een divisie is de lijst wedstrijden die nog gespeeld moeten worden (rest: [thuis, uit],
      met de id van de club). Elke club speelt in een seizoen precies twee keer tegen elke andere club, een
-     keer thuis en een keer uit, en nooit vaker. De lijst wordt een keer gemaakt uit het rondeschema; wie
+     keer thuis en een keer uit. Alleen een kleine divisie die veel eerder klaar zou zijn, speelt extra (vulAan). De lijst wordt een keer gemaakt uit het rondeschema; wie
      later instapt, krijgt er zijn eigen wedstrijden bij. */
   /* hoeveel wedstrijden krijgt een club (of een nieuwe divisie) die nu instapt? In de eerste zes speelrondes gewoon het hele programma: de liga
      plant dan zo nodig speeldagen bij. Daarna speelt hij mee in de rondes die er nog zijn. Met een heel programma duurde het seizoen voor
@@ -4812,14 +4817,32 @@ export class Clubbaas extends DurableObject {
     }
     return uit;
   }
+  /* (v807) een kleine divisie is veel eerder klaar dan de grootste: met vier clubs en vier computerclubs na 14 van de 30 rondes. Zolang er nog een hele
+     ronde langs alle tegenstanders bij past (elk paar een keer), komt die erbij; de ene keer thuis, de volgende keer uit. d.ex telt ze dit seizoen, en zo'n
+     wedstrijd heeft een derde waarde: groeit de divisie, dan vervallen er alleen zoveel als nodig is om op tijd klaar te zijn.
+     De nieuwe wedstrijden staan achteraan, dus de eerstvolgende ronde blijft zoals hij was. n: zoveel rondes heeft de grootste divisie nog */
+  async vulAan(k, n){
+    const d = this.lg.divs[k], P = this.grootte(d), half = P + P % 2 - 1; let bij = 0;
+    if (P < 4 || !Array.isArray(d.rest) || n - this.plan(d.rest).length < half) return 0;
+    const deel = await this.deelnemers(+k), sch = C.schema(P + P % 2);
+    while (n - this.plan(d.rest).length >= half && bij < 6){
+      const van = (d.ex || 0) % 2 ? half : 0, extra = [];
+      for (let i = van; i < van + half; i++) sch[i].forEach(([a, b]) => { if (a < P && b < P && deel[a] && deel[b]) extra.push([deel[a].id, deel[b].id, 1]); });
+      if (!extra.length) break;
+      d.rest = d.rest.concat(extra); d.ex = (d.ex || 0) + 1; bij++;
+    }
+    if (bij) this.vies = true;
+    if (bij && this.lg.ronde > 0) await this.nieuws(+k, "programma", "De " + C.divNaam(+k) + " speelt extra rondes, tot de andere divisies bijna klaar zijn. Je speelt nog " + (bij === 1 ? "een keer" : telwoord(bij) + " keer") + " tegen elke club.");
+    return bij;
+  }
   /* het seizoen duurt tot de divisie met de meeste wedstrijden klaar is */
   async werkRondes(){
-    let n = 0;
-    for (const k of Object.keys(this.lg.divs)){
-      if (!this.lg.divs[k].clubs.length) continue;
+    let n = 0; const ks = Object.keys(this.lg.divs).filter(k => this.lg.divs[k].clubs.length);
+    for (const k of ks){
       const d = await this.zorgRest(+k);
       n = Math.max(n, this.plan(d.rest).length);
     }
+    for (const k of ks) if (await this.vulAan(k, n)) n = Math.max(n, this.plan(this.lg.divs[k].rest).length);
     this.lg.rondes = this.lg.ronde + n;
     await this.planExtra(n);
   }
@@ -6920,11 +6943,19 @@ export class Clubbaas extends DurableObject {
            eerst een keer tegen elke club, daarna de returns */
         dv.p = dv.clubs.length;
         /* voor de eerste speelronde: gewoon een nieuw rondeschema voor iedereen */
-        if (!lg.ronde) dv.rest = null;
+        if (!lg.ronde){ dv.rest = null; delete dv.ex; }
         else if (dv.rest){
           const heen = [], terug = [];
           dv.clubs.forEach((c, i) => { if (c === id) return; heen.push(i % 2 ? [id, c] : [c, id]); terug.push(i % 2 ? [c, id] : [id, c]); });
           dv.rest = dv.rest.concat(heen.concat(terug).slice(0, this.pastNog()));
+          /* (v807) duurt het zo langer dan het seizoen, dan vervallen er extra wedstrijden, eerst van de clubs die er nog de meeste hebben */
+          const tot = this.rondes() - lg.ronde;
+          while (dv.ex && this.plan(dv.rest).length > tot){
+            const n = {}; dv.rest.forEach(w => { n[w[0]] = (n[w[0]] || 0) + 1; n[w[1]] = (n[w[1]] || 0) + 1; });
+            /* helpt alleen als de drukste club er zelf een extra wedstrijd in heeft */
+            const max = Math.max(...Object.values(n)), weg = dv.rest.map((w, i) => [i, w[2] && (n[w[0]] === max || n[w[1]] === max) ? n[w[0]] + n[w[1]] : -1]).reduce((a, b) => b[1] >= a[1] ? b : a);
+            if (weg[1] < 0) break; dv.rest = dv.rest.filter((w, i) => i !== weg[0]);
+          }
         }
       }
       await this.snapZet(id, o);
@@ -8393,7 +8424,7 @@ export class Clubbaas extends DurableObject {
           if (hypeT ? overR >= 1 && (d.titelWeek !== weekNu || overR === 1) : overR >= 1 && overR <= gespR && (overR <= 5 || (lg.ronde + 1) % 3 === 1)){
             if (hypeT) d.titelWeek = weekNu;
             const echtS = naSort.filter(c => !c.bot), nW = krT ? krT.omlaag : 0, vl = nW ? echtS[echtS.length - nW - 1] : null;
-            const ati = schrijfTitel(naSort.map(c => ({ naam: c.naam, p: stc(c).p, rest: hypeT ? d.rest.filter(w => w[0] === c.id || w[1] === c.id).length : undefined })), overR, { div, som: hypeT, door: nW ? { namen: echtS.slice(-nW).map(c => c.naam), veilig: vl ? { naam: vl.naam, p: stc(vl).p } : null, max: krT.max, munten: krT.munten } : null, hoger: div > 1, lager: !this.krimp() && !!(lg.divs[div + 1] && lg.divs[div + 1].clubs.length), promotie: R.promotie }, C.hash(dag + ":titel:" + div));
+            const ati = schrijfTitel(naSort.map(c => ({ naam: c.naam, bot: c.bot ? 1 : undefined, p: stc(c).p, rest: hypeT ? d.rest.filter(w => w[0] === c.id || w[1] === c.id).length : undefined })), overR, { div, som: hypeT, door: nW ? { namen: echtS.slice(-nW).map(c => c.naam), veilig: vl ? { naam: vl.naam, p: stc(vl).p } : null, max: krT.max, munten: krT.munten } : null, hoger: div > 1, lager: !this.krimp() && !!(lg.divs[div + 1] && lg.divs[div + 1].clubs.length), promotie: R.promotie }, C.hash(dag + ":titel:" + div));
             if (ati) art.push(ati);
           }
           /* records van het seizoen: alleen als er een sneuvelt */
@@ -8650,7 +8681,7 @@ export class Clubbaas extends DurableObject {
       await this.ctx.storage.put("indeling", { sz: lg.seizoen, t: Date.now(), divs });
     });
     /* een nieuw seizoen: elke divisie zo groot als haar echte clubs (minstens 8), een vers schema */
-    Object.keys(lg.divs).map(Number).forEach(n => { const d = lg.divs[n]; d.st = {}; d.vorm = {}; d.clubs.forEach(id => { d.st[id] = this.stand0(); }); d.botSt = {}; d.p = Math.max(R.perDivisie, d.clubs.length); d.start = 0; d.rest = null; delete d.vanaf; });
+    Object.keys(lg.divs).map(Number).forEach(n => { const d = lg.divs[n]; d.st = {}; d.vorm = {}; d.clubs.forEach(id => { d.st[id] = this.stand0(); }); d.botSt = {}; d.p = Math.max(R.perDivisie, d.clubs.length); d.start = 0; d.rest = null; delete d.vanaf; delete d.ex; });
     /* huur voor de rest van het seizoen stopt nu: de spelers gaan terug naar hun club */
     for (const h of (lg.huur || [])) if (h.seizoen && h.seizoen < lg.seizoen && h.tot > Date.now()){ h.tot = 0; await this.meld(h.naar, { s: "huurEind", naam: h.speler.naam }); }
     this.maakSupercup(Date.now());
