@@ -52,9 +52,9 @@
   var PLEKKLEUR = { 2: '#B9C3D3', 3: '#B87333' };
   var PRIJS = { klassen: ['Klassenbeker', '#EA9836'], kerst: ['Kerstbeker', '#F26749'], super: ['Supercup', '#83A5F2'], lente: ['Lentebeker', '#F26749'], lentez: ['Zilveren Lentebeker', '#B9C3D3'] };
   /* prestaties: [id, naam, uitleg, teken op de medaille] */
-  var PRESTATIES = [['zege', 'Eerste zege', 'Win je eerste competitiewedstrijd.', 'W'], ['nul', 'De nul gehouden', 'Speel een wedstrijd zonder tegengoal.', '0'],
-    ['muur', 'De muur', 'Houd drie competitiewedstrijden op rij de nul.', '000'], ['hattrick', 'Hattrick', 'Een van je spelers scoort drie keer in een wedstrijd.', '3'],
-    ['festijn', 'Doelpuntenfestijn', 'Scoor vijf keer of meer in een wedstrijd.', '5+'], ['reeks', 'Ongeslagen', 'Vijf competitiewedstrijden op rij niet verloren.', '5x'],
+  var PRESTATIES = [['zege', 'Eerste zege', 'Win je eerste wedstrijd in de competitie.', 'W'], ['nul', 'De nul gehouden', 'Speel een wedstrijd zonder tegengoal.', '0'],
+    ['muur', 'De muur', 'Drie keer op rij de nul in de competitie.', '000'], ['hattrick', 'Hattrick', 'Een van je spelers scoort drie keer in een wedstrijd.', '3'],
+    ['festijn', 'Doelpuntenfestijn', 'Scoor vijf keer of meer in een wedstrijd.', '5+'], ['reeks', 'Ongeslagen', 'Vijf keer op rij niet verloren in de competitie.', '5x'],
     ['derby', 'Derbywinnaar', 'Win een derby tegen je aartsrivaal.', 'D'], ['beker', 'Bekerwinnaar', 'Win een beker.', 'B'],
     ['svw', 'Speler van de week', 'Een van je spelers wordt speler van de week.', '★'], ['voorspeller', 'Helderziende', 'Voorspel een hele speelronde goed.', '1X2'],
     ['veiling', 'Hoogste bieder', 'Win een veiling op de transfermarkt.', 'V'], ['talent', 'Eigen kweek', 'Een talent uit je jeugdopleiding groeit tot zijn plafond.', 'J'],
@@ -65,7 +65,7 @@
   function prestatieKaart(){
     var p = K.club.prestaties || {}, n = PRESTATIES.filter(function(x){ return p[x[0]]; }).length;
     return '<div class="cb-kaart cb-prestaties"><div class="cb-rij"><h3>Prestaties</h3><span class="cb-klein">' + n + ' van ' + PRESTATIES.length + '</span></div><ul class="cb-medailles">' +
-      PRESTATIES.map(function(x){ var ja = !!p[x[0]]; return '<li class="' + (ja ? 'ja' : 'nee') + '" title="' + K.esc(x[1] + ': ' + x[2]) + '"><span class="cb-medaille">' + K.ic(K.esc(x[3]), PRESTATIEIC[x[0]], 24, { klasse: 'ic-effen' }) + '</span><b>' + K.esc(x[1]) + '</b>' + (ja ? '' : '<small>' + K.esc(x[2]) + '</small>') + '</li>'; }).join('') + '</ul></div>';
+      PRESTATIES.map(function(x){ var ja = !!p[x[0]]; return '<li class="' + (ja ? 'ja' : 'nee') + '" title="' + K.esc(x[1] + ': ' + x[2]) + '"><span class="cb-medaille">' + K.ic(K.esc(x[3]), PRESTATIEIC[x[0]], 24, { klasse: 'ic-effen' }) + '</span><b>' + K.esc(x[1]).replace('enfestijn', 'en&shy;festijn') + '</b>' + (ja ? '' : '<small>' + K.esc(x[2]) + '</small>') + '</li>'; }).join('') + '</ul></div>';
   }
   var PLAATSNAAM = { lente: 'Lentebeker', lentez: 'Zilveren Lentebeker', klassen: 'Klassenbeker', kerst: 'Kerstbeker', super: 'Supercup' };
   function recordsHtml(){

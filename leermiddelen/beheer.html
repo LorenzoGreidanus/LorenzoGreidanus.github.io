@@ -365,6 +365,7 @@ details.tklaar summary{cursor:pointer;font-weight:600;min-height:44px;display:fl
 .veldrij{display:grid;gap:10px;margin-top:14px}
 .veldrij label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}
 .veldrij .veld{width:100%;color:var(--ink);font-weight:400}
+.cbmeld{margin:8px 0 0;font-size:.9rem;font-weight:600;color:var(--ink);max-width:32em}td>.cbmeld{max-width:18em}
 .cbregel label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}.cbregel .veld{color:var(--ink);font-weight:400}
 
 /* ---------- smaller ---------- */
@@ -854,7 +855,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <p class="tip" id="cbBekerNu" style="margin:0 0 8px"></p>
       <div class="rij cbregel" style="align-items:end">
         <label for="cbBekerDag">Vrijdag<input id="cbBekerDag" class="veld" type="date"></label>
-        <label for="cbBekerUur">Aftrap<input id="cbBekerUur" class="veld" type="time" value="10:00"></label>
+        <label for="cbBekerUur">Aftrap<input id="cbBekerUur" class="veld" type="time" value="12:00"></label>
         <button class="knop" id="cbBekerZet" type="button">Zet</button>
       </div>
       <div id="cbBekerLijst" style="margin-top:8px"></div>
@@ -889,7 +890,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <p class="tip" style="margin:0 0 8px">In juni kiezen de clubs elf spelers uit alle divisies. Alles gaat vanzelf. Je hoeft alleen in de les de show te openen, en ook dat mag je overslaan: dan ziet iedereen de uitslag thuis.</p>
       <div id="cbElf"></div>
       <p class="tip" id="cbElfStatus" role="status" aria-live="polite"></p>
-      <p class="tip" id="cbRegelStatus" role="status" aria-live="polite"></p>
+      <p class="sronly" id="cbRegelStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
     <div class="cbpaneel" data-cbpaneel="doeken" hidden>
@@ -1169,6 +1170,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   }
   /* de regelaars: de markt van de gekozen divisie met de hand open of dicht, en een bekerronde op een andere tijd */
   function cbWanneer(t){ var x = new Date(t); return x.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ' om ' + x.getHours() + '.' + String(x.getMinutes()).padStart(2, '0') + ' uur'; }
+  var cbBekerKlaar = '12:00';   /* wat de pagina zelf in dag en tijd zette */
   function cbRegelTeken(){
     if (!cbData) return;
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0], m = d && d.markt, h = m && m.hand, inst = cbData.inst || { beker:{} };
@@ -1176,31 +1178,51 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     $('cbRegelNu').textContent = !m ? 'Kies een divisie.' : h ? 'Nu met de hand ' + (h.open ? 'open' : 'dicht') + (h.tot ? ' tot ' + cbWanneer(h.tot) : ', tot je het weghaalt') + '.' : 'Nu volgens de spelregels: ' + (m.open ? 'open' + (m.dicht ? ' tot ' + cbWanneer(m.dicht) : '') : 'dicht' + (m.opent ? ', weer open op ' + cbWanneer(m.opent) : '')) + '.';
     $('cbRegelWeg').hidden = !h;
     var dagen = Object.keys(inst.beker || {}).sort(), vast = Object.keys(inst.vast || {}).filter(function(dg){ return !(inst.beker || {})[dg]; }).sort();
+    /* (v808) de volgende bekerdag en zijn tijd staan al klaar, tot je zelf iets anders invult */
+    if (inst.bekerVolgende && $('cbBekerDag').value + $('cbBekerUur').value === cbBekerKlaar){
+      var bk = new Date(inst.bekerVolgende).toLocaleString('sv-SE', { timeZone:'Europe/Amsterdam' }); $('cbBekerDag').value = bk.slice(0, 10); $('cbBekerUur').value = bk.slice(11, 16); cbBekerKlaar = bk.slice(0, 10) + bk.slice(11, 16);
+    }
     $('cbBekerNu').textContent = 'De volgende bekerronde is ' + (inst.bekerVolgende ? cbWanneer(inst.bekerVolgende) : 'nog niet bekend') + '. Gewoon is vrijdag om 12.00 uur.';
     $('cbBekerLijst').innerHTML = dagen.length || vast.length ? '<table><thead><tr><th>Vrijdag</th><th>Aftrap</th><th></th></tr></thead><tbody>' + dagen.map(function(dg){ var a = inst.beker[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><button class="knop stil" type="button" data-cbbekerweg="' + schoon(dg) + '">Weghalen</button></td></tr>'; }).join('') + vast.map(function(dg){ var a = inst.vast[dg]; return '<tr><td>' + new Date(dg + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' }) + '</td><td>' + a[0] + '.' + String(a[1]).padStart(2, '0') + ' uur</td><td><span class="tip">staat vast in de code</span></td></tr>'; }).join('') + '</tbody></table>' : '';
   }
+  /* (v808) de melding staat bij de knop die je indrukt. De lijsten worden na elke wijziging opnieuw getekend: dan zoekt cbMeldPlek dezelfde knop
+     weer op, of zijn buurman als de knop zelf weg is. #cbRegelStatus is onzichtbaar en leest dezelfde tekst voor. */
+  var cbMeldNu = null;
+  function cbMeldPlek(){
+    var m = cbMeldNu, oud = $('cbMeld'), b = null; if (oud) oud.remove(); if (!m) return;
+    m.zoek.some(function(q){ b = [].filter.call(document.querySelectorAll(q), function(x){ return !x.hidden; })[0]; return b; }); if (!b) return;
+    var p = document.createElement('p'), td = b.closest('td'); p.id = 'cbMeld'; p.className = 'cbmeld'; p.textContent = m.tekst;
+    if (td) td.appendChild(p); else (b.closest('.rij, p') || b).after(p);
+  }
+  function cbMeld(knop, tekst){
+    var ex = ['data-id', 'data-wat', 'data-v', 'data-nr'].map(function(a){ return knop.hasAttribute(a) ? '[' + a + '="' + knop.getAttribute(a) + '"]' : ''; }).join(''), zoek = knop.id ? ['#' + knop.id] : [], om = knop.parentNode.closest('[id]');
+    ['data-cbupd', 'data-cbhype', 'data-cblos', 'data-cblente', 'data-cbelf'].forEach(function(a){ if (knop.hasAttribute(a)) zoek.push('[' + a + '="' + knop.getAttribute(a) + '"]' + ex, '[' + a + ']' + ex); });
+    if (knop.id === 'cbRegelWeg') zoek.push('#cbRegelZet'); if (knop.hasAttribute('data-cbbekerweg')) zoek.push('#cbBekerZet'); if (om) zoek.push('#' + om.id);
+    cbMeldNu = { zoek:zoek, tekst:tekst }; cbMeldPlek(); $('cbRegelStatus').textContent = tekst;
+  }
   function cbRegelStuur(body, knop, klaar, vak, na){
-    var zeg = $(vak || 'cbRegelStatus');
+    var zeg = function(t){ if (vak || !knop) $(vak || 'cbRegelStatus').textContent = t; else cbMeld(knop, t); };
     if (knop) knop.disabled = true;
-    zeg.textContent = 'Even wachten…';
+    zeg('Even wachten…');
     haal('/api/beheer/clubbaas-inst', { method:'POST', body:JSON.stringify(body) }).then(function(r){
       if (na) na(r.j || {});
-      if (!r.ok || !r.j || r.j.fout){ zeg.textContent = (r.j && r.j.fout && (body.lente ? 'Dat kan niet: ' : '') + r.j.fout) || 'Dat lukte niet.'; return; }
-      zeg.textContent = klaar;
+      if (!r.ok || !r.j || r.j.fout){ zeg((r.j && r.j.fout && (body.lente ? 'Dat kan niet: ' : '') + r.j.fout) || 'Dat lukte niet.'); return; }
+      if (body.beker) cbBekerKlaar = $('cbBekerDag').value + $('cbBekerUur').value;
+      zeg(klaar);
       cbHaal();
-    }).catch(function(){ zeg.textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
+    }).catch(function(){ zeg('Geen verbinding.'); }).then(function(){ if (knop) knop.disabled = false; });
   }
   $('cbRegelZet').addEventListener('click', function(){
     var open = $('cbRegelWat').value === 'open', v = $('cbRegelTot').value, tot = v ? new Date(v).getTime() : 0;
-    if (!cbDiv){ $('cbRegelStatus').textContent = 'Kies eerst een divisie.'; return; }
-    if (open && !tot){ $('cbRegelStatus').textContent = 'Kies tot wanneer de markt open is.'; return; }
-    if (v && isNaN(tot)){ $('cbRegelStatus').textContent = 'Dat moment klopt niet.'; return; }
+    if (!cbDiv){ cbMeld($('cbRegelZet'), 'Kies eerst een divisie.'); return; }
+    if (open && !tot){ cbMeld($('cbRegelZet'), 'Kies tot wanneer de markt open is.'); return; }
+    if (v && isNaN(tot)){ cbMeld($('cbRegelZet'), 'Dat moment klopt niet.'); return; }
     cbRegelStuur({ markt:{ div:cbDiv, open:open, tot:tot } }, $('cbRegelZet'), 'De transfermarkt van ' + cbDn(cbDiv, 1) + ' is nu ' + (open ? 'open' : 'dicht') + (tot ? ' tot ' + cbWanneer(tot) : '') + '.');
   });
   $('cbRegelWeg').addEventListener('click', function(){ if (cbDiv) cbRegelStuur({ markt:{ div:cbDiv, weg:1 } }, $('cbRegelWeg'), 'De transfermarkt van ' + cbDn(cbDiv, 1) + ' volgt weer de spelregels.'); });
   $('cbBekerZet').addEventListener('click', function(){
     var dag = $('cbBekerDag').value, u = ($('cbBekerUur').value || '').split(':');
-    if (!dag || u.length < 2){ $('cbRegelStatus').textContent = 'Kies een vrijdag en een tijd.'; return; }
+    if (!dag || u.length < 2){ cbMeld($('cbBekerZet'), 'Kies een vrijdag en een tijd.'); return; }
     cbRegelStuur({ beker:{ dag:dag, uur:+u[0], min:+u[1] } }, $('cbBekerZet'), 'De bekerronde van ' + new Date(dag + 'T12:00:00').toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) + ' begint om ' + (+u[0]) + '.' + u[1] + ' uur.');
   });
   document.addEventListener('click', function(e){ var b = e.target.closest('[data-cbbekerweg]'); if (b) cbRegelStuur({ beker:{ dag:b.getAttribute('data-cbbekerweg'), weg:1 } }, b, 'Die tijd is weggehaald.'); });
@@ -1398,6 +1420,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     var dl = i.delen || {}; cbHypeTeken(C, i); cbLenteTeken((cbData.inst || {}).lente); cbElfHaal(); cbTipTeken(C, i.tip);
     $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, van = d[0] === 'doek' ? '2.3' : '2.1', dicht = d[0] !== 'intro' && !C.updateAan(van);
       return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra ' + van + ' open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cblos="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
+    cbMeldPlek();
   }
   /* (2.4) de tip van de docent: wat er nu staat, en de onderdelen van het gekozen vak (die komen van de server) */
   var cbTipDelen = {};
@@ -1437,7 +1460,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cblente]'); if (!b) return; var wat = b.getAttribute('data-cblente'), o = {};
-    if (wat === 'loting' || wat === 'finale'){ var v = $('cbLente' + wat).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } o[wat] = new Date(v).getTime(); } else o[wat] = 1;
+    if (wat === 'loting' || wat === 'finale'){ var v = $('cbLente' + wat).value; if (!v){ cbMeld(b, 'Kies eerst een dag en tijd.'); return; } o[wat] = new Date(v).getTime(); } else o[wat] = 1;
     if (wat === 'uit' && b.getAttribute('data-bezig') && !confirm('De Lentebeker loopt al. Leerlingen zien hem dan niet meer en er wordt niet verder gespeeld. Uitslagen blijven bewaard. Uitzetten?')) return;
     cbRegelStuur({ lente:o }, b, 'Lentebeker: ' + (wat === 'aan' ? 'staat nu aan. Hierboven zie je hoe het verdergaat.' : wat === 'uit' ? 'staat nu uit.' : wat === 'weg' ? 'volgt weer het schema.' : 'de ' + wat + ' is verzet.'));
   });
@@ -1445,13 +1468,14 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   var CBROL = { K:'Keeper', LA:'Linksachter', CV:'Centrale verdediger', RA:'Rechtsachter', VM:'Verdedigende middenvelder', CM:'Centrale middenvelder', AM:'Aanvallende middenvelder', LB:'Linksbuiten', SP:'Spits', RB:'Rechtsbuiten' };
   var CBELFT = [['peil', 'Cijfers tot en met'], ['open', 'Stembus open'], ['dicht', 'Stembus dicht'], ['les', 'In de les vanaf'], ['thuis', 'Thuis te zien vanaf']], cbElfLijst = false;
   function cbElfHaal(o, zeg, knop){
-    if (knop) knop.disabled = true; if (o) $('cbElfStatus').textContent = 'Even wachten…';
+    var meld = function(t){ if (knop) cbMeld(knop, t); else $('cbElfStatus').textContent = t; };
+    if (knop) knop.disabled = true; if (o) meld('Even wachten…');
     return haal('/api/beheer/clubbaas-elfjaar', { method:'POST', body:JSON.stringify(Object.assign({ doe:cbElfLijst ? 'kandidaten' : 'stand' }, o || {})) }).then(function(r){
-      if (!r.ok || !r.j || r.j.fout){ $('cbElfStatus').textContent = r.j && r.j.fout ? 'Dat kan niet: ' + r.j.fout + '.' : 'Dat lukte niet.'; return; }
-      if (o) $('cbElfStatus').textContent = (zeg || '') + (r.j.verzet ? ' Er was te weinig tijd over. Daarom is alles wat nog komt ' + (r.j.verzet === 1 ? 'een week' : r.j.verzet + ' weken') + ' later. Kijk de nieuwe tijden na.' : ''); if (cbElfLijst && !r.j.vragen && r.j.kandidaten) return cbElfHaal();
+      if (!r.ok || !r.j || r.j.fout){ meld(r.j && r.j.fout ? 'Dat kan niet: ' + r.j.fout + '.' : 'Dat lukte niet.'); return; }
+      if (o) meld((zeg || '') + (r.j.verzet ? ' Er was te weinig tijd over. Daarom is alles wat nog komt ' + (r.j.verzet === 1 ? 'een week' : r.j.verzet + ' weken') + ' later. Kijk de nieuwe tijden na.' : '')); if (cbElfLijst && !r.j.vragen && r.j.kandidaten) return cbElfHaal();
       if (!/geteld|onthuld/.test(r.j.stap) || r.j.uit || !r.j.update || r.j.laat) return cbElfTeken(r.j);
       return haal('/api/beheer/clubbaas-elfjaar', { method:'POST', body:JSON.stringify({ doe:'show' }) }).then(function(s){ cbElfTeken(r.j, s.j && s.j.sleutel); });
-    }).catch(function(){ $('cbElfStatus').textContent = 'Geen verbinding.'; }).then(function(){ if (knop) knop.disabled = false; });
+    }).catch(function(){ meld('Geen verbinding.'); }).then(function(){ if (knop) knop.disabled = false; });
   }
   /* op hoeveel plekken er te weinig stemmen waren. Geen aantallen stemmen */
   function cbElfCijfers(x){ return !x.cijfers ? '' : x.cijfers >= 11 ? 'Er is te weinig gestemd: op alle plekken beslisten de cijfers. De show zegt daarom niet dat de klas koos. ' : 'Op ' + x.cijfers + ' van de 11 plekken waren te weinig stemmen. Daar beslisten de cijfers. '; }
@@ -1468,12 +1492,12 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       ('<details class="los"' + (el.querySelector('#cbElfTijden[open]') ? ' open' : '') + ' id="cbElfTijden"><summary style="display:list-item;line-height:44px">Alle tijden</summary>' + CBELFT.map(function(q){ return '<p style="margin:0 0 8px"><label for="cbElf' + q[0] + '">' + q[1] + '</label> ' + (vast[q[0]] ? '<strong>' + w(t[q[0]]) + '</strong>' : '<input class="veld" type="datetime-local" id="cbElf' + q[0] + '" value="' + hier(t[q[0]]) + '"> <button class="knop stil" type="button" data-cbelf="zet" data-wat="' + q[0] + '" aria-label="' + q[1] + ' zetten">Zet</button>') + '</p>'; }).join('') + '</details>') +
       (k && !x.uit ? '<details class="los" id="cbElfKand"' + (cbElfLijst ? ' open' : '') + '><summary style="display:list-item;line-height:44px">De ' + k + ' kandidaten bekijken</summary><p class="tip">Dit hoeft niet. De namen komen uit het spel, niet van leerlingen. Leerlingen zien geen clubnaam. Deel dit scherm dus niet met de klas.</p><div style="overflow-x:auto">' + (x.vragen ? x.vragen.map(function(q){ return '<table style="margin-bottom:12px"><caption style="text-align:left;font-weight:600">' + CBROL[q.rol] + '</caption><thead><tr><th>Speler</th><th>Club</th><th>Divisie</th><th>Cijfer</th><th>Wedstrijden</th><th>Goals</th><th></th></tr></thead><tbody>' + q.k.map(function(s){ return '<tr><td>' + schoon(s.naam) + '</td><td>' + schoon(s.club) + '</td><td>' + s.div + '</td><td>' + String(s.c).replace('.', ',') + '</td><td>' + s.w + '</td><td>' + s.g + '</td><td>' + (vast.dicht || !q.res.length ? '' : '<button class="knop stil" type="button" data-cbelf="vervang" data-v="' + q.v + '" data-nr="' + s.nr + '" data-naam="' + schoon(s.naam) + '" aria-label="' + schoon(s.naam) + ' vervangen">Vervang</button>') + '</td></tr>'; }).join('') + '</tbody></table>'; }).join('') : '<p class="tip">Even wachten…</p>') + '</div></details>' : '');
     var d = $('cbElfKand'); if (d) d.addEventListener('toggle', function(){ if (d.open === cbElfLijst) return; cbElfLijst = d.open; if (d.open) cbElfHaal(); });
-    el.setAttribute('data-stap', x.stap || '');
+    el.setAttribute('data-stap', x.stap || ''); cbMeldPlek();
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbelf]'); if (!b) return; var d = b.getAttribute('data-cbelf'), open = $('cbElf').getAttribute('data-stap') === 'open';
     if (d === 'later' || d === 'eerder') return cbElfHaal({ doe:'week', n:d === 'later' ? 1 : -1 }, 'Alles wat nog komt, is een week ' + d + '.', b);
-    if (d === 'zet'){ var v = $('cbElf' + b.getAttribute('data-wat')).value; if (!v){ $('cbElfStatus').textContent = 'Kies eerst een dag en tijd.'; return; } return cbElfHaal({ doe:'zet', wat:b.getAttribute('data-wat'), t:new Date(v).getTime() }, 'Het moment is verzet.', b); }
+    if (d === 'zet'){ var v = $('cbElf' + b.getAttribute('data-wat')).value; if (!v){ cbMeld(b, 'Kies eerst een dag en tijd.'); return; } return cbElfHaal({ doe:'zet', wat:b.getAttribute('data-wat'), t:new Date(v).getTime() }, 'Het moment is verzet.', b); }
     if (d === 'vervang'){ if (!confirm(b.getAttribute('data-naam') + ' vervangen door de eerste reserve?' + (open ? ' Stemmen op hem vervallen.' : ''))) return; return cbElfHaal({ doe:'vervang', vraag:b.getAttribute('data-v'), nr:+b.getAttribute('data-nr') }, b.getAttribute('data-naam') + ' doet niet meer mee.', b); }
     if (d === 'nieuwesleutel') return cbElfHaal({ doe:d }, 'Er is een nieuwe link. De oude werkt niet meer.', b).then(function(){ cbElfHaal(); });
     if (d === 'uit' && open && !confirm('De stembus is open. Leerlingen zien dan niets meer. Hun stemmen blijven dertig dagen bewaard. Uitzetten?')) return;
@@ -1494,7 +1518,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbhype]'); if (!b) return;
     var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbhype'), body = { hype:id }, u = window.CLUBBAAS.HYPE.filter(function(x){ return x.id === id; })[0], naam = u ? u.naam : 'Seizoen 2-hype';
-    if (wat === 't'){ var v = $('cbHypeT' + id).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    if (wat === 't'){ var v = $('cbHypeT' + id).value; if (!v){ cbMeld(b, 'Kies eerst een dag en tijd.'); return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
     cbRegelStuur({ update:body }, b, naam + (wat === 'aan' ? ' staat nu aan.' : wat === 'uit' ? ' staat nu uit.' : wat === 't' ? ' is verzet.' : ' volgt weer het schema.'));
   });
   document.addEventListener('click', function(e){
@@ -1505,7 +1529,9 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-cbupd]'); if (!b) return;
     var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbupd'), body = { id:id };
-    if (wat === 't'){ var v = $('cbUpdT' + id).value; if (!v){ $('cbRegelStatus').textContent = 'Kies eerst een dag en tijd.'; return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    if (wat === 't'){ var v = $('cbUpdT' + id).value; if (!v){ cbMeld(b, 'Kies eerst een dag en tijd.'); return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    /* (v808) deze twee gelden meteen voor iedereen: eerst vragen */
+    if ((wat === 'aan' || wat === 'uit') && !confirm(wat === 'aan' ? 'Update ' + id + ' nu aanzetten? Alle clubs zien hem dan meteen.' : 'Update ' + id + ' uitzetten? Leerlingen zien er dan niets meer van, tot je hem weer aanzet.')) return;
     cbRegelStuur({ update:body }, b, 'Update ' + id + (wat === 'aan' ? ' staat nu aan.' : wat === 'uit' ? ' staat nu uit.' : wat === 't' ? ' is verzet.' : ' volgt weer het schema.'));
   });
   /* (2.3) alle spandoeken en sjaals: bekijken, weghalen, terugzetten, of het hele onderdeel uit. Laadt pas als dit tabblad open is */

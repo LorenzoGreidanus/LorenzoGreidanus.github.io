@@ -244,7 +244,7 @@
     if (!lijst || !lijst.length) return '';
     var n = rust ? rust.wissels.length : 0, som = function(l){ return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1]; }, kort = function(s){ return esc(String(s.naam).split(' ').slice(1).join(' ') || s.naam); };
     return '<section class="cu-fit" aria-label="Fitheid vooruit"><div class="cu-fitkop"><b>Fitheid vooruit</b><span>als deze elf steeds begint</span></div><ol>' + lijst.map(function(x){
-      return '<li class="' + fitSoort(x.gem) + '"><span>' + dagKort(x.t) + '</span><b>' + x.gem + '%</b><i aria-hidden="true"><u style="width:' + x.gem + '%"></u></i>' + (x.moe ? '<small>' + x.moe + (x.moe === 1 ? ' speler moe' : ' spelers moe') + '</small>' : '<small>iedereen fit</small>') + '</li>'; }).join('') + '</ol>' +
+      return '<li class="' + fitSoort(x.gem) + '"><span>' + dagKort(x.t) + '</span><b>' + x.gem + '%</b><i aria-hidden="true"><u style="width:' + x.gem + '%"></u></i>' + (x.moe ? '<small>' + x.moe + (x.moe === 1 ? ' speler moe' : ' spelers moe') + '</small>' : '<small>niemand moe</small>') + '</li>'; }).join('') + '</ol>' +
       (lijst[0].extra >= 3 ? '<p class="cb-klein" style="margin:6px 0 0">Schakel je tijdens de wedstrijd om, dan kan die wedstrijd tot ' + lijst[0].extra + ' punten fitheid extra kosten.</p>' : '') +
       (n ? '<div class="cu-rust"><button type="button" class="cb-knop cb-oker cb-smal" data-curust="1">Laat de moeste ' + ({ 1: 'speler', 2: 'twee', 3: 'drie' }[n] || n) + ' rusten</button><span>' + som(rust.wissels.map(function(q){ return kort(q['in']) + ' voor ' + kort(q.uit); })) + '</span></div>' : '') + '</section>';
   }

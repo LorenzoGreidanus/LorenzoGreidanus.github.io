@@ -927,8 +927,19 @@ window.CBSPELER = function(ctx){
       if (x.s === 'rood') return (x.tweede ? 'Tweede gele kaart, dus rood voor ' : 'Rode kaart voor ') + x.naam + '. ' + me.naam + ' speelt verder met een man minder.';
       return '';
     }
+    /* (v808) schoten, op doel en verwachte goals uit een rij stukken: het tabblad Cijfers en de borden (rust, einde) tellen hiermee
+       hetzelfde. Een herhaling, een nabeeld en de aftrap na een goal gaan over hetzelfde moment en tellen niet nog eens mee. Is het
+       laatste schot geweest, dan gelden de verwachte goals die bij de uitslag bewaard zijn: dat getal staat ook in de uitleg eronder. */
+    function isEcht(s){ return s.soort !== 'herhaal' && s.soort !== 'na' && s.soort !== 'aftrap'; }
+    function isSchot(s){ return isEcht(s) && (s.soort === 'kans' || !!(VRIJ && s.mom && s.mom.pad)); }
+    function telSchoten(lijst){
+      var t = { sch: [0, 0], od: [0, 0], vg: [0, 0] }, l = lijst.filter(isSchot);
+      l.forEach(function(s){ t.sch[s.mom.k]++; if (s.mom.s !== 'naast') t.od[s.mom.k]++; t.vg[s.mom.k] += s.mom.xg || 0; });
+      if (l.length === segs.filter(isSchot).length && sim.v >= 2 && sim.xg) t.vg = sim.xg.slice();
+      return t;
+    }
     function verslag(t){
-      var klaar = segs.filter(function(s){ return s.soort !== 'herhaal' && s.soort !== 'na' && s.soort !== 'aftrap' && (s.mom || s.soort === 'rust' || s.soort === 'eind' || s.soort === 'pen' || s.soort === 'pens') && s.start + s.d * 0.8 <= t; });
+      var klaar = segs.filter(function(s){ return isEcht(s) && (s.mom || s.soort === 'rust' || s.soort === 'eind' || s.soort === 'pen' || s.soort === 'pens') && s.start + s.d * 0.8 <= t; });
       if (klaar.length === st.regels) return;
       st.regels = klaar.length;
       var score = function(){ var g = sim.momenten.filter(function(x){ return x.s === 'goal'; }), s2 = [0, 0]; klaar.forEach(function(s){ if (s.mom && s.mom.s === 'goal') s2 = s.mom.stand; }); return s2; };
@@ -942,8 +953,7 @@ window.CBSPELER = function(ctx){
       }));
       var ol = $('cbVerslag'); if (!ol) return;
       ol.innerHTML = lijst.reverse().join('');
-      var sch = [0, 0], od = [0, 0], vg = [0, 0];
-      klaar.forEach(function(s){ if (s.soort === 'kans' || (VRIJ && s.mom && s.mom.pad)){ sch[s.mom.k]++; if (s.mom.s !== 'naast') od[s.mom.k]++; vg[s.mom.k] += s.mom.xg || 0; } });
+      var tel = telSchoten(klaar), sch = tel.sch, od = tel.od, vg = tel.vg;
       var rijen = [['Balbezit', sim.bezit[0] + '%', sim.bezit[1] + '%', sim.bezit[0]], ['Schoten', sch[0], sch[1], sch[0] + sch[1] ? sch[0] / (sch[0] + sch[1]) * 100 : 50], ['Op doel', od[0], od[1], od[0] + od[1] ? od[0] / (od[0] + od[1]) * 100 : 50]];
       /* verwachte goals: hoeveel goals je met deze kansen gemiddeld maakt (alleen wedstrijden met de berekening van v644) */
       if (sim.v >= 2) rijen.push(['Verwachte goals', vg[0].toFixed(1).replace('.', ','), vg[1].toFixed(1).replace('.', ','), vg[0] + vg[1] ? vg[0] / (vg[0] + vg[1]) * 100 : 50]);
@@ -960,8 +970,8 @@ window.CBSPELER = function(ctx){
       return kant(0) || kant(1) ? '<div class="cb-tv-makers"><span>' + kant(0) + '</span><i>' + (window.CBKERN && CBKERN.ic ? CBKERN.ic('\u26bd', 'wedstrijd', 16) : '\u26bd') + '</i><span>' + kant(1) + '</span></div>' : '';
     }
     function paneelHtml(soort, s, nr){
-      var sc = soort === 'eind' ? sim.score : s.sc, sch = [0, 0], od = [0, 0], krt = [0, 0], vg = [0, 0];
-      segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kans' || (VRIJ && x.mom && x.mom.pad)){ sch[x.mom.k]++; if (x.mom.s !== 'naast') od[x.mom.k]++; vg[x.mom.k] += x.mom.xg || 0; } if (x.soort === 'kaart' || (VRIJ && x.mom && (x.mom.s === 'geel' || x.mom.s === 'rood'))) krt[x.mom.k]++; });
+      var sc = soort === 'eind' ? sim.score : s.sc, krt = [0, 0], tel = telSchoten(segs.slice(0, nr)), sch = tel.sch, od = tel.od, vg = tel.vg;
+      segs.forEach(function(x, ix){ if (ix >= nr) return; if (x.soort === 'kaart' || (VRIJ && x.mom && (x.mom.s === 'geel' || x.mom.s === 'rood'))) krt[x.mom.k]++; });
       if (soort === 'opst'){
         /* de opstellingen als op tv: een plat veld, thuis links en uit rechts, elk gezichtje op zijn plek */
         var clubT = function(k){ return '<span class="cb-tvo-club' + (k ? ' uit' : '') + '">' + lgo(k, 30) + '<span><b>' + esc(ploeg[k].naam) + '</b><small><i style="background:' + ring[k] + '"></i>' + esc(sim.formatie[k]) + '</small></span></span>'; };

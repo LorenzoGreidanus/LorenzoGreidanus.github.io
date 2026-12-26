@@ -209,13 +209,19 @@
   function nogDagen(tot){ var d = Math.max(1, Math.ceil((tot - nu()) / 86400000)); return d === 1 ? 'nog 1 dag' : 'nog ' + d + ' dagen'; }
   function wedN(n){ return n === 1 ? '1 wedstrijd' : n + ' wedstrijden'; }
   /* de bekerwedstrijd die voor de volgende competitieronde komt, als iemand dan nog geblesseerd is */
-  function mistBeker(tot){ var tg = liga && liga.tegen; return tg && tg.beker && !tg.vrij && tg.tijd > nu() && tg.tijd < tot ? tg : null; }
+  function mistBeker(tot){ var tg = liga && liga.tegen; return tg && tg.beker && !tg.vrij && !lenteFit() && tg.tijd > nu() && tg.tijd < tot ? tg : null; }
   function redenLang(s){
     if (s.geschorst){ var g = Math.max(1, +s.geschorst || 1), v = (liga && liga.volgende) || C.volgendeWedstrijd(nu()); return 'geschorst voor ' + (g === 1 ? 'de volgende competitiewedstrijd (' + dagKort(v) + ')' : 'de volgende ' + g + ' competitiewedstrijden'); }
     if ((s.academie || 0) > nu()) return 'op de academie tot ' + dagKort(s.academie) + ' (' + nogDagen(s.academie) + ')';
     var m = mistTot(s.blessure || 0), bk = mistBeker(s.blessure || 0);
     if (bk) return 'geblesseerd tot ' + dagKort(s.blessure) + ' (' + nogDagen(s.blessure) + ', mist de ' + (/play/i.test(bk.beker) ? 'play-offwedstrijd' : 'bekerwedstrijd') + ' van ' + dagKort(bk.tijd) + (m ? ' en ' + (m === 1 ? '1 competitiewedstrijd' : m + ' competitiewedstrijden') : '') + ')';
     return 'geblesseerd tot ' + dagKort(s.blessure) + ' (' + nogDagen(s.blessure) + (m ? ', mist ' + wedN(m) : ', op tijd terug voor de volgende wedstrijd') + ')';
+  }
+  /* (v808) op een smal scherm is er op het veld geen plaats voor het woord onder de naam: dan staat er een rood rondje bij het gezichtje */
+  function wegTeken(s){
+    if (!weg(s)) return '';
+    var r = redenUit(s), t = r === 'geschorst' ? ['<u></u>', 'geschorst'] : r === 'geblesseerd' ? ['+', 'blessure'] : ['A', 'academie'];
+    return '<i class="cb-plekweg" aria-hidden="true">' + ic(t[0], t[1], 16, { klasse: 'ic-effen' }) + '</i>';
   }
   /* een duidelijk label in de rij van een speler: waarom hij er niet bij is en hoe lang nog */
   function uitRegel(s){
@@ -405,6 +411,13 @@
   function fitAftrap(s){ var tb = liga && liga.tegen && liga.tegen.beker && liga.tegen.tijd, t = tb || (liga && liga.volgende) || C.volgendeWedstrijd(nu()); return Math.min(100, Math.round((s.fit || 0) + Math.max(0, t - nu()) / 3600000 * R.herstel)); }
   /* is de volgende wedstrijd voor de Lentebeker? Dan is iedereen fit en telt moeheid niet */
   function lenteFit(){ return !!(liga && liga.tegen && /Lentebeker$/.test(liga.tegen.beker || '')); }
+  /* (v808) kan hij bij de aftrap van je volgende wedstrijd niet spelen? In de Lentebeker tellen blessures en schorsingen niet mee. */
+  function mistAftrap(s){
+    if (!weg(s)) return false;
+    var tb = liga && liga.tegen && liga.tegen.beker && liga.tegen.tijd, t = tb || (liga && liga.volgende) || C.volgendeWedstrijd(nu());
+    if ((s.academie || 0) > t) return true;
+    return !lenteFit() && (!!s.geschorst || (s.blessure || 0) > t);
+  }
   /* problemen in de basis: geschorst of erg moe bij de aftrap */
   function basisZorgen(){
     var b = (club.basis || []).map(speler).filter(Boolean);
@@ -2276,26 +2289,32 @@
   }
   function vergelijkKaart(pl){
     if (!gekozen) return '';
-    var rijen = [], kop = '';
+    var rijen = [], kop = '', lente = lenteFit(), gat = false;
     function verschil(a, b){ var d = a - b; return '<em class="' + (d > 0 ? 'plus' : d < 0 ? 'min' : '') + '">' + (d > 0 ? '+' : '') + d + '</em>'; }
-    function pastTekst(x){ return x >= 1 ? 'eigen plek' : x >= 0.9 ? 'kan hier goed' : x >= 0.8 ? 'kan hier' : 'past niet'; }
+    /* (v808) wat een speler op een plek waard is: buiten zijn eigen linie telt hij voor 80 procent, precies zoals in de wedstrijd */
+    function waard(s, p){ return Math.round(s.kw * C.pasBij(rol(s), p.rol, p.pos)); }
+    function kracht(s, p){ return s.kw * C.pasBij(rol(s), p.rol, p.pos) * (0.7 + 0.3 * (lente ? 100 : fitAftrap(s)) / 100); }
+    function hoeFit(s){ return weg(s) ? redenUit(s) : 'fit ' + fitAftrap(s) + '%'; }
+    function pastTekst(s, p){ return C.pasBij(rol(s), p.rol, p.pos) >= 1 ? 'eigen plek' : 'niet zijn plek: ' + s.kw + ', hier ' + waard(s, p); }
     if (gekozen.veld){
       var p = pl[gekozen.i], nu1 = speler(opst.basis[gekozen.i]); if (!p || !nu1) return '';
-      kop = 'Wie kan er staan op de plek van ' + esc(nu1.naam) + ' (' + nu1.kw + ', fit ' + fitAftrap(nu1) + '%)?';
+      kop = 'Wie kan er staan op de plek van ' + esc(nu1.naam) + ' (' + nu1.kw + ', ' + hoeFit(nu1) + ')?';
       var fitV = function(c){ var d = fitAftrap(c) - fitAftrap(nu1); return d ? ' <em class="' + (d > 0 ? 'plus' : 'min') + '">' + (d > 0 ? '+' : '') + d + '% fit</em>' : ''; };
       rijen = club.spelers.filter(function(c){ return opst.basis.indexOf(c.id) < 0 && C.pasBij(rol(c), p.rol, p.pos) >= 0.8; })
-        .sort(function(a, b){ return b.kw * (0.4 + 0.6 * fitAftrap(b) / 100) - a.kw * (0.4 + 0.6 * fitAftrap(a) / 100); }).slice(0, 5)
-        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + (isTalentS(c) ? ' <i class="cb-talent">talent</i>' : '') + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(C.pasBij(rol(c), p.rol, p.pos))) + ' · fit ' + fitAftrap(c) + '%' + fitV(c) + (isTalentS(c) ? ' · groeit als hij speelt' : '') + '</small></span><span class="cb-vglkw">' + c.kw + verschil(c.kw, nu1.kw) + '</span></button>'; });
+        .sort(function(a, b){ return weg(a) - weg(b) || kracht(b, p) - kracht(a, p); }).slice(0, 5)
+        .map(function(c){ return '<button type="button" class="cb-vglrij" data-ruil="' + gekozen.i + '|' + c.id + '"' + (weg(c) ? ' disabled' : '') + '>' + gezicht(c.naam, 28, c.pos) + '<span><b>' + esc(c.naam) + (isTalentS(c) ? ' <i class="cb-talent">talent</i>' : '') + '</b><small>' + (weg(c) ? redenUit(c) : pastTekst(c, p)) + ' · fit ' + fitAftrap(c) + '%' + fitV(c) + (isTalentS(c) ? ' · groeit als hij speelt' : '') + '</small></span><span class="cb-vglkw">' + waard(c, p) + verschil(waard(c, p), waard(nu1, p)) + '</span></button>'; });
     } else {
       var b = speler(gekozen.id); if (!b) return '';
-      kop = 'Waar kan ' + esc(b.naam) + ' (' + b.kw + ', fit ' + fitAftrap(b) + '%) staan?';
-      rijen = pl.map(function(p, i){ return { p: p, i: i, s: speler(opst.basis[i]), past: C.pasBij(rol(b), p.rol, p.pos) }; }).filter(function(x){ return x.s && x.past >= 0.8; })
-        .sort(function(a, c){ return (b.kw - c.s.kw) - (b.kw - a.s.kw) || c.past - a.past; }).slice(0, 5)
-        .map(function(x){ return '<button type="button" class="cb-vglrij" data-ruil="' + x.i + '|' + b.id + '"' + (weg(b) ? ' disabled' : '') + '>' + gezicht(x.s.naam, 28, x.p.pos) + '<span><b>Voor ' + esc(x.s.naam) + '</b><small>' + pastTekst(x.past) + ' · ' + esc(x.s.naam.split(' ').slice(-1)[0]) + ' is ' + fitAftrap(x.s) + '% fit</small></span><span class="cb-vglkw">' + x.s.kw + verschil(b.kw, x.s.kw) + '</span></button>'; });
+      gat = opst.basis.some(function(id, i){ return pl[i] && C.pasBij(rol(b), pl[i].rol, pl[i].pos) >= 0.8 && mistAftrap(speler(id)); });
+      kop = 'Waar kan ' + esc(b.naam) + ' (' + b.kw + ', ' + hoeFit(b) + ') staan?';
+      rijen = pl.map(function(p, i){ return { p: p, i: i, s: speler(opst.basis[i]), past: C.pasBij(rol(b), p.rol, p.pos) }; }).filter(function(x){ if (!x.s || x.past < 0.8) return false; x.mist = mistAftrap(x.s); x.wint = kracht(b, x.p) - kracht(x.s, x.p); return true; })
+        /* eerst de plekken van wie bij de aftrap niet kan spelen, zijn eigen linie voorop; daarna waar hij het meeste helpt */
+        .sort(function(a, c){ return c.mist - a.mist || (a.mist ? c.past - a.past : 0) || c.wint - a.wint || c.past - a.past; }).slice(0, 5)
+        .map(function(x){ return '<button type="button" class="cb-vglrij" data-ruil="' + x.i + '|' + b.id + '"' + (weg(b) ? ' disabled' : '') + '>' + gezicht(x.s.naam, 28, x.p.pos) + '<span><b>Voor ' + esc(x.s.naam) + '</b><small>' + pastTekst(b, x.p) + ' · ' + esc(x.s.naam.split(' ').slice(-1)[0]) + ' is ' + (x.mist ? redenUit(x.s) : weg(x.s) ? redenUit(x.s) + ', maar kan bij de aftrap spelen' : fitAftrap(x.s) + '% fit') + '</small></span><span class="cb-vglkw">' + waard(b, x.p) + verschil(waard(b, x.p), waard(x.s, x.p)) + '</span></button>'; });
     }
     var spId = gekozen.veld ? opst.basis[gekozen.i] : gekozen.id;
     return '<div class="cb-vergelijk"><div class="cb-rij"><b>' + kop + '</b><span class="cb-vglknoppen"><button type="button" class="cb-link" data-spkaart="' + esc(spId) + '">Spelerskaart</button><button type="button" class="cb-link" data-vglweg="1">Sluiten</button></span></div>' +
-      (rijen.length ? '<div class="cb-vgllijst">' + rijen.join('') + '</div><span class="cb-klein">Het getal is de kwaliteit, met het verschil erachter. Klik om te wisselen.</span>' : '<span class="cb-klein">Er is niemand die hier goed past.</span>') + '</div>';
+      (rijen.length ? '<div class="cb-vgllijst">' + rijen.join('') + '</div><span class="cb-klein">' + (gekozen.veld ? 'Rechts staat wat een speler op deze plek waard is, met het verschil met wie er nu staat. De sterkste staat bovenaan' : 'Rechts staat wat hij op die plek waard is, met het verschil met wie er nu staat. ' + (gat ? 'Eerst zie je wie er bij de aftrap niet kan spelen, daarna waar hij het meeste helpt' : 'Waar hij het meeste helpt, staat bovenaan')) + (lente ? '. In de Lentebeker is iedereen fit.' : ', fitheid telt mee.') + ' Klik om te wisselen.</span>' : '<span class="cb-klein">Er is niemand die hier goed past.</span>') + '</div>';
   }
   /* 5. bewaarde opstellingen */
   /* een bewaarde opstelling in o zetten; geeft terug hoeveel spelers er nog in je selectie zitten */
@@ -2333,8 +2352,8 @@
     var plekken = pl.map(function(p, i){
       var s = speler(opst.basis[i]); if (!s) return '';
       var past = C.pasBij(rol(s), p.rol, p.pos), fout = past < 0.9 || weg(s), kies = gekozen && gekozen.veld && gekozen.i === i, isMoe = !fout && !lenteFit() && fitAftrap(s) < 70;
-      return '<button type="button" draggable="true" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" title="' + esc(s.naam) + ': ' + linie(s) + ', kwaliteit ' + s.kw + ', fit ' + s.fit + '% nu en ' + fitAftrap(s) + '% bij de aftrap" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + ', fit ' + s.fit + ' procent">' +
-        '<span class="cb-gzw">' + gezicht(s.naam, rechtop ? (window.innerWidth >= 1200 ? 46 : 32) : 40, p.pos) + '<b class="cb-kwb' + (s.kw >= 75 ? ' top' : '') + '" aria-hidden="true">' + s.kw + '</b>' + (isTalentS(s) ? '<i class="cb-plektal" aria-hidden="true" title="Talent: groeit tot ' + s.pot + '">T</i>' : '') + '</span><span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (fout ? '<small>' + (weg(s) ? redenUit(s) : 'geen ' + LINIE[p.pos]) + '</small>' : isMoe ? '<small class="moe">moe</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
+      return '<button type="button" draggable="true" class="cb-plek' + (kies ? ' kies' : '') + (fout ? ' fout' : '') + '" data-plek="' + i + '" title="' + esc(s.naam) + ': ' + linie(s) + ', kwaliteit ' + s.kw + ', fit ' + s.fit + '% nu en ' + fitAftrap(s) + '% bij de aftrap" style="' + (rechtop ? 'left:' + p.y + '%;top:' + (95 - p.x * 1.1).toFixed(1) + '%' : 'left:' + (5 + p.x * 1.1).toFixed(1) + '%;top:' + p.y + '%') + '" aria-pressed="' + !!kies + '" aria-label="' + esc(s.naam) + ', ' + LINIE[linie(s)] + ', op de plek van een ' + LINIE[p.pos] + ', kwaliteit ' + s.kw + (weg(s) ? ', ' + redenLang(s) : ', fit ' + s.fit + ' procent') + '">' +
+        '<span class="cb-gzw">' + gezicht(s.naam, rechtop ? (window.innerWidth >= 1200 ? 46 : 32) : 40, p.pos) + '<b class="cb-kwb' + (s.kw >= 75 ? ' top' : '') + '" aria-hidden="true">' + s.kw + '</b>' + (isTalentS(s) ? '<i class="cb-plektal" aria-hidden="true" title="Talent: groeit tot ' + s.pot + '">T</i>' : '') + wegTeken(s) + '</span><span class="cb-naam"><span class="cb-voluit">' + esc(s.naam) + '</span><span class="cb-achter">' + esc(s.naam.split(' ').slice(1).join(' ') || s.naam) + '</span></span>' + (fout ? '<small>' + (weg(s) ? redenUit(s) : 'geen ' + LINIE[p.pos]) + '</small>' : isMoe ? '<small class="moe">moe</small>' : '') + fitStreep(fitAftrap(s)) + '</button>';
     }).join('');
     /* (r1) wie niet kan spelen staat onderaan de bank, onder een eigen kopje en zonder fitheid */
     var bankN = club.spelers.filter(function(s){ return opst.basis.indexOf(s.id) < 0 && weg(s); }).length, bankWeg = 0;
@@ -3139,7 +3158,8 @@
     if (motorW && mk >= 0){
       var ik = schM.filter(function(x){ return x.k === mk; }), zij = schM.filter(function(x){ return x.k !== mk; }), kom2 = function(v){ return v.toFixed(1).replace('.', ','); }, grootN = function(l){ return l.filter(function(x){ return x.groot; }).length; };
       var regel = function(l, k){ return l.length + (l.length === 1 ? ' schot' : ' schoten') + ', ' + grootN(l) + (grootN(l) === 1 ? ' grote kans' : ' grote kansen') + ', ' + verVan(k, l).length + ' van ver'; };
-      jouw = '<p class="cb-tipregel" style="margin:6px 0 0">Jij: <b>' + regel(ik, mk) + '</b> (' + kom2(somXg(ik)) + ' verwachte goals). ' + esc(nm[1 - mk]) + ': <b>' + regel(zij, 1 - mk) + '</b> (' + kom2(somXg(zij)) + '). Kijk op de schotenkaart waar ze vandaan kwamen: daar zie je wat je tactiek deed.</p>';
+      var bewaard = sim.v >= 2 && sim.xg;   /* (v808) hetzelfde getal als op het eindbord en bij Cijfers */
+      jouw = '<p class="cb-tipregel" style="margin:6px 0 0">Jij: <b>' + regel(ik, mk) + '</b> (' + kom2(bewaard ? bewaard[mk] : somXg(ik)) + ' verwachte goals). ' + esc(nm[1 - mk]) + ': <b>' + regel(zij, 1 - mk) + '</b> (' + kom2(bewaard ? bewaard[1 - mk] : somXg(zij)) + '). Kijk op de schotenkaart waar ze vandaan kwamen: daar zie je wat je tactiek deed.</p>';
     }
     return '<div class="cb-kaart cb-waarom"><h3>Waarom deze uitslag?</h3>' + (kern ? '<p class="cb-tipregel cb-kern"><b>' + kern + '</b><small>Verwachte goals: zoveel goals maak je gemiddeld met deze kansen.</small></p>' : '') + '<ul>' + uit.slice(0, kern ? 6 : 5).map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + jouw +
       (heeftTk ? '' : '<p class="cb-klein" style="margin:0">Van deze wedstrijd is de tactiek niet bewaard.</p>') + '</div>';
@@ -4822,7 +4842,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'feae5297';
+  var LATER_V = '5f272184';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

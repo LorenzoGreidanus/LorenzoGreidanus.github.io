@@ -771,7 +771,10 @@ function klokVraag(r){
   var u = 1 + rnd(12), m = r <= 1 ? kies([0, 30, 15, 45]) : r === 2 ? 5 * rnd(12) : rnd(60);
   function tijd(uu, mm){ uu = ((uu - 1 + 12) % 12) + 1; return uu + ':' + (mm < 10 ? '0' : '') + mm; }
   var goed = tijd(u, m);
-  var fouten = [tijd(u + 1, m), tijd(u - 1, m), tijd(m / 5 || 12, u * 5 % 60), tijd(u, (m + 30) % 60), tijd(u, (m + 5) % 60)].filter(function(x){ return x !== goed; });
+  /* wijzers verwisseld: de minutenwijzer als uur gelezen, op een heel uur afgerond (anders stond er 9.2:35). Ligt die tijd
+     minder dan 5 minuten van het goede antwoord, dan doet hij niet mee: dat verschil is op de klok niet eerlijk te zien. */
+  var omU = Math.round(m / 5) || 12, omM = u * 5 % 60, fouten = [tijd(u + 1, m), tijd(u - 1, m), tijd(u, (m + 30) % 60), tijd(u, (m + 5) % 60)];
+  if (tijd(omU, 0) !== tijd(u, 0) || Math.abs(omM - m) >= 5) fouten.push(tijd(omU, omM));
   var uh = (u % 12 + m / 60) * 30, mh = m * 6, s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="klok">' +
     '<circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3"/>';
   for (var i = 0; i < 12; i++){ var a = i * 30 * Math.PI / 180, x1 = 60 + 48 * Math.sin(a), y1 = 60 - 48 * Math.cos(a), x2 = 60 + 42 * Math.sin(a), y2 = 60 - 42 * Math.cos(a), tx = 60 + 34 * Math.sin(a), ty = 64 - 34 * Math.cos(a);
