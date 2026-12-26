@@ -319,7 +319,13 @@
     if (dicht.length) t.push(dicht.length > 1 ? hl(TEL[dicht.length] || String(dicht.length)) + ' heb je nog niet bekeken.' : 'Die ' + (dicht[0].d === VD ? 'van vandaag' : 'van ' + dnaam(dicht[0].d)) + ' heb je nog niet bekeken.');
     else if (hier && komt.length){ var v = komt[0]; t.push((v.d === VD ? 'Vandaag' : v.d === plus(VD, 1) ? 'Morgen' : hl(dnaam(v.d))) + ' speel je om ' + tijd(v) + (X.nieuw ? ' je eerste.' : v.k === 'c' ? '.' : ' voor de beker.')); }
     else if (pl.length && !w.length) t.push('Je tegenstanders staan er zodra het seizoen begint.');
-    return t.join(' ');
+    if (hier && !komt.length && !pl.some(function(x){ return !x.voorbij; })) t.push(straks());
+    return t.filter(Boolean).join(' ');
+  }
+  /* deze week is klaar: wanneer dan wel. Moet je eerst nog iets bekijken voor je dat mag weten, dan staat het er niet */
+  function straks(){
+    var v = volgendeWed(); if (!v || (X.kijk.length && (O.dicht || {}).Lentebeker)) return '';
+    return 'Je volgende wedstrijd is ' + dl(v.d) + ' om ' + tijd(v) + ', ' + (v.th ? 'thuis tegen ' : 'uit bij ') + v.n + (v.k === 'c' ? '.' : ', voor de beker.');
   }
   function weekkop(ma){
     return '<header class="ka-wkop ic-opdonker"><div><p class="cp-hand">' + wanneer(ma) + '</p><h3 id="kaTitel" tabindex="-1">' + hl(weekNaam(ma)) + '</h3></div><p class="ka-wzin" aria-live="polite">' + zin(ma) + '</p>' + (ma === maandag(X.VD) ? '' : '<button type="button" class="cb-knop cb-rand ka-licht" data-kadoe="vandaag">Naar vandaag</button>') + '</header>';

@@ -1197,6 +1197,58 @@ export function leesVraag(a, sim, A, B, zaad){
   const q = kies(r, k), opties = schud([q.goed].concat(q.o.slice(0, 3)));
   return { v: q.v, o: opties, g: opties.indexOf(q.goed) };
 }
+/* (2.2) een leesvraag die je niet zonder lezen kunt beantwoorden. Naast het stuk staan de makers van de goals (op de lijn), de goal van het filmpje
+   met de pass en de minuut, het totaal aantal schoten, de toeschouwers en de man van de wedstrijd. Daar vraagt de krant dus niet naar, en ook
+   niet naar iets uit de kop. De foute antwoorden komen zoveel mogelijk uit het stuk zelf: wie maar half leest, trapt erin. Per soort hoogstens
+   een kans, zodat het niet steeds over dezelfde soort gaat. aantal: zoveel clubs telt de divisie, zodat er geen plek staat die niet bestaat.
+   h in het antwoord: de alinea met het bewijs (0 = de inleiding), voor de hulp na een fout antwoord. zonderAntwoord houdt hem achter */
+export function leesVraagTekst(a, sim, A, B, zaad, aantal){
+  const r = C.rng(zaad), tekst = [a.intro || ""].concat(a.tekst || []).join(" "), goals = (sim.momenten || []).filter(x => x.s === "goal" && x.stand), soorten = [], bij = l => { l = l.filter(Boolean); if (l.length) soorten.push(l); };
+  const kop = " " + [a.kop || "", (a.foto || {}).bij || ""].join(" ").toLowerCase() + " ", inKop = x => new RegExp("[^a-z0-9]" + String(x).toLowerCase().replace(/[^a-z0-9 ]/g, "\\$&") + "[^a-z0-9]").test(kop), getalInKop = n => inKop(n) || inKop(telwoord(n)) || (n === 1 && inKop("e\u00e9n")) || (n === 1 && /\u00e9\u00e9n/.test(kop));
+  const schud = l => { const x = l.slice(); for (let i = x.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)), h = x[i]; x[i] = x[j]; x[j] = h; } return x; };
+  const alineas = [a.intro || ""].concat(a.tekst || []), waar = z => alineas.findIndex(t => typeof z === "string" ? String(t).indexOf(z) >= 0 : z.test(t)), vast = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  /* goed: het goede getal, eerst: getallen uit het stuk of uit de cijfers ernaast, daarna wat er vlakbij ligt, binnen min en max */
+  const getal = (v, goed, eerst, min, max) => { const o = []; eerst.concat(schud([goed + 1, goed - 1, goed + 2]), [goed + 3, goed + 4, goed - 2, goed - 3]).forEach(n => { if (o.length < 3 && n >= min && !(n > max) && n !== goed && o.indexOf(n) < 0) o.push(n); }); return { v, goed: String(goed), o: o.map(String) }; };
+  /* hoe vaak op doel: het totaal aantal schoten staat ernaast en is dus een goed fout antwoord */
+  const opDoel = [A, B].map(c => { const i = tekst.indexOf(c.naam + " schoot "), m = i < 0 ? null : tekst.slice(i + c.naam.length).match(/^ schoot (\d+) keer op doel/); return m ? +m[1] : -1; });
+  if (opDoel[1] < 0){ const m = tekst.match(/ schoot \d+ keer op doel, (.+?) (\d+) keer\./); if (m && m[1] === B.naam) opDoel[1] = +m[2]; }
+  const schoten = [A, B].map((c, k) => opDoel[k] < 0 ? null : Object.assign(getal("Hoe vaak schoot " + c.naam + " op doel?", opDoel[k], [opDoel[1 - k], (sim.schoten || [])[k]].filter(x => x >= 0 && x != null), 0), { kop: getalInKop(opDoel[k]), h: waar(" keer op doel") }));
+  bij(schoten.filter(x => x && !x.kop));
+  /* de ranglijst na deze wedstrijd */
+  const plekken = [A, B].map(c => { const i = [" stijgt " + c.naam + " naar plek ", c.naam + " zakt naar plek "].map(z => { const j = tekst.indexOf(z); return j < 0 ? 0 : parseInt(tekst.slice(j + z.length), 10) || 0; }); return i[0] || i[1]; });
+  bij([A, B].map((c, k) => plekken[k] && Object.assign(getal("Op welke plek staat " + c.naam + " na deze wedstrijd?", plekken[k], [plekken[1 - k]].filter(Boolean), 1, Math.max(aantal || 0, plekken[0], plekken[1])), { h: waar(c.naam + " zakt naar plek " + plekken[k] + ".") >= 0 ? waar(c.naam + " zakt naar plek " + plekken[k] + ".") : waar(" stijgt " + c.naam + " naar plek " + plekken[k] + ".") })));
+  const kopl = [A, B].map(c => tekst.indexOf(c.naam + " blijft koploper") >= 0 ? [c.naam, "blijft koploper"] : tekst.indexOf(c.naam + " is de nieuwe koploper") >= 0 ? [c.naam, "is de nieuwe koploper"] : null).filter(Boolean)[0];
+  if (kopl && !/koploper/.test(kop)) bij([{ v: "Wat betekent deze uitslag voor " + kopl[0] + "?", goed: kopl[0] + " " + kopl[1], o: [kopl[0] + " " + (kopl[1] === "blijft koploper" ? "is de nieuwe koploper" : "blijft koploper"), kopl[0] + " is geen koploper meer"], h: waar(kopl.join(" ")) }]);
+  const rij = tekst.match(/Het is de (\S+) zege op rij voor /), nr = rij ? RANG.indexOf(rij[1]) : -1;
+  if (nr > 0 && !/op rij/.test(kop)) bij([{ v: "De hoeveelste zege op rij is dit voor " + (sim.score[0] > sim.score[1] ? A : B).naam + "?", goed: "de " + RANG[nr], o: schud([nr - 1, nr + 1, nr + 2].filter(x => x > 1 && x <= 10)).map(x => "de " + RANG[x]), h: waar(rij[0]) }]);
+  const rood = (sim.momenten || []).filter(x => x.s === "rood" && tekst.indexOf(x.naam + " (" + [A, B][x.k].naam + ") kreeg in minuut " + x.m + " rood") >= 0)[0];
+  if (rood){ const m = rood.m, uit = goals.map(g => g.m).filter((x, i, l) => x !== m && l.indexOf(x) === i && tekst.indexOf("inuut " + x) >= 0); bij([{ v: "In welke minuut kreeg " + rood.naam + " rood?", goed: String(m), o: schud(uit).concat(schud([m - 12, m + 9, m - 4, m + 15].filter(x => x > 0 && x <= 90 && x !== m && uit.indexOf(x) < 0))).slice(0, 3).map(String), h: waar(") kreeg in minuut " + m + " rood") }]); }
+  /* een goal die niet in het filmpje zit, van iemand die er maar een maakte */
+  const f = a.film || {}, los = goals.filter(g => !(f.s === "goal" && f.m === g.m && f.naam === g.naam) && goals.filter(x => x.naam === g.naam).length === 1 && tekst.indexOf(g.naam) >= 0);
+  const namen = [0, 1].reduce((l, k) => l.concat(((sim.elf || [])[k] || []).map(s => s.naam)), []), inStuk = namen.filter(n => tekst.indexOf(n) >= 0), mv = (a.mvdw || {}).naam;
+  /* de pass moet echt bij deze goal in het stuk staan: "... na een pass van" */
+  const pas = g => waar(new RegExp(vast(g.naam) + ".{0,160}? (?:assist|pass) van " + vast(g.asNaam)));
+  bij(los.filter(g => g.asNaam && g.asNaam !== mv && !inKop(g.asNaam) && pas(g) >= 0).map(g => { const fout = schud(inStuk.filter(n => n !== g.asNaam && n !== g.naam)).concat(schud(((sim.elf || [])[g.k] || []).map(s => s.naam).filter(n => n !== g.asNaam && n !== g.naam && inStuk.indexOf(n) < 0))); return { v: "Wie gaf de pass bij het doelpunt van " + g.naam + "?", goed: g.asNaam, o: fout.slice(0, 3), h: pas(g) }; }));
+  const HOE = [["na een hoekschop", "hoek"], ["uit een strafschop", "pen"], ["uit een vrije trap", "vrij"], ["met een schot van heel ver", ""]];
+  bij(los.filter(g => /^(hoek|pen|vrij)$/.test(g.sh || "")).map(g => { const i = tekst.indexOf(g.naam), z = i < 0 ? "" : tekst.slice(i).split(".")[0]; return !/hoekschop|strafschop|vrije trap/.test(z) ? null : { v: "Hoe maakte " + g.naam + " zijn doelpunt?", goed: HOE.filter(x => x[1] === g.sh)[0][0], o: schud(HOE.filter(x => x[1] !== g.sh).map(x => x[0])), h: waar(g.naam) }; }));
+  let k = soorten.map(l => l.filter(x => x.o.length >= 2)).filter(l => l.length);
+  /* de schoten staan in elk stuk: zijn er ook andere vragen, dan komen die vaker aan de beurt */
+  if (k.length > 1 && /^Hoe vaak schoot /.test(k[0][0].v) && r() < 0.7) k = k.slice(1);
+  if (!k.length) k = [schoten.filter(Boolean)].filter(l => l.length);
+  if (!k.length) return null;
+  const q = kies(r, kies(r, k)), opties = schud([q.goed].concat(q.o.slice(0, 3)));
+  return Object.assign({ v: q.v, o: opties, g: opties.indexOf(q.goed) }, q.h >= 0 ? { h: q.h } : {});
+}
+/* (v748) de alinea waar het antwoord staat, als hulp na een fout antwoord (0 = de inleiding), of -1. Weet de vraag het zelf (h), dan die.
+   Anders de alinea met de meeste woorden uit het goede antwoord; een getal telt alleen als heel getal, dus 2 niet in 21. Bij gelijke stand
+   de alinea met de meeste woorden uit de vraag: "schoot ... op doel" wint van een 2 in een tussenstand */
+export function hintAlinea(a){
+  const lv = a.lv, alineas = [a.intro].concat(a.tekst || []); if (lv.h >= 0 && lv.h < alineas.length) return lv.h;
+  const woorden = t => String(t || "").toLowerCase().match(/[a-z\u00c0-\u017f]{4,}|\d+/g) || [], goed = woorden(lv.o[lv.g]), vraag = woorden(lv.v);
+  let hint = -1, best = 0;
+  alineas.forEach((t, i) => { const tk = String(t || "").toLowerCase(), heel = woorden(t), raak = w => /^\d/.test(w) ? heel.indexOf(w) >= 0 : tk.indexOf(w) >= 0, n = goed.filter(raak).length, p = n + vraag.filter(raak).length / 1000; if (n && p > best){ best = p; hint = i; } });
+  return hint;
+}
 /* het mooiste moment van een week: een doelpunt van ver, een vrije trap, een late gelijkmaker of winnaar */
 export function besteMoment(lijst){
   let best = null;
@@ -1929,6 +1981,7 @@ function leerWeek(tm, vandaag){
   const w = weekVan(vandaag);
   if (!tm.leer || tm.leer.w !== w) tm.leer = { w, vak: {}, vorig: tm.leer ? tm.leer.vak : null, vorigW: tm.leer ? tm.leer.w : "", t: tm.leer ? tm.leer.t || 0 : 0 };
   if (!tm.weekdoel || tm.weekdoel.w !== w){
+    if (tm.weekdoel && tm.weekdoel.vak) tm.doelOoit = 1;   /* voor Zo begin je: dit vinkje blijft, ook in een nieuwe week */
     const vorig = tm.leer.vorig || {}, meest = Object.keys(vorig).sort((a, b) => vorig[b][0] - vorig[a][0])[0];
     tm.weekdoel = { w, keus: VRAAGVAKKEN.concat("topo").filter(v => !(meest && vorig[meest][0] > 0 && v === meest)), vak: "", n: 0, doel: R.weekDoelN, klaar: 0 };
   }
@@ -2996,7 +3049,7 @@ export class Clubbaas extends DurableObject {
       if (tm.startBeloond) return json({ fout: "je hebt deze munten al gehad" }, 409);
       if (!tm.gemaakt || Date.now() - tm.gemaakt > 21 * 864e5) return json({ fout: "dit kan alleen in de eerste weken van je club" }, 409);
       if (!tm.hist.length) return json({ fout: "beantwoord eerst een vraag" }, 409);
-      if (!(tm.weekdoel && tm.weekdoel.vak)) return json({ fout: "kies eerst je weekdoel bij Vragen" }, 409);
+      if (!tm.doelOoit && !(tm.weekdoel && tm.weekdoel.vak)) return json({ fout: "kies eerst je weekdoel bij Vragen" }, 409);
       if (!tm.oefen && !tm.oefenOoit) return json({ fout: "speel eerst een oefenwedstrijd" }, 409);
       tm.startBeloond = true; tm.munten += R.startBeloning;
       tm.nieuws.unshift({ t: Date.now(), s: "start", munten: R.startBeloning }); tm.nieuws = tm.nieuws.slice(0, 12);
@@ -3966,7 +4019,7 @@ export class Clubbaas extends DurableObject {
       goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakNu(tm), kent: C.updateAan("2.2") ? kentVan(tm) : undefined, gelezen: (tm.gelezen || []).slice(-30), leesMis: tm.leesMis || [],
       cadeau: (() => { const d = cadeauDag(tm, nu), c = KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(KERSTCADEAUS).sort(), k = (tm.kerstC || {})[d];
         return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined }; })(),
-      gemaakt: tm.gemaakt || 0, startBeloond: !!tm.startBeloond, oefenOoit: !!(tm.oefen || tm.oefenOoit), duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
+      gemaakt: tm.gemaakt || 0, startBeloond: !!tm.startBeloond, oefenOoit: !!(tm.oefen || tm.oefenOoit), doelOoit: tm.doelOoit || (tm.weekdoel && tm.weekdoel.vak) ? true : undefined, duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
   }
 
   /* de klok van de bewaartermijn: hoogstens een keer per uur opnieuw zetten */
@@ -5477,7 +5530,7 @@ export class Clubbaas extends DurableObject {
       if (!wd || !wd.sim || !wd.ids) return false;
       const A = Object.assign({ id: wd.ids[0] }, wd.thuis), B = Object.assign({ id: wd.ids[1] }, wd.uit);
       if (!a.mvdw){ const mv = manVanDeWedstrijd(wd.sim, A, B); if (mv) a.mvdw = mv; }
-      if (!a.lv){ const lv = leesVraag(a, wd.sim, A, B, C.hash("lees:" + a.wed.dag + ":" + a.wed.div + ":" + a.wed.m)); if (lv) a.lv = lv; }
+      const dv = this.lg.divs[a.wed.div]; if (!a.lv){ const lv = (C.updateAan("2.2") ? leesVraagTekst : leesVraag)(a, wd.sim, A, B, C.hash("lees:" + a.wed.dag + ":" + a.wed.div + ":" + a.wed.m), dv ? this.grootte(dv) : 0); if (lv) a.lv = lv; }
       if (!a.id) a.id = willekeur(8);
       return true;
     } catch (e){ return false; }
@@ -7070,12 +7123,7 @@ export class Clubbaas extends DurableObject {
     if (p === "/leescheck"){
       const l = (await this.ctx.storage.get("krant:" + (+o.div || 1))) || [], a = l.find(x => x.id === String(o.art || ""));
       if (!a || !a.lv) return json({ fout: "deze vraag is er niet meer" });
-      /* (v748) de alinea waar het antwoord staat, als hulp na een fout antwoord: de alinea (0 = de inleiding) met de
-         meeste woorden uit het goede antwoord; -1 als geen alinea een woord deelt */
-      const woorden = String(a.lv.o[a.lv.g] || "").toLowerCase().match(/[a-z\u00c0-\u017f]{4,}|\d+/g) || [], alineas = [a.intro].concat(a.tekst || []);
-      let hint = -1, best = 0;
-      alineas.forEach((t, i) => { const tk = String(t || "").toLowerCase(), n = woorden.filter(w => tk.indexOf(w) >= 0).length; if (n > best){ best = n; hint = i; } });
-      return json({ ok: true, goed: (+o.keuze) === a.lv.g, juist: a.lv.o[a.lv.g], hint });
+      return json({ ok: true, goed: (+o.keuze) === a.lv.g, juist: a.lv.o[a.lv.g], hint: hintAlinea(a) });
     }
     if (p === "/stem"){
       const div = +o.div || 1, sl = "poll:" + div, pl = await this.ctx.storage.get(sl), i = +o.keuze;

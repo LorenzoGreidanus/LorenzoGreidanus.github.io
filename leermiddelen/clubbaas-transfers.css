@@ -69,7 +69,7 @@
 .tm .pk[aria-pressed=true] .nm{font-weight:600}
 .tm .pk[aria-pressed=true] .kw{color:#FBF6F1}
 .tm .pk[aria-pressed=true] .wn{background:#F26749}
-.tm .vtip{font-size:.8125rem;padding:6px 8px 0;text-align:center}
+.tm .vtip{font-size:.875rem;padding:6px 8px 0;text-align:center}
 .tm .gras{flex:none}
 .tm .res{display:grid;grid-template-columns:.8fr 1fr 1.2fr 1fr;gap:4px;margin:auto 0 4px;padding:12px 8px 6px;border-top:1px solid rgba(251,246,241,.3);font-size:.8125rem;line-height:1.35}
 .tm .res b{display:block;font-size:1.3rem;line-height:1.15}
@@ -88,7 +88,7 @@
 .tm .wie{display:flex;align-items:center;gap:16px}
 .tm .duel strong{font-size:2.9rem;line-height:1;letter-spacing:-.04em}
 .tm .duel>div>b{display:block;margin-top:9px;font-size:1.02rem;line-height:1.25}
-.tm .duel small{font-size:.8125rem;line-height:1.35;display:block}
+.tm .duel small{font-size:.875rem;line-height:1.35;display:block}
 .tm .duel .hij small{color:var(--zacht)}
 .tm .duel .ik .gz{background:var(--ik)}
 .tm .plus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:78px;height:78px;border-radius:50%;background:#F26749;color:#14224C;display:flex;align-items:center;justify-content:center;font-size:1.75rem;letter-spacing:-.04em;box-shadow:0 0 0 5px var(--kaart);z-index:1}
@@ -96,7 +96,7 @@
 .tm .t-leeg svg,.tm .stap svg{--icr:transparent!important}
 .tm .t-leeg{width:64px;height:64px;border-radius:50%;border:2.5px dashed var(--lijn2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--oker)}
 .tm .gevolg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 34px;padding:14px 0 12px}
-.tm .gevolg dt{font-size:.8125rem;color:var(--zacht)}
+.tm .gevolg dt{font-size:.875rem;color:var(--zacht)}
 .tm .gevolg dd{display:flex;align-items:center;gap:6px;font-size:1rem;flex-wrap:wrap}
 .tm .gevolg dd b{font-size:1.3rem;line-height:1.2}
 .tm .gevolg dd span{font-size:.86rem;color:var(--zacht)}
@@ -142,7 +142,7 @@
 .tm .t-bk{display:flex;justify-content:space-between;gap:10px;font-size:.8125rem;color:var(--zacht);margin-top:3px}
 .tm .zin{margin-top:6px}
 .tm .bew{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:.88rem;color:var(--link)}
-.tm .fijn{font-size:.8125rem;color:var(--zacht);margin-top:10px;line-height:1.45}
+.tm .fijn{font-size:.875rem;color:var(--zacht);margin-top:10px;line-height:1.45}
 .tm .t-vink{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;line-height:1.35}
 .tm .t-vink input{width:22px;height:22px;accent-color:#204ECF;margin:0;flex:none}
 .tm .net{justify-content:center;padding:24px 0;gap:22px}
@@ -211,7 +211,7 @@
 .tm .fit i{display:block;height:100%;border-radius:2px;background:#83A5F2}
 .tm .geel{display:flex;gap:3px;flex:none}
 .tm .geel i{width:8px;height:12px;border-radius:2px;background:#EA9836}
-.tm .niet{font-size:.8125rem;color:var(--zacht);max-width:120px;text-align:right;line-height:1.3}
+.tm .niet{font-size:.875rem;color:var(--zacht);max-width:120px;text-align:right;line-height:1.3}
 .tm .wrd{text-align:right;line-height:1.25}
 .tm .wrd small{display:block;font-size:.8125rem;color:var(--zacht)}
 .tm .nm small .ic{margin-right:4px}
@@ -274,14 +274,14 @@
 .tm .bied{margin-top:8px}
 .tm .cijf{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:6px}
 .tm .cijf b{display:block;font-size:1.3rem;line-height:1.2}
-.tm .cijf span{font-size:.8125rem;color:var(--zacht)}
+.tm .cijf span{font-size:.875rem;color:var(--zacht)}
 .tm .dr>.ekop{margin:0 0 14px;background:var(--ik);color:#FBF6F1;padding:calc(24px + var(--sat)) 24px 20px;display:flex;align-items:center;gap:18px}
 .tm .ekop .gz{background:var(--ik)}
 .tm .ekop h3{font-size:1.25rem;line-height:1.2}
 .tm .ekop .t-hand{color:#FCDED6;font-size:1.35rem}
 .tm .ekop strong{font-size:2.8rem;line-height:1;margin-left:auto;align-self:flex-end}
 .tm .feit{display:flex;gap:28px;flex-wrap:wrap;padding-bottom:12px}
-.tm .feit dt{font-size:.8125rem;color:var(--zacht)}
+.tm .feit dt{font-size:.875rem;color:var(--zacht)}
 .tm .feit dd{font-weight:600;font-size:1.05rem}
 .tm .vkgev{border-top:1px solid var(--lijn);padding-bottom:14px}
 .tm .vkgev h4{margin-top:14px}
@@ -717,3 +717,7 @@
 .tm dialog{color-scheme:inherit}
 @media (max-width:720px){.tm{padding-bottom:12px}.tm .zeker{scroll-margin-bottom:calc(86px + var(--sab))}.tm #tmMeld{bottom:calc(20px + var(--sab))}.tm .vak{scroll-margin-top:calc(64px + var(--sat))}.tm #tmPaneel{scroll-margin-top:calc(64px + var(--sat))}}
 @media (min-width:721px){.tm .vak,.tm #tmPaneel{scroll-margin-top:84px}}
+/* ---------- Grotere letters (html.cb-ruim): net als bij Competitie groeit alles mee. Het venster zelf niet: dat is zo hoog als het scherm ---------- */
+.cb-ruim :is(.tm>#tmIn,.tm .dr,.tm-vast .vastv){zoom:1.12}.cb-ruim .tm #tmMeld{font-size:1rem}
+/* 80px van boven groeit ook mee: zonder die aftrek valt de onderkant van een volle kaart onder het scherm */
+.cb-ruim .tm .t-kaart{max-height:calc((100vh - 12px)/1.12 - 80px)}

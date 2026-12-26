@@ -5,23 +5,29 @@
 .cu-oorzaken{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cb-waarom .cu-oorzaken li{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:rgb(var(--op) / .05);font-size:.88rem;line-height:1.45;color:var(--ink)}
 .cu-kop{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
-.cu-kop i{font-style:normal;font-weight:600;font-size:.76rem;padding:2px 9px;border-radius:999px;color:#14224C;background:#83A5F2}
+.cu-kop i{font-style:normal;font-weight:600;font-size:.82rem;padding:2px 9px;border-radius:999px;color:#14224C;background:#83A5F2}
 .cu-oorzaken .tegen .cu-kop i{background:#F26749}
-.cu-kop small{font-size:.76rem;color:var(--zacht)}
-.cu-doe{font-size:.82rem;color:var(--zacht)}
+.cu-kop small{font-size:.82rem;color:var(--zacht)}
+.cu-doe{font-size:.875rem;color:var(--zacht)}
 .cu-los{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink)}
-.cu-kans{font-size:.84rem}
-.cu-noot{margin:0;font-size:.76rem;line-height:1.45;color:var(--zacht)}
+.cu-kans{font-size:.88rem}
+.cu-noot{margin:0;font-size:.82rem;line-height:1.45;color:var(--zacht)}
 .cu-nog{display:grid;gap:10px;padding-top:12px;border-top:1.5px solid var(--rand)}
 .cu-nog[hidden]{display:none}
 .cu-nog .cb-knop{justify-self:start}
 .cu-blokken{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .cu-blokken li{min-height:40px;border-radius:8px;display:grid;place-content:center;text-align:center;color:#14224C;line-height:1.15}
 .cu-blokken b{font-size:.84rem;font-weight:700}
-.cu-blokken small{font-size:.7rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cu-blokken small{font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cu-blokken .w{background:#83A5F2}.cu-blokken .g{background:#EA9836}.cu-blokken .v{background:#F26749}
 .cu-blokken .leeg{border:1.5px dashed var(--rand)}
 .cu-slot{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink)}.cu-slot:empty{display:none}
+
+/* Grotere letters (html.cb-ruim) */
+.cb-ruim .cu-waarom h3{font-size:1.3rem}
+.cb-ruim .cb-waarom :is(.cu-oorzaken li,.cu-los,.cu-slot,.cu-kans){font-size:1.1rem;line-height:1.6}
+.cb-ruim .cb-waarom :is(.cu-doe,.cu-noot,.cu-kop i,.cu-kop small,.cb-knop){font-size:1rem;line-height:1.5}
+.cb-ruim .cb-waarom .cu-blokken{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}.cb-ruim .cb-waarom .cu-blokken b{font-size:1.05rem}.cb-ruim .cb-waarom .cu-blokken small{font-size:.9rem}
 
 /* fitheid vooruit */
 .cu-fit{display:grid;gap:10px;padding:12px;border-radius:14px;border:1.5px solid var(--rand);background:var(--kaart);color:var(--ink)}

@@ -91,7 +91,13 @@ const op = (X, dag) => (X.per[dag] || []).map(q => q.k + ":" + q.n), sp = (X, k)
   klopt("Lentebeker: alles gezien", dagen(""), ["21", "22", "24", "26"]);
   klopt("Lentebeker: een poulewedstrijd nog dicht", dagen("2027-02-21-l1200"), ["21dicht", "22dicht"]);
   klopt("Lentebeker: een knock-outwedstrijd nog dicht", dagen("2027-02-24-l1200"), ["21", "22", "24dicht"]);
-  const h = pagina("2027-02-26T13:00", {}, l).html(maak(l, [], { dicht: { Lentebeker: "2027-02-21-l1200" } })); klopt("Lentebeker: niet zeggen dat je klaar bent", /niet meer/.test(h), false);
+  const h = pagina("2027-02-26T13:00", {}, l).html(maak(l, [], { dicht: { Lentebeker: "2027-02-21-l1200" } })); klopt("Lentebeker: niet zeggen dat je klaar bent", [/niet meer/.test(h), /volgende wedstrijd is/i.test(h)], [false, false]);
   bewaard = null;
+}
+{ /* klaar voor deze week: wanneer dan wel. In een andere week, of als er nog een wedstrijd komt, staat die zin er niet */
+  const l = { seizoen: 1, ronde: 10, rondes: 26, open: false, venster: {}, programma: [{ ronde: 10, naam: "A", uitslag: { voor: 1, tegen: 0, dag: "2027-01-14", div: 1, m: 1 } }, { ronde: 11, t: nl("2027-01-19T12:00"), naam: "B" }] };
+  const zin = (nu, l2) => /class="ka-wzin"[^>]*>([^<]*)</.exec(pagina(nu, {}, l2 || l).html(maak(l2 || l, [later(11, "B", "2027-01-19")])))[1];
+  klopt("de week is klaar: de volgende wedstrijd staat erachter", /Je volgende wedstrijd is dinsdag 19 januari om 12\.00 uur, (thuis tegen|uit bij) B\.$/.test(zin("2027-01-15T14:00")), true);
+  klopt("er komt deze week nog een wedstrijd", /volgende wedstrijd is/.test(zin("2027-01-18T09:00")), false);
 }
 console.log(mis ? "\n" + mis + " van de " + n + " klopt niet." : "\nAlle " + n + " punten kloppen."); process.exit(mis ? 1 : 0);

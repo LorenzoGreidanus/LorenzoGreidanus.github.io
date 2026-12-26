@@ -95,11 +95,15 @@
     erbij('vorm', pv * 70 * EFFECT.kw, 'Vorm door de laatste uitslagen: <b>' + Math.max(1, Math.round(Math.abs(pv) * 100)) + '% ' + (pv < 0 ? 'zwakker' : 'sterker') + '</b> dan ' + zij + '.', pv < 0 ? 'Elke zege helpt de vorm weer omhoog.' : 'Win de volgende ook, dan blijft de vorm goed.');
     return uit.sort(function(a, b){ return Math.abs(b.d) - Math.abs(a.d); });
   }
-  /* de kansen in een regel, en een regel over geluk als de uitslag er tegenin ging */
+  /* over wie het gaat: je eigen club, anders de winnaar (ook na strafschoppen), anders de thuisclub. En hoe het voor ploeg k afliep: 1, 0 of -1 */
+  function kant(w, e){ var s = w.sim.score, p = w.sim.pens || [0, 0]; return e === 0 || e === 1 ? e : (s[1] - s[0] || p[1] - p[0]) > 0 ? 1 : 0; }
+  function afloop(w, k){ var s = w.sim.score, p = w.sim.pens || [0, 0]; return Math.sign(s[k] - s[1 - k] || p[k] - p[1 - k]); }
+  /* de kansen in een regel (de genoemde club staat voorop, ook in de cijfers), en een regel over geluk als de uitslag er tegenin ging */
   function kansRegel(w, k, ik){
     var sim = w.sim, s = sim.score, x = sim.xg, d = x[k] - x[1 - k], u = Math.sign(s[k] - s[1 - k]), ander = esc(w[k ? 'thuis' : 'uit'].naam), Wij = ik ? 'Jullie' : esc(w[k ? 'uit' : 'thuis'].naam);
-    var cijfers = kom(x[k]) + ' tegen ' + kom(x[1 - k]) + ' verwachte goals', gelijk = Math.abs(d) < 0.35;
-    var a = gelijk ? 'De kansen waren ongeveer even groot: ' + cijfers + '.' : d > 0 ? Wij + (ik ? ' kregen' : ' kreeg') + ' de beste kansen: ' + cijfers + '.' : ander + ' kreeg de beste kansen: ' + cijfers + '.';
+    var gelijk = Math.abs(d) < 0.35;
+    function cijfers(q){ return kom(x[q]) + ' tegen ' + kom(x[1 - q]) + ' verwachte goals'; }
+    var a = gelijk ? 'De kansen waren ongeveer even groot: ' + kom(x[k]) + ' verwachte goals voor ' + (ik ? 'jullie' : Wij) + ' en ' + kom(x[1 - k]) + ' voor ' + ander + '.' : d > 0 ? Wij + (ik ? ' kregen' : ' kreeg') + ' de beste kansen: ' + cijfers(k) + '.' : ander + ' kreeg de beste kansen: ' + cijfers(1 - k) + '.';
     var b = '';
     if (gelijk && Math.abs(s[k] - s[1 - k]) >= 2) b = 'Toch was het verschil ' + Math.abs(s[k] - s[1 - k]) + ' goals. Geluk bij het afronden speelde dus mee.';
     else if (!gelijk && d > 0 && u < 0) b = 'De uitslag ging tegen de kansen in: ' + (ik ? 'deze keer zat het niet mee' : 'geluk speelde mee') + '. Met zulke kansen win je vaker dan je verliest.';
@@ -107,15 +111,22 @@
     else if (Math.abs(d) >= 0.8 && u === 0) b = 'Met dit verschil in kansen is een gelijkspel bijzonder. Geluk speelde dus mee.';
     return [a, b];
   }
+  /* de drie grootste oorzaken. Na een zege eerst wat meehielp, na een nederlaag eerst wat tegenhield; past geen van de drie bij de uitslag
+     en is er wel zo een, dan neemt die de plek van de kleinste */
+  function kiesDrie(l, af){
+    var past = function(x){ return x.d * af > 0; }, uit = l.slice(0, 3); if (!af) return uit;
+    if (!uit.some(past)){ var p = l.filter(past)[0]; if (p) uit[uit.length - 1] = p; }
+    return uit.filter(past).concat(uit.filter(function(x){ return !past(x); }));
+  }
   /* o.eigen: 0 of 1 als je eigen club speelde, anders -1. Dan gaat het over de winnaar, of bij gelijk over de thuisclub. */
   function waarom(w, o){
     if (!kanUitleg(w)) return '';
-    var e = o && o.eigen != null ? o.eigen : -1, s = w.sim.score, ik = e === 0 || e === 1, k = ik ? e : s[1] > s[0] ? 1 : 0, lijst = oorzaken(w, k, ik).slice(0, 3), kr = kansRegel(w, k, ik), naam = esc(w[k ? 'uit' : 'thuis'].naam);
+    var e = o && o.eigen != null ? o.eigen : -1, ik = e === 0 || e === 1, k = kant(w, e), af = afloop(w, k), lijst = kiesDrie(oorzaken(w, k, ik), af), kr = kansRegel(w, k, ik), naam = esc(w[k ? 'uit' : 'thuis'].naam);
     return '<div class="cb-kaart cb-waarom cu-waarom"><h3>Waarom deze uitslag?</h3>' +
-      (lijst.length ? '<ol class="cu-oorzaken">' + lijst.map(function(x){
-        return '<li class="' + (x.d > 0 ? 'mee' : 'tegen') + '"><span class="cu-kop"><i>' + (x.d > 0 ? (ik ? 'Dit hielp mee' : 'Dit hielp ' + naam) : (ik ? 'Dit hield jullie tegen' : 'Dit hield ' + naam + ' tegen')) + '</i><small>ongeveer ' + kom(Math.max(0.1, Math.abs(x.d))) + ' goal</small></span><span class="cu-tekst">' + x.tekst + '</span>' + (x.doe ? '<span class="cu-doe">' + x.doe + '</span>' : '') + '</li>'; }).join('') + '</ol>'
-        : '<p class="cu-los">De ploegen waren aan elkaar gewaagd: niemand had vooraf een duidelijk voordeel.</p>') +
       '<p class="cb-tipregel cu-kans"><b>' + kr[0] + '</b>' + (kr[1] ? ' ' + kr[1] : '') + '</p>' +
+      (lijst.length ? '<ol class="cu-oorzaken">' + lijst.map(function(x){
+        return '<li class="' + (x.d > 0 ? 'mee' : 'tegen') + '"><span class="cu-kop"><i>' + (x.d > 0 ? (ik ? 'Dit hielp mee' : 'Dit hielp ' + naam) : (af > 0 ? 'Dit maakte het lastiger' + (ik ? '' : ' voor ' + naam) : ik ? 'Dit hield jullie tegen' : 'Dit hield ' + naam + ' tegen')) + '</i><small>ongeveer ' + kom(Math.max(0.1, Math.abs(x.d))) + ' goal</small></span><span class="cu-tekst">' + x.tekst + '</span>' + (x.doe ? '<span class="cu-doe">' + x.doe + '</span>' : '') + '</li>'; }).join('') + '</ol>'
+        : '<p class="cu-los">De ploegen waren aan elkaar gewaagd: niemand had vooraf een duidelijk voordeel.</p>') +
       '<p class="cu-noot">Verwachte goals: zoveel goals maak je gemiddeld met deze kansen.' + (lijst.length ? ' Achter een oorzaak staat hoeveel goals zoiets gemiddeld scheelt.' : '') + '</p>' +
       '<div class="cu-nog" hidden></div></div>';
   }
@@ -137,6 +148,27 @@
     loopt.wacht = setInterval(function(){ if (!zichtbaar(vak.parentNode)) stop(); }, 400);
     return wk;
   }
+  /* was dit toeval? Een duidelijk antwoord op de twintig keer. u: hoe het echt afliep voor ploeg k (w, g of v), t: de telling, wij en zij: de namen.
+     Hoogstens 7 van de 20 keer dezelfde afloop is geluk of pech; vanaf 12 keer is een ploeg duidelijk de sterkste. Na een gelijkspel
+     zegt het alleen iets over de ploegen, en 'meestal' pas boven de helft. Zo spreekt het de regel over de kansen niet tegen: die gaat over
+     deze ene wedstrijd en zegt daar al of er geluk bij was */
+  function antwoord(u, t, ik, wij, zij){
+    var n = t.w + t.g + t.v, van = ' van de ' + n + ' keer', keer = function(x){ return x ? '<b>' + x + '</b>' : 'geen enkele'; }, je = ik ? 'je' : wij, Je = ik ? 'Je' : wij, sterkst = 'de sterkste ploeg', a, b, rest;
+    if (u === 'g'){
+      a = t.g ? 'Het werd <b>' + t.g + '</b>' + van + ' gelijk.' : 'Het werd geen enkele keer opnieuw gelijk.';
+      var meer = Math.max(t.w, t.v), min = Math.min(t.w, t.v), wie = t.w > t.v ? je : zij, ander = t.w > t.v ? zij : ik ? 'jij' : wij;
+      b = meer - min < 6 ? 'Over ' + n + ' keer waren de ploegen ongeveer even sterk.' : (meer * 2 > n ? 'Meestal won ' + wie + '.' : (wie === 'je' ? 'Je' : wie) + ' won vaker dan ' + ander + '.') + ' ' + (wie === 'je' ? 'Jullie waren' : wie + ' was') + ' dus sterker dan deze uitslag laat zien.';
+      rest = [[t.w, ik ? 'gewonnen' : 'winst voor ' + wij], [t.v, ik ? 'verloren' : 'winst voor ' + zij]];
+    } else {
+      var win = u === 'w', c = win ? t.w : t.v;
+      a = Je + (win ? ' won ' : ' verloor ') + keer(c) + van + '.';
+      b = c >= 12 ? 'Het was dus niet alleen ' + (win ? 'geluk' : 'pech') + ': ' + (win ? (ik ? 'jullie waren ' : wij + ' was ') : zij + ' was ') + sterkst + '.'
+        : c <= 7 ? Je + ' had dus ' + (c <= 3 ? 'veel ' : 'ook wat ') + (win ? 'geluk' : 'pech') + '.' : 'Het had dus ook anders kunnen lopen: ' + (win ? 'geluk' : 'pech') + ' speelde een beetje mee.';
+      rest = [[win ? 0 : t.w, 'gewonnen'], [t.g, 'gelijk'], [win ? t.v : 0, 'verloren']];
+    }
+    rest = rest.filter(function(x){ return x[0]; }).map(function(x){ return x[0] + ' keer ' + x[1]; });
+    return a + ' <b class="cu-antwoord">' + b + '</b>' + (rest.length ? ' Verder: ' + rest.join(' en ') + '.' : '');
+  }
   function koppel(basis, w, eigen){
     var vak = (basis || document).querySelector('.cu-nog');
     if (!vak || !w || !w.sim || !w.sim.motor || !g.Worker) return;
@@ -153,19 +185,19 @@
     /* pas als het paneel echt in beeld is: het zit dicht tot je de wedstrijd gezien hebt en kost dan ook niets */
     var kaart = vak.parentNode;
     if (g.IntersectionObserver){ var io = new IntersectionObserver(function(l){ if (l.some(function(x){ return x.isIntersecting; })){ io.disconnect(); klaarZetten(); } }); io.observe(kaart); } else klaarZetten();
-    var k = eigen === 0 || eigen === 1 ? eigen : 0, ik = eigen === 0 || eigen === 1, nm = [esc(w.thuis.naam), esc(w.uit.naam)];
+    var k = kant(w, eigen), ik = eigen === 0 || eigen === 1, nm = [esc(w.thuis.naam), esc(w.uit.naam)];
     function soort(s){ return s[k] > s[1 - k] ? 'w' : s[k] < s[1 - k] ? 'v' : 'g'; }
     var WOORD = { w: 'gewonnen', g: 'gelijk', v: 'verloren' };
-    function blok(s, i){ if (!s) return '<li class="leeg" aria-hidden="true"></li>'; var u = soort(s); return '<li class="' + u + '" aria-label="' + WOORD[u] + ' met ' + s[0] + '-' + s[1] + '"><b>' + u.toUpperCase() + '</b><small>' + s[0] + '-' + s[1] + '</small></li>'; }
-    function zin(){
-      var t = { w: 0, g: 0, v: 0 }; st.l.forEach(function(s){ t[soort(s)]++; });
-      var n = st.l.length; return (ik ? 'Van de ' + n + ' keer won je er <b>' + t.w + '</b>.' : 'Van de ' + n + ' keer won ' + nm[0] + ' er <b>' + t.w + '</b>.') + ' ' + 'Het werd ' + (t.g ? t.g + ' keer' : 'nooit') + ' gelijk en ' + nm[1 - k] + ' won ' + (t.v ? t.v + ' keer.' : 'nooit.');
-    }
+    function blok(s){ if (!s) return '<li class="leeg" aria-hidden="true"></li>'; var u = soort(s); return '<li class="' + u + '" aria-label="' + WOORD[u] + ' met ' + s[k] + '-' + s[1 - k] + '"><b>' + u.toUpperCase() + '</b><small>' + s[k] + '-' + s[1 - k] + '</small></li>'; }
+    /* de blokken liggen op volgorde van winst, gelijk en verlies; st.l blijft op volgorde van spelen, want het nummer kiest het zaad */
+    function rang(s){ return 'wgv'.indexOf(soort(s)); }
+    function opRij(){ return st.l.slice().sort(function(a, b){ return rang(a) - rang(b); }); }
+    function zin(){ var t = { w: 0, g: 0, v: 0 }; st.l.forEach(function(s){ t[soort(s)]++; }); return antwoord(soort(w.sim.score), t, ik, nm[k], nm[1 - k]); }
     function teken(bezig){
-      var n = st.l.length, klaar = n >= N, blokken = []; for (var i = 0; i < N; i++) blokken.push(blok(st.l[i], i));
+      var n = st.l.length, klaar = n >= N, blokken = [], rij = opRij(); for (var i = 0; i < N; i++) blokken.push(blok(rij[i]));
       vak.hidden = false;
       vak.innerHTML = (n || bezig ? '<ol class="cu-blokken" aria-label="Elke keer opnieuw gespeeld">' + blokken.join('') + '</ol>' : '<p class="cu-los">Was dit toeval? Speel dezelfde wedstrijd nog 20 keer, met dezelfde opstellingen en plannen.</p>') +
-        '<p class="cu-slot" role="status">' + (klaar ? zin() + ' De echte uitslag blijft staan: <b>' + w.sim.score[0] + '-' + w.sim.score[1] + '</b>.' + (w.sim.pens ? ' Strafschoppen tellen hier niet mee.' : '') : bezig ? 'Bezig. De echte uitslag blijft staan.' : n ? 'Gestopt na ' + n + ' keer.' + ' De echte uitslag blijft staan.' : '') + '</p>' +
+        '<p class="cu-slot" role="status">' + (klaar ? zin() + ' De echte uitslag blijft staan: ' + nm[0] + ' tegen ' + nm[1] + ' <b>' + w.sim.score[0] + '-' + w.sim.score[1] + '</b>.' + (k ? ' In de blokjes staan ' + (ik ? 'jullie goals' : 'de goals van ' + nm[k]) + ' voorop.' : '') + (w.sim.pens ? ' Strafschoppen tellen hier niet mee.' : '') : bezig ? 'Bezig. De echte uitslag blijft staan.' : n ? 'Gestopt na ' + n + ' keer.' + ' De echte uitslag blijft staan.' : '') + '</p>' +
         (klaar ? '' : '<button type="button" class="cb-knop ' + (bezig ? 'cb-rand' : 'cb-blauw') + ' cb-smal" data-cunog="' + (bezig ? 'stop' : 'start') + '">' + (bezig ? 'Stoppen' : n ? 'Speel verder' : 'Speel hem nog 20 keer') + '</button>');
     }
     function start(){
@@ -175,8 +207,8 @@
       wk.onmessage = function(e){
         if (!loopt || loopt.wk !== wk) return;
         if (!e.data || !e.data.s){ stop(); return; }
-        var i = st.l.length; st.l.push(e.data.s);
-        var plek = vak.querySelectorAll('.cu-blokken li')[i]; if (plek) plek.outerHTML = blok(e.data.s, i);
+        var s = e.data.s, i = st.l.filter(function(x){ return rang(x) <= rang(s); }).length; st.l.push(s);
+        var li = vak.querySelectorAll('.cu-blokken li'); if (li[i]){ li[i].insertAdjacentHTML('beforebegin', blok(s)); li[li.length - 1].remove(); }
         if (st.l.length >= N){ stop(); return; }
         wk.postMessage({ nr: st.l.length, inv: invoer(w, zaden[st.l.length]) });
       };
@@ -282,6 +314,6 @@
       '<p class="cu-noot">Zo kiezen we: gemiddeld cijfer keer tien, plus een punt per wedstrijd (hoogstens twintig). Goals en assists zitten al in het cijfer.</p></section>';
   }
 
-  g.CBUITLEG = { waarom: waarom, oorzaken: oorzaken, kansRegel: kansRegel, kanUitleg: kanUitleg, koppel: koppel, stop: stop, invoer: invoer, zadenVan: zadenVan, EFFECT: EFFECT, REGEL: REGEL,
+  g.CBUITLEG = { waarom: waarom, oorzaken: oorzaken, kansRegel: kansRegel, kiesDrie: kiesDrie, antwoord: antwoord, kanUitleg: kanUitleg, koppel: koppel, stop: stop, invoer: invoer, zadenVan: zadenVan, EFFECT: EFFECT, REGEL: REGEL,
     fitVooruit: fitVooruit, restVoorstel: restVoorstel, fitStrook: fitStrook, moeKost: moeKost, eregalerij: eregalerij };
 })(typeof window !== 'undefined' ? window : globalThis);

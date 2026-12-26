@@ -27,6 +27,29 @@ function wedstrijd(A, B, ia, ib){
   return { sim: { score: st, momenten: mom, elf: e, bezit: [55, 45], opDoel: op, schoten: [op[0] + Math.floor(r() * 6), op[1] + Math.floor(r() * 6)], gespeeld: [{}, {}] }, A, B };
 }
 let lang = 0, tot = 0; const vormen = {};
+/* (2.2) de leesvraag vraagt nooit naar iets wat naast het stuk al te zien is, en het antwoord is wel met lezen te vinden. "node ... lees" laat voorbeelden zien */
+const soort22 = {}, proef22 = []; let tot22 = 0;
+function leesvraag22(a, v, alles, zaad){
+  a = Object.assign({ mvdw: M.manVanDeWedstrijd ? M.manVanDeWedstrijd(v.sim, v.A, v.B) : null }, a);
+  const lv = M.leesVraagTekst(a, v.sim, v.A, v.B, zaad, clubs.length); klopt(!!lv, "2.2: geen leesvraag", alles); if (!lv) return; tot22++;
+  const g = lv.o[lv.g], t = a.tekst.join(" "), wie = (lv.v.match(/(?:doelpunt van|maakte|kreeg) (.+?)(?: zijn doelpunt| rood)?\?/) || [])[1], f = a.film || {}, goals = v.sim.momenten.filter(x => x.s === "goal"), van = goals.filter(x => x.naam === wie), s = lv.v.replace(/ (schoot|van|staat|voor|maakte|kreeg) .*/, "");
+  soort22[s] = (soort22[s] || 0) + 1; if (proef22.length < 40 && zaad % 11 === 0) proef22.push(a.kop + "\n  " + a.intro + "\n  " + a.tekst.join("\n  ") + "\n  > " + lv.v + "  " + lv.o.map((o, i) => (i === lv.g ? "*" : "") + o).join(" / "));
+  klopt(new Set(lv.o).size === lv.o.length && lv.o.length >= 3 && lv.o.every(o => o && !/undefined|NaN/.test(o)), "2.2: rare antwoorden", lv.v + " " + lv.o.join(" / "));
+  klopt(!/eerste doelpunt|toeschouwers|eindigde/.test(lv.v), "2.2: de vraag staat al onder de foto", lv.v);
+  const los = lv.v.indexOf(" schoot ") > 0 ? (t.includes(v.A.naam + " schoot " + v.sim.opDoel[0] + " keer op doel, " + v.B.naam + " " + v.sim.opDoel[1] + " keer.") && [v.A, v.B].some((c, k) => lv.v === "Hoe vaak schoot " + c.naam + " op doel?" && String(v.sim.opDoel[k]) === g)) :
+    /^Op welke plek/.test(lv.v) ? t.includes("naar plek " + g + ".") : /^De hoeveelste/.test(lv.v) ? t.includes(g + " zege op rij") : /^Wat betekent/.test(lv.v) ? t.includes(g + ".") : /rood\?$/.test(lv.v) ? t.includes("kreeg in minuut " + g + " rood") :
+    /^Wie gaf/.test(lv.v) ? van.length === 1 && van[0].asNaam === g && t.includes(g) && !(f.s === "goal" && f.m === van[0].m && f.naam === wie) && !(a.mvdw && a.mvdw.naam === g) && a.kop.indexOf(g) < 0 :
+    /^Hoe maakte/.test(lv.v) ? van.length === 1 && ({ hoek: "na een hoekschop", pen: "uit een strafschop", vrij: "uit een vrije trap" })[van[0].sh] === g && !(f.s === "goal" && f.m === van[0].m && f.naam === wie) : false;
+  klopt(los, "2.2: het antwoord klopt niet met de tekst", lv.v + " " + g + " | " + alles);
+  /* de hulp na een fout antwoord wijst de alinea aan waar het bewijs staat */
+  const al = [a.intro].concat(a.tekst)[M.hintAlinea(Object.assign({}, a, { lv }))] || ""; klopt(lv.h >= 0 && bewijs(lv, al), "2.2: de gele alinea is de verkeerde", lv.v + " " + g + " | " + al);
+  if (/^Op welke plek/.test(lv.v)){ const hoog = Math.max(...lv.o); if (+g === clubs.length) laatste22++; klopt(hoog <= clubs.length && lv.o.every(o => +o >= 1) && lv.o.length === 4, "2.2: een plek die niet bestaat", lv.v + " " + lv.o.join(" / "));
+    const vier = M.leesVraagTekst(a, v.sim, v.A, v.B, zaad), mx = Math.max(...[...t.matchAll(/naar plek (\d+)/g)].map(q => +q[1])); if (/^Op welke plek/.test(vier.v)) klopt(vier.o.every(o => +o <= mx), "2.2: zonder aantal clubs een te hoge plek", vier.o.join(" / ")); }
+}
+let laatste22 = 0, oudMis = 0, oudTot = 0;
+function bewijs(lv, al){ const g = lv.o[lv.g], wie = (lv.v.match(/(?:doelpunt van|maakte|kreeg) (.+?)(?: zijn doelpunt| rood)?\?/) || [])[1];
+  return / op doel\?$/.test(lv.v) ? al.includes(" keer op doel") : /^Op welke plek staat /.test(lv.v) ? al.includes("naar plek " + g + ".") && al.includes(lv.v.slice(20, -20)) : /^De hoeveelste/.test(lv.v) ? al.includes(g + " zege op rij") : /^Wat betekent/.test(lv.v) ? al.includes(g + ".") :
+    /rood\?$/.test(lv.v) ? al.includes(wie) && al.includes("minuut " + g + " rood") : /^Wie gaf/.test(lv.v) ? al.includes(wie) && (al.includes("pass van " + g) || al.includes("assist van " + g)) : /^Hoe maakte/.test(lv.v) ? al.includes(wie) : al.toLowerCase().includes(g.toLowerCase()); }
 for (let ronde = 1; ronde <= 400; ronde++){
   const vorm = {}, plek = {}, na = {}, punten = {}; clubs.slice().sort(() => r() - 0.5).forEach((c, i) => { plek[c.id] = i + 1; na[c.id] = Math.max(1, Math.min(8, i + 1 + Math.floor(r() * 5) - 2)); vorm[c.id] = Array.from({ length: 5 }, () => kies(["w", "g", "v"])).join(""); if (r() < 0.2) vorm[c.id] = "vvvvv"; if (r() < 0.1) vorm[c.id] = "wwwww"; punten[c.id] = 30 - i * 2; });
   const info = { plek, plekNa: na, vorm }, ver = [0, 2, 4, 6].map(i => wedstrijd(clubs[i], clubs[i + 1], i, i + 1)), art = [];
@@ -57,6 +80,9 @@ for (let ronde = 1; ronde <= 400; ronde++){
       const v = ver[a.wed.m], lv = M.leesVraag(a, v.sim, v.A, v.B, ronde * 7 + a.wed.m);
       klopt(!!lv, "geen leesvraag");
       if (lv) klopt([a.intro].concat(a.tekst).join(" ").indexOf(lv.o[lv.g]) >= 0, "leesvraag niet uit de tekst te halen", lv.v + " " + lv.o[lv.g] + " | " + alles);
+      /* ook de vragen van voor 2.2: die weten hun alinea niet, daar zoekt de server op hele getallen en de woorden uit de vraag */
+      if (lv && / op doel\?$|rood\?$|toeschouwers/.test(lv.v)){ oudTot++; if (!bewijs(lv, [a.intro].concat(a.tekst)[M.hintAlinea(Object.assign({}, a, { lv }))] || "")) oudMis++; }
+      leesvraag22(a, v, alles, ronde * 7 + a.wed.m);
     }
   });
 }
@@ -89,6 +115,13 @@ for (let e = 0; e < 4; e++){ const mk = vm => { const i = { plek: { c0: 3, c1: 8
   const a = mk("wwwwww"), b = mk("vvwwww"); klopt(!/zege nummer/.test(a.kop) && /won de laatste zes wedstrijden/.test(a.intro), "zes zeges op rij", a.kop + " | " + a.intro); klopt(/won vier keer op rij/.test(b.intro), "vier zeges op rij", b.intro); klopt(/bij Wedstrijden/.test(b.tekst.join(" ")), "voorspel bij Wedstrijden", b.tekst.join(" ")); }
 /* zolang niemand beter() aanroept, is een artikel precies wat het was */
 { const v = wedstrijd(clubs[0], clubs[1], 0, 1), a = M.schrijfVerslag(v.A, v.B, v.sim, {}, 5); klopt(!("kv" in a) && !("cij" in a) && Object.keys(a).join() === ["soort", "kop", "intro", "tekst", "clubs", "score"].concat(["film", "foto"].filter(k => k in a)).join(), "het artikel zelf veranderde", Object.keys(a).join()); }
+{ /* een hoekschop die niet in het filmpje zit, en een rode kaart voor iemand met een punt in zijn naam */
+  const v = wedstrijd(clubs[0], clubs[1], 0, 1), g = (m, naam, sh, st) => ({ s: "goal", m, k: 0, naam, sh, stand: st, asNaam: "" }), sim = Object.assign({}, v.sim, { score: [2, 0], momenten: [g(12, "Bas Kok", "hoek", [1, 0]), g(50, "Tim Bos", "", [2, 0]), { s: "rood", m: 71, k: 1, naam: "Jan E. de Boer" }] }), a = { kop: "Tim Bos schiet raak", intro: "i", tekst: ["In minuut 12 opent Bas Kok de score na een hoekschop (1-0). Jan E. de Boer (" + v.B.naam + ") kreeg in minuut 71 rood."], film: { s: "goal", m: 50, naam: "Tim Bos" } }, zag = {};
+  for (let z = 0; z < 60; z++){ const q = M.leesVraagTekst(a, sim, v.A, v.B, z); zag[q.v] = q.o[q.g]; } klopt(JSON.stringify(Object.entries(zag).sort()) === JSON.stringify([["Hoe maakte Bas Kok zijn doelpunt?", "na een hoekschop"], ["In welke minuut kreeg Jan E. de Boer rood?", "71"]]), "2.2: hoekschop en rood", JSON.stringify(zag)); }
+klopt(laatste22 > 5, "2.2: geen vraag met de onderste plek in de proef", laatste22); klopt(oudTot > 100 && oudMis === 0, "de hulp bij een oude leesvraag wijst verkeerd", oudMis + " van " + oudTot);
+{ const a = { intro: "SC Noord won met 3-2 van FC Valk.", tekst: ["In minuut 21 scoort Bas (1-0).", "SC Noord schoot 2 keer op doel, FC Valk 1 keer."], lv: { v: "Hoe vaak schoot SC Noord op doel?", o: ["1", "2"], g: 1 } }; klopt(M.hintAlinea(a) === 2, "een los getal in een uitslag telt als bewijs"); a.lv = { v: "?", o: ["Pieter", "x"], g: 0 }; klopt(M.hintAlinea(a) === -1, "een alinea zonder bewijs"); }
+klopt(Object.keys(soort22).length >= 6, "2.2: te weinig soorten leesvragen", JSON.stringify(soort22)); klopt(Object.values(soort22).every(n => n < tot22 * 0.6), "2.2: bijna steeds dezelfde leesvraag", JSON.stringify(soort22));
+if (process.argv[2] === "lees") console.log(JSON.stringify(soort22), "\n" + proef22.join("\n\n"));
 console.log(goed + " goed, " + Object.keys(vormen).length + " vormen gebruikt, " + lang + " van " + tot + " koppen langer dan " + P.MAXKOP + " tekens");
 Object.keys(fouten).forEach(k => console.log("FOUT " + k + " (" + fouten[k].length + "): " + fouten[k].slice(0, 3).join("\n     ")));
 process.exit(Object.keys(fouten).length ? 1 : 0);

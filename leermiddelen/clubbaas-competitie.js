@@ -143,6 +143,7 @@
     var echt = T.filter(function(x){ return !x.c.bot; });
     T.forEach(function(x, i){ x.plek = i + 1; x.saldo = x.dv - x.dt; x.gs = x.w + x.g + x.v; x.er = echt.indexOf(x); x.vorm = vormVan(M, x.c, k); var o = k > 1 ? plekNa(M, x.naam, k - 1) : 0; x.op = o ? o - x.plek : 0; });
     zones(M, T, echt.length, k);
+    T.eind = k > 0 && k === M.N && k >= M.tot && (!M.eigen || M.klaar);
     T.echt = echt; T.ik = T.filter(function(x){ return x.c.jij; })[0] || null; T.k = k;
     return (M.mem[k] = T);
   }
@@ -165,7 +166,13 @@
         po && ((e < R.promotie + po && div > 1) || (e >= ne - R.promotie - po && meer)) ? 'po' : '';
     });
   }
-  var ZN = { kamp: 'kampioen', op: 'promotie', neer: 'degradatie', door: 'schuift door', po: 'play-offs' };
+  /* pas na de laatste ronde van de divisie staat het vast; tot dan is het de plek waar een club nu op staat */
+  var ZN = { kamp: 'kampioen', op: 'promotie', neer: 'degradatie', door: 'schuift door', po: 'play-offs' }, ZNU = { kamp: 'koploper', op: 'plek voor promotie', neer: 'plek voor degradatie', door: 'plek om door te schuiven', po: 'plek voor play-offs' };
+  /* in de tabel van de leerling is minder ruimte: anders valt een lange clubnaam weg. Voorlezen krijgt de hele tekst */
+  var ZNK = { kamp: 'koploper', op: 'nu promotie', neer: 'nu degradatie', door: 'schuift nu door', po: 'nu play-offs' };
+  /* staat er een computerclub boven, dan is deze club geen koploper: een computerclub kan alleen geen kampioen worden */
+  function zoneNaam(T, x){ return !T.eind && x.z === 'kamp' && x.plek > 1 ? 'plek voor de titel' : (T.eind ? ZN : ZNU)[x.z]; }
+  function zoneKort(T, x){ var l = zoneNaam(T, x), k = T.eind ? l : x.z === 'kamp' && x.plek > 1 ? 'nu titelplek' : ZNK[x.z]; return k === l ? l : '<span aria-hidden="true">' + k + '</span><span class="sronly">' + l + '</span>'; }
   function vorm(v){ return '<span class="cp-vorm" role="img" aria-label="' + (v.length ? 'Laatste wedstrijden, oud naar nieuw: ' + v.map(function(x){ return VW[x]; }).join(', ') : 'nog geen wedstrijden') + '">' + v.map(function(x){ return '<i class="cp-' + (x === '-' ? 'r' : x) + '"></i>'; }).join('') + '</span>'; }
   function letters(v){ return '<span class="cp-letters" role="img" aria-label="Laatste vijf, oud naar nieuw: ' + v.map(function(x){ return VW[x]; }).join(', ') + '">' + v.map(function(x){ return '<i class="cp-' + (x === '-' ? 'r' : x) + '">' + (x === '-' ? '' : x.toUpperCase()) + '</i>'; }).join('') + '</span>'; }
   function volgende(M){ return M.straks || 0; }
@@ -288,7 +295,7 @@
         /* het woord van de zone staat op de eerste rij, maar nooit op je eigen rij: dan schuift het een rij op */
         var woord = x.z && !c.jij && (i === 0 || vz !== x.z || (T[i - 1].c.jij && (i === 1 || T[i - 2].z !== x.z)));
         return '<tr class="' + (c.jij ? 'cp-ik ' : na ? 'cp-na ' : '') + (x.z ? 'cp-z-' + x.z + ' ' : '') + (i && x.z !== vz ? 'cp-grens' : '') + '" data-cpclub="' + esc(c.naam) + '"><td class="cp-pl">' + (speelt ? x.plek + (x.op ? '<i class="' + (x.op > 0 ? 'cp-op' : 'cp-af') + '" role="img" aria-label="' + (x.op > 0 ? 'geklommen' : 'gezakt') + '"></i>' : '') : '') + '</td><td class="cp-c"><div class="cp-clubcel"><span class="cp-lg">' + lg(c, c.jij ? 34 : na ? 23 : 20) + statusStip(c) + '</span><button type="button" data-cpclub="' + esc(c.naam) + '" title="' + esc(c.naam) + '">' + esc(c.naam) + '</button>' + (c.jij ? '<span class="cp-hand">jouw club</span>' : riv && c.naam === riv && !c.bot ? '<span class="cp-hand">rivaal</span>' : c.bot ? '<small>computer</small>' : '') +
-          (woord ? '<span class="cp-zone cp-' + x.z + '">' + ZN[x.z] + '</span>' : x.z ? '<span class="sronly">' + ZN[x.z] + '</span>' : '') + '</div></td><td class="cp-vo">' + vorm(x.vorm) + '</td><td class="cp-gs">' + x.gs + '</td><td class="cp-wgv">' + x.w + '</td><td class="cp-wgv">' + x.g + '</td><td class="cp-wgv">' + x.v + '</td><td class="cp-wgv cp-gl">' + x.dv + '-' + x.dt + '</td><td class="cp-sa">' + (x.saldo > 0 ? '+' : '') + x.saldo + '</td><td class="cp-pt">' + x.p + '</td>' +
+          (woord ? '<span class="cp-zone cp-' + x.z + '">' + zoneKort(T, x) + '</span>' : x.z ? '<span class="sronly">' + zoneNaam(T, x) + '</span>' : '') + '</div></td><td class="cp-vo">' + vorm(x.vorm) + '</td><td class="cp-gs">' + x.gs + '</td><td class="cp-wgv">' + x.w + '</td><td class="cp-wgv">' + x.g + '</td><td class="cp-wgv">' + x.v + '</td><td class="cp-wgv cp-gl">' + x.dv + '-' + x.dt + '</td><td class="cp-sa">' + (x.saldo > 0 ? '+' : '') + x.saldo + '</td><td class="cp-pt">' + x.p + '</td>' +
           (ik ? '<td class="cp-jv">' + (na && speelt ? (d > 0 ? d + ' meer' : d < 0 ? -d + ' minder' : 'evenveel') : '') + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table>';
   }
@@ -794,7 +801,7 @@
   function bordDicht(){ st.bord = ''; tekenBord(); var t = st.bordTerug; if (t && t.isConnected) t.focus({ preventScroll: true }); }
   function bordTabel(M, k){
     var T = standVan(M, k); if (!T) return '<p>De stand van voor deze ronde is er nu niet.</p>';
-    return '<table class="cp-num"><tbody>' + T.map(function(x, i){ return '<tr data-cprij="' + esc(x.naam) + '" class="' + (x.z ? 'cp-z-' + x.z : '') + '"><td class="cp-pl">' + (k ? x.plek : '') + '</td><td><span class="cp-clubcel">' + kaal(x.c, 28) + '<span>' + esc(x.naam) + '</span>' + (x.z && (!i || x.z !== T[i - 1].z) ? '<span class="cp-zone">' + ZN[x.z] + '</span>' : '') + '</span></td><td>' + vorm(x.vorm) + '</td><td class="cp-pt">' + x.p + '</td></tr>'; }).join('') + '</tbody></table>';
+    return '<table class="cp-num"><tbody>' + T.map(function(x, i){ return '<tr data-cprij="' + esc(x.naam) + '" class="' + (x.z ? 'cp-z-' + x.z : '') + '"><td class="cp-pl">' + (k ? x.plek : '') + '</td><td><span class="cp-clubcel">' + kaal(x.c, 28) + '<span>' + esc(x.naam) + '</span>' + (x.z && (!i || x.z !== T[i - 1].z) ? '<span class="cp-zone">' + zoneNaam(T, x) + '</span>' : '') + '</span></td><td>' + vorm(x.vorm) + '</td><td class="cp-pt">' + x.p + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   function bordDuel(M, w, open, net){ var A = clubVan(M, w.t), B = clubVan(M, w.u); return '<li class="' + (open ? 'cp-o' : '') + (net ? ' cp-net' : '') + '"><span class="' + (open && w.s[0] > w.s[1] ? 'cp-win' : '') + '"><em>' + esc(w.t) + '</em>' + kaal(A, 34) + '</span><b class="cp-num">' + (open ? w.s.join(' - ') : 'tegen') + '</b><span class="' + (open && w.s[1] > w.s[0] ? 'cp-win' : '') + '">' + kaal(B, 34) + '<em>' + esc(w.u) + '</em></span></li>'; }
   function tekenBord(){
@@ -913,5 +920,5 @@
     if (z != null && e.target.closest && e.target.closest('#cpRail')){ e.preventDefault(); naarRonde(Math.max(1, Math.min(document.querySelectorAll('#cpRail li').length, z))); }
   });
   document.addEventListener('input', function(e){ if (e.target.id === 'cpZoek' && K.liga && K.liga.kerst){ st.zoek = e.target.value; $('cpPoules').innerHTML = pouleLijst(K.liga.kerst, K.liga); } });
-  window.CBCOMP = { teken: teken, kijk: kijk, stil: stil, bord: function(o){ if (o && o.div) bordHaal(o.div); else bordOpen(eigenM(), 'ronde'); }, reken: { maak: maak, standVan: standVan, inzet: inzet } /* voor server/test-clubbaas-competitie.mjs */ };
+  window.CBCOMP = { teken: teken, kijk: kijk, stil: stil, bord: function(o){ if (o && o.div) bordHaal(o.div); else bordOpen(eigenM(), 'ronde'); }, reken: { maak: maak, standVan: standVan, inzet: inzet, zoneKort: zoneKort } /* voor server/test-clubbaas-competitie.mjs */ };
 })();

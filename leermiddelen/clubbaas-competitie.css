@@ -173,7 +173,7 @@
 .cp .cp-vsp li button.cp-mid{justify-content:center}
 .cp .cp-vsp li button[aria-pressed=true]{background:var(--kies);border-color:var(--kies);color:var(--kiesinkt);font-weight:600}
 .cp .cp-vsp li .cp-ook{grid-column:1/-1;font-size:.78rem;color:var(--zacht);padding:0 2px 4px}
-.cp .cp-kamp{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1.5px solid var(--rand);font-size:.88rem}
+.cp .cp-kamp:not(.cp-zone){display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1.5px solid var(--rand);font-size:.88rem}
 .cp .cp-kamp p{margin-right:auto}
 .cp .cp-prog li button,.cp .cp-prog li>div{display:grid;grid-template-columns:62px 28px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:52px;border:0;border-top:1px solid var(--rand);background:none;text-align:left;font-size:.88rem;padding:4px 0;line-height:1.3}
 .cp .cp-prog small{color:var(--zacht);display:block;font-size:.78rem}
