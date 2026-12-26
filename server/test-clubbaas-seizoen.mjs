@@ -94,6 +94,8 @@ export async function resolve(s, c, n){
 var C = createRequire(pathToFileURL(SERVER))("../leermiddelen/clubbaas-data.js");
 const S = await import(pathToFileURL(SERVER).href), R = C.REGELS;
 if (S.GEHEUGEN){ S.GEHEUGEN.aan = waarde("--geheugen", "") !== "uit"; S.GEHEUGEN.controle = waarde("--geheugen", "") !== "vlug"; }
+/* met --zonderwed (de Kerstbeker met de oude code) telt de tekst van de openingskrant niet mee: die is in februari 2027 bewust veranderd */
+const OPENING = process.argv.includes("--zonderwed") ? (k, v) => v && v.soort === "opening" ? { soort: v.soort } : v : null;
 const AFDRUK = waarde("--afdruk", ""), regels = [], ZONDERWED = process.argv.includes("--zonderwed") ? /(?<="seizoen":\d+),"wed":\{[^{}]*\}/g : /(?!)/;
 
 /* ---------- opslag en objecten, zoals Cloudflare ze geeft ---------- */
@@ -131,7 +133,7 @@ async function vraagAan(id, pad, body){
   const url = new URL("https://test.invalid/api/clubbaas" + pad);
   const r = await S.behandel(new Request(url, body ? { method: "POST", body: JSON.stringify(body) } : {}), env, url, hulp(id)), j = await r.json();
   if (VOLG) volg(id + " " + pad + (body ? " " + JSON.stringify(body).slice(0, 160) : ""));
-  if (AFDRUK) regels.push(klok(nu) + " " + id + " " + pad + " " + createHash("md5").update(JSON.stringify(j).replace(PUSHSLEUTEL, "").replace(ZONDERWED, "")).digest("hex"));   /* de sleutel voor meldingen is elke keer anders */
+  if (AFDRUK) regels.push(klok(nu) + " " + id + " " + pad + " " + createHash("md5").update(JSON.stringify(j, OPENING).replace(PUSHSLEUTEL, "").replace(ZONDERWED, "")).digest("hex"));   /* de sleutel voor meldingen is elke keer anders */
   { /* (snel 8) een club-id is het account van een leerling: in een antwoord mag alleen je eigen staan. k0, k1 en k2 zijn ook namen van velden (kleuren, groei) */
     const t = JSON.stringify(j).replace(/"k[012]":/g, ""), x = [...t.matchAll(/(?<![\w.-])(k\d+|later\d|laat1)(?![\w.-])/g)].filter(m => m[1] !== id);
     klopt(!x.length, "het id van een ander in een antwoord", pad + " aan " + id + ": " + x.slice(0, 2).map(m => t.slice(Math.max(0, m.index - 50), m.index + 12)).join("  ")); }

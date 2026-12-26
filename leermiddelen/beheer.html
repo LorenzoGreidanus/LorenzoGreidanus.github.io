@@ -365,6 +365,7 @@ details.tklaar summary{cursor:pointer;font-weight:600;min-height:44px;display:fl
 .veldrij{display:grid;gap:10px;margin-top:14px}
 .veldrij label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}
 .veldrij .veld{width:100%;color:var(--ink);font-weight:400}
+.cbdraai-t{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 8px}#cbDraai h2{margin:0 0 6px}#cbDraai p{max-width:62ch}#cbDraai .rij{margin-top:12px}
 .cbmeld{margin:8px 0 0;font-size:.9rem;font-weight:600;color:var(--ink);max-width:32em}td>.cbmeld{max-width:18em}
 .cbregel label{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}.cbregel .veld{color:var(--ink);font-weight:400}
 
@@ -839,6 +840,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       </div>
     </div>
     <div class="cbpaneel" data-cbpaneel="regelen" hidden>
+      <div class="kaart" id="cbDraai" hidden></div>
       <div class="kaart">
         <h2>Markt en bekertijd regelen</h2>
         <p class="tip">Zet de transfermarkt van de gekozen divisie zelf open of dicht, en verzet een bekerronde naar een andere tijd. Het geldt meteen, zonder nieuwe versie van de site. Een club apart buiten de inhaalmarkt houden doe je bij de club zelf, onder Clubs.</p>
@@ -880,7 +882,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       <p class="tip" style="margin:0 0 8px">Loopt iets niet goed op de laptops op school? Zet dan alleen dat onderdeel uit. Een open pagina merkt het binnen een minuut. Het stadion en de goals gaan pas open met update 2.1, de intro staat nu al aan. Zonder de nieuwe intro zie je de oude. Zet je het stadion uit, dan zijn ook het stadion van de tegenstander en de som over de verbouwing weg, en worden de presentatie, de elftalfoto en het clubterrein plat getekend. Het spandoek met de sjaal hoort bij update 2.3.</p>
       <div id="cbDeelLijst" style="overflow-x:auto"></div>
       <h3 style="margin:18px 0 6px">Seizoen 2-hype</h3>
-      <p class="tip" style="margin:0 0 8px">De trailer, de titelstrijd en de shows op weg naar seizoen 2. Elk onderdeel gaat vanzelf open op zijn dag. Met de schakelaar zet je alles tegelijk uit.</p>
+      <p class="tip" style="margin:0 0 8px">De trailer, de titelstrijd en de shows op weg naar seizoen 2. Elk onderdeel gaat vanzelf open op zijn dag. Met de schakelaar zet je alles tegelijk uit, behalve het nieuwe scherm van Opstelling en het rustige digibord. Die zet je hieronder per onderdeel uit.</p>
       <div id="cbHypeAlles"></div>
       <details class="los" style="margin-top:4px"><summary style="display:list-item;line-height:44px">Per onderdeel regelen</summary><div id="cbHypeLijst" style="overflow-x:auto"></div></details>
       <h3 style="margin:18px 0 6px">Lentebeker</h3>
@@ -1509,8 +1511,8 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     $('cbHypeAlles').innerHTML = '<p><strong>Alles samen: ' + (h.uit ? 'uit' : 'aan') + '</strong> <button class="knop' + (h.uit ? '' : ' stil') + '" type="button" data-cbhype="' + (h.uit ? 'aan' : 'uit') + '" data-id="alles">' + (h.uit ? 'Zet alles aan' : 'Zet alles uit') + '</button></p>';
     C.zetExtra(cbData.extra);
     el.innerHTML = '<table class="cbknopjes"><thead><tr><th>Onderdeel</th><th>Staat</th><th>Andere dag</th><th></th></tr></thead><tbody>' + C.HYPE.map(function(u){
-        var x = h[u.id] || {}, t = x.t || u.t, dag = u.na && cbData.seizoen === 1 && !h.uit && !x.uit && !x.aan ? C.hypeDag(u.id, { seizoen:1, ronde:cbData.ronde, rondes:cbData.rondes }) : 0, voorbij = !h.uit && !x.uit && t <= Date.now() && !C.hypeAan(u.id);
-        return '<tr><td><strong>' + id(u.naam) + '</strong></td><td>' + (h.uit ? 'uit, met alles' : x.uit ? 'uitgezet' : x.aan ? 'aangezet' : voorbij ? 'voorbij' : dag > Date.now() ? 'verwacht ' + new Date(dag).toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ', na ' + id(u.na) + (t > Date.now() ? '. Op zijn vroegst ' + new Date(t).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) : '') + (x.t ? ' (verzet)' : '') : (t <= Date.now() ? 'open sinds ' : 'gaat open ') + cbWanneer(t) + (x.t ? ' (verzet)' : '') + (u.na ? ', maar pas na ' + id(u.na) : '')) + '</td>' +
+        var x = h[u.id] || {}, uit = h.uit && !u.los, t = x.t || u.t, dag = u.na && cbData.seizoen === 1 && !uit && !x.uit && !x.aan ? C.hypeDag(u.id, { seizoen:1, ronde:cbData.ronde, rondes:cbData.rondes }) : 0, voorbij = !uit && !x.uit && t <= Date.now() && !C.hypeAan(u.id);
+        return '<tr><td><strong>' + id(u.naam) + '</strong></td><td>' + (uit ? 'uit, met alles' : x.uit ? 'uitgezet' : x.aan ? 'aangezet' : voorbij ? 'voorbij' : dag > Date.now() ? 'verwacht ' + new Date(dag).toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' }) + ', na ' + id(u.na) + (t > Date.now() ? '. Op zijn vroegst ' + new Date(t).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) : '') + (x.t ? ' (verzet)' : '') : (t <= Date.now() ? 'open sinds ' : 'gaat open ') + cbWanneer(t) + (x.t ? ' (verzet)' : '') + (u.na ? ', maar pas na ' + id(u.na) : '')) + '</td>' +
           '<td><label class="sronly" for="cbHypeT' + id(u.id) + '">Dag en tijd voor ' + id(u.naam) + '</label><input class="veld" type="datetime-local" id="cbHypeT' + id(u.id) + '"> <button class="knop stil" type="button" data-cbhype="t" data-id="' + id(u.id) + '">Zet</button></td>' +
           '<td><button class="knop" type="button" data-cbhype="aan" data-id="' + id(u.id) + '" aria-label="' + id(u.naam) + ' nu aanzetten">Nu aan</button> <button class="knop stil" type="button" data-cbhype="uit" data-id="' + id(u.id) + '" aria-label="' + id(u.naam) + ' uitzetten">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbhype="weg" data-id="' + id(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -1589,9 +1591,20 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       });
     }).catch(function(e){ zeg((e && e.message) || 'Dat lukte niet.'); });
   }
+  /* (februari) het draaiboek: alleen het eerstvolgende lesmoment (clubbaas-draaiboek.js) */
+  function cbDraaiTeken(){
+    var el = $('cbDraai'); if (!cbData) return;
+    if (!window.CLUBBAAS) return cbLaad('data', function(mis){ if (!mis) cbDraaiTeken(); });
+    if (!window.CBDRAAIBOEK){ if (cbDraaiTeken.laadt) return; cbDraaiTeken.laadt = true; var sc = document.createElement('script'); sc.src = 'clubbaas-draaiboek.js'; sc.onload = function(){ cbDraaiTeken.laadt = false; if (window.CBDRAAIBOEK) cbDraaiTeken(); }; sc.onerror = function(){ cbDraaiTeken.laadt = false; sc.remove(); }; document.head.appendChild(sc); return; }
+    var nu = Date.now(); el.innerHTML = CBDRAAIBOEK.html(CBDRAAIBOEK.stap(CLUBBAAS, cbData, nu), schoon, nu); el.hidden = false;
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbdraai]'); if (!b) return; e.preventDefault();
+    var a = document.querySelector('#cbElf a[href*="elftal="]'); if (a) return window.open(a.href, '_blank', 'noopener'); $('cbElf').scrollIntoView({ block:'start' });
+  });
   function cbTeken(){
     if (!cbData) return;
-    cbNuTeken(); cbRegelTeken(); cbUpdTeken(); cbKlokTeken(); cbDoekTeken();
+    cbNuTeken(); cbRegelTeken(); cbUpdTeken(); cbDraaiTeken(); cbKlokTeken(); cbDoekTeken();
     $('cbDivs').innerHTML = cbData.divs.map(function(d){ return '<button type="button" data-cbdiv="' + d.div + '"' + (d.div === cbDiv ? ' aria-pressed="true" class="on"' : ' aria-pressed="false"') + ' title="divisie ' + d.div + '">' + d.div + ' · ' + schoon(cbDn(d.div)) + ' (' + d.clubs.length + ')</button>'; }).join('');
     var d = cbData.divs.filter(function(x){ return x.div === cbDiv; })[0];
     if (!d || !d.clubs.length){ $('cbTegels').innerHTML = ''; $('cbLijst').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; $('cbLeer').innerHTML = '<p class="tip">Geen clubs in deze divisie.</p>'; return; }

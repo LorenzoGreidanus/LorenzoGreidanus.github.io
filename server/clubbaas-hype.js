@@ -64,8 +64,10 @@ export function schrijfOpening(o){
   if (o.paren.length) tekst.push("De eerste speelronde is op dinsdag 2 maart om 12.00 uur. Dan speelt onder meer " + som(o.paren.slice(0, 3).map(p => p[0] + " tegen " + p[1])) + ".");
   tekst.push("Op 1 maart is ook de jeugddag. Vier talenten willen bij je club, en jij kiest er twee.");
   tekst.push("Wie wordt kampioen? Je mag het een keer voorspellen. Klopt het aan het eind van het seizoen, dan krijg je " + R.kampVsp + " munten.");
-  const opt = [o.clubs, o.clubs + 2, o.clubs - 2, o.clubs * 2].map(n => n + " clubs");
+  /* wat blijft en wat opnieuw begint: dezelfde regels als in de indelingsshow. De leesvraag gaat hierover */
+  tekst.splice(1, 0, "Dit houd je: " + C.WISSEL.houd + ". Opnieuw beginnen " + C.WISSEL.nieuw + ". Ook gele kaarten vervallen. " + C.WISSEL.huur);
+  const opt = ["Je munten", "Je punten", "Je gele kaarten", "Je seizoensdoel"];
   const r = C.rng(o.zaad), lijst = opt.slice(); for (let i = lijst.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [lijst[i], lijst[j]] = [lijst[j], lijst[i]]; }
-  return { soort: "opening", hype: "opening", kop: "Seizoen 2 begint: alles staat weer op nul", intro: "Nieuwe divisies, nieuwe talenten en een nieuwe kans op de titel. Dit moet je weten over de start in de " + dn + ".", tekst,
-    lv: { v: "Hoeveel clubs spelen er in de " + dn + "?", o: lijst, g: lijst.indexOf(opt[0]) } };
+  return { soort: "opening", hype: "opening", kop: "Seizoen 2 begint: wat houd je en wat begint opnieuw?", intro: "Nieuwe divisies, nieuwe talenten en een nieuwe kans op de titel. Dit moet je weten over de start in de " + dn + ".", tekst,
+    lv: { v: "Wat houd je in seizoen 2?", o: lijst, g: lijst.indexOf(opt[0]) } };
 }

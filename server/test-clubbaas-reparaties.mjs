@@ -41,7 +41,7 @@ const C = globalThis.CLUBBAAS, baas = lees("clubbaas.js"), css = lees("clubbaas.
   const basis = pl.map((p, i) => sp("b" + i, C.ROLLEN[p.rol][1] === p.pos ? p.rol : { KEE: "K", VER: "CV", MID: "CM", AAN: "SP" }[p.pos], 60));
   const bank = [sp("mings", "CV", 57), sp("golovin", "CM", 54), sp("borre", "SP", 53), sp("moe", "SP", 54, { fit: 20 }), sp("kapot", "SP", 70, { blessure: 5e15 }), sp("keep", "K", 80)];
   const maak = (gekozen, liga) => { const o = { C, gekozen, liga: liga || null, club: { spelers: basis.concat(bank) }, opst: { basis: basis.map(s => s.id) }, esc: String, gezicht: () => "", isTalentS: () => false, nu: () => Date.now(), LINIE: {}, ic: (a, naam) => "[" + naam + "]" };
-    o.speler = id => o.club.spelers.find(s => s.id === id); o.rol = s => C.rolVan(s); o.fitAftrap = s => s.fit; vm.createContext(o); vm.runInContext(["weg", "redenUit", "wegTeken", "lenteFit", "mistAftrap", "vergelijkKaart"].map(f => knip(baas, f)).join("\n"), o); return o; };
+    o.speler = id => o.club.spelers.find(s => s.id === id); o.rol = s => C.rolVan(s); o.fitAftrap = s => s.fit; vm.createContext(o); vm.runInContext(["weg", "redenUit", "wegTeken", "lenteFit", "mistAftrap", "valtUit", "vergelijkKaart"].map(f => knip(baas, f)).join("\n"), o); return o; };
   const lijst = h => [...h.matchAll(/data-ruil="(\d+)\|(\w+)"( disabled)?.*?<small>(.*?)<\/small>.*?cb-vglkw">(\d+)<em[^>]*>([+-]?\d+)/g)].map(m => ({ i: +m[1], id: m[2], dicht: !!m[3], tekst: m[4], waard: +m[5], d: +m[6] }));
   const veld = lijst(maak({ veld: true, i: iS }).vergelijkKaart(pl));
   klopt(veld.map(x => x.id).join() === "borre,mings,golovin,moe,kapot", "de volgorde voor de spits klopt niet: " + veld.map(x => x.id));
@@ -60,10 +60,10 @@ const C = globalThis.CLUBBAAS, baas = lees("clubbaas.js"), css = lees("clubbaas.
   const lente = { volgende: straks, tegen: { beker: "kwartfinale van de Lentebeker", tijd: straks - 1e8 } };
   l = lijst(maak({ id: "mings" }, lente).vergelijkKaart(pl)); klopt(l[0].i !== ver2[1], "moeheid telt mee in de Lentebeker: " + JSON.stringify(l));
   schoon(); zet(ver2[1], { kw: 75, geschorst: 1 }); h = maak({ id: "mings" }, lente).vergelijkKaart(pl); klopt(!lijst(h).some(x => x.i === ver2[1]) && !/Eerst zie je|fitheid telt mee/.test(h) && /In de Lentebeker is iedereen fit/.test(h), "een schorsing telt mee in de Lentebeker");
-  bank[2].fit = 5; h = maak({ veld: true, i: iS }, lente).vergelijkKaart(pl); klopt(lijst(h).slice(0, 2).map(x => x.id).join() === "moe,borre" && !/fitheid telt mee/.test(h), "de wissellijst rekent in de Lentebeker met fitheid: " + lijst(h).map(x => x.id));
+  bank[2].fit = 5; h = maak({ veld: true, i: iS }, lente).vergelijkKaart(pl); klopt(lijst(h).slice(0, 3).map(x => x.id).join() === "kapot,moe,borre" && !lijst(h)[0].dicht && !/fitheid telt mee/.test(h), "de wissellijst rekent in de Lentebeker met fitheid: " + lijst(h).map(x => x.id));
   bank[2].fit = 100; schoon();
   const o = maak(null); klopt(o.wegTeken(basis[0]) === "" && /\[blessure\]/.test(o.wegTeken(bank[4])) && /\[geschorst\]/.test(o.wegTeken({ geschorst: 1 })) && /aria-hidden/.test(o.wegTeken({ geschorst: 1 })), "het rondje op het veld klopt niet"); }
-klopt(/\+ wegTeken\(s\) \+/.test(baas) && /\(weg\(s\) \? ', ' \+ redenLang\(s\) : ', fit '/.test(baas) && !/kan niet spelen: '/.test(baas), "het veld toont of leest niet voor wie er niet kan spelen");
+klopt(/\+ wegTeken\(s\) \+/.test(baas) && /\(valtUit\(s\) \? ', ' \+ redenLang\(s\) : ', fit '/.test(baas) && !/kan niet spelen: '/.test(baas), "het veld toont of leest niet voor wie er niet kan spelen");
 klopt(/\.cb-plekweg\{display:none/.test(css) && /@media\(max-width:720px\)\{\.cb-plekweg\{display:grid\}\}/.test(css), "het rondje staat niet alleen op een smal scherm");
 { const u = lees("clubbaas-uitleg.js"); klopt(!/iedereen fit/.test(u) && /niemand moe/.test(u), "Fitheid vooruit zegt nog 'iedereen fit'"); }
 

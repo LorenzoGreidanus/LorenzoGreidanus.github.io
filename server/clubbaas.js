@@ -6973,7 +6973,9 @@ export class Clubbaas extends DurableObject {
       const nuB = Date.now(), klok = { nu: nuB, open: this.openMomenten(nuB).filter(x => x < nuB - 120000), wekker: await this.ctx.storage.getAlarm(), log: (lg.klokLog || []).slice(-12) };
       const gebruik = {}; for (let i = 0; i < 28; i++){ const dg = C.dagVan(nuB - i * 864e5), g = await this.ctx.storage.get("gebruik:" + dg); if (g) gebruik[dg] = g; }
       const wacht = { sleutel: pushOpenbaar(this.env), n: ((await this.ctx.storage.get("beheerpush")) || []).length };
-      return json({ seizoen: lg.seizoen, ronde: lg.ronde, rondes: this.rondes(), extra: lg.extra || [], week: weekVan(C.dagVan(Date.now())), divs, klok, gebruik, wacht, inst: this.instUit(), verleng: verlengNu(Date.now()).map(g => ({ tot: g.tot, clubs: g.namen.length })) });
+      /* voor het draaiboek: wanneer de laatste speelronde van een seizoen was, en de play-offs als die nog komen */
+      const slot = await this.probeer("slot voor beheer", async () => this.slotLaatst(await this.slotdagen())) || 0, po = lg.playoff && !lg.playoff.klaar ? lg.playoff.t : 0;
+      return json({ slot, playoff: po, seizoen: lg.seizoen, ronde: lg.ronde, rondes: this.rondes(), extra: lg.extra || [], week: weekVan(C.dagVan(Date.now())), divs, klok, gebruik, wacht, inst: this.instUit(), verleng: verlengNu(Date.now()).map(g => ({ tot: g.tot, clubs: g.namen.length })) });
     }
     if (p === "/inschrijven"){
       const id = String(o.id || "");

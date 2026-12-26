@@ -186,8 +186,11 @@
      Losse onderdelen met een eigen datum. hypeAan(id) zegt of het zover is, op de server en op de pagina. Beheer bewaart wijzigingen in
      lg.inst.updates.hype, dus ze reizen mee met het updateschema: { uit: 1 } zet alles uit, { trailer: { t } }, { trailer: { aan: 1 } } of
      { trailer: { uit: 1 } } geldt voor een onderdeel. eind: vanaf dan niet meer. kort: de regel op de roadmap (leeg: staat daar niet).
-     na: gaat pas open als dit er is; de datum is dan het vroegste moment. Seizoen 1 kan namelijk al voor 20 februari klaar zijn */
+     na: gaat pas open als dit er is; de datum is dan het vroegste moment. Seizoen 1 kan namelijk al voor 20 februari klaar zijn.
+     los: een nieuw scherm en geen show: alles uit (h.uit) geldt hier niet voor */
   var HYPE = [
+    { id: 'scherm', los: 1, t: Date.UTC(2027, 1, 12, 11), naam: 'Opstelling: het veld bovenaan', kort: '' },
+    { id: 'bord', los: 1, t: Date.UTC(2027, 1, 12, 11), naam: 'Digibord: rustiger', kort: '' },
     { id: 'trailer', t: Date.UTC(2027, 1, 1, 7), naam: 'Trailer', kort: 'De trailer van seizoen 2, met goals van seizoen 1.' },
     { id: 'titel', t: Date.UTC(2027, 0, 31, 23), eind: Date.UTC(2027, 1, 21, 23), naam: 'Titelstrijd in de krant', kort: 'Elke week lees je in de krant wie nog kampioen kan worden.' },
     { id: 'jeugd', t: Date.UTC(2027, 1, 8, 7), naam: 'Eerste blik op de jeugddag', kort: 'Een eerste blik op je vier talenten. Je ziet alleen hun positie.' },
@@ -198,9 +201,11 @@
     { id: 'ronde1', t: Date.UTC(2027, 2, 1, 23), naam: 'Eigen titel bij ronde 1', kort: '' }
   ];
   function hypeT(id){
-    var u = HYPE.filter(function(x){ return x.id === id; })[0], h = UPDATEINST.hype || {}, i = h[id] || {}; if (!u || h.uit) return Infinity;
+    var u = HYPE.filter(function(x){ return x.id === id; })[0], h = UPDATEINST.hype || {}, i = h[id] || {}; if (!u || h.uit && !u.los) return Infinity;
     return i.uit ? Infinity : i.aan ? 0 : i.t > 0 ? i.t : u.t;
   }
+  /* wat er bij een nieuw seizoen met je club gebeurt, precies zoals nieuwSeizoen op de server: voor de indelingsshow, de openingskrant en Zo werkt het */
+  var WISSEL = { houd: 'je munten, je eigen spelers en alles wat je hebt gebouwd en getraind', nieuw: 'de punten, de stand en je seizoensdoel', huur: 'Een speler die je tot het eind van het seizoen huurt, gaat terug naar zijn club.' };
   /* het begin van de n-de speelronde na t */
   function rondeDag(t, n){ for (var i = 0; i < n && i < 80; i++) t = volgendeWedstrijd(t + 60000); return t; }
   /* de dag waarop een onderdeel te zien is. De slotdag en de nieuwe indeling (na) wachten op de laatste speelronde van seizoen 1:
@@ -1252,7 +1257,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, doekAan: doekAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, WISSEL: WISSEL, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, doekAan: doekAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, lokaal: lokaal, LENTE: LENTE, lenteT: lenteT, lenteAan: lenteAan, ELFJAAR: ELFJAAR, elfT: elfT, elfPlan: elfPlan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

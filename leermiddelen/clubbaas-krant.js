@@ -663,13 +663,18 @@
     if (/^(gerucht|column|talent|svw|transfer)$/.test(a.soort)) return plaat(a, '130 40 460 420');
     return a.clubs && s < n ? plaat(a, '0 20 720 440', s < n - 1) : '';
   }
+  /* wat er op het bord te kiezen is, hoogstens acht stukken. De openingskrant van seizoen 2 staat voorop: het draaiboek van de docent verwijst ernaar */
+  function bordKeus(lijst){
+    var orde = { opening: -1, brieven: 0, regel: 1, gerucht: 2, column: 3, verslag: 4, voorbeschouwing: 5 }, plek = function(a){ return orde[a.soort] == null ? 9 : orde[a.soort]; };
+    return (lijst || []).slice().sort(function(p, q){ return plek(p) - plek(q) || q.t - p.t; }).slice(0, 8);
+  }
   function bordTeken(){
     var w = document.getElementById('kkBord'); if (!w || !B) return; var a = B.art, h, ST = ['Voorspellen', 'Lezen', 'Samen antwoorden', 'Praat erover'];
     var kp = function(f){ return '<header><span>Samen lezen</span>' + f + '<button type="button" class="kk-kn kk-rand" data-kbdicht>Sluiten</button></header>'; };
     if (!a){
-      var orde = { brieven: 0, regel: 1, gerucht: 2, column: 3, verslag: 4, voorbeschouwing: 5 }, l = (B.lijst || []).slice().sort(function(p, q){ return (orde[p.soort] == null ? 9 : orde[p.soort]) - (orde[q.soort] == null ? 9 : orde[q.soort]) || q.t - p.t; }).slice(0, 8);
+      var l = bordKeus(B.lijst);
       B.toon = l;
-      h = kp('<span class="kk-bleeg"></span>') + '<main class="kk-bkeus"><h2>Wat lezen we samen?</h2>' + (B.lijst === null ? '<p role="status">De krant wordt gepakt.</p>' : l.length ? l.map(function(x, i){ return '<button type="button" data-kbkies="' + i + '"><span>' + (x.soort === 'verslag' && x.clubs ? e(x.clubs[0].naam + ' tegen ' + x.clubs[1].naam) : /^(brieven|regel|gerucht)$/.test(x.soort) ? e(x.kop) : ea(lab(x))) + '</span><small>' + ea([/^(verslag|brieven|regel|gerucht)$/.test(x.soort) ? lab(x) : '', verklapt(x) ? 'Verklapt een uitslag' : ''].filter(Boolean).join('. ')) + '</small></button>'; }).join('') : '<p>' + ea(B.fout || 'Er is nog geen krant. Die komt na de eerste speelronde.') + '</p>') + '</main><footer><i>Kies een stuk. Zes minuten is genoeg.</i></footer>';
+      h = kp('<span class="kk-bleeg"></span>') + '<main class="kk-bkeus"><h2>Wat lezen we samen?</h2>' + (B.lijst === null ? '<p role="status">De krant wordt gepakt.</p>' : l.length ? l.map(function(x, i){ return '<button type="button" data-kbkies="' + i + '"><span>' + (x.soort === 'verslag' && x.clubs ? e(x.clubs[0].naam + ' tegen ' + x.clubs[1].naam) : /^(opening|brieven|regel|gerucht)$/.test(x.soort) ? e(x.kop) : ea(lab(x))) + '</span><small>' + ea([/^(verslag|opening|brieven|regel|gerucht)$/.test(x.soort) ? lab(x) : '', verklapt(x) ? 'Verklapt een uitslag' : ''].filter(Boolean).join('. ')) + '</small></button>'; }).join('') : '<p>' + ea(B.fout || 'Er is nog geen krant. Die komt na de eerste speelronde.') + '</p>') + '</main><footer><i>Kies een stuk. Zes minuten is genoeg.</i></footer>';
     } else {
       var P = [a.intro].concat(a.tekst || []).filter(Boolean), n = P.length, s = B.s, fase = s === 0 ? 0 : s <= n ? 1 : a.lv && s < n + 3 ? 2 : 3, max = n + (a.lv ? 3 : 1); B.max = max;
       h = kp('<ol class="kk-bst">' + ST.map(function(t, i){ return i === 2 && !a.lv ? '' : '<li' + (i === fase ? ' aria-current="step"' : '') + '>' + t + '</li>'; }).join('') + '</ol>') + '<main>';

@@ -72,3 +72,19 @@
   .cu-lijst li{grid-template-columns:34px minmax(0,1fr) auto 28px;gap:8px}
   .cu-fit li{padding:8px}
 }
+
+/* Opstelling vanaf 12 februari (C.HYPE scherm): het veld past onder de formatie in beeld en de vervangers blijven in beeld */
+.cb-fris .cb-veldvak{margin-top:12px}
+@media (min-width:1200px){.cb-opst3.cb-fris .cb-veldvak.staand{max-width:clamp(400px,calc((100vh - 120px) * .68),560px)}}
+.cb-fris .cb-vergelijk{background-color:var(--kaart);background-image:linear-gradient(rgba(131,165,242,.1),rgba(131,165,242,.1));border-color:#83A5F2}
+/* het veld is iets smaller: alleen de achternaam */
+@media (min-width:1200px) and (max-height:900px){.cb-fris .cb-voluit{display:none}.cb-fris .cb-achter{display:inline}}
+.cb-fris .cb-vgllijst{grid-template-columns:minmax(0,1fr)}
+.cb-fris .cb-vglrij{min-height:48px}
+@media (min-width:901px){.cb-fris > .cb-rechts > .cb-vergelijk{position:sticky;top:80px;z-index:20;box-shadow:0 14px 28px -14px rgba(0,0,0,.5);max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain}}
+@media (max-width:900px){
+.cb-fris .cb-vergelijk{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:46vh;overflow:auto;overscroll-behavior:contain;gap:6px;padding:10px calc(12px + var(--sar,0px)) calc(10px + var(--sab,0px)) calc(12px + var(--sal,0px));border-radius:16px 16px 0 0;border-width:2px 0 0;box-shadow:0 -12px 28px rgba(0,0,0,.35)}
+.cb-fris .cb-vergelijk{background-image:none}
+.cb-fris .cb-vergelijk > .cb-rij{position:sticky;top:-10px;z-index:1;flex-wrap:nowrap;gap:10px;margin:-10px 0 0;padding:6px 0 2px;background:var(--kaart)}
+.cb-fris .cb-vergelijk > .cb-rij > b{flex:1;min-width:0;font-size:.84rem;line-height:1.35}.cb-fris .cb-vglknoppen{flex:none}
+}
