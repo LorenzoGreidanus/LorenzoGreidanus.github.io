@@ -78,7 +78,11 @@
        Lager dan in versie 10, want de beste ploeg krijgt nu ook meer kansen: tien punten beter hoort rond 60 procent te winnen */
     var V11 = { loop: 0.14, inOk: 0.62, diepM: 0.12, tweede: 0.45, tweeS: 0.6, red: 0.4, hoekBlok: 0.8, hoekRed: 0.68, hoekKop: 0.08, xg: 3.95, loopM: 8, diep: 0.07,
       kopVer: 20, kopVrij: 24, uitVrij: 6, oogTot: 13, oogLoop: 45, oogMax: 18, keeVan: 25, keeUit: 5, ver1: 0.09, ver2: 0.012, voor: 0.2, voorKop: 0.12, slotAan: 1.25, slotGelijk: 1.2, zest: [0.8, 0.3],
-      mSchot: 0.1, mKeep: 0.8, mVer: 0.35 };
+      mSchot: 0.1, mKeep: 0.8, mVer: 0.35, trS: 1.15, trV: 0.35, trD: 0.8 };
+    /* (versie 11) de training van een ploeg: ts (schieten) maakt elk eigen schot gevaarlijker, tv (snelheid) laat de veldspelers harder lopen en
+       makkelijker langs een tegenstander en achter de laatste man komen. trS, trV en trD: hoe zwaar dat telt. De server stuurt ze alleen mee
+       bij versie 11; zonder ts en tv verandert er niets */
+    function train(k, w, m){ var p = N11 && vrij.ploeg && vrij.ploeg[k]; return p && p[w] ? macht(p[w], VP[m]) : 1; }
     var vrij = inv.vrij || null, N5 = !!(vrij && (vrij.v || 4) >= 5), N6 = !!(vrij && (vrij.v || 4) >= 6), N7 = !!(vrij && (vrij.v || 4) >= 7), N8 = !!(vrij && (vrij.v || 4) >= 8), N9 = !!(vrij && (vrij.v || 4) >= 9), N10 = !!(vrij && (vrij.v || 4) >= 10), N11 = !!(vrij && (vrij.v || 4) >= 11), VP = vrij ? Object.assign({"schot": 7.5, "xg": 3.9, "mSchot": 0.2, "mBal": 0.33, "mSnel": 0.12, "blok": 0.5, "eind": 0.4, "bal": 0.45, "mKeep": 1.15, "mDuel": 1.1, "duel": 0.5, "duelKans": 0.14, "hoekKop": 0.09, "fout": 0.14, "geel": 0.7, "rood": 0.003, "bless": 0.006, "aan": 0.07, "hoekBlok": 0.3, "hoekRed": 0.2, "lijf": 0.84, "diep": 0.06, "diepVan": 22, "diepMax": 0.7, "mPass": 1.2, "steek": 0.5, "oog": 0.3, "buiten": 0.15, "vol": 0.93, "dicht": 0.75, "dichtM": 9, "pakVan": 20, "pakS": 0, "pakX": 0, "counter": 0.2, "moeSnel": 0.35, "tkf": {"aan": {"stijl": {"verdedigend": 0.661, "aanvallend": 1.185}, "druk": {"laag": 1.066, "hoog": 0.96}, "via": {"vleugels": 1.515, "lang": 0.835}, "linie": {"diep": 0.706, "hoog": 1.086}, "tempo": {"rustig": 1.214, "snel": 1.014}, "breedte": {"smal": 0.937, "breed": 1.074}}, "ver": {"stijl": {"verdedigend": 1.321, "aanvallend": 0.919}, "druk": {"laag": 1.031, "hoog": 0.96}, "via": {"vleugels": 0.885, "lang": 0.964}, "linie": {"diep": 1.376, "hoog": 0.821}, "tempo": {"rustig": 0.979, "snel": 1.061}, "breedte": {"smal": 1.021, "breed": 1.045}}}}, (vrij.v || 4) >= 5 ? V5 : {}, (vrij.v || 4) >= 5 && vrij.V5x ? vrij.V5x : {}, (vrij.v || 4) >= 8 ? V8 : {}, (vrij.v || 4) >= 8 && vrij.V8x ? vrij.V8x : {}, (vrij.v || 4) >= 11 ? V11 : {}, (vrij.v || 4) >= 11 && vrij.V11x ? vrij.V11x : {}, vrij.P || {}) : null, Q = vrij ? vrij.kw : null, Qg = [1, 1], Qv = [0, 0], score = [0, 0], schoten = [0, 0], opDoel = [0, 0], xgS = [0, 0];
     /* per speler: kwaliteit, fitheid en of hij op zijn plek staat. Daaruit volgt elke vijf minuten opnieuw wat hij waard is. */
     var MINDER = 0.86, VS = null, minNu = 0, wisN = [0, 0], tel2 = { geel: [0, 0], rood: [0, 0], bless: [0, 0], pen: [0, 0], vrij: [0, 0], hoek: [0, 0], fout: [0, 0] };
@@ -102,7 +106,7 @@
     var sp = [[], []], alle = [];
     [0, 1].forEach(function(k){ pl[k].forEach(function(q, i){
       var ax = (k ? 100 - q.x : q.x) * 1.05, ay = (k ? 100 - q.y : q.y) * 0.68;
-      var o = { k: k, i: i, pos: q.pos, kee: q.pos === 'KEE', ad: diepte(k, ax), ay: ay, x: ax, y: ay, vx: 0, vy: 0, fx: ri(k), fy: 0, vmax: (8.4 + r() * 1.3) * (vrij ? macht(Q[k][i] / ((Qg[0] + Qg[1]) / 2), VP.mSnel) : 1), weg: false, vast: null, stun: 0, glij: 0, valt: 0, kop: 0, haast: 0.6 };
+      var o = { k: k, i: i, pos: q.pos, kee: q.pos === 'KEE', ad: diepte(k, ax), ay: ay, x: ax, y: ay, vx: 0, vy: 0, fx: ri(k), fy: 0, vmax: (8.4 + r() * 1.3) * (vrij ? macht(Q[k][i] / ((Qg[0] + Qg[1]) / 2), VP.mSnel) : 1) * (q.pos === 'KEE' ? 1 : train(k, 'tv', 'trV')), weg: false, vast: null, stun: 0, glij: 0, valt: 0, kop: 0, haast: 0.6 };
       sp[k][i] = o; alle.push(o);
     }); });
     function kee(k){ for (var i = 0; i < 11; i++) if (sp[k][i].kee) return sp[k][i]; return sp[k][0]; }
@@ -495,7 +499,7 @@
       var pt = { x: doelX - ri(k) * (lijnD * 0.5 + 3), y: klem(T.y + (B / 2 - T.y) * 0.35, 9, B - 9) }, d = afst(h, pt), Tv = klem(d / 21, 0.7, 1.9);
       ev.push({ t: nu, s: 'steek', k: k, i: h.i, naar: T.i });
       if (r() < VP.buiten){ ev.push({ t: nu, s: 'buitenspel', k: k, i: T.i }); ev.push({ t: nu, s: 'verlies', k: k, hoe: 'buitenspel' }); trap(D, { x: D.x, y: D.y }, klem(afst(h, D) / 20, 0.3, 1.4), {}); return true; }
-      if (r() < klem(VP.steek * macht(Q[k][T.i] / Q[o][D.i], VP.mDuel * 0.5) * macht(Q[k][h.i] / Qg[o], VP.mPass) * (T.vmax / D.vmax), 0.1, 0.85)){
+      if (r() < klem(VP.steek * macht(Q[k][T.i] / Q[o][D.i], VP.mDuel * 0.5) * macht(Q[k][h.i] / Qg[o], VP.mPass) * (T.vmax / D.vmax) * train(k, 'tv', 'trD') / train(o, 'tv', 'trD'), 0.1, 0.85)){
         D.stun = 0.5; T.vast = { x: pt.x, y: pt.y, tot: nu + Tv + 0.2, op: nu + Tv, haast: 1.3 };
         trap(T, pt, Tv, { hoog: d > 26 ? 0.5 : 0, na: function(){
           var doelP = { x: doelX, y: B / 2 }, loop = { x: T.x + ri(k) * Math.min(7, Math.max(0, afst(T, doelP) - 11)), y: T.y + (B / 2 - T.y) * 0.3 };
@@ -723,6 +727,7 @@
         xg = klem(fF * (1 - VP.pakX * klem((VP.pakVan - lijnS) / VP.pakVan, 0, 1)) * macht(VP.vol, nBox) * VP.xg * basis * (1 - scheef * 0.55) * (druk < 2.5 ? 0.62 : druk < 4.5 ? 0.82 : 1) * lf * macht(2 * Q[k][h.i] / (Qg[0] + Qg[1]), VP.mSchot) * macht((Qg[0] + Qg[1]) / (2 * Q[o][K.i]), VP.mKeep) * (N11 && opt.in11 ? tkF11(k) : tkF(k, 'aan')) / tkF(o, 'ver') * (N8 ? tegen8(k, o) : 1) / (N9 && tkNu[o].dekking === 'man' ? dek9().ver : 1) * PA(k) / PV(o) * (N5 && VP.mVer ? macht((Qg[0] + Qg[1]) / (2 * Qv[o]), VP.mVer) : 1) * (N5 ? ((h.gl || 0) >= 2 ? 0.5 : (h.gl || 0) === 1 ? 0.8 : 1) : 1), 0.005, 0.85);
         blokP = klem(VP.blok * ((druk < 2.5 ? 0.3 : druk < 4.5 ? 0.16 : 0.06) + nb * 0.09) * macht(qd / Q[k][h.i], 2), 0, 0.7);
       }
+      if (N11 && opt.sh !== 'pen') xg = Math.min(0.85, xg * train(k, 'ts', 'trS'));
       /* (versie 11) een licht slotoffensief: wie achter staat krijgt betere kansen, bij gelijke stand allebei een beetje. Niet bij strafschoppen */
       if (N11 && opt.sh !== 'pen' && (jaag[k] || (slotNu && score[0] === score[1]))) xg = Math.min(0.85, xg * (jaag[k] ? VP.slotAan : VP.slotGelijk));
       schoten[k]++; b.et = null;
@@ -861,7 +866,7 @@
           /* (versie 11) in de eigen zestien tackelt een verdediger voorzichtiger, zeker als zijn ploeg diep staat: daar zijn genoeg mensen om hem heen */
           var zestF = N11 && diepte(d.h.k, d.h.x) > L - 16.5 && Math.abs(d.h.y - B / 2) < 20.15 ? VP.zest[tkNu[d.o.k].linie === 'diep' ? 1 : 0] : 1;
           if (r() < VP.fout * zestF * ta9(d.o.k).fout){ var fd = d.o, fh = d.h; b.duel = null; fd.glij = 0.34; fh.valt = 0.6; fout(fd, fh); return; }
-          if (r() >= klem(VP.duel * ta9(d.o.k).duel * macht(Q[d.o.k][d.o.i] / Q[d.h.k][d.h.i], VP.mDuel), 0.1, 0.93)){ d.o.glij = 0.34; d.o.stun = 0.7; d.o.vast = null; ev.push({ t: nu, s: 'drib', k: d.h.k, i: d.h.i }); b.duel = null; b.tKies = nu + 0.15; return; }
+          if (r() >= klem(VP.duel * ta9(d.o.k).duel * macht(Q[d.o.k][d.o.i] / Q[d.h.k][d.h.i], VP.mDuel) * train(d.o.k, 'tv', 'trD') / train(d.h.k, 'tv', 'trD'), 0.1, 0.93)){ d.o.glij = 0.34; d.o.stun = 0.7; d.o.vast = null; ev.push({ t: nu, s: 'drib', k: d.h.k, i: d.h.i }); b.duel = null; b.tKies = nu + 0.15; return; }
         }
         d.o.glij = 0.34; d.h.valt = 0.6; d.h.stun = 0.55; d.h.vast = null; d.o.vast = null; ev.push({ t: nu, s: 'verlies', k: d.h.k, hoe: 'tackle' }); ev.push({ t: nu, s: 'tackle', k: d.o.k, i: d.o.i });
         var o = d.o; trap(o, { x: o.x, y: o.y }, 0.16, { kort: true }); b.duel = null;

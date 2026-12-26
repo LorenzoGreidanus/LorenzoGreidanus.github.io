@@ -358,7 +358,10 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
   const vormIn = (opties && opties.vorm) || [];
   const kant = [opzet(A, thuisVoordeel || 0, false, vormIn[0]), opzet(B, 0, true, vormIn[1])];
   /* de training telt per linie: keepen voor de keeper, verdedigen achterin, passen op het middenveld, schieten en snelheid voorin */
-  const trF = (z, pos) => pos === "KEE" ? z.b("keepen") : pos === "VER" ? z.b("verdedigen") : pos === "MID" ? z.b("passen") : (z.b("schieten") + z.b("snelheid")) / 2;
+  /* (2.3) vanaf motorversie 11 hebben schieten en snelheid een eigen effect in de motor (ploeg.ts en ploeg.tv): eerder telden ze allebei half, en
+     alleen voor de aanvallers. Daardoor maakten ze bijna geen verschil */
+  const mv = motorVersie();
+  const trF = (z, pos) => pos === "AAN" && mv >= 11 ? 1 : pos === "KEE" ? z.b("keepen") : pos === "VER" ? z.b("verdedigen") : pos === "MID" ? z.b("passen") : (z.b("schieten") + z.b("snelheid")) / 2;
   const af = x => Math.round(x * 10000) / 10000, alg = z => (1 + (z.tv || 0)) * (z.vorm || 1);
   const elf = kant.map(z => z.elf.map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fit), pf: af(s.pf * alg(z) * trF(z, s.pos)) })));
   const bankIn = kant.map(z => z.bank.filter(s => !weg(s)));
@@ -375,7 +378,8 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
   kant.forEach((z, k) => { const w = z.plan; if (!w) return;
     const pw = (w.wissels || []).map(x => ({ m: x.m, i: z.elf.findIndex(s => s.id === x.uit), bi: bankIn[k].findIndex(s => s.id === x.in) })).filter(x => x.i >= 0 && x.bi >= 0 && (z.elf[x.i].pos !== "KEE" || keeperIs(bankIn[k][x.bi]))); if (pw.length) ploeg[k].plan = pw;
     const pp = w.rust && C.PLANNEN.filter(q => q[0] === w.rust.plan)[0]; if (pp) ploeg[k].rust = { als: w.rust.als, tk: Object.assign({}, pp[3]) }; else if (w.rust && w.rust.plan === "eigen") ploeg[k].rust = { als: w.rust.als, tk: C.rustTk(w.rust.tk) }; });
-  const verl = !!(opties && opties.verlenging), mv = motorVersie();
+  const verl = !!(opties && opties.verlenging);
+  if (mv >= 11) kant.forEach((z, k) => { ploeg[k].ts = af(z.b("schieten")); ploeg[k].tv = af(z.b("snelheid")); });
   /* dezelfde invoer geeft dezelfde wedstrijd: is die vooraf al uitgerekend (motorVooraf), dan komt hij uit het geheugen */
   const sleutelTekst = JSON.stringify([mv, zaad, formatie, tactiek, elf, bank, ploeg, verl, kant.map(z => [z.geheim, z.elf.map(s => s.id), z.bank.map(s => s.id)])]);
   const sleutel = C.hash(sleutelTekst) + "." + C.hash("m" + sleutelTekst) + "." + sleutelTekst.length;

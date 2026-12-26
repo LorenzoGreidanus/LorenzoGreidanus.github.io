@@ -143,6 +143,7 @@
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
       ['\uD83C\uDFAC', 'Jouw seizoen', 'Een kort filmpje over je seizoen, met daarna drie rekenvragen over je eigen cijfers. Het staat klaar zodra een seizoen voorbij is.'],
       ['\u2699\uFE0F', 'Gevaarlijker middenveld', 'Middenvelders komen vaker voor het doel en scoren meer.'],
+      ['\u26A1', 'Snelheid en schieten tellen zwaarder', 'Met de training Snelheid komen je spelers vaker langs een tegenstander. Met Schieten heeft elk schot van je ploeg meer kans.'],
       ['\u26BD', 'Echtere aanvallen', 'Bij een hoekschop lopen de koppers mee naar voren. Er komen meer voorzetten en minder goals van ver, en bij een steekbal komt de keeper zijn doel uit.'],
       ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
       ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
@@ -501,8 +502,8 @@
     volgMax: 12                         /* zoveel spelers op je volglijst */
   };
   var TRAINING = [
-    { id: 'snelheid', naam: 'Snelheid', uit: 'sneller bij de bal, sterk over de vleugels' },
-    { id: 'schieten', naam: 'Schieten', uit: 'meer kansen worden goals' },
+    { id: 'snelheid', naam: 'Snelheid', uit: 'sneller bij de bal, sterk over de vleugels', uit11: 'sneller bij de bal, vaker langs je tegenstander' },
+    { id: 'schieten', naam: 'Schieten', uit: 'meer kansen worden goals', uit11: 'elk schot heeft meer kans' },
     { id: 'passen', naam: 'Passen', uit: 'meer balbezit, sterk door het midden' },
     { id: 'verdedigen', naam: 'Verdedigen', uit: 'minder kansen voor de tegenstander' },
     { id: 'keepen', naam: 'Keepen', uit: 'je keeper houdt meer ballen' }

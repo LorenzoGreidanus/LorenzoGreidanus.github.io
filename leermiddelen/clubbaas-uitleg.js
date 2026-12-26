@@ -29,7 +29,10 @@
      thuisvoordeel 4% en 8%: +0,27 +0,53                    3 of 6 spelers op een vreemde plek: 0,32 en 0,58
      drie trainingsniveaus (12%): +0,68                     rood: 1,36 per 90 minuten met een man minder (488 kaarten)
      Een andere motorversie met een andere balans vraagt een nieuwe meting. */
-  var EFFECT = { kw: 0.08, fit: 0.026, tv: 6.2, rood: 1.36 / 90, plek: 0.075 };
+  var EFFECT = { kw: 0.08, fit: 0.026, tv: 6.2, rood: 1.36 / 90, plek: 0.075, snel: 2, schot: 1.9 };
+  /* snel en schot: motorversie 11 rekent de training snelheid en schieten apart (ploeg.tv en ploeg.ts), niet in pf. Een keer 1,2 zo sterk geeft ongeveer
+     0,37 en 0,35 goal (800 wedstrijden per proef, december 2026); het effect loopt met de logaritme */
+  function trainApart(w, k){ var p = (w.sim.motor.v || 4) >= 11 && w.sim.motor.ploeg || [], q = p[k] || {}; return EFFECT.snel * Math.log(q.tv > 0 ? q.tv : 1) + EFFECT.schot * Math.log(q.ts > 0 ? q.ts : 1); }
   var REGEL = [
     /* [wat er gebeurde, effect in goals] in dezelfde volgorde als C.TEGEN. Gemeten door dezelfde
        wedstrijden met en zonder de regel te spelen; het effect is klein, dus deze oorzaak staat zelden bovenaan */
@@ -86,7 +89,7 @@
       var sk = dv < 0 ? A.scheef : B.scheef;
       if (sk) erbij('plek', dv, (dv < 0 ? 'Bij ' + wij : 'Bij ' + zij) + ' stond' + (sk === 1 ? '' : 'en') + ' <b>' + sk + (sk === 1 ? ' speler' : ' spelers') + '</b> niet op de eigen plek.', dv < 0 ? 'Kies bij Opstelling voor Beste elf: dan staat iedereen in zijn eigen linie.' : 'Houd jullie eigen spelers ook in hun eigen linie.');
     }
-    var pt = (A.tr / B.tr - 1);
+    var pt = (A.tr / B.tr - 1) + (trainApart(w, k) - trainApart(w, o)) / (70 * EFFECT.kw);
     erbij('training', pt * 70 * EFFECT.kw, 'Training: ' + wij + (ww ? ' waren' : ' was') + ' daardoor <b>' + Math.max(1, Math.round(Math.abs(pt) * 100)) + '% ' + (pt < 0 ? 'zwakker' : 'sterker') + '</b> dan ' + zij + '.', pt < 0 ? 'Zet bij Team, Bouwen altijd een training aan, het liefst voor je zwakste linie.' : 'Houd de training bezig, dan blijft dat zo.');
     var pv = (((sim.vorm || [])[k] || 1) / ((sim.vorm || [])[o] || 1) - 1);
     erbij('vorm', pv * 70 * EFFECT.kw, 'Vorm door de laatste uitslagen: <b>' + Math.max(1, Math.round(Math.abs(pv) * 100)) + '% ' + (pv < 0 ? 'zwakker' : 'sterker') + '</b> dan ' + zij + '.', pv < 0 ? 'Elke zege helpt de vorm weer omhoog.' : 'Win de volgende ook, dan blijft de vorm goed.');

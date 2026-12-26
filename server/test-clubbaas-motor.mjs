@@ -108,6 +108,25 @@ if (anders === MOTOR){
   else klopt(false, "speelMotor heeft voor versie " + v + " nog geen kenmerk: draai een keer met --nieuw");
   console.log("speelMotor: twee keer dezelfde invoer nagespeeld (" + sec() + ")");
 
+  /* ---------- de training snelheid en schieten (versie 11): de vorige versies merken er niets van, en versie 11 wel ---------- */
+  if (!alleen){
+    const S = await import("./clubbaas.js"), w0 = MOTOR.wedstrijd, tr = (s, t) => ({ tr: { snelheid: s, schieten: t, passen: 2, verdedigen: 2, keepen: 2 } });
+    const oud = speelMotor(A(), B(), 77, 0.04, {}); klopt(!("ts" in oud.motor.ploeg[0]) && !("tv" in oud.motor.ploeg[0]), "seizoen 1 stuurt de training snelheid en schieten apart mee");
+    const v10 = o => netjes(MOTOR.wedstrijd(Object.assign(invoer(1), { C, v: 10, ploeg: [o, {}] })).MO.ev), v11 = o => netjes(MOTOR.wedstrijd(Object.assign(invoer(1), { C, v: 11, ploeg: [o, {}] })).MO.ev);
+    klopt(v10({}) === v10({ ts: 1.4, tv: 1.4 }), "versie 10 speelt anders door ts en tv"); klopt(v11({}) === v11({ ts: 1, tv: 1 }) && v11({}) !== v11({ ts: 1.4 }) && v11({}) !== v11({ tv: 1.4 }), "versie 11 doet niets of te veel met ts en tv");
+    const upd = C.updateAan; C.updateAan = () => true; S.testSeizoen(2);
+    try {
+      const x = speelMotor(A(), B(), 77, 0.04, {}); klopt(x.motor.v === NIEUWST && x.motor.ploeg.every(p => p.ts > 0 && p.tv > 0), "seizoen 2 stuurt snelheid en schieten niet mee");
+      const na = w0({ C, formatie: x.formatie, tk: x.tactiek, zaad: x.motor.zaad, elf: x.elf, bank: x.bank, clubs: ["a", "b"], ploeg: x.motor.ploeg, verlenging: x.motor.verl, v: x.motor.v });
+      klopt(na.MO.score.join() === x.score.join(), "de herhaling speelt in seizoen 2 een andere wedstrijd");
+      /* gemeten over 400 wedstrijden, niveau 12 tegen 1: 53% winst en 23% verlies; bij gelijke ploegen allebei ongeveer 36% */
+      if (!heeft("--vast") && !heeft("--nieuw")) for (const [naam, t] of [["snelheid", tr(12, 2)], ["schieten", tr(2, 12)]]){
+        let win = 0, verlies = 0; for (let i = 0; i < 100; i++){ const k = i % 2, s = club("Snel", "4-3-3", 70, 2500 + i, t), z = club("Gewoon", "4-3-3", 70, 2900 + i), u = speelMotor(k ? z : s, k ? s : z, C.hash("tr:" + i), 0).score, d = u[k] - u[1 - k]; if (d > 0) win++; else if (d < 0) verlies++; }
+        klopt(win >= verlies + 5, "training " + naam + " op niveau 12 helpt niet genoeg: " + win + " gewonnen, " + verlies + " verloren van de 100"); console.log("training " + naam + " op niveau 12: " + win + " gewonnen, " + verlies + " verloren van de 100 (" + sec() + ")");
+      }
+    } finally { C.updateAan = upd; S.testSeizoen(1); }
+  }
+
   /* ---------- 4. de balans ---------- */
   if (!heeft("--vast") && !heeft("--nieuw")){
     /* over vier andere reeksen (1320 wedstrijden, versie 10) was het gemiddelde 2,76 goals en 30% gelijk; bij 300 wedstrijden is de
