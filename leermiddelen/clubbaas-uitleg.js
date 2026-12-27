@@ -36,7 +36,7 @@
   var REGEL = [
     /* [wat er gebeurde, effect in goals] in dezelfde volgorde als C.TEGEN. Gemeten door dezelfde
        wedstrijden met en zonder de regel te spelen; het effect is klein, dus deze oorzaak staat zelden bovenaan */
-    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06], ['om de diepe linie heen', 0.1]
+    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06], ['om de diepe linie heen', 0.2], ['na een balverovering met hoge druk', 0.15]
   ];
   var GRENS = 0.1;   /* wat minder dan een tiende goal scheelt, noemen we niet */
   function thuisV(w){ return w.vriend ? 0 : R.thuisVoordeel((w.thuis && w.thuis.stadion) || 1); }

@@ -147,7 +147,8 @@
       ['\u26BD', 'Echtere aanvallen', 'Bij een hoekschop lopen de koppers mee naar voren. Er komen meer voorzetten en minder goals van ver, en bij een steekbal komt de keeper zijn doel uit.'],
       ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
       ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
-      ['\uD83E\uDDE9', 'Balbezit helpt tegen een muur', 'Rustig rondspelen is nu een goede keuze tegen een ploeg die diep staat, zoals Counteren of Bus parkeren.']] },
+      ['\uD83E\uDDE9', 'Elk plan heeft een zwakke plek', 'Vol gas is sterk tegen In balans en Balbezit. Counteren en Bus parkeren zijn sterk tegen Vol gas. En Balbezit is sterk tegen Counteren en Bus parkeren.'],
+      ['\uD83E\uDD1D', 'Eerlijkere hulp', 'Loopt je club achter? Dan telt je training nu ook mee. Je krijgt korting op de markt en je zwakste speler groeit door goede antwoorden.']] },
     { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Het Elftal van het jaar, tussenstappen bij je seizoensdoel en een clubboek om te bewaren.', punten: [
       ['\uD83C\uDFC5', 'Elftal van het jaar', 'In juni stem je op de beste spelers van alle divisies. De elf winnaars zie je samen op het digibord.'],
       ['\uD83E\uDDED', 'Tussenstappen', 'Bij je seizoensdoel horen drie stappen met munten. Wat je haalt, raak je niet meer kwijt.'],
@@ -474,6 +475,12 @@
     /* inhaalgroei en marktkorting voor een club waarvan de elf zoveel onder het gemiddelde van de klasgenoten in de divisie zit:
        elke inhaalPer goede antwoorden een punt erbij voor de zwakste basisspeler (tot dat gemiddelde), en korting op de markt */
     achterstand: 3, inhaalPer: 8, marktKorting: 0.25,
+    /* vanaf seizoen 2 telt ook de training mee, en niet meer de elf die toevallig opgesteld staat maar de beste elf van de selectie: een
+       trainingsniveau (gemiddeld over de vijf trainingen) is evenveel waard als trainTelt punten kwaliteit */
+    trainTelt: 3,
+    /* het startpakket: wie vanaf dit seizoen met een club begint, krijgt spelers en trainingen op het niveau van de laagste divisie, met de elf
+       onder punten lager. Seizoen 4 is het begin van schooljaar 2027-2028. Nooit beter dan kwMax en trMax */
+    startPakket: { vanaf: 4, onder: 2, kwMax: 70, trMax: 5 },
     /* instaphulp voor een club die begint als zijn divisie al instapVanaf rondes gespeeld heeft: munten per gemiste ronde
        (hoogstens instapMax) en instapDagen dagen lang inhaalgroei per instapPer goede antwoorden in plaats van inhaalPer */
     instapVanaf: 3, instapPerRonde: 30, instapMax: 600, instapDagen: 7, instapPer: 4,
@@ -579,11 +586,11 @@
     return uit;
   }
   var TACTIEK = {
-    stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou. Sterk om te counteren tegen een ploeg die hoog druk zet.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
-    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers worden minder moe, tijdens en na de wedstrijd.'], ['midden', 'Midden', 'Een gewone druk: je spelers zijn na de wedstrijd een beetje moe.'], ['hoog', 'Hoog', 'Vaker de bal terug en de tegenstander scoort minder, maar je spelers raken sneller moe (ook al tijdens de wedstrijd) en krijgen veel meer kaarten. Zwak tegen een verdedigende of rustige ploeg.']] },
-    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'De kortste weg naar het doel. Sterk tegen een brede ploeg, zwak tegen een diepe linie.'], ['vleugels', 'Vleugels', 'Minder schoten, maar grotere kansen. Sterk tegen een smalle ploeg en achter een hoge linie.'], ['lang', 'Lange bal', 'Meer schoten en minder balbezit. Sterk achter een hoge linie.']] },
+    stijl: { naam: 'Speelstijl', keuzes: [['verdedigend', 'Verdedigend', 'Minder kansen tegen, maar ook minder kansen voor jou. Sterk om te counteren tegen een ploeg die hoog druk zet.', 'Minder kansen tegen, maar ook minder kansen voor jou. Samen met lange ballen counter je een ploeg die hoog druk zet.'], ['gebalanceerd', 'Gebalanceerd', 'Even veel aandacht voor aanvallen en verdedigen.'], ['aanvallend', 'Aanvallend', 'Meer kansen voor jou, maar achterin staat het open.']] },
+    druk: { naam: 'Druk zetten', keuzes: [['laag', 'Laag', 'Spaart energie: je spelers worden minder moe, tijdens en na de wedstrijd.'], ['midden', 'Midden', 'Een gewone druk: je spelers zijn na de wedstrijd een beetje moe.'], ['hoog', 'Hoog', 'Vaker de bal terug en de tegenstander scoort minder, maar je spelers raken sneller moe (ook al tijdens de wedstrijd) en krijgen veel meer kaarten. Zwak tegen een verdedigende of rustige ploeg.', 'Vaker de bal terug, vooral tegen een ploeg die door het midden opbouwt. Maar je spelers raken sneller moe (ook al tijdens de wedstrijd) en krijgen veel meer kaarten. Zwak tegen een verdedigende ploeg die countert.']] },
+    via: { naam: 'Aanvallen via', keuzes: [['midden', 'Midden', 'De kortste weg naar het doel. Sterk tegen een brede ploeg, zwak tegen een diepe linie.', 'De kortste weg naar het doel. Sterk tegen een brede ploeg, zwak tegen een diepe linie en tegen hoge druk.'], ['vleugels', 'Vleugels', 'Minder schoten, maar grotere kansen. Sterk tegen een smalle ploeg en achter een hoge linie.'], ['lang', 'Lange bal', 'Meer schoten en minder balbezit. Sterk achter een hoge linie.']] },
     linie: { naam: 'Verdedigingslinie', keuzes: [['diep', 'Diep', 'Minder grote kansen tegen: de tegenstander schiet vaker, maar van ver. Sterk tegen aanvallen door het midden.'], ['midden', 'Midden', 'Tussen diep en hoog in: niet extra stevig, niet extra open.'], ['hoog', 'Hoog', 'De tegenstander komt minder vaak tot een schot, maar lange ballen en vleugelaanvallen gaan achter je langs.']] },
-    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit, minder kansen voor allebei en je spelers worden minder moe. Sterk tegen een ploeg die hoog druk zet.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer kansen voor allebei en minder balbezit. Je spelers worden veel moeier, ook voor de volgende wedstrijd.']] },
+    tempo: { naam: 'Tempo', keuzes: [['rustig', 'Rustig', 'Meer balbezit, minder kansen voor allebei en je spelers worden minder moe. Sterk tegen een ploeg die hoog druk zet.', 'Meer balbezit, minder kansen voor allebei en je spelers worden minder moe. Sterk tegen een ploeg met een diepe linie.'], ['normaal', 'Normaal', 'Een gewoon tempo: niet extra moe en niet extra balverlies.'], ['snel', 'Snel', 'Meer kansen voor allebei en minder balbezit. Je spelers worden veel moeier, ook voor de volgende wedstrijd.']] },
     breedte: { naam: 'Breedte', keuzes: [['smal', 'Smal', 'Compact: minder kansen voor allebei, maar de vleugels liggen open.'], ['normaal', 'Normaal', 'Een gewone breedte: de vleugels en het midden zijn allebei redelijk gedekt.'], ['breed', 'Breed', 'Je staat ruim: de tegenstander krijgt meer kansen, vooral door het midden.']] },
     planB: { naam: 'Plan B na een uur', keuzes: [['geen', 'Geen', 'Je speelt de hele wedstrijd zoals je hebt gekozen.'], ['aanvallen', 'Bij achterstand aanvallen', 'Sta je na een uur achter, dan gaat je ploeg vol in de aanval: meer kansen voor jou, maar ook meer ruimte voor de tegenstander en moeiere spelers.'], ['verdedigen', 'Bij voorsprong verdedigen', 'Sta je na een uur voor, dan trekt je ploeg zich terug: de tegenstander krijgt minder kansen, maar jij ook.'], ['beide', 'Allebei', 'Achter: aanvallen. Voor: verdedigen.']] },
     wissels: { naam: 'Wisselbeleid', keuzes: [['geen', 'Geen', 'Niemand wordt gewisseld.'], ['normaal', 'Normaal', 'Na een uur de twee moeiste spelers eruit, als ze moe zijn en er een goede invaller in hun linie op de bank zit.'], ['vroeg', 'Vroeg', 'Al na 55 minuten tot drie wissels.'], ['vijf', 'Vijf wissels', 'Na 60 en 75 minuten verse benen, tot vijf wissels. Een invaller is vers en speelt daardoor iets beter: sterk met een goede bank.']] },
@@ -591,6 +598,8 @@
     dekking: { naam: 'Dekking', keuzes: [['zone', 'Zone', 'Elke speler bewaakt zijn eigen stuk veld. Kost geen extra kracht.'], ['man', 'Mandekking', 'Elke speler volgt zijn eigen tegenstander: meer duels en minder kansen tegen, maar je spelers worden sneller moe.']] },
     tackelen: { naam: 'Tackelen', keuzes: [['voorzichtig', 'Voorzichtig', 'Weinig overtredingen en kaarten, maar je wint minder duels.'], ['normaal', 'Normaal', 'Gewoon duelleren.'], ['hard', 'Hard', 'Je wint meer duels, maar maakt meer overtredingen: meer vrije trappen tegen en meer kaarten.']] }
   };
+  /* de uitleg bij een keuze. Vanaf motorversie 11 heeft een keuze soms een andere uitleg (het vierde stuk) */
+  function keuzeTekst(q, v){ return (v || 0) >= 11 && q[3] || q[2]; }
   function tactiek(t){
     t = t || {};
     var uit = {}, standaard = { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal', planB: 'geen', wissels: 'normaal', dekking: 'zone', tackelen: 'normaal' };
@@ -616,19 +625,21 @@
     { a: { stijl: ['verdedigend'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je countert)', dZwak: 'een verdedigende ploeg die countert', na: 'de counter op de hoge druk' },
     { a: { via: ['vleugels'] }, d: { breedte: ['smal'] }, f: 1.08, aSterk: 'een smalle ploeg', dZwak: 'aanvallen via de vleugels', na: 'via de open vleugels' },
     { a: { via: ['midden'] }, d: { breedte: ['breed'] }, f: 1.06, aSterk: 'een brede ploeg', dZwak: 'aanvallen door het midden', na: 'door het open midden' },
-    { a: { tempo: ['rustig'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je speelt er rustig onderuit)', dZwak: 'een ploeg die rustig rondspeelt', na: 'rustig onder de hoge druk uit' },
-    /* v: deze regel telt pas vanaf die motorversie. Alleen wie een versie meegeeft, krijgt hem te zien */
-    { v: 11, a: { tempo: ['rustig'] }, d: { linie: ['diep'] }, f: 1.16, aSterk: 'een diepe linie (je speelt ze uit elkaar)', dZwak: 'een ploeg die rustig rondspeelt', na: 'geduldig om de diepe linie heen' }
+    { tot: 10, a: { tempo: ['rustig'] }, d: { druk: ['hoog'] }, f: 1.1, aSterk: 'hoge druk (je speelt er rustig onderuit)', dZwak: 'een ploeg die rustig rondspeelt', na: 'rustig onder de hoge druk uit' },
+    /* v: deze regel telt pas vanaf die motorversie. Alleen wie een versie meegeeft, krijgt hem te zien. tot: de laatste motorversie waarin een regel telt */
+    { v: 11, a: { tempo: ['rustig'] }, d: { linie: ['diep'] }, f: 1.24, aSterk: 'een diepe linie (je speelt ze uit elkaar)', dZwak: 'een ploeg die rustig rondspeelt', na: 'geduldig om de diepe linie heen' },
+    { v: 11, a: { druk: ['hoog'] }, d: { via: ['midden'] }, f: 1.14, aSterk: 'een ploeg die door het midden opbouwt', dZwak: 'hoge druk', na: 'na een balverovering met hoge druk' }
   ];
+  function geldt(x, v){ return !(x.v > (v || 0)) && !(x.tot < (v || 0)); }
   function past(eis, tk){ return Object.keys(eis).every(function(k){ return eis[k].indexOf(tk[k]) >= 0; }); }
   /* welke regels gelden als a aanvalt tegen d, en hoe zwaar dat samen telt */
-  function tegenRegels(a, d, v){ return TEGEN.filter(function(x){ return !(x.v > (v || 0)) && past(x.a, a) && past(x.d, d); }); }
+  function tegenRegels(a, d, v){ return TEGEN.filter(function(x){ return geldt(x, v) && past(x.a, a) && past(x.d, d); }); }
   function tegenFactor(a, d, v){ return tegenRegels(a, d, v).reduce(function(f, x){ return f * x.f; }, 1); }
   /* waar een keuze sterk en zwak tegen is, voor bij de uitleg */
   function tegenOver(k, w, v){
     var sterk = [], zwak = [];
     TEGEN.forEach(function(x){
-      if (x.v > (v || 0)) return;
+      if (!geldt(x, v)) return;
       if (x.a[k] && x.a[k].indexOf(w) >= 0){ if (x.aSterk) sterk.push(x.aSterk); if (x.aZwak) zwak.push(x.aZwak); }
       if (x.d[k] && x.d[k].indexOf(w) >= 0){ if (x.dSterk) sterk.push(x.dSterk); if (x.dZwak) zwak.push(x.dZwak); }
     });
@@ -674,14 +685,16 @@
   }
   /* kant-en-klare plannen: alles in een klik, daarna kun je nog zelf schuiven */
   var PLANNEN = [
-    ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' }],
+    ['balans', 'In balans', 'Geen uitschieters. Een goed begin als je de tegenstander niet kent.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'normaal', breedte: 'normaal' },
+      'Geen uitschieters. Een goed begin als je de tegenstander niet kent. Zwak tegen Vol gas. Tegen de andere plannen ben je ongeveer even sterk.'],
     ['bus', 'Bus parkeren', 'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1.', { stijl: 'verdedigend', druk: 'laag', via: 'lang', linie: 'diep', tempo: 'rustig', breedte: 'smal' },
-      'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1. Pas op voor Balbezit.'],
+      'Achterin dicht en weinig risico. Handig tegen een veel sterkere club of om een voorsprong vast te houden. Past goed bij 5-4-1. Sterk tegen Vol gas. Zwak tegen Balbezit.'],
     ['counter', 'Counteren', 'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas.', { stijl: 'verdedigend', druk: 'midden', via: 'lang', linie: 'diep', tempo: 'snel', breedte: 'normaal' },
-      'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas. Een ploeg die rustig rondspeelt, vindt wel gaten.'],
+      'Laat ze komen en sla snel toe met lange ballen. Sterk tegen een ploeg met een hoge linie of hoge druk, zoals Vol gas. Zwak tegen Balbezit: een ploeg die rustig rondspeelt, vindt wel gaten.'],
     ['bezit', 'Balbezit', 'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Zwak tegen Vol gas.', { stijl: 'gebalanceerd', druk: 'midden', via: 'midden', linie: 'midden', tempo: 'rustig', breedte: 'normaal' },
       'Rustig rondspelen: weinig kansen over en weer en je spelers blijven fris. Een goede keuze tegen een ploeg die diep staat, zoals Counteren of Bus parkeren. Zwak tegen Vol gas.'],
-    ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' }]
+    ['volgas', 'Vol gas', 'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen een ploeg in balans, kwetsbaar voor de counter.', { stijl: 'aanvallend', druk: 'hoog', via: 'vleugels', linie: 'hoog', tempo: 'snel', breedte: 'breed' },
+      'Veel kansen, maar je staat open, je spelers worden moe en je krijgt meer kaarten. Sterk tegen In balans en Balbezit. Zwak tegen Counteren en Bus parkeren.']
   ];
   /* de uitleg bij een plan. Vanaf motorversie 11 heeft een plan soms een andere uitleg (het vijfde stuk) */
   function planTekst(p, v){ return (v || 0) >= 11 && p[4] || p[2]; }
@@ -808,6 +821,22 @@
     var r = rng(hash(zaad)); bezet = bezet || {};
     return START.map(function(x, i){ return speler(zaad + ':' + x[0] + i, x[0], (basis || 56) + (x[1] ? 4 : -2) + Math.round((r() - 0.5) * 8), bezet); });
   }
+  /* de gemiddelde kwaliteit van de beste elf die in deze selectie zit: in de formatie die het best past, zonder te kijken naar fitheid, blessures of
+     wie er opgesteld staat. Wie buiten zijn linie moet spelen, telt voor 80 procent */
+  function krachtElf(spelers){
+    var per = { KEE: [], VER: [], MID: [], AAN: [] }, best = 0;
+    (spelers || []).forEach(function(s){ (per[ROLLEN[rolVan(s)][1]] || per.MID).push(s.kw || 0); });
+    Object.keys(per).forEach(function(k){ per[k].sort(function(a, b){ return b - a; }); });
+    Object.keys(FORMATIES).forEach(function(f){
+      var som = per.KEE[0] || 0, n = 1, rest = [];
+      ['VER', 'MID', 'AAN'].forEach(function(k, i){ var hoeveel = FORMATIES[f][i]; per[k].forEach(function(kw, j){ if (j < hoeveel){ som += kw; n++; } else rest.push(kw); }); });
+      rest.sort(function(a, b){ return b - a; }).slice(0, 11 - n).forEach(function(kw){ som += kw * 0.8; });
+      best = Math.max(best, som / 11);
+    });
+    return best;
+  }
+  /* hoe sterk een hele club is, in punten kwaliteit: de beste elf en de training samen. trGem: het gemiddelde niveau van de vijf trainingen */
+  function clubKracht(spelers, trGem){ return krachtElf(spelers) + REGELS.trainTelt * (Math.max(1, trGem || 1) - 1); }
   /* (v722) boven de 80 loopt de waarde steil op (85 is ruim 1.000, 90 bijna 2.500): een topspeler is iets om voor te sparen.
      Tot en met 80 is er niets veranderd. */
   function waarde(kw){ var top = Math.max(0, kw - 80); return Math.max(40, Math.round((Math.pow(Math.max(0, kw - 40), 1.6) * 1.2 + 40 + 18 * top * top) / 10) * 10); }
@@ -1251,7 +1280,7 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
+  g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, keuzeTekst: keuzeTekst, krachtElf: krachtElf, clubKracht: clubKracht, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, patroonSvg: patroonSvg, symboolSvg: symboolSvg, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,

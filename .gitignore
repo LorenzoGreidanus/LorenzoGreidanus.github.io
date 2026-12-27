@@ -9,3 +9,7 @@ skills-lock.json
 _*.js
 _*.html
 .dev.vars
+brag-output-*/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

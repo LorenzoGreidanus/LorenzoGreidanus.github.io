@@ -707,6 +707,7 @@
     if (n.s === 'voorspeld') return '<li>Voorspellingen ronde ' + n.ronde + ': ' + n.goed + ' van de ' + n.van + ' goed. +' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'jeugd') return '<li>Uit je jeugdopleiding: ' + n.namen.map(esc).join(' en ') + ' ' + (n.namen.length === 1 ? 'komt' : 'komen') + ' bij de selectie. Laat ze spelen en beantwoord vragen goed, dan worden ze beter.</li>';
     if (n.s === 'instap') return '<li>Je stapt later in: je divisie speelde al ' + n.rondes + ' rondes. Daarom krijg je ' + munt(n.munten) + ' munten extra, en groeit je zwakste basisspeler de eerste ' + n.dagen + ' dagen twee keer zo snel door goede antwoorden.</li>';
+    if (n.s === 'startpakket') return '<li>Je startpakket: de andere clubs speelden al langer. Daarom begin jij met een elftal van gemiddeld kwaliteit ' + n.kw + (n.tr > 1 ? ', en met al je trainingen op niveau ' + n.tr : '') + '. Zo kun je meteen meedoen.</li>';
     if (n.s === 'inhaal') return '<li>Inhaalgroei: door je goede antwoorden groeit ' + esc(n.naam) + ' naar kwaliteit ' + n.kw + '.</li>';
     if (n.s === 'talent') return '<li>' + (n.vraag ? 'Door je goede antwoorden groeit talent ' : 'Talent ') + esc(n.naam) + (n.klaar ? (n.vraag ? ' verder. Hij is nu uitgegroeid tot kwaliteit ' : ' is uitgegroeid tot kwaliteit ') + n.kw + '.' : (n.vraag ? '' : ' groeit') + ': nu kwaliteit ' + n.kw + '.') + '</li>';
     if (n.s === 'aanvul') return '<li>Aangevuld: je krijgt ' + munt(n.munten) + ' munten, omdat je ' + (n.dagen === 1 ? 'een dag' : n.dagen + ' dagen') + ' minder dan ' + R.dagMinimum + ' munten verdiende met vragen. Zo raak je niet ver achter.</li>';
@@ -2488,7 +2489,7 @@
     /* (v764) drie kolommen. Links: de tactiek als keuzelijsten. Rechts: tegenstander, wedstrijdplan en wat nu meetelt. */
     function tkGroep(t){ return '<p class="cb-tkgroep">' + t + '</p>'; }
     function kiesRij(k, zonder){
-      var g = C.TACTIEK[k], nu2 = set[k], uitleg = (g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0])[2];
+      var g = C.TACTIEK[k], nu2 = set[k], uitleg = C.keuzeTekst(g.keuzes.filter(function(x){ return x[0] === nu2; })[0] || g.keuzes[0], C.motorNu());
       return '<div class="cb-tkrij' + (k === tkLaatst ? ' toon' : '') + '"><label><span>' + ({ linie: 'Linie', druk: 'Druk', via: 'Route' }[k] || g.naam) + '</span><select data-tks="' + k + '">' + g.keuzes.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === nu2 ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + uitleg + '</span>' + (zonder ? '' : sterkZwak(k, nu2)) + '</div>';
     }
     var effSamen = '';
@@ -2743,11 +2744,13 @@
     var r = club.scoutRapport && tg && club.scoutRapport.tegen === tg.naam ? club.scoutRapport : null;
     if (!tg || tg.vrij || !r) return '';
     var t = {}, tips = []; r.items.forEach(function(x){ t[x.k] = x.w; });
-    if (t.druk === 'hoog') tips.push('zij zetten hoog druk: met <b>verdedigend</b> spelen counter je ze');
+    var hoog11 = t.druk === 'hoog' && C.motorNu() >= 11;
+    if (hoog11) tips.push('zij zetten hoog druk: ga niet door het midden, maar speel <b>lange ballen</b> of via <b>de vleugels</b>');
+    else if (t.druk === 'hoog') tips.push('zij zetten hoog druk: met <b>verdedigend</b> spelen counter je ze');
     if (t.linie === 'hoog') tips.push('hun verdediging staat hoog: <b>lange ballen</b> of <b>de vleugels</b> gaan erachter langs');
     if (t.linie === 'diep') tips.push(C.motorNu() >= 11 ? 'zij staan diep voor hun doel: speel in een <b>rustig tempo</b> rond en zoek de vleugels, dan vallen er gaten' : 'zij staan diep voor hun doel: <b>door het midden</b> kom je er moeilijk door, kies de vleugels');
     if (t.breedte === 'smal') tips.push('zij spelen smal: <b>de vleugels</b> liggen open');
-    if (t.breedte === 'breed') tips.push('zij spelen breed: <b>door het midden</b> ligt het hart open');
+    if (t.breedte === 'breed' && !hoog11) tips.push('zij spelen breed: <b>door het midden</b> ligt het hart open');
     if (t.stijl === 'aanvallend') tips.push('zij spelen aanvallend: een <b>diepe linie</b> en de counter kunnen pijn doen');
     if (t.via === 'lang') tips.push('zij spelen veel lange ballen: met een <b>hoge linie</b> loop je risico');
     var tw = tipWijziging(tg);
@@ -2760,8 +2763,10 @@
     if (!tg || tg.vrij || !r || !opst) return null;
     var t = {}, set = opst.bewerk === 'uit' && opst.tactiekUit ? opst.tactiekUit : opst.tactiek, w = {};
     r.items.forEach(function(x){ t[x.k] = x.w; });
-    if (t.druk === 'hoog') w.stijl = 'verdedigend';
-    var via = t.linie === 'hoog' ? (set.via === 'vleugels' || t.breedte === 'smal' ? 'vleugels' : 'lang') : (t.linie === 'diep' || t.breedte === 'smal') ? 'vleugels' : t.breedte === 'breed' ? 'midden' : null;
+    /* vanaf motorversie 11 helpt verdedigend spelen alleen niet genoeg tegen hoge druk: niet door het midden opbouwen wel */
+    var hoog11 = t.druk === 'hoog' && C.motorNu() >= 11;
+    if (t.druk === 'hoog' && !hoog11) w.stijl = 'verdedigend';
+    var via = t.linie === 'hoog' ? (set.via === 'vleugels' || t.breedte === 'smal' ? 'vleugels' : 'lang') : (t.linie === 'diep' || t.breedte === 'smal') ? 'vleugels' : hoog11 ? (set.via === 'vleugels' ? 'vleugels' : 'lang') : t.breedte === 'breed' ? 'midden' : null;
     if (via) w.via = via;
     if (t.linie === 'diep' && C.motorNu() >= 11) w.tempo = 'rustig';
     if (t.stijl === 'aanvallend') w.linie = 'diep';
@@ -3141,8 +3146,9 @@
       if (a.stijl === 'verdedigend' && d.druk === 'hoog') uit.push(n + ' liet ' + m + ' komen en counterde op hun hoge druk' + (m8 ? '.' : '') + staart(1.1, ': ' + procent(1.1) + ' kans op een schot per aanval.'));
       if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open' + (m8 ? '.' : '') + staart(1.08, ': ' + procent(1.08) + ' kans op een schot per aanval.'));
       if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + (m8 ? '.' : '') + staart(1.06, ': ' + procent(1.06) + ' kans op een schot per aanval.'));
-      if (m8 && a.tempo === 'rustig' && d.druk === 'hoog') uit.push(n + ' speelde rustig onder de hoge druk van ' + m + ' uit. Dat gaf grotere kansen.');
+      if (m8 && !(sim.motor.v >= 11) && a.tempo === 'rustig' && d.druk === 'hoog') uit.push(n + ' speelde rustig onder de hoge druk van ' + m + ' uit. Dat gaf grotere kansen.');
       if (motorW && sim.motor.v >= 11 && a.tempo === 'rustig' && d.linie === 'diep') uit.push(n + ' speelde geduldig rond tegen de diepe linie van ' + m + '. Dat gaf grotere kansen.');
+      if (motorW && sim.motor.v >= 11 && a.druk === 'hoog' && d.via === 'midden') uit.push(n + ' zette hoog druk toen ' + m + ' door het midden opbouwde. Dat gaf grotere kansen.');
     });
     sim.momenten.forEach(function(x){
       if (x.s === 'rood') uit.push(esc(x.naam) + ' (' + esc(nm[x.k]) + ') kreeg in minuut ' + x.m + ' rood; daarna speelde ' + esc(nm[x.k]) + ' met tien.');
@@ -3938,7 +3944,7 @@
         ['Competitie', 'Dinsdag, donderdag en zaterdag om 12.00. Na het seizoen gaan de beste ' + R.promotie + ' een divisie omhoog en de laatste ' + R.promotie + ' omlaag.', rondes() + ' rondes'],
         ['Klassenbeker', 'Alle clubs uit alle divisies. Wie verliest, ligt eruit.', 'vrijdag 12.00'],
         ['Underdog', 'Win of speel gelijk tegen een ploeg die minstens ' + R.underdogVanaf + ' punten sterker is: extra munten, en bij winst extra supporters.', 'tot ' + R.underdogMax + ' munten'],
-        ['Inhaalregeling', 'Is je elf ' + R.achterstand + ' punten of meer zwakker dan het gemiddelde van je klasgenoten, dan krijg je ' + Math.round(R.marktKorting * 100) + '% korting op de markt en groeit je zwakste basisspeler door goede antwoorden.', 'elke ' + R.inhaalPer + ' goed'],
+        ['Inhaalregeling', (club.achter && club.achter.heel ? 'Je beste elf en je trainingen tellen samen. Ben je ' + R.achterstand + ' punten of meer zwakker dan het gemiddelde van je klasgenoten' : 'Is je elf ' + R.achterstand + ' punten of meer zwakker dan het gemiddelde van je klasgenoten') + ', dan krijg je ' + Math.round(R.marktKorting * 100) + '% korting op de markt en groeit je zwakste basisspeler door goede antwoorden.', 'elke ' + R.inhaalPer + ' goed'],
         ['Transfermarkt', 'Open aan het begin van het seizoen tot en met ronde ' + R.transferTot + ', en halverwege het seizoen ' + R.middenRondes + ' speelrondes.', 'elke dag nieuwe spelers'],
         ['Kerstbeker', 'In de kerstvakantie ligt de competitie stil en speelt iedereen in poules.', 'met loting']].concat(C.lenteAan(t0) ? [['Lentebeker', 'In de voorjaarsvakantie speelt je club vanzelf. Moeheid, blessures en schorsingen tellen dan niet.', 'met loting']] : [])) +
       (C.hypeAan('indeling', t0) || l.seizoen > 1 ? '<h3>Een nieuw seizoen</h3>' + uitlegRijen([['Dit houd je', 'Je houdt ' + C.WISSEL.houd + '. Een blessure of schorsing loopt ook door.', ''], ['Dit begint opnieuw', 'Opnieuw beginnen ' + C.WISSEL.nieuw + '. Gele kaarten vervallen. ' + C.WISSEL.huur, '']]) : '');
@@ -4854,7 +4860,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '5f272184';
+  var LATER_V = '8b7685f1';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

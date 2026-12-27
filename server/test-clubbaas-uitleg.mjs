@@ -104,6 +104,12 @@ const gelijk = duel({}, {}, 11);
   klopt(/extra kosten/.test(U.fitStrook(v3, null)) && !/extra kosten/.test(U.fitStrook(v1, null)), "de regel over omschakelen klopt niet");
   klopt(U.fitVooruit(sp, ids, { planB: "aanvallen" }, wed, { nu, perMinuut: true })[0].extra > 0, "plan B telt niet als mogelijke extra moeheid"); }
 /* de regels die pas vanaf motorversie 11 tellen */
+{ const t = Object.fromEntries(C.PLANNEN.map(p => [p[0], C.tactiek(p[3])])), som = (a, b) => C.tegenFactor(t[a], t[b], 11) / C.tegenFactor(t[b], t[a], 11);
+  klopt(som("volgas", "bezit") > 1 && som("bezit", "counter") > 1 && som("bezit", "bus") > 1 && som("counter", "volgas") > 1 && som("bus", "volgas") > 1, "de plannen zijn niet meer sterk en zwak zoals de tekst zegt");
+  klopt(C.tegenRegels(C.tactiek({ tempo: "rustig" }), C.tactiek({ druk: "hoog" }), 10).length === 1 && !C.tegenRegels(C.tactiek({ tempo: "rustig" }), C.tactiek({ druk: "hoog" }), 11).length, "rustig tegen hoge druk hoort alleen bij de oude motor");
+  klopt(!C.tegenRegels(t.volgas, t.balans, 10).length && C.tegenRegels(t.volgas, t.balans, 11).length === 1, "hoge druk tegen het midden hoort pas bij versie 11");
+  C.PLANNEN.forEach(p => klopt(p[4] && /[Zz]wak tegen/.test(p[4]) && C.planTekst(p, 10) === p[2], "plan " + p[0] + " zegt vanaf versie 11 niet waar het zwak tegen is"));
+  klopt(C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 10).includes("hoog druk") && !C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 11).includes("hoog druk"), "de uitleg bij rustig past niet bij de versie"); }
 { const rustig = C.tactiek({ tempo: "rustig" }), diep = C.tactiek({ linie: "diep" }); klopt(C.tegenRegels(rustig, diep, 11).length === C.tegenRegels(rustig, diep).length + 1 && C.tegenRegels(rustig, diep, 10).length === C.tegenRegels(rustig, diep).length, "de regel rustig tegen diep hoort pas bij versie 11"); klopt(/diep/.test(C.planTekst(C.PLANNEN[3], 11)) && !/diep/.test(C.planTekst(C.PLANNEN[3], 10)), "de tekst van Balbezit past niet bij de versie"); }
 
 /* ---------- 4. de eregalerij ---------- */

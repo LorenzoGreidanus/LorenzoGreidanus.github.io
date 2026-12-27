@@ -97,7 +97,7 @@ function voor(s){return esc(s.naam.split(' ')[0])}
 function telt(i){return r.telt(sp(c.basis[i]),i)}
 function mis(i){var e=sp(c.basis[i]),p=r.plekken[i];return !!e&&C.pasBij(C.rolVan(e),p.rol,p.pos)<1}
 function dagT(t){return '<b>'+op(dagLang(t),dag(t))+', '+uur(t)+' uur</b>'}
-function kortT(){var k=c.achter&&c.achter.korting;return k?'<b>Jij krijgt '+(k===.25?'een kwart':Math.round(k*100)+'%')+' korting</b>, omdat je elftal achterloopt. ':''}
+function kortT(){var k=c.achter&&c.achter.korting;return k?'<b>Jij krijgt '+(k===.25?'een kwart':Math.round(k*100)+'%')+' korting</b>, omdat je '+loopt()+' achterloopt. ':''}
 function vast(){var n=0,k;for(k in c.biedt)n+=c.biedt[k];if(c.vsGeld)for(k in c.vsGeld)n+=c.vsGeld[k];else d.vs.uit.forEach(function(x){n+=x.status==='akkoord'?x.tegen:x.bedrag});return n}
 function hoofdl(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function stand(){var x=stand0(),v=d.liga.venster;if(ui.tab==='selectie'){if(!open()){x.kop='Verkopen kan nu niet';x.sub=x.sub.replace(/^Hij /,'De markt ').replace(/anneer hij /,'anneer de markt ')}else if(teKlein()){x.klas='wacht';x.kop='Verkopen kan nu niet';x.sub='Je hebt minstens '+R.selectieMin+' spelers nodig. Koop eerst iemand.'}else if(!r.vol){x.kop='Je kunt nu verkopen';x.sub=v.dicht?'Tot '+dagT(v.dicht)+'.':'';if(kv()){x.klas='aan';x.klok=v.dicht;x.klokt='sluit over';x.sub+=' Kopen kan vanaf '+kv().uur+' uur.'}}}
@@ -106,7 +106,7 @@ function stand0(){var v=d.liga.venster,x={kop:'',sub:'',klok:0,klas:'aan'},vr=r.
   if(!open()){x.klas='uit';x.kop='De markt is dicht';
     if(!v.opent)x.sub=v.even?'Even kijken wanneer hij weer opengaat.':(v.handDicht?'Hij is tijdelijk gesloten. ':'')+'Wanneer hij weer opengaat, is nog niet bekend.';
     else if(v.handDicht)x.sub='Hij is tijdelijk gesloten en gaat open op <b>'+op(dagLang(v.opent),dag(v.opent))+' om '+uur(v.opent)+' uur</b>.';
-    else if(v.opentExtra)x.sub='Hij gaat open op <b>'+op(dagLang(v.opent),dag(v.opent))+' om '+uur(v.opent)+' uur</b>'+(v.extraTot-v.opent>DAG?op(', tot en met '+dag(v.extraTot),''):'')+'.'+(v.inhaal>nu()&&v.inhaalIk?' Jij mag er al in op '+dag(v.inhaal)+', omdat je elftal achterloopt.':'');
+    else if(v.opentExtra)x.sub='Hij gaat open op <b>'+op(dagLang(v.opent),dag(v.opent))+' om '+uur(v.opent)+' uur</b>'+(v.extraTot-v.opent>DAG?op(', tot en met '+dag(v.extraTot),''):'')+'.'+(v.inhaal>nu()&&v.inhaalIk?' Jij mag er al in op '+dag(v.inhaal)+', omdat je '+loopt()+' achterloopt.':'');
     else x.sub='Hij gaat open na de '+(v.weer==='midden'?'speelronde halverwege het seizoen':'laatste speelronde')+', op <b>'+op(dagLang(v.opent),dag(v.opent))+'</b>.';
     x.klok=v.opent;x.klokt='gaat open over';return x}
   if(kv()){x.klas='wacht';x.kop='Kopen kan vanaf '+kv().uur+' uur';x.sub='Kijk vast rond en volg spelers. Verkopen kan al.';x.klok=kv().t;x.klokt='begint over';return x}
@@ -142,6 +142,9 @@ function kandNu(){var l=kandidaten(ui.plek),b=beste(),w=ui.kand||(b&&b.plek===ui
 function vind(id){if(!id)return null;return alles().filter(function(s){return s.id===id})[0]||sp(id)&&Object.assign({soort:'eigen'},sp(id))||vsVind(id)}
 
 /* zo ver ligt een elf achter op de divisie, op dezelfde manier als de server */
+/* vanaf seizoen 2 telt de hele club: de beste elf en de training, wie er ook opgesteld staat */
+function loopt(){return c.achter&&c.achter.heel?'club':'elftal'}
+function heelMet(sp){var tr=c.tr||{};return Math.round((c.achter.heel-C.clubKracht(c.spelers.concat(sp),Object.keys(tr).reduce(function(a,k){return a+tr[k]},0)/5))*10)/10}
 function achterMet(ids){return Math.round((c.achter.gem-r.puurElf(ids))*10)/10}
 
 /* ---------- het veld ---------- */
@@ -184,7 +187,7 @@ function volgKnop(s,vol){var a=volgt(s.id);return '<button type="button" class="
 function koopDeel(s,i,plek){var nee=koopNee(s),h='';
   if(s.soort==='veiling')return veilDeel(s,plek);if(s.soort==='pupil')return pupilDeel(s,plek);
   if(s.soort==='legende'&&(nee==='dicht'||nee==='wacht'))nee=r.vol?'vol':s.prijs>c.munten?'munten':'';
-  if(ui.zeker==='koop'+s.id&&!nee)return zeker('<b>'+esc(s.naam)+' kopen voor '+m(s.prijs)+' munten?</b> Je houdt er '+m(over(s.prijs))+' over. Dat kun je niet terugdraaien.','Ja, koop '+esc(s.naam.split(' ')[0]),'koopja',s.id);
+  if(ui.zeker==='koop'+s.id&&!nee)return zeker('<b>'+esc(s.naam)+' kopen voor '+m(s.prijs)+' munten?</b> Je houdt er '+m(over(s.prijs))+' over. Dat kun je niet terugdraaien.'+(c.achter&&c.achter.heel&&c.achter.korting&&heelMet([s])<R.achterstand?' <b>Let op:</b> je club loopt dan niet meer achter. Je korting stopt.':''),'Ja, koop '+esc(s.naam.split(' ')[0]),'koopja',s.id);
   if(!nee)h='<button type="button" class="t-knop vol" data-a="koop" data-v="'+s.id+'">'+(s.club||s.soort==='legende'?'Koop':'Geef contract')+' voor '+(s.was?'<s>'+m(s.was)+'</s> ':'')+m(s.prijs)+'</button>';
   else if(nee==='munten')return '<p class="spaar">'+spaarZin(s.prijs-c.munten)+'</p><div class="knoppen"><button type="button" class="t-knop vol" data-a="weg" data-v="vragen">Verdien munten</button>'+(s.soort==='markt'?volgKnop(s):'')+(open()?'<button type="button" class="link" data-a="tab" data-v="selectie">Of verkoop een speler</button>':'')+'</div>';
   else if(nee==='vol')h='<button type="button" class="t-knop vol" data-a="tab" data-v="selectie">Verkoop eerst een speler</button>';
@@ -215,7 +218,7 @@ function welkom(s){var w=r.winst(s),basis=c.basis.indexOf(s.id)>=0,vrij=r.select
   (!basis&&w.winst>0?'<button type="button" class="t-knop vol" data-a="basis" data-v="'+s.id+'" data-n="'+w.plek+'">Zet hem op de plek van '+esc(w.wie.naam.split(' ')[0])+' (+'+w.winst+')</button>':'')+'<button class="t-knop'+(!basis&&w.winst>0?'':' vol')+'" data-a="klaar">'+(basis||w.winst<=0?'Verder kijken':'Laat hem op de bank')+'</button></div>'}
 
 /* waarschuwing: met hem in de basis loop je niet meer achter */
-function stopZin(s,i){if(!c.achter||!c.achter.korting)return'';var b=c.basis.slice();b[i]=s.id;return achterMet(b)>=R.achterstand?'':'<p class="spaar stopz"><b>Let op:</b> zet je hem in de basis, dan loopt je elftal niet meer achter. Je korting stopt.'+(d.liga.venster.verleng?' Je kunt dan pas morgen weer kopen.':'')+'</p>'}
+function stopZin(s,i){if(!c.achter||!c.achter.korting||c.achter.heel)return'';var b=c.basis.slice();b[i]=s.id;return achterMet(b)>=R.achterstand?'':'<p class="spaar stopz"><b>Let op:</b> zet je hem in de basis, dan loopt je elftal niet meer achter. Je korting stopt.'+(d.liga.venster.verleng?' Je kunt dan pas morgen weer kopen.':'')+'</p>'}
 
 /* nog bezig met ophalen, of het lukte niet */
 function laadt(vs){return (vs?misV:misM)?'<p class="leegt">Dat laden lukte niet.</p><button type="button" class="t-knop" data-a="opnieuw">Probeer het opnieuw</button>':K.skelet('rijen')}
@@ -303,7 +306,7 @@ function kopen(){var o=open(),lo=o?d.markt.veilingen.filter(function(x){return !
   else if(ui.deel==='lijst'){kiesUit(marktL());h+=metKaart('<section id="tmMarkt"><h3 class="sr">Alle spelers op de markt</h3>'+filters()+'<div id="tmLijst">'+markt()+'</div></section>')}
   else h+=ui.deel==='veiling'?veiling():volglijst();
   return h+regels('kopen')}
-function regels(w){var x={kopen:[['Kopen','De markt is voor iedereen in je divisie hetzelfde. Elke speler is er maar één keer: wie hem het eerst koopt, heeft hem.'],['Versterking','Een + is het verschil met de zwakste basisspeler in die linie. Op het veld telt alleen de gewone markt mee, niet de veiling. Het zegt niets over wie er wint.'],['Veiling','Je bod gaat meteen van je munten af. Word je overboden, dan krijg je alles terug. Een nieuw bod is minstens '+R.veilStap+' munten of 5% hoger. Komt er een bod in de laatste '+R.veilVerleng+' minuten, dan loopt de veiling '+R.veilVerleng+' minuten door.'],['Inhaalregeling','Is je elftal gemiddeld '+R.achterstand+' punten of meer zwakker dan de andere clubs? Dan koop je op de markt met '+Math.round(R.marktKorting*100)+'% korting. Op een speler die een club zelf verkocht, geldt dat niet. Ook groeit je zwakste basisspeler een punt na elke '+R.inhaalPer+' goede antwoorden.']],
+function regels(w){var x={kopen:[['Kopen','De markt is voor iedereen in je divisie hetzelfde. Elke speler is er maar één keer: wie hem het eerst koopt, heeft hem.'],['Versterking','Een + is het verschil met de zwakste basisspeler in die linie. Op het veld telt alleen de gewone markt mee, niet de veiling. Het zegt niets over wie er wint.'],['Veiling','Je bod gaat meteen van je munten af. Word je overboden, dan krijg je alles terug. Een nieuw bod is minstens '+R.veilStap+' munten of 5% hoger. Komt er een bod in de laatste '+R.veilVerleng+' minuten, dan loopt de veiling '+R.veilVerleng+' minuten door.'],['Inhaalregeling',(c.achter&&c.achter.heel?'Je beste elf en je trainingen tellen samen. Is je club '+R.achterstand:'Is je elftal gemiddeld '+R.achterstand)+' punten of meer zwakker dan de andere clubs? Dan koop je op de markt met '+Math.round(R.marktKorting*100)+'% korting. Op een speler die een club zelf verkocht, geldt dat niet. Ook groeit je zwakste basisspeler een punt na elke '+R.inhaalPer+' goede antwoorden.']],
    selectie:[['Fit','Het streepje laat zien hoe fit een speler is. 100% is helemaal uitgerust.'],['Kaarten','Elk oranje kaartje is een gele kaart in de competitie. Bij '+R.geelSchorsing+' gele kaarten, of na een rode kaart, mist hij de volgende wedstrijd.'],['Verkopen','Je krijgt '+Math.round(R.verkoop*100)+'% van de waarde. De speler komt daarna op de markt van je divisie.'],['Wie moet blijven','Je hebt altijd '+R.selectieMin+' spelers en een eigen keeper nodig.'],['Gehuurde speler','Terugsturen kan na '+R.huurTerugDagen+' dagen. De huur krijg je niet terug.']],
    andere:[['Voorstel','Je munten gaan opzij tot de andere club antwoordt. Zegt die nee, of komt er binnen een dag geen antwoord, dan krijg je ze terug. Je kunt '+R.vsMax+' voorstellen tegelijk doen.'],['Kopen','Hoogstens '+R.vsWeekMax+' transfers per week, kopen en verkopen samen. Een gekochte speler blijft '+R.vsVastDagen+' dagen bij je. Voor huren geldt dit niet.'],['Andere divisie','Je kunt per week 1 speler halen en 1 laten gaan. De prijs moet bij de waarde liggen. In de laatste '+R.vsKruisSlot+' rondes kan het niet.']]}[w];
   return '<details class="dt uitl"><summary>Zo werkt het</summary><dl>'+x.map(function(y){return '<div><dt>'+y[0]+'</dt><dd>'+y[1]+'</dd></div>'}).join('')+'</dl></details>'}
