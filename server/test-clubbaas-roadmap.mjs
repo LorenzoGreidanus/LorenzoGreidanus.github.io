@@ -1,0 +1,20 @@
+/* De roadmap (clubbaas-updates.html): elk punt van een update heeft een onderwerp, elk beeld bestaat, en de knop in het spel opent de pagina. */
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+const map = new URL("../leermiddelen/", import.meta.url), lees = n => readFileSync(new URL(n, map), "utf8");
+const C = createRequire(import.meta.url)("../leermiddelen/clubbaas-data.js"), html = lees("clubbaas-updates.html");
+let fout = 0;
+const klopt = (ok, wat) => { if (!ok){ fout++; console.log("FOUT " + wat); } };
+const stuk = (van, tot) => { const i = html.indexOf(van), j = html.indexOf(tot, i); return html.slice(i + van.length, j); };
+const BEELD = Function("return " + stuk("var BEELD =", ";"))(), WAT = Function("return " + stuk("WAT =", "};") + "}")(), GROEI = Function("return " + stuk("var GROEI =", "]];") + "]]")();
+const titels = C.UPDATES.flatMap(u => u.punten.map(p => p[1])), onder = Object.values(WAT).flat();
+titels.forEach(t => klopt(onder.includes(t), "punt zonder onderwerp op de roadmap: " + t));
+onder.forEach(t => klopt(titels.includes(t), "onderwerp bij een punt dat er niet (meer) is: " + t));
+klopt(new Set(onder).size === onder.length, "een punt staat bij twee onderwerpen");
+C.UPDATES.forEach(u => klopt(!!BEELD[u.id], "update " + u.id + " heeft geen beeld"));
+[...Object.values(BEELD), ...GROEI.map(g => g[0])].forEach(n => klopt(existsSync(new URL("beeld/roadmap-" + n + ".webp", map)), "beeld ontbreekt: " + n));
+klopt(/data-roadmap\]'\)\) location\.href = 'clubbaas-updates\.html'/.test(lees("clubbaas.js")), "de knop Roadmap opent de pagina niet");
+klopt(!/[\u2013\u2014]/.test(html), "een lang streepje op de roadmap");
+klopt(html.includes("[hidden]{display:none!important}"), "een verborgen knop blijft zichtbaar");
+if (fout) process.exit(1);
+console.log("goed: de roadmap klopt met de updates");

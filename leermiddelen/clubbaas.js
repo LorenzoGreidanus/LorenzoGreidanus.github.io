@@ -4026,42 +4026,8 @@
     var u = volgendeUpdate();
     return '<p class="cb-roadmap">' + (u ? 'Volgende update: <b>' + esc(u.naam) + '</b>, ' + updDag(C.updateT(u.id)) + '. ' : '') + '<button type="button" class="cb-link" data-roadmap>Bekijk de roadmap</button></p>';
   }
-  /* de roadmap in het spel zelf: dezelfde updates als op clubbaas-updates.html. De eerstvolgende staat open, de rest klapt open */
-  function roadmapVenster(van){
-    if ($('cbRoadmap') || !C.UPDATES.length) return;
-    var v = volgendeUpdate(), d = document.createElement('dialog');
-    var n = v ? Math.round((Date.parse(C.dagVan(C.updateT(v.id))) - Date.parse(C.dagVan(nu()))) / 864e5) : 0;
-    d.id = 'cbRoadmap'; d.className = 'cb-update cb-roadvenster'; d.setAttribute('aria-labelledby', 'cbRoadKop');
-    d.innerHTML = '<div class="cb-rij"><h2 id="cbRoadKop">Wat komt er nieuw?</h2><button type="button" class="cb-knop cb-rand cb-smal" data-roaddicht>Sluiten</button></div>' +
-      (trailerAan() ? '<p><button type="button" class="cb-knop cb-oker cb-smal" data-updtrailer>Bekijk de trailer</button></p>' : '') +
-      (v ? '<p class="cb-roadtel"><span>De volgende update is <b>' + esc(v.naam) + '</b>.</span><strong>' + (n <= 0 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Nog ' + n + ' dagen') + '</strong></p>' : '') +
-      '<div class="cb-roadlijst">' + C.UPDATES.filter(function(u){ return u.id !== '2.2.2' || C.updateT(u.id) < Infinity; }).map(function(u){
-        var t = C.updateT(u.id), open = t <= nu(), eerst = v && v.id === u.id;
-        return '<details class="' + (open ? 'al' : eerst ? 'eerst' : '') + '"' + (eerst ? ' open' : '') + '><summary><i aria-hidden="true">' + esc(u.id) + '</i><span><b>' + esc(u.naam) + '</b><small>' + (t === Infinity ? 'nog geen datum' : t ? updDag(t) : 'nu te spelen') + '</small></span><em>' + (open ? 'Zit in het spel' : t === Infinity ? 'Komt later' : eerst ? 'Eerstvolgende' : 'Gepland') + '</em></summary><p>' + esc(u.kort) + '</p>' + updateBeeld(u.id) + updateLijst(u.punten) + '</details>';
-      }).join('') + '</div>' + hypeLijst() + '<p class="cb-roadvoet">De datums zijn een planning. Werkt iets nog niet goed genoeg, dan komt het later.</p>';
-    document.body.appendChild(d);
-    var weg = function(){ d.remove(); if (van && van.isConnected) van.focus({ preventScroll: true }); };
-    d.addEventListener('click', function(e){ if (e.target === d || e.target.closest('[data-roaddicht]')) d.close(); });
-    d.addEventListener('close', weg);
-    d.showModal(); d.querySelector('[data-roaddicht]').focus({ preventScroll: true }); d.scrollTop = 0;
-  }
-  /* onder de updates: wat er op weg naar seizoen 2 te zien is, met de datum of een knop. Weg zodra seizoen 2 op gang is */
-  function hypeLijst(){
-    var l = C.HYPE.filter(function(x){ return x.kort && C.hypeT(x.id) < Infinity; }), sz = (liga && liga.seizoen) || 1; if (!l.length || sz > 2 || sz === 2 && (liga.ronde || 0) > 3) return '';
-    var knopVan = { trailer: 'Bekijk de trailer', slotdag: 'Bekijk de slotdag', indeling: sz === 2 ? 'Bekijk de show' : '' }, sd = liga && liga.slotdag;
-    /* pas vanaf een week voor het eerste onderdeel (25 januari): eerder maakt de lijst de roadmap alleen maar lang */
-    if (nu() < Math.min.apply(null, l.map(function(x){ return C.hypeT(x.id); })) - 7 * 864e5) return '';
-    /* de slotdag en de nieuwe indeling volgen de echte laatste speelronde, niet een vaste dag. Wat op dezelfde dag komt, staat samen */
-    var dagen = [];
-    l.forEach(function(x){
-      var t = C.hypeDag(x.id, { seizoen: sz, ronde: liga && liga.ronde, rondes: liga && liga.rondes, slot: sd && sd.t, nu: nu() }), open = x.id === 'slotdag' ? !!sd : x.id === 'indeling' ? sz === 2 && t <= nu() : t <= nu(), dag = t ? updDag(t) : 'nu', bij = dagen.filter(function(d){ return d.dag === dag; })[0];
-      if (!bij) dagen.push(bij = { dag: dag, open: true, h: '' });
-      if (!open) bij.open = false;
-      bij.h += '<div><span>' + esc(x.kort) + '</span>' + (open && knopVan[x.id] ? '<button type="button" class="cb-knop cb-oker cb-smal" data-chopen="' + x.id + '"' + (x.id === 'slotdag' ? ' data-chd="' + sd.div + '"' : '') + '>' + knopVan[x.id] + '</button>' : '') + '</div>';
-    });
-    return '<section class="cb-hypelijst"><h3>Op weg naar seizoen 2</h3><ol>' + dagen.map(function(d){ return '<li class="' + (d.open ? 'al' : '') + '"><time>' + d.dag + '</time><div>' + d.h + '</div></li>'; }).join('') + '</ol></section>';
-  }
-  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-roadmap]'); if (b) roadmapVenster(b); });
+  /* de roadmap is een eigen pagina */
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-roadmap]')) location.href = 'clubbaas-updates.html'; });
   var UPDATE_OUD = { id: 'v771', titel: 'Echter voetbal en een rustiger clubhuis', punten: [
     ['⚽', 'Meer echte momenten', 'In de herhaling zie je nu ook fouten van spelers: een pass die net te ver is, een slechte aanname, iemand die uitglijdt of een keeper die de bal loslaat. En mooie acties: een schaar, een panna, langs twee man, een sliding als laatste redmiddel, paal en lat, rakelings naast en een dubbele redding. Elke helft krijgt de mooiste kans een herhaling.'],
     ['🧭', 'Overzichtelijker', 'Het clubhuis, de transfers en de opstelling zijn korter: wat je zelden nodig hebt, klap je open. Wat nu? laat al je taken zien, met de belangrijkste eerst. Rood betekent dat je iets moet doen, blauw dat er iets nieuws is. Training heeft een eigen scherm onder Team.'],

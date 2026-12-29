@@ -26,7 +26,7 @@
   function verder(p, attr, wat){
     p.d.close();
     setTimeout(function(){
-      [].slice.call(document.querySelectorAll('dialog[open]')).forEach(function(d){ var q = d.querySelector('[data-szdicht],[data-roaddicht]'); if (q) q.click(); else d.close(); });
+      [].slice.call(document.querySelectorAll('dialog[open]')).forEach(function(d){ var q = d.querySelector('[data-szdicht]'); if (q) q.click(); else d.close(); });
       var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.setAttribute(attr, wat); document.body.appendChild(b); b.click(); b.remove();
     }, 30);
   }

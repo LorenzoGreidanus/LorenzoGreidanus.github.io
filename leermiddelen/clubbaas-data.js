@@ -134,7 +134,7 @@
       ['\uD83C\uDFC6', 'Twee bekers', 'Word je eerste of tweede in je poule, dan speel je om de Lentebeker. Word je derde of vierde, dan speel je om de Zilveren Lentebeker.'],
       ['\uD83D\uDCC5', 'Loting met de hele klas', 'De loting zie je op het digibord. Daarna zijn er drie rondes in de poules, en dan is het winnen of eruit. Ook de finale kijk je samen.'],
       ['\uD83D\uDCAA', 'Iedereen is fit', 'Je hoeft in de vakantie niets te doen: je club speelt vanzelf. Moeheid, blessures en schorsingen tellen niet mee.']] },
-    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Je hele club in 3D, een prijzenkast, een jeugddag en een filmpje van je seizoen.', punten: [
+    { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Je hele club in 3D, een prijzenkast, een jeugddag en tactiek die er echt toe doet.', punten: [
       ['\uD83C\uDFDF\uFE0F', 'Je hele club in 3D', 'Draai je stadion, je velden en je gebouwen rond. Tik op een gebouw en je bent er. Alles groeit mee met je club.'],
       ['\uD83C\uDFC6', 'Je prijzenkast in 3D', 'Al je bekers en titels achter glas. Pak er een op, draai hem rond en kijk de finale terug.'],
       ['\uD83D\uDCE3', 'Een spandoek en een sjaal', 'Ontwerp ze gratis in het Clubatelier, met je eigen tekst. Je tegenstanders zien ze in de intro als jij thuis speelt.'],

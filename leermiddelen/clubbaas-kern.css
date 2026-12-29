@@ -549,7 +549,7 @@ html:has(.cb-navbalk){scroll-padding-top:88px}
 .cb-ruim #cb-vragen .cb-kol :is(.cb-klein,.cb-waarschuw,.cb-veld select,.cb-kent li b,.cb-kentset b,.cb-kentvak>summary span,.cb-doelen summary span){font-size:1.05rem;line-height:1.6}
 .cb-ruim #cb-vragen .cb-kol :is(.cb-veld,.cb-rij,.cb-doelen summary b,.cb-doelen .cb-knop,.cb-kent .cb-knop,.cb-kent>summary b,.cb-kentvak>summary small,.cb-kentw,.cb-vakchips span),.cb-ruim #cb-vragen .cb-vraagvoor{font-size:1rem}
 .cb-ruim #cb-vragen .cb-kol h3{font-size:1.08rem}
-.cb-ruim :is(.cb-update:not(.cb-race),.cb-spk) :is(p,li p,.cb-klein,.cb-tipregel,.cb-uitlegrijen li>span,.cb-uitlegrijen b,.cb-uitlegrijen em,.cb-kalender b,.cb-kalender small,.cb-letterrij b,.cb-letterrij small,.cb-roadlijst b,.cb-roadlijst small,.cb-uitlegdag span,.cb-uitlegdag b,li b){font-size:1.1rem;line-height:1.6}
+.cb-ruim :is(.cb-update:not(.cb-race),.cb-spk) :is(p,li p,.cb-klein,.cb-tipregel,.cb-uitlegrijen li>span,.cb-uitlegrijen b,.cb-uitlegrijen em,.cb-kalender b,.cb-kalender small,.cb-letterrij b,.cb-letterrij small,.cb-uitlegdag span,.cb-uitlegdag b,li b){font-size:1.1rem;line-height:1.6}
 .cb-ruim :is(.cb-update:not(.cb-race),.cb-spk) p b{font-size:inherit}
 .cb-goudrand{display:inline-block;line-height:0;vertical-align:middle;filter:drop-shadow(var(--gr) 0 0 #E3B341) drop-shadow(calc(var(--gr) * -1) 0 0 #E3B341) drop-shadow(0 var(--gr) 0 #E3B341) drop-shadow(0 calc(var(--gr) * -1) 0 #E3B341)}
 .cb svg.cb-s1{display:inline-block;flex:none;vertical-align:-5px;margin-left:7px}
