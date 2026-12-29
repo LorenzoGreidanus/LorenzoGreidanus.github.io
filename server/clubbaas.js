@@ -571,7 +571,7 @@ function kentStand(rij){ return rij.length < KENT_BEGIN ? 0 : rij.length >= 10 &
    oefenset klaarstaat, staat er altijd bij: dat kan ouder zijn dan de teller */
 function kentVan(tm){
   const uit = {}, per = tm.kent || {}, naam = (vak, tp) => ((per[vak] || {}).d || {})[tp] || ((tm.zwak || {})[vak + "|" + tp] || [])[2] || "";
-  Object.keys(per).forEach(vak => { const k = per[vak]; uit[vak] = { n: k.n[0] + k.n[1], o: Object.keys(k.o).reverse().map(tp => [tp, naam(vak, tp), kentStand(k.o[tp])]) }; });
+  Object.keys(per).forEach(vak => { const k = per[vak]; uit[vak] = { n: k.n[0] + k.n[1], o: Object.keys(k.o).reverse().filter(tp => !deelWeg(vak, tp)).map(tp => [tp, naam(vak, tp), kentStand(k.o[tp])]) }; });
   zwakNu(tm).forEach(z => { const u = uit[z.vak] = uit[z.vak] || { n: z.g + z.f, o: [] }; if (!u.o.some(x => x[0] === z.tp)) u.o.push([z.tp, z.deel, z.g + z.f < KENT_BEGIN ? 0 : 1]); });
   return uit;
 }
@@ -1982,6 +1982,20 @@ function zonderAntwoord(a){
 /* topografie als vak: elke kaart is een onderdeel (de plek licht op, je kiest of typt de naam) */
 const TOPO = [["nlp", "Nederland: provincies"], ["nlh", "Nederland: hoofdsteden van de provincies"], ["nlw", "Nederland: Waddeneilanden"], ["eu", "Europa: landen"], ["euh", "Europa: hoofdsteden"],
   ["af", "Afrika: landen"], ["afh", "Afrika: hoofdsteden"], ["wl", "Wereld: landen"], ["wlh", "Wereld: hoofdsteden"]];
+/* vanaf seizoen 2 (update 2.3) vraagt aardrijkskunde niet meer wat het vak topografie al op de kaart vraagt: de vormen van landen en de
+   hoofdsteden gaan eruit. Wat overblijft van die twee onderdelen (rivieren, bergen, zeeen) wordt een eigen onderdeel met een nieuwe id, zodat oude
+   antwoorden over hoofdsteden er niet voor meetellen. Vlaggen stelt Clubbaas nooit, dus die staan ook niet meer in de keuzelijst */
+const AARD_WEG = ["landvormen", "topografie", "vlaggen"], AARD_RIVIER = "rivieren";
+const aardApart = () => C.updateAan("2.3");
+const vraagtTopo = q => !!q.svg || /^(Welk land is dit|Wat is de hoofdstad van|Van welk(e provincie| land) is .* de hoofdstad)/.test(q.v);
+export function aardZonderTopo(bank){
+  const uit = bank.filter(q => q.t !== "vlaggen" && !((q.t === "landvormen" || q.t === "topografie") && vraagtTopo(q))).map(q => AARD_WEG.indexOf(q.t) >= 0 ? Object.assign({}, q, { t: AARD_RIVIER }) : q);
+  uit.delen = {}; Object.keys(bank.delen || {}).forEach(t => { if (AARD_WEG.indexOf(t) < 0) uit.delen[t] = bank.delen[t]; });
+  uit.delen[AARD_RIVIER] = "rivieren, bergen en zeeën"; uit.lijsten = bank.lijsten || {};
+  return uit;
+}
+/* een onderdeel dat niet meer bestaat, staat niet meer bij Wat kan ik al? en niet bij de zwakke plekken */
+const deelWeg = (vak, tp) => vak === "aard" && AARD_WEG.indexOf(tp) >= 0 && aardApart();
 /* wat een club deze week leerde. tm.leer { w, vak: { vak: [goed, fout] }, vorig, vorigW, t } en het weekdoel
    tm.weekdoel { w, keus, vak, n, doel, klaar }: een nieuwe week begint leeg, de vorige schuift door. Het weekdoel kies je
    zelf, uit alle vakken behalve het vak waarin je vorige week de meeste goede antwoorden gaf. */
@@ -2021,7 +2035,7 @@ function leerKort(tm){
   const l = tm.leer; if (!l) return null;
   const wd = tm.weekdoel && tm.weekdoel.w === l.w ? tm.weekdoel : null;
   return { w: l.w, vak: l.vak, vorig: l.vorig || null, vorigW: l.vorigW || "", t: l.t || 0, totaal: tm.goedTotaal || 0,
-    zwak: zwakkePlekken(tm.zwak, R).map(x => ({ vak: x.vak, deel: x.deel, g: x.g, f: x.f })), doel: wd && wd.vak ? { vak: wd.vak, n: wd.n, doel: wd.doel, klaar: !!wd.klaar } : null };
+    zwak: zwakkePlekken(tm.zwak, R).filter(z => !deelWeg(z.vak, z.tp)).map(x => ({ vak: x.vak, deel: x.deel, g: x.g, f: x.f })), doel: wd && wd.vak ? { vak: wd.vak, n: wd.n, doel: wd.doel, klaar: !!wd.klaar } : null };
 }
 /* de zwakke plekken voor de leerling. Vanaf 2.2 valt af wat volgens de stille teller al goed gaat: tm.zwak telt alle antwoorden samen en loopt dus achter */
 /* (2.3) een talent dat je kunt volgen: van jezelf, en nog niet volgroeid */
@@ -2038,7 +2052,7 @@ function seizoenVan(tm, sz){ return (tm.geschiedenis || []).filter(g => g.seizoe
 function szvUit(sv){
   return { niv: sv.niv, lijst: sv.q.map((q, i) => { const a = sv.a[i]; return Object.assign({ v: q.v, e: q.e, waard: a && a.n ? R.leesTwee || 0 : R.leesGoed }, a && a.n ? { n: a.n, k: a.k } : {}, a && a.klaar ? { klaar: 1, goed: a.goed, m: a.m || 0, juist: seizoenGetal(q.g, q.d), u: q.u } : a && a.n ? { h: q.h } : {}); }) };
 }
-function zwakNu(tm){ return zwakkePlekken(tm.zwak, R, C.updateAan("2.2") ? tm.kent : null); }
+function zwakNu(tm){ return zwakkePlekken(tm.zwak, R, C.updateAan("2.2") ? tm.kent : null).filter(z => !deelWeg(z.vak, z.tp)); }
 function zwakkePlekken(zwak, R, kent){
   return Object.keys(zwak || {}).map(k => { const z = zwak[k], i = k.indexOf("|"); return { vak: k.slice(0, i), tp: k.slice(i + 1), deel: z[2] || "", g: z[0], f: z[1] }; })
     .filter(x => x.f >= R.zwakMin && x.g / (x.g + x.f) < 2 / 3 && kentStand((((kent || {})[x.vak] || {}).o || {})[x.tp] || "") < 2)
@@ -3010,7 +3024,8 @@ export class Clubbaas extends DurableObject {
       } else {
         if (!this.vragen[vak]) this.vragen[vak] = await laadVragen(this.env, url.searchParams.get("o") || "", vak);
         await this.zorgOpen(vak, url);
-        bank = this.vragen[vak]; delen = Object.keys(bank.delen || {}).map(t => [t, bank.delen[t]]);
+        bank = this.vragen[vak]; if (vak === "aard" && aardApart()) bank = this.vragen.aardApart = this.vragen.aardApart || aardZonderTopo(bank);
+        delen = Object.keys(bank.delen || {}).map(t => [t, bank.delen[t]]);
       }
       /* een vraag die nog openstaat, komt terug: wegklikken helpt niet (een andere kaart kiezen mag wel) */
       if (tm.vraag && tm.vraag.vak === vak && tm.vraag.vt && nu - tm.vraag.t < 3600000 && (vak !== "topo" || !deelVraag || tm.vraag.tp === deelVraag || tm.zwakSet)) return json(Object.assign(this.vraagUit(tm.vraag), { zwakSet: tm.zwakSet || null, delen,
@@ -6878,7 +6893,7 @@ export class Clubbaas extends DurableObject {
         if (o.tip.weg) delete u.tip;
         else {
           if (vak !== "topo" && VRAAGVAKKEN.indexOf(vak) < 0) return json({ fout: "kies een vak" }, 400);
-          let delen; if (vak === "topo") delen = TOPO.map(x => [x[0], x[1]]); else { const d = (await laadVragen(this.env, String(o.origin || ""), vak)).delen || {}; delen = Object.keys(d).map(x => [x, d[x]]); }
+          let delen; if (vak === "topo") delen = TOPO.map(x => [x[0], x[1]]); else { const l = await laadVragen(this.env, String(o.origin || ""), vak), d = (vak === "aard" && aardApart() ? aardZonderTopo(l) : l).delen || {}; delen = Object.keys(d).map(x => [x, d[x]]); }
           if (o.tip.delen) return json({ ok: true, delen });
           const tp = String(o.tip.tp || ""), deel = delen.find(x => x[0] === tp); if (tp && !deel) return json({ fout: "dat onderdeel is er niet" }, 400);
           const reden = String(o.tip.reden || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);

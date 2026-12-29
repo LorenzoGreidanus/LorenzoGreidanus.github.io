@@ -2020,7 +2020,7 @@
     var deel = deelNu(vak), nr = ++vraagNr;
     api('/vraag?vak=' + vak + '&niv=' + niv + (zw ? '&zwak=' + encodeURIComponent(zw) : '') + (deel ? '&deel=' + encodeURIComponent(deel) : '')).then(function(j){
       if (nr !== vraagNr || !$('cbVraag')) return;   /* er is alweer een andere vraag gekozen */
-      if (j.delen){ delenVan[vak] = j.delen; if ($('cbDeel')) $('cbDeel').innerHTML = deelOpties(vak); }
+      if (j.delen){ delenVan[vak] = j.delen; /* een onderdeel dat niet meer bestaat, niet onthouden */ if (vak !== 'topo' && deelNu(vak) && j.delen.length && !j.delen.some(function(d){ return d[0] === deelNu(vak); })) ls('cb-deel-' + vak, ''); if ($('cbDeel')) $('cbDeel').innerHTML = deelOpties(vak); }
       if (j.wacht){ if (j.club){ club = j.club; tekenBalk(); } wachtScherm(); return; }
       if (!j.token){ $('cbVraag').innerHTML = '<p>' + esc(j.fout || 'Er kwam geen vraag.') + '</p><button type="button" class="cb-knop cb-rand" id="cbOpnieuw">Opnieuw</button>'; $('cbOpnieuw').onclick = nieuweVraag; return; }
       if ('zwakSet' in j){ club.zwakSet = j.zwakSet; var zk = document.querySelector('.cb-zwak'); if (zk) zk.outerHTML = zwakKaart(vak); kentBij(); }

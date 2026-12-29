@@ -148,7 +148,8 @@
       ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
       ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
       ['\uD83E\uDDE9', 'Elk plan heeft een zwakke plek', 'Vol gas is sterk tegen In balans en Balbezit. Counteren en Bus parkeren zijn sterk tegen Vol gas. En Balbezit is sterk tegen Counteren en Bus parkeren.'],
-      ['\uD83E\uDD1D', 'Eerlijkere hulp', 'Loopt je club achter? Dan telt je training nu ook mee. Je krijgt korting op de markt en je zwakste speler groeit door goede antwoorden.']] },
+      ['\uD83E\uDD1D', 'Eerlijkere hulp', 'Loopt je club achter? Dan telt je training nu ook mee. Je krijgt korting op de markt en je zwakste speler groeit door goede antwoorden.'],
+      ['\uD83D\uDDFA\uFE0F', 'Aardrijkskunde zonder topografie', 'Landen en hoofdsteden oefen je alleen nog bij Topografie. Bij Aardrijkskunde krijg je vragen over rivieren, bergen, klimaat en bevolking.']] },
     { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Het Elftal van het jaar, tussenstappen bij je seizoensdoel en een clubboek om te bewaren.', punten: [
       ['\uD83C\uDFC5', 'Elftal van het jaar', 'In juni stem je op de beste spelers van alle divisies. De elf winnaars zie je samen op het digibord.'],
       ['\uD83E\uDDED', 'Tussenstappen', 'Bij je seizoensdoel horen drie stappen met munten. Wat je haalt, raak je niet meer kwijt.'],
