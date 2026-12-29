@@ -57,8 +57,10 @@
        (v815) Ook wie zelf een tactiek samenstelt, moet een tegenstander hebben die er goed tegen kan. Aanvallend, lange ballen, diep, rustig en smal
        won van alle vijf plannen. Daarom: een lange bal is zwak tegen een diepe linie en geeft geen voordeel bij rustig rondspelen, wie lange ballen
        speelt krijgt zelf meer kansen tegen (ver.via), smal en breed schelen achterin minder, en aanvallend met een diepe linie laat een gat (V11.gat).
-       Nagerekend met 20.000 wedstrijden met willekeurige tactieken: alle 729 combinaties van stijl, druk, route, linie, tempo en breedte */
-    if (inv.vrij && (inv.vrij.v || 4) >= 11){ TEGEN8 = TEGEN8.filter(function(q){ return !(q[0] === 'tempo' && q[2] === 'druk'); }); TEGEN8.push(['tempo', ['rustig'], 'linie', ['diep'], 1.32], ['druk', ['hoog'], 'via', ['midden'], 1.14], ['via', ['lang'], 'linie', ['diep'], 0.88]); }
+       Nagerekend met 20.000 wedstrijden met willekeurige tactieken: alle 729 combinaties van stijl, druk, route, linie, tempo en breedte.
+       (v816) Hetzelfde met alle 13 formaties door elkaar: aanvallend met een hoge linie won daar te vaak (aanV 0,76), hoge druk tegen het midden telt
+       iets minder zwaar (1,08) en door het midden tegen een diepe linie is minder slecht (0,95) */
+    if (inv.vrij && (inv.vrij.v || 4) >= 11){ TEGEN8 = TEGEN8.filter(function(q){ return !(q[0] === 'tempo' && q[2] === 'druk') && !(q[0] === 'via' && q[2] === 'linie' && q[4] === 0.92); }); TEGEN8.push(['via', ['midden'], 'linie', ['diep'], 0.95]); TEGEN8.push(['tempo', ['rustig'], 'linie', ['diep'], 1.32], ['druk', ['hoog'], 'via', ['midden'], 1.08], ['via', ['lang'], 'linie', ['diep'], 0.88]); }
     /* (versie 11) in de eigen zestien krijgt een diepe ploeg minder strafschoppen tegen (zest); daarom telt alles op verdedigen iets minder zwaar.
        Een voorzichtige ploeg krijgt zelf ook betere kansen dan in versie 10 (ondergrens 0,86): zij leefde van ballen op spitsen die buitenspel stonden, en die mogen niet meer */
     if (inv.vrij && (inv.vrij.v || 4) >= 11 && !inv.vrij.T8x){ T8.aan.tempo.rustig = 0.87; T8.ver.via = { lang: 0.92 }; T8.ver.breedte = { smal: 1.01, breed: 0.98 }; }
@@ -87,7 +89,7 @@
        Lager dan in versie 10, want de beste ploeg krijgt nu ook meer kansen: tien punten beter hoort rond 60 procent te winnen */
     var V11 = { loop: 0.14, inOk: 0.62, diepM: 0.12, tweede: 0.45, tweeS: 0.6, red: 0.4, hoekBlok: 0.8, hoekRed: 0.68, hoekKop: 0.08, xg: 3.95, loopM: 8, diep: 0.07,
       kopVer: 20, kopVrij: 24, uitVrij: 6, oogTot: 13, oogLoop: 45, oogMax: 18, keeVan: 25, keeUit: 5, ver1: 0.09, ver2: 0.012, voor: 0.2, voorKop: 0.12, slotAan: 1.25, slotGelijk: 1.2, zest: [0.8, 0.3],
-      mSchot: 0.1, mKeep: 0.8, mVer: 0.35, aanV: 0.85, gat: 0.68, trS: 1.15, trV: 0.35, trD: 0.8 };
+      mSchot: 0.1, mKeep: 0.8, mVer: 0.35, aanV: 0.76, gat: 0.68, wacht: 0.94, trS: 1.15, trV: 0.35, trD: 0.8 };
     /* (versie 11) de training van een ploeg: ts (schieten) maakt elk eigen schot gevaarlijker, tv (snelheid) laat de veldspelers harder lopen en
        makkelijker langs een tegenstander en achter de laatste man komen. trS, trV en trD: hoe zwaar dat telt. De server stuurt ze alleen mee
        bij versie 11; zonder ts en tv verandert er niets */
@@ -110,6 +112,7 @@
       if (N5){ if (wat === 'aan'){ var dd = (t.stijl === 'verdedigend' ? 1 : 0) + (t.linie === 'diep' ? 1 : 0); if (dd){ var na = 0; pl[k].forEach(function(q){ if (q.pos === 'AAN') na++; }); f *= macht(1 + VP.defA + VP.defSp * (3 - klem(na, 1, 3)) + (na <= 1 ? VP.def1 : 0), dd); } } else if (t.stijl === 'aanvallend' && t.linie === 'hoog') f *= VP.aanV; }
       if (N8){ var t8 = T8[wat] || {}, f8 = 1, g8 = (T8.klem || {})[wat]; for (var k8 in t8){ var w8 = t8[k8][t[k8]]; if (w8) f8 *= w8; } f *= g8 ? klem(f8, g8[0], g8[1]) : f8; }
       if (N11 && wat === 'ver' && t.stijl === 'aanvallend' && t.linie === 'diep') f *= VP.gat;   /* het gat op het middenveld */
+      if (N11 && wat === 'ver' && t.stijl === 'verdedigend' && t.druk === 'laag') f *= VP.wacht;   /* wie alleen maar afwacht, geeft de ander tijd */
       return f; }
 
     /* de spelers */
@@ -1190,8 +1193,9 @@
     /* (versie 5) elke formatie even sterk tegen een gelijke 4-3-3: [aanval, verdediging], afgesteld met een meting van 600 duels per formatie.
        Zonder dit won 4-2-3-1 van alles en verloor 4-4-2 van bijna alles */
     var FORMF = { '3-4-2-1': [0.986, 0.986], '3-4-3': [1.058, 1.058], '3-5-2': [1.093, 1.093], '4-1-4-1': [0.919, 0.919], '4-2-2-2': [1.06, 1.06], '4-2-3-1': [0.888, 0.888], '4-3-1-2': [0.996, 0.996], '4-3-2-1': [0.9, 0.9], '4-3-3': [1, 1], '4-4-2': [1.113, 1.113], '4-4-2 ruit': [0.964, 0.964], '5-3-2': [1, 1], '5-4-1': [0.989, 0.989] };
-    /* (versie 11) opnieuw afgesteld tegen een gelijke 4-3-3: formaties met veel middenvelders winnen het meest bij de late loopacties */
-    var FORMF11 = { '3-4-2-1': [0.92, 0.92], '3-4-3': [0.995, 0.995], '3-5-2': [1.02, 1.02], '4-1-4-1': [0.955, 0.955], '4-2-2-2': [0.975, 0.975], '4-2-3-1': [0.925, 0.925], '4-3-1-2': [0.975, 0.975], '4-3-2-1': [0.9, 0.9], '4-3-3': [1, 1], '4-4-2': [1.01, 1.01], '4-4-2 ruit': [0.93, 0.93], '5-3-2': [1.015, 1.015], '5-4-1': [0.975, 0.975] };
+    /* (versie 11) opnieuw afgesteld tegen een gelijke 4-3-3: formaties met veel middenvelders winnen het meest bij de late loopacties 
+       (v816) en daarna tegen het hele veld: 40.000 wedstrijden met willekeurige formaties en tactieken. Elke formatie zit nu binnen 0,05 goal van gemiddeld */
+    var FORMF11 = { '3-4-2-1': [0.995, 0.995], '3-4-3': [1.033, 1.033], '3-5-2': [1.063, 1.063], '4-1-4-1': [0.94, 0.94], '4-2-2-2': [1.02, 1.02], '4-2-3-1': [0.907, 0.907], '4-3-1-2': [0.97, 0.97], '4-3-2-1': [0.943, 0.943], '4-3-3': [1, 1], '4-4-2': [1.06, 1.06], '4-4-2 ruit': [0.935, 0.935], '5-3-2': [1.017, 1.017], '5-4-1': [1.037, 1.037] };
     var C = inv.C, R = C.REGELS, WB = { geen: [], normaal: [[62, 2, 85]], vroeg: [[55, 3, 90]], vijf: [[60, 3, 95], [75, 2, 100]] };
     var tk = [C.tactiek(inv.tk[0]), C.tactiek(inv.tk[1])], pl = [C.plekken(inv.formatie[0]), C.plekken(inv.formatie[1])];
     var man = [0, 1].map(function(k){ return pl[k].map(function(q, i){ var e = (inv.elf[k] || [])[i] || {}; return { naam: e.naam || '', kw: e.kw || 70, fit: e.fit == null ? 100 : e.fit, pf: e.pf || 1 }; }); });

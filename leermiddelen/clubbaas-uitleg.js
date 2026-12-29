@@ -35,8 +35,8 @@
   function trainApart(w, k){ var p = (w.sim.motor.v || 4) >= 11 && w.sim.motor.ploeg || [], q = p[k] || {}; return EFFECT.snel * Math.log(q.tv > 0 ? q.tv : 1) + EFFECT.schot * Math.log(q.ts > 0 ? q.ts : 1); }
   var REGEL = [
     /* [wat er gebeurde, effect in goals] in dezelfde volgorde als C.TEGEN. Gemeten door dezelfde
-       wedstrijden met en zonder de regel te spelen; het effect is klein, dus deze oorzaak staat zelden bovenaan */
-    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06], ['om de diepe linie heen', 0.2], ['na een balverovering met hoge druk', 0.15], ['met lange ballen op een diepe linie', -0.08]
+       wedstrijden met en zonder de regel te spelen (de laatste, -0,06, is afgeleid van de oude regel); het effect is klein, dus deze oorzaak staat zelden bovenaan */
+    ['achter de hoge linie', 0.16], ['op een diepe linie', -0.1], ['in de counter op de hoge druk', 0.06], ['over de vrije vleugels', 0.06], ['door het open midden', 0.17], ['onder de hoge druk uit', 0.06], ['om de diepe linie heen', 0.2], ['na een balverovering met hoge druk', 0.15], ['met lange ballen op een diepe linie', -0.08], ['op een diepe linie', -0.06]
   ];
   var GRENS = 0.1;   /* wat minder dan een tiende goal scheelt, noemen we niet */
   function thuisV(w){ return w.vriend ? 0 : R.thuisVoordeel((w.thuis && w.thuis.stadion) || 1); }
