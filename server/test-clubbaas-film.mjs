@@ -145,6 +145,22 @@ await stuur("staand", F1); { const j = await lees("tweede", "/film"); klopt(j.fi
 { const j = await doe({ doe: "begin", soort: "bord", n: F1.length }), echt = nu; await bij("bord", j.id, 0, F1.slice(0, STUK)); nu += 7 * 36e5; await beheer("clubbaas-film"); klopt(!V.has("op:bord") && stukken() === 5, "een upload die bleef steken wordt niet opgeruimd"); nu = echt; }
 await doe({ doe: "wis", soort: "liggend" }); klopt(gelijk(await bytes(await speel("tweede", "liggend")), F1) && stukken() === 3, "na het wissen speelt de overgebleven film niet"); await doe({ doe: "wis", soort: "staand" }); klopt(stukken() === 0 && (await lees("tweede", "/film")).aan === false, "wissen laat iets liggen");
 
+/* (v819) de film van seizoen 2: een eigen plek en eigen dagen, los van de eerste */
+{
+  const echt = nu, wacht = () => { for (const k of ["cb:film", "cb:film2"]) if (objs[k]) objs[k].filmOpen = 0; }, doe2 = (w, o) => beheer("clubbaas-film?nr=2", Object.assign({ method: "POST", body: JSON.stringify(w) }, o)).then(r => r.json());
+  const stuur2 = async (soort, b) => { const j = await doe2({ doe: "begin", soort, n: b.length, duur: 46 }); for (let i = 0; i * STUK < b.length; i++) await beheer("clubbaas-film?nr=2&soort=" + soort + "&id=" + j.id + "&i=" + i, { method: "POST", body: b.slice(i * STUK, (i + 1) * STUK) }); return doe2({ doe: "klaar", soort, id: j.id }); };
+  await stuur("liggend", F1); nu = Date.parse("2027-02-23T09:00+01:00"); wacht();
+  klopt((await lees("tweede", "/film?nr=2")).aan === false, "zonder film van seizoen 2 is er toch iets te zien, of de film van januari speelt");
+  klopt((await stuur2("liggend", F2)).ok && objs["cb:film2"].st.m.has("film"), "de film van seizoen 2 staat niet op zijn eigen plek");
+  klopt(Object.keys((await beheer("clubbaas-film").then(r => r.json())).soorten).join() === "liggend" && gelijk(await bytes(await beheer("clubbaas-film?soort=liggend")), F1) && gelijk(await bytes(await beheer("clubbaas-film?nr=2&soort=liggend")), F2), "de twee films lopen door elkaar in beheer");
+  const kijk = (id, soort) => speel(id, soort, "", "&nr=2");
+  for (const [t, een, twee] of [["2027-01-05T09:00+01:00", true, false], ["2027-02-22T07:59+01:00", false, false], ["2027-02-22T08:00+01:00", false, true], ["2027-03-05T16:59+01:00", false, true], ["2027-03-05T17:00+01:00", false, false]]){ nu = Date.parse(t); wacht();
+    klopt((await lees("tweede", "/film")).aan === een && (await lees("tweede", "/film?nr=2")).aan === twee && (await speel("tweede", "liggend")).status === (een ? 200 : 404) && (await kijk("tweede", "liggend")).status === (twee ? 200 : 404), t + ": de verkeerde film staat open"); }
+  nu = Date.parse("2027-02-23T09:00+01:00"); wacht(); klopt(gelijk(await bytes(await kijk("tweede", "staand")), F2) && (await lees("tweede", "/film?nr=2&bord=1")).film.bord.duur === 46, "telefoon of digibord krijgt de film van seizoen 2 niet");
+  klopt((await kijk("", "liggend")).status === 401 && (await kijk("zonderclub", "liggend")).status === 403 && (await kijk("zonderclub", "bord")).status === 403, "wie geen club heeft, ziet de film van seizoen 2"); klopt((await vraag("/api/beheer/clubbaas-film?nr=2&test=tweede")).status === 403, "zonder sleutel kom je bij de film van seizoen 2");
+  await doe2({ doe: "uit" }); klopt((await lees("tweede", "/film?nr=2")).aan === false && !(await beheer("clubbaas-film").then(r => r.json())).uit, "uitzetten raakt de verkeerde film"); await doe2({ doe: "wis", soort: "liggend" }); klopt(![...objs["cb:film2"].st.m.keys()].some(k => /^stuk:/.test(k)) && stukken() === 3, "wissen raakt de verkeerde film"); await doe({ doe: "wis", soort: "liggend" }); nu = echt; wacht();
+}
+
 /* de service worker blijft eraf, en de film komt nooit in de map van de site */
 { const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8"), f = /function nooitBewaren\(url\)\{[\s\S]*?\n\}/.exec(sw.replace(/\r/g, "")); klopt(f && new Function(f[0] + "; return nooitBewaren;")()(new URL("https://x/api/clubbaas/film/liggend.mp4?v=1")), "de service worker bewaart de film"); }
 klopt(!readdirSync(new URL("../leermiddelen/beeld/", import.meta.url)).some(x => /\.mp4$/.test(x) && !/^clubbaas-trailer-(liggend|staand|bord)\.mp4$/.test(x) && /club/.test(x)), "er staat nog een film van Clubbaas in de map van de site");

@@ -950,7 +950,8 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       </div>
       <div class="kaart">
         <h2>Film met de echte clubs</h2>
-        <p class="tip">Leerlingen zien deze film in Clubbaas als ze zijn ingelogd en een club hebben. Op de voorpagina blijft de gewone trailer staan. Zet je de film uit, dan ziet iedereen meteen weer de gewone. Vink je een club pas later uit, dan blijft die in de film tot je de film vervangt of uitzet.</p>
+        <div class="rij" role="group" aria-label="Kies welke film" style="margin:0 0 12px"><button type="button" class="knop klein" data-cbfmnr="1" aria-pressed="true">Trailer van 4 januari</button><button type="button" class="knop stil klein" data-cbfmnr="2" aria-pressed="false">Trailer seizoen 2</button></div>
+        <p class="tip">Leerlingen zien deze film in Clubbaas als ze zijn ingelogd en een club hebben. <span id="cbFmUitleg"></span> Vink je een club pas later uit, dan blijft die in de film tot je de film vervangt of uitzet.</p>
         <p class="tip" id="cbFmBord"></p>
         <div class="rij" style="margin:10px 0 14px"><button class="knop" id="cbFmAan" type="button" hidden></button><span class="tip" id="cbFmNu" style="margin:0"></span></div>
         <div id="cbFmLijst"></div>
@@ -1299,18 +1300,24 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   /* de film gaat in stukken naar de server. Kijken gaat via fetch, want de sleutel mag niet in een adres staan */
   var CBFM = [['liggend', 'Liggend', 'voor laptops', 'liggende film'], ['staand', 'Staand', 'voor telefoons', 'staande film'], ['bord', 'Digibord', 'voor in de klas', 'film voor het digibord']], CBFMAX = 24 * 1048576;
   var cbFm = null, cbFmBezig = null, cbFmKies = '';
+  /* twee films: 1 is de trailer van 4 januari, 2 die van seizoen 2. Elk heeft een eigen plek op de server (nr). Van de tweede is er geen gewone versie */
+  var cbFmNr = Date.now() < Date.UTC(2027, 0, 8, 13) ? 1 : 2;
+  function cbFmPad(meer){ return '/api/beheer/clubbaas-film?nr=' + cbFmNr + (meer || ''); }
+  function cbFmAnders(){ return cbFmNr === 2 ? 'Leerlingen zien nu geen trailer.' : 'Iedereen ziet de gewone trailer.'; }
   function cbFmNaam(soort){ return CBFM.filter(function(s){ return s[0] === soort; })[0][3]; }
   function cbFmZeg(t){ $('cbFmStatus').textContent = t; }
   function cbFmMb(n){ return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
   function cbFmHaal(na){
-    haal('/api/beheer/clubbaas-film').then(function(r){ if (!r.ok || !r.j.soorten){ cbFmZeg((r.j && r.j.fout) || 'Dat lukte niet.'); return; } cbFm = r.j; cbLaad('data', cbFmTeken); if (na) na(); }).catch(function(){ cbFmZeg('Geen verbinding.'); });
+    var nr = cbFmNr; haal(cbFmPad()).then(function(r){ if (nr !== cbFmNr) return; if (!r.ok || !r.j.soorten){ cbFmZeg((r.j && r.j.fout) || 'Dat lukte niet.'); return; } cbFm = r.j; cbLaad('data', cbFmTeken); if (na) na(); }).catch(function(){ cbFmZeg('Geen verbinding.'); });
   }
   function cbFmTeken(){
     if (!cbFm) return;
-    var C = window.CLUBBAAS, er = Object.keys(cbFm.soorten).length, T = C && C.TRAILER, nu = Date.now();
-    $('cbFmBord').textContent = 'Op het digibord speelt de film als je bent ingelogd met het beheeraccount van de site' + (cbFm.school ? ', met een account van school' : '') + ' of met een account dat een club heeft. Met een ander account zie je daar de gewone trailer.';
+    var C = window.CLUBBAAS, er = Object.keys(cbFm.soorten).length, T = C && (cbFmNr === 2 ? C.FILM2 : C.TRAILER), nu = Date.now();
+    [].forEach.call(document.querySelectorAll('[data-cbfmnr]'), function(b){ var ja = +b.getAttribute('data-cbfmnr') === cbFmNr; b.setAttribute('aria-pressed', ja); b.className = 'knop klein' + (ja ? '' : ' stil'); b.disabled = !!cbFmBezig; });
+    $('cbFmUitleg').textContent = cbFmNr === 2 ? 'Hij is te zien van maandag 22 februari 8.00 uur tot en met vrijdag 5 maart 17.00 uur. Hij opent \u00e9\u00e9n keer vanzelf, daarna staat er een knop op de roadmap en op het digibord. Zet je hier geen film neer, dan opent er niets. Verzet je seizoen 2 of stop je de Lentebeker, dan blijft de film weg.' : 'Op de voorpagina blijft de gewone trailer staan. Zet je de film uit, dan ziet iedereen meteen weer de gewone.';
+    $('cbFmBord').textContent = 'Op het digibord speelt de film als je bent ingelogd met het beheeraccount van de site' + (cbFm.school ? ', met een account van school' : '') + ' of met een account dat een club heeft. ' + (cbFmNr === 2 ? 'Met een ander account staat de knop er niet.' : 'Met een ander account zie je daar de gewone trailer.');
     $('cbFmAan').hidden = !er; $('cbFmAan').textContent = cbFm.uit ? 'Zet de film aan' : 'Zet de film uit'; $('cbFmAan').className = 'knop' + (cbFm.uit ? '' : ' rood');
-    $('cbFmNu').textContent = !er ? 'Er is nog geen film. Iedereen ziet de gewone trailer.' : cbFm.uit ? 'De film staat uit. Iedereen ziet de gewone trailer.' : cbFm.open ? 'De film staat aan en is nu te zien.' : T && nu < T.van ? 'De film staat klaar en is te zien vanaf ' + cbWanneer(T.van) + '.' : 'De film staat aan, maar de trailer is nu niet te zien.';
+    $('cbFmNu').textContent = !er ? 'Er is nog geen film.' + (cbFmNr === 2 ? '' : ' ' + cbFmAnders()) : cbFm.uit ? 'De film staat uit. ' + cbFmAnders() : cbFm.open ? 'De film staat aan en is nu te zien.' : T && nu < T.van ? 'De film staat klaar en is te zien vanaf ' + cbWanneer(T.van) + '.' : 'De film staat aan, maar de trailer is nu niet te zien.';
     $('cbFmLijst').innerHTML = CBFM.map(function(s){
       var f = cbFm.soorten[s[0]], loopt = cbFmBezig && cbFmBezig.soort === s[0], dicht = cbFmBezig ? ' disabled' : '', L = ' data-cbfm="' + s[0] + '" aria-label="' + s[1] + ': ';
       return '<div class="cbfm-rij"><div><b>' + s[1] + '</b><small>' + (f ? new Date(f.t).toLocaleDateString('nl-NL', { day:'numeric', month:'long' }) + ', ' + (f.duur ? f.duur + ' seconden, ' : '') + cbFmMb(f.n) + (f.b && f.h && (f.h > f.b) !== (s[0] === 'staand') ? '. Let op: deze film is ' + (f.h > f.b ? 'staand.' : 'liggend.') : '') : s[2] + ', nog geen film') + '</small></div>' +
@@ -1318,7 +1325,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<div class="cbfm-knop">' + (f ? '<button type="button" class="knop stil klein" data-wat="kijk"' + L + 'bekijken"' + dicht + '>Bekijken</button>' : '') + '<button type="button" class="knop ' + (f ? 'stil ' : '') + 'klein" data-wat="kies"' + L + (f ? 'vervangen' : 'kies een film') + '"' + dicht + '>' + (f ? 'Vervangen' : 'Kies een film') + '</button>' + (f ? '<button type="button" class="knop stil klein" data-wat="wis"' + L + 'wissen"' + dicht + '>Wissen</button>' : '') + '</div>') + '</div>';
     }).join('');
   }
-  function cbFmDoe(w){ return haal('/api/beheer/clubbaas-film', { method:'POST', body:JSON.stringify(w) }).then(function(r){ if (!r.ok) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); }
+  function cbFmDoe(w){ return haal(cbFmPad(), { method:'POST', body:JSON.stringify(w) }).then(function(r){ if (!r.ok) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); }
   function cbFmMaten(b){
     return new Promise(function(klaar, mis){
       var v = document.createElement('video'), u = URL.createObjectURL(b), af = function(f, x){ clearTimeout(t); v.removeAttribute('src'); URL.revokeObjectURL(u); f(x); }, t = setTimeout(function(){ af(klaar, {}); }, 8000);
@@ -1334,7 +1341,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       /* een stuk dat niet aankomt, gaat nog drie keer */
       function een(poging){
         if (ik.stop) throw 0;
-        return fetch('/api/beheer/clubbaas-film?soort=' + soort + '&id=' + j.id + '&i=' + i, { method:'POST', headers:{ 'content-type':'application/octet-stream', 'x-beheer':sleutel() }, body:best.slice(i * j.stuk, (i + 1) * j.stuk) }).then(function(r){
+        return fetch(cbFmPad('&soort=' + soort) + '&id=' + j.id + '&i=' + i, { method:'POST', headers:{ 'content-type':'application/octet-stream', 'x-beheer':sleutel() }, body:best.slice(i * j.stuk, (i + 1) * j.stuk) }).then(function(r){
           return r.json().catch(function(){ return {}; }).then(function(x){ if (!r.ok) throw Object.assign(new Error(x.fout || 'Dat lukte niet.'), { vast:r.status < 500 }); });
         }).catch(function(e){ if (!e || e.vast || poging > 2 || ik.stop) throw e && e.name === 'TypeError' ? new Error('De verbinding viel weg. Probeer het nog een keer.') : e; return new Promise(function(k){ setTimeout(k, 1000 * (poging + 1)); }).then(function(){ return een(poging + 1); }); });
       }
@@ -1347,6 +1354,9 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       cbFmZeg(ik.stop ? 'Het uploaden is gestopt.' : (e && e.message) || 'Dat lukte niet.');
     }).then(function(){ cbFmBezig = null; cbFmTeken(); cbFmHaal(function(){ var b = document.querySelector('[data-cbfm="' + soort + '"]'); if (b && (!document.activeElement || document.activeElement === document.body)) b.focus(); }); });
   }
+  [].forEach.call(document.querySelectorAll('[data-cbfmnr]'), function(b){ b.addEventListener('click', function(){
+    var nr = +b.getAttribute('data-cbfmnr'); if (cbFmBezig || nr === cbFmNr) return; cbFmNr = nr; cbFmZeg(''); cbFmHaal();
+  }); });
   $('cbFmLijst').addEventListener('click', function(e){
     var b = e.target.closest('[data-wat]'); if (!b) return; var soort = b.getAttribute('data-cbfm'), wat = b.getAttribute('data-wat'), naam = cbFmNaam(soort);
     if (wat === 'stop'){ if (cbFmBezig) cbFmBezig.stop = true; b.disabled = true; return; }
@@ -1356,7 +1366,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
       b.disabled = true; cbFmDoe({ doe:'wis', soort:soort }).then(function(){ cbFmZeg('De ' + naam + ' is gewist.'); cbFmHaal(); }).catch(function(x){ b.disabled = false; cbFmZeg(x.message); }); return;
     }
     b.disabled = true; cbFmZeg('De film wordt opgehaald\u2026');
-    fetch('/api/beheer/clubbaas-film?soort=' + soort, { headers:{ 'x-beheer':sleutel() }, cache:'no-store' }).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(x){
+    fetch(cbFmPad('&soort=' + soort), { headers:{ 'x-beheer':sleutel() }, cache:'no-store' }).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(x){
       cbFmZeg(''); $('cbFmKop').textContent = naam.charAt(0).toUpperCase() + naam.slice(1); $('cbFmVideo').src = URL.createObjectURL(x); $('cbFmKijk').showModal();
     }).catch(function(){ cbFmZeg('De film ophalen lukte niet.'); }).then(function(){ b.disabled = false; });
   });
@@ -1365,7 +1375,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   $('cbFmKijk').addEventListener('close', function(){ var v = $('cbFmVideo'), u = v.src; v.pause(); v.removeAttribute('src'); v.load(); if (u) URL.revokeObjectURL(u); });
   $('cbFmAan').addEventListener('click', function(){
     var b = this, aan = cbFm && cbFm.uit; b.disabled = true;
-    cbFmDoe({ doe:aan ? 'aan' : 'uit' }).then(function(){ cbFmZeg(aan ? 'De film staat weer aan.' : 'De film staat uit. Iedereen ziet nu de gewone trailer.'); cbFmHaal(); }).catch(function(x){ cbFmZeg(x.message || 'Geen verbinding.'); }).then(function(){ b.disabled = false; });
+    cbFmDoe({ doe:aan ? 'aan' : 'uit' }).then(function(){ cbFmZeg(aan ? 'De film staat weer aan.' : 'De film staat uit. ' + cbFmAnders()); cbFmHaal(); }).catch(function(x){ cbFmZeg(x.message || 'Geen verbinding.'); }).then(function(){ b.disabled = false; });
   });
   /* de opdrachten gaan na elkaar naar de server, en downloaden wacht daarop */
   function cbTrStuur(w){

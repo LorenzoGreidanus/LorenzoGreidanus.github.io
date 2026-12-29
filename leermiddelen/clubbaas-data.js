@@ -175,6 +175,14 @@
       /* (v804) de loting van de Lentebeker staat er ook in: uit of verzet, dan klopt de film niet */
       && lenteT('loting') === lokaal(LENTE.loting);
   }
+  /* (v819) de tweede besloten film: seizoen 2 met de echte clubs. Open vanaf maandag 22 februari 08.00 uur. Dan is het voorjaarsvakantie, dus hij
+     blijft staan tot en met de eerste schoolweek erna (vrijdag 5 maart 17.00 uur). In de film staan 1 maart en de Lentebeker: verzet de docent
+     seizoen 2 of stopt de Lentebeker, dan blijft hij weg. Er is geen gewone versie: zonder film in beheer is er niets te zien */
+  var FILM2 = { van: Date.UTC(2027, 1, 22, 7), tot: Date.UTC(2027, 2, 5, 16) };
+  function film2Aan(t){
+    t = t == null ? Date.now() : t; var u = UPDATES.filter(function(x){ return x.id === '2.3'; })[0], w = updateT('2.3');
+    return t >= FILM2.van && t < FILM2.tot && !!u && (w <= t || w === u.t) && lenteT('loting') < Infinity;
+  }
   /* (2.1) vier onderdelen kunnen los uit, ook als de update open is: beheer bewaart dat in lg.inst.updates.delen ({ goals: 0 } is uit), zodat het
      overal meereist waar het schema meegaat. Weet de pagina het (nog) niet, dan staan ze aan. De intro hoort niet bij een datum */
   var LOSDELEN = [['stadion', 'Stadion in 3D'], ['goals', 'Goals in 3D'], ['intro', 'Nieuwe wedstrijdintro'], ['atelier', 'Clubatelier'], ['doek', 'Spandoek en sjaal']];
@@ -1307,7 +1315,7 @@
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,
     VS_ZINNEN: VS_ZINNEN, VS_ZINMAX: VS_ZINMAX,
-    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, tipNu: tipNu, HYPE: HYPE, WISSEL: WISSEL, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, doekAan: doekAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
+    SEIZOENEN: SEIZOENEN, zetVanaf: zetVanaf, seizoenVanaf: seizoenVanaf, maxDivisie: maxDivisie, vakNaam: vakNaam, UPDATES: UPDATES, zetUpdates: zetUpdates, updateT: updateT, updateAan: updateAan, TRAILER: TRAILER, trailerAan: trailerAan, FILM2: FILM2, film2Aan: film2Aan, tipNu: tipNu, HYPE: HYPE, WISSEL: WISSEL, hypeT: hypeT, rondeDag: rondeDag, hypeDag: hypeDag, hypeAan: hypeAan, zetSeizoenNu: zetSeizoenNu, LOSDELEN: LOSDELEN, deelAan: deelAan, atelierOpen: atelierOpen, doekAan: doekAan, STOELEN: STOELEN, stoelenOk: stoelenOk, zetExtra: zetExtra, speeldagenTot: speeldagenTot, extraErbij: extraErbij, SEIZOENKLAAR: SEIZOENKLAAR, GESPREK_DELEN: GESPREK_DELEN, GESPREK_SCHAAL: GESPREK_SCHAAL, GESPREKKEN: GESPREKKEN, gesprekNu: gesprekNu, gesprekZin: gesprekZin,
     hash: hash, rng: rng, dagVan: dagVan, welkomNa: welkomNa, lokaal: lokaal, LENTE: LENTE, lenteT: lenteT, lenteAan: lenteAan, ELFJAAR: ELFJAAR, elfT: elfT, elfPlan: elfPlan, KERSTLOTING: KERSTLOTING, kerstLoting: kerstLoting, MARKTEXTRA: MARKTEXTRA, extraVenster: extraVenster, extraLijst: extraLijst, middenWeg: middenWeg, volgendExtra: volgendExtra, koopVanaf: koopVanaf, DOCENTEN: DOCENTEN, isDocent: isDocent, TUNES: TUNES, TUNES_OUD: TUNES_OUD, DOELEN: DOELEN, doel: doel, doelGrens: doelGrens, doelGehaald: doelGehaald, DOELSTAP: DOELSTAP, seizoenDeel: seizoenDeel, doelStappen: doelStappen, doelStapTekst: doelStapTekst, boekJaren: boekJaren, VAKANTIES: VAKANTIES, EXTRADAGEN: EXTRADAGEN, vakantieVan: vakantieVan, kerstDagen: kerstDagen, volgendeKerst: volgendeKerst, kerstNetGeweest: kerstNetGeweest, volgendeVrijdag: volgendeVrijdag, verschil: verschil, speeldagenRond: speeldagenRond, volgendeWedstrijd: volgendeWedstrijd, daarna: daarna };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CLUBBAAS;

@@ -1524,36 +1524,40 @@
   /* (v794) de trailer over de komende updates gaat voor alles, een keer per apparaat. Een club van vandaag begint gewoon met spelen */
   function trailerAan(){ return !!(C.trailerAan && C.trailerAan(nu())); }
   function trailerNieuw(){ return trailerAan() && ls('cb-updtrailer') !== '1' && !(club.gemaakt && nu() - club.gemaakt < 36e5); }
+  /* (v819) de film van seizoen 2, met de echte clubs. Staat er in beheer geen film, dan opent er niets (geen) */
+  function film2Nieuw(){ return !!(C.film2Aan && C.film2Aan(nu())) && ls('cb-film2') !== '1' && !(club.gemaakt && nu() - club.gemaakt < 36e5); }
   var trailerWacht = false;
-  function trailerOpen(van){
+  function trailerOpen(van, deel, geen){
     if (trailerWacht) return; laad.trailer = true; var bezig = false, tik = function(){ bezig = true; };
     if (!van) ['pointerdown', 'keydown'].forEach(function(n){ document.addEventListener(n, tik, { once: true, capture: true }); });
     trailerWacht = true; var film = null, nog = 2;
     /* is er een besloten film met de echte clubs? Weet de server het niet binnen drie tellen, dan speelt de gewone trailer */
     var filmAf = function(){ if (filmAf.al) return; filmAf.al = true; klaar(); }; setTimeout(filmAf, 3000);
-    api('/film' + (bordModus ? '?bord=1' : '')).then(function(j){
-      if (j.aan && j.film && !filmAf.al){ film = {}; Object.keys(j.film).forEach(function(s){ film[s] = { duur: j.film[s].duur, src: '/api/clubbaas/film/' + s + '.mp4?v=' + j.film[s].v + (TEST ? '&test=' + TEST : '') }; }); }
+    api('/film?nr=' + (deel === 2 ? 2 : 1) + (bordModus ? '&bord=1' : '')).then(function(j){
+      if (j.aan && j.film && !filmAf.al){ film = {}; Object.keys(j.film).forEach(function(s){ film[s] = { duur: j.film[s].duur, src: '/api/clubbaas/film/' + s + '.mp4?nr=' + (deel === 2 ? 2 : 1) + '&v=' + j.film[s].v + (TEST ? '&test=' + TEST : '') }; }); }
       filmAf();
     });
     function klaar(){ if (!--nog){ trailerWacht = false; if (window.CBTRAILER) ga(); } }
     if (window.CBTRAILER) return klaar();
     function ga(){
+      if (deel === 2 && !film){ if (van) melding('De trailer laden lukte niet. Probeer het straks nog eens.'); else if (geen) geen(); return; }
       /* deed de leerling al iets terwijl hij laadde, of staat er iets anders open? Dan wacht hij tot het clubhuis weer in beeld is */
       ['pointerdown', 'keydown'].forEach(function(n){ document.removeEventListener(n, tik, { capture: true }); });
       if (!van && ((bezig && !trailerVrij()) || $('cbKlaag') || document.querySelector('dialog[open]'))){ laad.trailer = false; naKaartje(); return; }
-      ls('cb-updtrailer', '1'); if (bordModus){ var pz = $('cbPauze'); if (pz && pz.textContent === 'Pauze') pz.click(); }
-      window.CBTRAILER.open({ van: van, film: film, bord: bordModus ? 1 : 0, klaar: bordModus ? null : naKaartje });
+      ls(deel === 2 ? 'cb-film2' : 'cb-updtrailer', '1'); if (bordModus){ var pz = $('cbPauze'); if (pz && pz.textContent === 'Pauze') pz.click(); }
+      window.CBTRAILER.open({ van: van, film: film, deel: deel, bord: bordModus ? 1 : 0, klaar: bordModus ? null : naKaartje });
     }
     var el = document.createElement('script'); el.src = 'clubbaas-trailer.js';
     el.onload = klaar;
     el.onerror = function(){ nog = -1; trailerWacht = false; el.remove(); if (van) melding('De trailer laden lukte niet. Probeer het straks nog eens.'); };
     document.head.appendChild(el);
   }
-  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-updtrailer]'); if (b) trailerOpen(b); });
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-updtrailer]'); if (b) trailerOpen(b, +b.getAttribute('data-updtrailer') || 1); });
   /* staat er niets anders open en is de leerling niet met een vraag of wedstrijd bezig? */
   function trailerVrij(){ return document.visibilityState === 'visible' && scherm === 'huis' && !$('cbKlaag') && !document.querySelector('.cb-ronde, .cb-lot, dialog[open], .cp-bordlaag') && !(window.ATELIER && ATELIER.isOpen()); }
-  function eersteVenster(){
+  function eersteVenster(zonder){
     if (trailerNieuw()) return 'trailer';
+    if (!zonder && film2Nieuw()) return 'film2';
     if (club.welkom) return 'welkom';
     if (club.cadeau && !club.cadeau.open) return 'cadeau';
     /* is de laatste wedstrijd nog niet gekeken, dan verklapt het overzicht de uitslag: dan blijft het een kaartje */
@@ -4240,12 +4244,16 @@
       /* (r2) maar een venster vanzelf per bezoek (zie eersteVenster); de rest staat als kaartje in Wat nu?. De rondleiding
          start niet meer vanzelf: een nieuwe club vindt hem in Wat nu?, iedereen via 'rondleiding' en Zo werkt het. */
       if (!laad.cadeau){ laad.cadeau = true;
-        var v0 = laad.venster, af0 = function(){ laad.vensterAf = true; }, straks = function(f, ms){ setTimeout(function(){ metCss(f); }, ms); };
+        var af0 = function(){ laad.vensterAf = true; }, straks = function(f, ms){ setTimeout(function(){ metCss(f); }, ms); };
+        var toon = function(v0){
         if (v0 === 'trailer') straks(function(){ af0(); trailerOpen(); }, 500);   /* ook op Vragen of Wedstrijden: de pagina is net open, er loopt nog niets */
+        else if (v0 === 'film2') straks(function(){ af0(); trailerOpen(null, 2, function(){   /* geen film: dan het venster dat anders aan de beurt was */
+          var v = laad.venster = eersteVenster(true); if (v && trailerVrij()){ laad.vensterAf = false; toon(v); } naKaartje(); }); }, 500);
         else if (v0 === 'welkom') straks(function(){ af0(); welkomAuto(); }, 1500);
         else if (v0 === 'cadeau') straks(function(){ af0(); cadeauAuto(); }, 1400);
         else if (v0 === 'szov') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') szOverzicht(); else naKaartje(); }, 700);
         else if (v0 === 'update') straks(function(){ af0(); if (scherm !== 'vragen' && scherm !== 'wedstrijd') watIsNieuw(); else naKaartje(); }, 700);
+        }; toon(laad.venster);
       }
     });
   }
@@ -4258,6 +4266,7 @@
     var t = nu(), updId = updateNu().id;
     /* stond Clubbaas al open toen het 08.00 uur werd? Dan opent de trailer zodra het clubhuis in beeld staat */
     if (laad.vensterAf && !laad.trailer && trailerNieuw() && (laad.venster === 'trailer' || t - C.TRAILER.van < 30 * 60000) && trailerVrij()){ laad.trailer = true; trailerOpen(); }
+    else if (laad.vensterAf && !laad.trailer && laad.venster === 'film2' && film2Nieuw() && trailerVrij()) trailerOpen(null, 2);
     /* (2.3) wacht er een huldiging, of (2.2) kwam er een speler bij: niet tijdens een vraag of wedstrijd, en niet over een ander venster heen */
     if (laad.vensterAf && club.hulde && club.hulde.length && scherm !== 'vragen' && scherm !== 'wedstrijd') later(function(L){ if (L.huldeVanzelf) L.huldeVanzelf(); });
     if (laad.vensterAf && club.nieuwe && club.nieuwe.length && scherm !== 'vragen' && scherm !== 'wedstrijd') later(function(L){ if (L.nieuweSpeler) L.nieuweSpeler(); });
@@ -4526,7 +4535,14 @@
     var el = document.createElement('script'); el.src = 'clubbaas-bord.js'; el.onload = el.onerror = function(){ bordHaalt = 2; kop.visibility = ''; bordRust(); }; document.head.appendChild(el);
   }
   /* de shows op weg naar seizoen 2, alleen als ze klaarstaan voor deze divisie */
-  function bordShows(j){ var s = j.show || {}; return (trailerAan() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer>Trailer updates</button>' : '') + [['slotdag', 'Slotdag'], ['indeling', 'Nieuwe indeling'], ['trailer', 'Trailer seizoen 2']].filter(function(x){ return s[x[0]]; }).map(function(x){ return '<button type="button" class="cb-knop cb-bord-lot" data-chopen="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
+  /* staat er een film van seizoen 2 klaar? Dat vraagt het bord hoogstens eens in de tien minuten */
+  var bordFilm2 = false, bordFilm2T = 0;
+  function bordFilmKijk(){
+    if (!C.film2Aan || !C.film2Aan(nu())) return bordFilm2 = false;
+    if (nu() - bordFilm2T > 6e5){ bordFilm2T = nu(); api('/film?nr=2&bord=1').then(function(f){ var er = !!(f.aan && f.film); if (er !== bordFilm2){ bordFilm2 = er; if (bordJ) bordKop(); } }); }
+    return bordFilm2;
+  }
+  function bordShows(j){ var s = j.show || {}; return (bordFilmKijk() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer="2">Trailer met jullie clubs</button>' : '') + (trailerAan() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer>Trailer updates</button>' : '') + [['slotdag', 'Slotdag'], ['indeling', 'Nieuwe indeling'], ['trailer', 'Trailer seizoen 2']].filter(function(x){ return s[x[0]]; }).map(function(x){ return '<button type="button" class="cb-knop cb-bord-lot" data-chopen="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
   /* clubbaas.html?bord=1&show=trailer (of indeling, slotdag) opent de show meteen, met een startknop */
   var bordShow = (location.search.match(/[?&]show=(trailer|indeling|slotdag)\b/) || [])[1] || '';
   var bordBegon = 0;

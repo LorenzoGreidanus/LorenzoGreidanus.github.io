@@ -237,9 +237,17 @@ body{overflow-x:hidden}.rm-pag [hidden]{display:none!important}
     el.innerHTML = '<h2>Op weg naar seizoen 2</h2><p>Voor het nieuwe seizoen begint, is er al van alles te zien.</p><ol class="rm-weg">' + l.map(function(h){ var t = C.hypeT(h.id), open = !h.na && t <= Date.now(); return '<li class="' + (open ? 'al' : '') + '"><time>' + (h.na ? 'na ' + esc(h.na) : open ? 'nu te zien' : datum(t)) + '</time><span>' + esc(h.kort) + '</span></li>'; }).join('') + '</ol>';
   }
   /* de trailer over de updates, in de dagen dat die te zien is */
-  function trailer(){ $('rmTrailer').hidden = !C.trailerAan(); }
+  /* vanaf 22 februari die van seizoen 2: alleen voor wie is ingelogd en een club heeft, en alleen als er een film klaarstaat */
+  var film2 = null, film2Gevraagd = false, zoek = (/[?&](test=[\w-]+)/.exec(location.search) || [])[1]; zoek = zoek ? '&' + zoek : '';
+  function trailer(){
+    var een = C.trailerAan(), twee = !een && C.film2Aan(); $('rmTrailer').hidden = !een && !(twee && film2); if (twee && film2) $('rmTrailer').textContent = 'Bekijk de trailer van seizoen 2';
+    if (!twee || film2Gevraagd) return; film2Gevraagd = true;
+    fetch('/api/clubbaas/film?nr=2' + zoek, { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : {}; }).then(function(j){
+      if (!j.aan || !j.film) return; film2 = {}; Object.keys(j.film).forEach(function(s){ film2[s] = { duur: j.film[s].duur, src: '/api/clubbaas/film/' + s + '.mp4?nr=2&v=' + j.film[s].v + zoek }; }); trailer();
+    }).catch(function(){});
+  }
   $('rmTrailer').addEventListener('click', function(){
-    var b = this, af = function(){ b.disabled = false; if (window.CBTRAILER) window.CBTRAILER.open({ van: b, club: 'clubbaas.html' }); }; if (window.CBTRAILER) return af();
+    var b = this, af = function(){ b.disabled = false; if (window.CBTRAILER) window.CBTRAILER.open(C.trailerAan() ? { van: b, club: 'clubbaas.html' } : { van: b, club: 'clubbaas.html', deel: 2, film: film2 }); }; if (window.CBTRAILER) return af();
     b.disabled = true; var s = document.createElement('script'); s.src = 'clubbaas-trailer.js'; s.onload = af; s.onerror = function(){ s.remove(); b.disabled = false; }; document.head.appendChild(s);
   });
 

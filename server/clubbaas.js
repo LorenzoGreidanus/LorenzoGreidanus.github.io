@@ -2156,7 +2156,7 @@ export class Clubbaas extends DurableObject {
     MOTOR_TEL = 0;
     const url = new URL(req.url), p = url.pathname;
     if (p === "/liga/live") return this.ligaLijn(url, req);
-    /* alleen het object "film": de besloten trailer (clubbaas-film.js) */
+    /* alleen de objecten "film" en "film2": de besloten trailer (clubbaas-film.js) */
     if (p.startsWith("/film/")) return filmFetch(this, p, req, url);
     let o = {};
     if (req.method === "POST"){ try { o = await req.json(); } catch (e){ o = {}; } }
@@ -6973,7 +6973,7 @@ export class Clubbaas extends DurableObject {
     }
     /* (2.0) voor de openbare roadmap: alleen wat beheer aan het schema veranderde */
     /* de tip van de docent (2.4) is voor de leerlingen, niet voor de openbare roadmap */
-    if (p === "/traileraan") return json({ aan: C.trailerAan(+o.nu || Date.now()) });
+    if (p === "/traileraan") return json({ aan: (o.nr === 2 ? C.film2Aan : C.trailerAan)(+o.nu || Date.now()) });
     /* (2.4) het Elftal van het jaar: het stembiljet, een stem, de show en beheer */
     if (p === "/elfjaar") return json(await elfLees(this, String(o.id || ""), Date.now(), { kopVan }));
     if (p === "/elfstem"){ const r = await elfStem(this, String(o.id || ""), o, Date.now()); return json(r, r.fout ? 409 : 200); }

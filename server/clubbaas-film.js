@@ -2,6 +2,9 @@
    Die film is besloten: hij staat nooit in de map van de site, want die is voor iedereen op te vragen. Hij woont in een eigen object van
    de klasse Clubbaas ("film", naast "liga" en "c:<account>"), in stukken van 1 MiB (een waarde mag hoogstens 2 MB zijn).
 
+   (v819) Er zijn twee films, elk in een eigen object: "film" (de trailer van 4 januari) en "film2" (seizoen 2, vanaf 22 februari). In elk
+   adres kiest nr=2 de tweede; zonder nr is het de eerste. Van de tweede bestaat geen gewone versie.
+
      film            { uit, soorten: { liggend | staand | bord: { id, n, t, duur, b, h } } }
      op:<soort>      een film die nog binnenkomt: { id, n, t, heb: [nummers] }. Pas als alles er is, vervangt hij de oude
      stuk:<id>:<i>   de bytes
@@ -62,7 +65,7 @@ export async function filmFetch(o, p, req, url){
   if (p === "/film/stand"){
     /* een film die gisteren halverwege bleef steken, hoeft niet te blijven liggen */
     if (q.get("beheer")) for (const s of SOORTEN){ const op = await st.get("op:" + s); if (op && Date.now() - op.t > 6 * 36e5) await opWeg(st, s); }
-    return json({ uit: !!film.uit, soorten: alle, open: await isOpen(o, +q.get("nu") || 0) });
+    return json({ uit: !!film.uit, soorten: alle, open: await isOpen(o, +q.get("nu") || 0, q.get("nr") === "2" ? 2 : 1) });
   }
   if (p === "/film/stuk"){
     const f = alle[soort]; if (!f || f.id !== q.get("id") || (film.uit && !q.get("beheer"))) return json({ fout: "geen film" }, 404);
@@ -106,22 +109,23 @@ export async function filmFetch(o, p, req, url){
 }
 /* Is het de tijd van de trailer? Dat weet de liga (C.trailerAan met het schema uit beheer). Een ja geldt een halve minuut, een nee vragen we
    opnieuw: zo begint hij op tijd. nu: alleen lokaal, om een andere dag te testen */
-async function isOpen(o, nu){
+async function isOpen(o, nu, nr){
   if (!nu && o.filmOpen && Date.now() - o.filmOpen < 30000) return true;
-  const j = await o.liga().fetch("https://liga/liga/traileraan", { method: "POST", body: JSON.stringify({ nu }) }).then(r => r.json()).catch(() => ({}));
+  const j = await o.liga().fetch("https://liga/liga/traileraan", { method: "POST", body: JSON.stringify({ nu, nr }) }).then(r => r.json()).catch(() => ({}));
   if (!nu) o.filmOpen = j.aan ? Date.now() : 0;
   return !!j.aan;
 }
 
 /* ---------- de kant van de Worker ---------- */
-const haalVan = (env, pad, o) => env.CLUBBAAS.get(env.CLUBBAAS.idFromName("film")).fetch("https://film/film/" + pad, o);
+const filmNr = url => url.searchParams.get("nr") === "2" ? 2 : 1;
+const haalVan = (env, nr, pad, o) => env.CLUBBAAS.get(env.CLUBBAAS.idFromName(nr === 2 ? "film2" : "film")).fetch("https://film/film/" + pad, o);
 /* ontbreekt er een vorm, dan is de vorm die er het meest op lijkt beter dan geen film */
 const PAST = { liggend: ["liggend", "bord", "staand"], staand: ["staand", "liggend", "bord"], bord: ["bord", "liggend", "staand"] };
 const pas = (alle, s) => PAST[s].filter(x => alle[x])[0] || "";
 
 /* de film in de browser, met Range en 206 voor Safari. Elk stuk van 1 MiB is een los vraagje aan het object: het hoeft de film dus nooit in zijn
    geheel vast te houden, en zet de docent hem uit, dan komt het volgende stuk al niet meer */
-function stroom(req, env, f, soort, extra){
+function stroom(req, env, nr, f, soort, extra){
   const h = new Headers({ "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "private, no-store", "cross-origin-resource-policy": "same-origin", "content-disposition": "inline" });
   const r = bereik(req.headers.get("range"), f.n), van = r ? r.van : 0, tot = r ? r.tot : f.n - 1, status = r ? 206 : 200;
   if (r && r.mis){ h.set("content-range", "bytes */" + f.n); return new Response(null, { status: 416, headers: h }); }
@@ -131,7 +135,7 @@ function stroom(req, env, f, soort, extra){
   let i = Math.floor(van / STUK);
   const uit = new ReadableStream({
     async pull(c){
-      const s = await haalVan(env, "stuk?soort=" + soort + "&id=" + f.id + "&i=" + i + extra);
+      const s = await haalVan(env, nr, "stuk?soort=" + soort + "&id=" + f.id + "&i=" + i + extra);
       if (s.status !== 200){ if (s.body) await s.body.cancel(); c.error(new Error("de film is weg")); return; }
       const b = new Uint8Array(await s.arrayBuffer()), nul = i * STUK; c.enqueue(b.subarray(Math.max(0, van - nul), Math.min(b.length, tot + 1 - nul)));
       if (++i * STUK > tot) c.close();
@@ -151,23 +155,23 @@ export async function filmSpeel(req, env, url, hulp, p){
     const heeft = await env.CLUBBAAS.get(env.CLUBBAAS.idFromName("c:" + hulp.id)).fetch("https://club/heeft", { method: "POST", body: "{}" }).then(r => r.json());
     if (!heeft.ja && !(bord && hulp.bordMag && await hulp.bordMag())) return m ? json({ fout: "geen club" }, 403) : json({ aan: false });
   }
-  const nu = hulp.lokaal ? +url.searchParams.get("nu") || 0 : 0, st = await haalVan(env, "stand" + (nu ? "?nu=" + nu : "")).then(r => r.json()), aan = st.open && !st.uit && Object.keys(st.soorten).length > 0;
+  const nr = filmNr(url), nu = hulp.lokaal ? +url.searchParams.get("nu") || 0 : 0, st = await haalVan(env, nr, "stand?nr=" + nr + (nu ? "&nu=" + nu : "")).then(r => r.json()), aan = st.open && !st.uit && Object.keys(st.soorten).length > 0;
   if (!m) return json(aan ? { aan: true, film: Object.fromEntries((bord ? ["bord"] : ["liggend", "staand"]).map(s => { const f = st.soorten[pas(st.soorten, s)]; return [s, { v: f.id, duur: f.duur }]; })) } : { aan: false });
   const soort = aan ? pas(st.soorten, m[1]) : "", f = soort && st.soorten[soort], v = url.searchParams.get("v");
   /* v: is de film intussen vervangen, dan lopen er nooit twee films door elkaar */
   if (!f || (v && v !== f.id)) return json({ fout: "geen film" }, 404);
-  return stroom(req, env, f, soort, "");
+  return stroom(req, env, nr, f, soort, "");
 }
 
 /* beheer (index.js keek de beheersleutel al na). GET: de stand, of met soort= de film zelf. POST: een stuk (met id=) of een opdracht */
 export async function filmBeheer(req, env, url, leesJson){
-  const q = url.searchParams, soort = String(q.get("soort") || "");
+  const q = url.searchParams, soort = String(q.get("soort") || ""), nr = filmNr(url);
   if (req.method === "GET"){
-    const r = await haalVan(env, "stand?beheer=1").then(r => r.json()); if (!soort) return json(Object.assign(r, { school: !!env.CLUBBAAS_TENANT }));
-    const f = r.soorten[soort]; return f ? stroom(req, env, f, soort, "&beheer=1") : json({ fout: "geen film" }, 404);
+    const r = await haalVan(env, nr, "stand?beheer=1&nr=" + nr).then(r => r.json()); if (!soort) return json(Object.assign(r, { school: !!env.CLUBBAAS_TENANT }));
+    const f = r.soorten[soort]; return f ? stroom(req, env, nr, f, soort, "&beheer=1") : json({ fout: "geen film" }, 404);
   }
   if (req.method !== "POST") return json({ fout: "alleen GET of POST" }, 405);
-  if (q.get("id")) return haalVan(env, "bij?soort=" + encodeURIComponent(soort) + "&id=" + encodeURIComponent(q.get("id")) + "&i=" + encodeURIComponent(q.get("i") || ""), { method: "POST", body: await req.arrayBuffer() });
+  if (q.get("id")) return haalVan(env, nr, "bij?soort=" + encodeURIComponent(soort) + "&id=" + encodeURIComponent(q.get("id")) + "&i=" + encodeURIComponent(q.get("i") || ""), { method: "POST", body: await req.arrayBuffer() });
   let w; try { w = await leesJson(req); } catch (e){ return json({ fout: "geen geldige opdracht" }, 400); }
-  return haalVan(env, "doe", { method: "POST", body: JSON.stringify(w || {}) });
+  return haalVan(env, nr, "doe", { method: "POST", body: JSON.stringify(w || {}) });
 }

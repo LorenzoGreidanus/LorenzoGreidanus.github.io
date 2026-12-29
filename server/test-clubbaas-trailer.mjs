@@ -19,6 +19,11 @@ C.zetUpdates({ lente: { uit: 1 } }); klopt(!C.trailerAan(t), "zonder Lentebeker 
 C.zetUpdates({ lente: { loting: om("2027-02-18T12:00:00+01:00") } }); klopt(!C.trailerAan(t), "een verzette loting houdt de trailer niet tegen");
 C.zetUpdates({ "2.0.1": { aan: 1 } }); klopt(C.trailerAan(t), "een update die al open is houdt de trailer tegen");
 C.zetUpdates({});
+/* (v819) de film van seizoen 2: van 22 februari tot en met de eerste schoolweek na de vakantie */
+for (const [t2, aan] of [["2027-02-22T07:59:59+01:00", false], ["2027-02-22T08:00:00+01:00", true], ["2027-03-01T08:30:00+01:00", true], ["2027-03-05T16:59:00+01:00", true], ["2027-03-05T17:00:00+01:00", false], ["2027-01-05T09:00:00+01:00", false]]) klopt(C.film2Aan(om(t2)) === aan, t2 + ": de film van seizoen 2 is " + (aan ? "dicht" : "open"));
+klopt(!C.vakantieVan(C.FILM2.tot), "de film van seizoen 2 stopt in de vakantie");
+{ const f = om("2027-02-23T09:00:00+01:00"); C.zetUpdates({ "2.3": { t: om("2027-03-08T00:00:00+01:00") } }); klopt(!C.film2Aan(f), "een verzet seizoen 2 houdt de film niet tegen"); C.zetUpdates({ "2.3": { uit: 1 } }); klopt(!C.film2Aan(f), "zonder seizoen 2 speelt de film toch"); C.zetUpdates({ lente: { uit: 1 } }); klopt(!C.film2Aan(f), "zonder Lentebeker speelt de film toch"); C.zetUpdates({}); klopt(C.film2Aan(f), "de film van seizoen 2 staat uit"); }
+for (const f of ["liggend.jpg", "staand.jpg"]) klopt(existsSync(new URL("../leermiddelen/beeld/clubbaas-seizoen2-" + f, import.meta.url)), "het beginbeeld van seizoen 2 ontbreekt: " + f);
 for (const f of ["liggend.mp4", "staand.mp4", "bord.mp4", "liggend.jpg", "staand.jpg"]){
   const u = new URL("../leermiddelen/beeld/clubbaas-trailer-" + f, import.meta.url); klopt(existsSync(u), f + " ontbreekt");
   if (existsSync(u) && /mp4/.test(f)){ klopt(MATEN["/leermiddelen/beeld/clubbaas-trailer-" + f] === statSync(u).size, f + ": MATEN in server/video.js klopt niet meer"); klopt(statSync(u).size < 24e6, f + " is te groot voor Cloudflare"); const b = readFileSync(u); klopt(b.indexOf("moov") < b.indexOf("mdat"), f + " kan niet beginnen voor alles binnen is"); }
