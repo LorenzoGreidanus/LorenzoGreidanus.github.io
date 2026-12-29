@@ -88,3 +88,5 @@
 .cb-fris .cb-vergelijk > .cb-rij{position:sticky;top:-10px;z-index:1;flex-wrap:nowrap;gap:10px;margin:-10px 0 0;padding:6px 0 2px;background:var(--kaart)}
 .cb-fris .cb-vergelijk > .cb-rij > b{flex:1;min-width:0;font-size:.84rem;line-height:1.35}.cb-fris .cb-vglknoppen{flex:none}
 }
+/* (v817) onder de formatie: waar je opstelling sterk en zwak tegen is, en tegen de volgende tegenstander */
+.cb-formrij .cb-vormtegen{grid-column:1/-1;margin-top:4px}.cb-vormtegen p{margin:4px 0 0;font-size:.86rem;color:var(--ink);max-width:68ch}.cb-vormtegen .cb-sterkzwak{font-size:.86rem;margin:0;display:flex;flex-wrap:wrap;gap:2px 16px}

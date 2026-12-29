@@ -148,6 +148,8 @@
       ['\u23F1\uFE0F', 'Wie achter staat, zet aan', 'In de laatste tien minuten krijgt een ploeg die achter staat iets betere kansen.'],
       ['\uD83D\uDCA4', 'Moeheid per minuut', 'Verander je in de rust of na een uur van tactiek, dan telt dat mee voor hoe moe je spelers worden.'],
       ['\uD83E\uDDE9', 'Elk plan heeft een zwakke plek', 'Vol gas is sterk tegen In balans en Balbezit. Counteren en Bus parkeren zijn sterk tegen Vol gas. En Balbezit is sterk tegen Counteren en Bus parkeren.'],
+      ['\uD83D\uDCD6', 'Het tactiekboek', 'Alle plannen, keuzes en opstellingen uitgelegd. Zoek op welk plan helpt tegen je tegenstander.'],
+      ['\uD83D\uDCCB', 'Je opstelling telt mee', 'Elke opstelling is ergens sterk en ergens zwak. Kijk wat je tegenstander speelt en kies slim.'],
       ['\uD83E\uDD1D', 'Eerlijkere hulp', 'Loopt je club achter? Dan telt je training nu ook mee. Je krijgt korting op de markt en je zwakste speler groeit door goede antwoorden.'],
       ['\uD83D\uDDFA\uFE0F', 'Aardrijkskunde zonder topografie', 'Landen en hoofdsteden oefen je alleen nog bij Topografie. Bij Aardrijkskunde krijg je vragen over rivieren, bergen, klimaat en bevolking.']] },
     { id: '2.4', t: Date.UTC(2027, 4, 9, 22), naam: 'Seizoen 3', kort: 'Het Elftal van het jaar, tussenstappen bij je seizoensdoel en een clubboek om te bewaren.', punten: [
@@ -566,6 +568,21 @@
     '3-4-2-1': [['VER', 24, ['CV', 'CV', 'CV']], ['MID', 44, ['LA', 'CM', 'VM', 'RA']], ['MID', 60, ['AM', 'AM']], ['AAN', 74, ['SP']]]
   };
   /* wat een formatie doet, voor de pagina */
+  /* (v817) opstellingen tellen mee, vanaf motorversie 11. Elke soort is sterk tegen een andere soort en zwak tegen een derde */
+  var SOORTEN = {
+    aanval: { forms: ['4-3-3', '3-4-3'], sterk: 'drie' },
+    drie: { forms: ['3-5-2', '3-4-2-1'], sterk: 'spitsen' },
+    spitsen: { forms: ['4-4-2', '4-4-2 ruit', '4-2-2-2', '4-3-1-2'], sterk: 'midden' },
+    midden: { forms: ['4-2-3-1', '4-1-4-1', '4-3-2-1'], sterk: 'vijf' },
+    vijf: { forms: ['5-3-2', '5-4-1'], sterk: 'aanval' }
+  };
+  function soortBij(f){ return Object.keys(SOORTEN).filter(f)[0] || ''; }
+  function soortVan(f){ return soortBij(function(k){ return SOORTEN[k].forms.indexOf(f) >= 0; }); }
+  function zwakVan(k){ return soortBij(function(x){ return SOORTEN[x].sterk === k; }); }
+  /* de opstellingen van een soort als html. w: of, en */
+  function vormLijst(k, w){ return SOORTEN[k].forms.map(function(f, i, l){ return (!i ? '' : i < l.length - 1 ? ', ' : ' ' + w + ' ') + '<span style="white-space:nowrap">' + f + '</span>'; }).join(''); }
+  /* 1: opstelling a staat sterk tegen b, -1: zwak, 0: geen voordeel */
+  function vormTegen(a, b){ var x = soortVan(a), y = soortVan(b); return !x || !y ? 0 : SOORTEN[x].sterk === y ? 1 : SOORTEN[y].sterk === x ? -1 : 0; }
   var FORMUITLEG = { '4-3-3': 'Aanvallend en breed: drie spitsen, een compact middenveld.', '4-4-2': 'Klassiek en in balans: twee spitsen, vier op het middenveld.',
     '4-2-3-1': 'De populairste: twee controleurs en een spelmaker achter de spits.', '3-5-2': 'Een vol middenveld met vleugelverdedigers.',
     '3-4-3': 'Veel aanvallers. Sterk tegen een zwakke ploeg, maar je staat achterin open.', '5-3-2': 'Vijf verdedigers: stevig, maar minder druk vooruit.',
@@ -1284,7 +1301,7 @@
     'Mentoruur League', 'Toetsweek Divisie', 'Lunchpauze League', 'Rekenmachine Divisie', 'Schoolplein League', 'Roosterwijziging Divisie', 'Studiewijzer League', 'Kopieerapparaat Divisie', 'Lerarenkamer League', 'Schoolreis Divisie'];
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
-  g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, keuzeTekst: keuzeTekst, krachtElf: krachtElf, clubKracht: clubKracht, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
+  g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, SOORTEN: SOORTEN, soortVan: soortVan, zwakVan: zwakVan, vormTegen: vormTegen, vormLijst: vormLijst, keuzeTekst: keuzeTekst, krachtElf: krachtElf, clubKracht: clubKracht, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
     naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, patroonSvg: patroonSvg, symboolSvg: symboolSvg, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,

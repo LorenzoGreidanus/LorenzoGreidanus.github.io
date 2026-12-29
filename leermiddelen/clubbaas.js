@@ -1255,24 +1255,18 @@
     if (!meer) return '';
     return '<div class="cb-volgt cb-volgtkies"><p>' + (v.uit === 'klaar' ? esc(v.naam) + ' is volgroeid. Mooi gedaan! Kies een nieuw talent om te volgen.' : v.uit === 'weg' ? esc(v.naam) + ' speelt nu niet bij je club. Kies een ander talent, je raakt niets kwijt.' : 'Volg een talent. Hij groeit dan als eerste van je goede antwoorden.') + '</p><button type="button" class="cb-knop cb-blauw cb-smal" data-cstkies="1">Kies een talent</button></div>';
   }
-  /* Jouw seizoen en Volg een talent staan in een eigen bestand. f krijgt CBSEIZOEN, of niets als het laden mislukt */
-  var seizoenWacht = null;
-  function metSeizoen(f){
-    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metSeizoen(f); });   /* (snel, stap 5) */
-    if (window.CBSEIZOEN) return f(window.CBSEIZOEN); if (seizoenWacht){ seizoenWacht.push(f); return; }
-    seizoenWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-seizoen.js';
-    el.onload = el.onerror = function(){ var w = seizoenWacht; seizoenWacht = null; if (!window.CBSEIZOEN) el.remove(); w.forEach(function(g){ g(window.CBSEIZOEN); }); };
+  /* een onderdeel in een eigen bestand (clubbaas-<b>.js, dat window[naam] zet). f krijgt dat, of niets als het laden mislukt */
+  var losWacht = {};
+  function metLos(naam, b, f){
+    if (window[naam]) return f(window[naam]); if (losWacht[b]){ losWacht[b].push(f); return; }
+    losWacht[b] = [f]; var el = document.createElement('script'); el.src = 'clubbaas-' + b + '.js';
+    el.onload = el.onerror = function(){ var w = losWacht[b]; delete losWacht[b]; if (!window[naam]) el.remove(); w.forEach(function(g){ g(window[naam]); }); };
     document.head.appendChild(el);
   }
+  /* Jouw seizoen en Volg een talent */
+  function metSeizoen(f){ metBij(['avatar'], function(){ metLos('CBSEIZOEN', 'seizoen', f); }); }
   /* de aanloop naar seizoen 2 (C.HYPE): de trailer, de indelingsshow en de slotdag staan in een eigen bestand */
-  var hypeWacht = null;
-  function metHype(f){
-    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metHype(f); });   /* (snel, stap 5) */
-    if (window.CBHYPE) return f(window.CBHYPE); if (hypeWacht){ hypeWacht.push(f); return; }
-    hypeWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-hype.js';
-    el.onload = el.onerror = function(){ var w = hypeWacht; hypeWacht = null; if (!window.CBHYPE) el.remove(); w.forEach(function(g){ g(window.CBHYPE); }); };
-    document.head.appendChild(el);
-  }
+  function metHype(f){ metBij(['avatar'], function(){ metLos('CBHYPE', 'hype', f); }); }
   /* de Lentebeker staat in een eigen bestand met eigen opmaak. lenteNodig: is er iets van te zien? f krijgt CBLENTE, of niets als het laden mislukt */
   var lenteWacht = null, lenteT0 = 0;
   function lenteNodig(){ return !!(liga && liga.lente) || C.lenteAan(nu()); }
@@ -1285,18 +1279,21 @@
   /* de kaart in het clubhuis: staat er zodra het bestand binnen is */
   function lenteKaart(){ if (!lenteNodig()) return ''; if (window.CBLENTE) return CBLENTE.kaart(); if (Date.now() - lenteT0 >= 15000) metLente(function(X){ if (X && scherm === 'huis') tekenHuis(); }); return ''; }
   /* (2.2) Competitie: Stand, Wedstrijden, Beker en het digibord staan in een eigen bestand. f krijgt CBCOMP, of niets als het laden mislukt */
-  var compWacht = null, compT = 0;
   function metCompetitie(f){
     if (lenteNodig() && !window.CBLENTE && Date.now() - lenteT0 >= 15000) return metLente(function(){ metCompetitie(f); });
-    if (window.CBCOMP) return f(window.CBCOMP); /* lukte het laden van het late deel niet, dan probeert de volgende klik het opnieuw */
-    if (compWacht && Date.now() - compT < 8000){ compWacht.push(f); return; }
-    compWacht = (compWacht || []).concat(f); compT = Date.now();
-    later(function(){ if (window.CBCOMP || !compWacht) return;
-      /* de opmaak en het script samen: pas tekenen als allebei binnen zijn */
-      var over = 2, css = document.getElementById('cpStijl') ? null : document.createElement('link'), el = document.createElement('script');
-      var klaar = function(){ if (--over > 0 || !compWacht) return; var w = compWacht; compWacht = null; w.forEach(function(g){ g(window.CBCOMP); }); };
-      if (css){ css.id = 'cpStijl'; css.rel = 'stylesheet'; css.href = 'clubbaas-competitie.css'; css.onload = klaar; css.onerror = function(){ css.remove(); klaar(); }; document.head.appendChild(css); } else over = 1;
-      el.src = 'clubbaas-competitie.js'; el.onload = klaar; el.onerror = function(){ el.remove(); klaar(); }; document.head.appendChild(el);
+    metStijl('CBCOMP', 'competitie', later, f);
+  }
+  /* ook met eigen opmaak, dan pas f. eerst: wat er voor nodig is. Mislukt het, dan mag een volgende klik het opnieuw proberen */
+  var stijlWacht = {};
+  function metStijl(naam, b, eerst, f){
+    if (window[naam]) return f(window[naam]); var x = stijlWacht[b] || (stijlWacht[b] = { l: null, t: 0 });
+    if (x.l && Date.now() - x.t < 8000){ x.l.push(f); return; }
+    x.l = (x.l || []).concat(f); x.t = Date.now();
+    eerst(function(){ if (window[naam] || !x.l) return;
+      var id = 'cbS-' + b, over = 2, css = $(id) ? null : document.createElement('link'), el = document.createElement('script');
+      var klaar = function(){ if (--over > 0 || !x.l) return; var w = x.l; x.l = null; w.forEach(function(g){ g(window[naam]); }); };
+      if (css){ css.id = id; css.rel = 'stylesheet'; css.href = 'clubbaas-' + b + '.css'; css.onload = klaar; css.onerror = function(){ css.remove(); klaar(); }; document.head.appendChild(css); } else over = 1;
+      el.src = 'clubbaas-' + b + '.js'; el.onload = klaar; el.onerror = function(){ el.remove(); klaar(); }; document.head.appendChild(el);
     });
   }
   /* wil het niet laden, dan het scherm van voor 2.2 (anders) */
@@ -1340,20 +1337,14 @@
     metElfjaar(function(X){ b.disabled = false; if (X) X.open(w, b); else melding('Dat laden lukte niet. Probeer het straks nog eens.'); });
   });
   /* (2.4) het clubboek van een schooljaar, in een eigen bestand */
-  var boekWacht = null;
-  function metBoek(f){
-    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metBoek(f); });   /* (snel, stap 5) */
-    if (window.CBBOEK) return f(window.CBBOEK); if (boekWacht){ boekWacht.push(f); return; }
-    boekWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-boek.js';
-    el.onload = el.onerror = function(){ var w = boekWacht; boekWacht = null; if (!window.CBBOEK) el.remove(); w.forEach(function(g){ g(window.CBBOEK); }); };
-    document.head.appendChild(el);
-  }
+  function metBoek(f){ metBij(['avatar'], function(){ metLos('CBBOEK', 'boek', f); }); }
+  /* (2.3) en het tactiekboek */
   document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('[data-boek]'); if (!b || !club) return; gebruikt('boek:open');
-    metBoek(function(B){ if (B) B.open(b.getAttribute('data-boek'), b); else melding('Het clubboek laden lukte niet. Probeer het straks nog eens.'); });
+    var b = e.target.closest && e.target.closest('[data-boek], [data-tactiekboek]'), j = b && b.getAttribute('data-boek'), n = j ? 'boek' : 'tactiekboek'; if (!b || !club) return; gebruikt(n + ':open');
+    (j ? metBoek : function(f){ metLos('CBTACTIEKBOEK', n, f); })(function(B){ if (!B) melding('Het ' + (j ? 'clubboek' : n) + ' laden lukte niet. Probeer het straks nog eens.'); else if (j) B.open(j, b); else B.open(b); });
   });
-  /* alleen de intro, zonder de herhaling: voor de trailer. metSpeler laadt hem anders zelf */
-  function metIntro(f){ if (window.CBINTRO) return f(); var el = document.createElement('script'); el.src = 'clubbaas-intro.js'; el.onload = f; el.onerror = function(){ el.remove(); f(); }; document.head.appendChild(el); }
+  /* alleen de intro, voor de trailer. metSpeler laadt hem anders zelf */
+  function metIntro(f){ metLos('CBINTRO', 'intro', function(){ f(); }); }
   function hypeOpen(wat, o){ metHype(function(H){ if (H) H.open(wat, o); else melding('Dat laden lukte niet. Probeer het straks nog eens.'); }); }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-chopen]'); if (!b) return;
@@ -2509,7 +2500,8 @@
       return '<div class="cb-kaart cb-effecten"><div class="cb-rij"><h3>Wat nu meetelt</h3></div>' + (rij.length ? '<p class="cb-effectrij">' + rij.join('') + '</p><p class="cb-effecttot"><span>Samen op jouw kansen</span><b>' + pr(samen) + '</b></p>' : '<p class="cb-klein" style="margin:0">Nog niets bijzonders.</p>') +
         '<span class="cb-klein">' + (r ? 'De regels over de tegenstander komen van je scout.' : 'Stuur een scout om te zien wat je tactiek doet tegen de tegenstander.') + ' Je spelers zelf tellen het zwaarst.</span></div>';
     })();
-    var linksKol = '<aside class="cb-kol cb-links"><div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3><button type="button" class="cb-knop cb-rand cb-smal cb-uitlegknop" id="cbTkUitleg" aria-pressed="' + tkUitlegAan() + '">Uitleg</button></div>' + thuisUit +
+    var linksKol = '<aside class="cb-kol cb-links"><div class="cb-kaart cb-tklijst"><div class="cb-rij"><h3>Tactiek' + (opst.tactiekUit ? (opst.bewerk === 'uit' ? ' · uit' : ' · thuis') : '') + '</h3><button type="button" class="cb-knop cb-rand cb-smal cb-uitlegknop" id="cbTkUitleg" aria-pressed="' + tkUitlegAan() + '">Uitleg</button></div>' +
+      (C.motorNu() >= 11 ? '<button type="button" class="cb-knop cb-rand cb-smal cb-tkboek" data-tactiekboek>' + ic('', 'boek', 20) + ' Open het tactiekboek</button>' : '') + thuisUit +
       '<div class="cb-tkrij"><label><span>Speelwijze</span><select id="cbPlan">' + (plan ? '' : '<option value="" selected>Eigen speelwijze</option>') + C.PLANNEN.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === plan ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label><span class="cb-klein">' + (planInfo ? esc(C.planTekst(planInfo, C.motorNu())) : 'Je hebt zelf geschoven. Kies een speelwijze om opnieuw te beginnen.') + '</span></div>' +
       tkGroep('Aanvallen') + ['stijl', 'tempo', 'via', 'breedte'].map(function(k){ return kiesRij(k); }).join('') + tkGroep('Verdedigen') + kiesRij('druk') + kiesRij('linie') + kiesRij('dekking', true) + kiesRij('tackelen', true) + '</div>' +
       '<div class="cb-kaart cb-mmeters">' + meters + tegenBlok() + (effSamen ? '<p class="cb-effecttot cb-mmsamen" title="Alles uit Wat nu meetelt bij elkaar: thuis, fitheid, training, aanvoerder en de scout"><span>Samen op jouw kansen</span><b>' + effSamen + '</b></p>' : '') + '</div>' +
@@ -2562,7 +2554,7 @@
     var fv = fitVooruit(), tips = '<div class="cb-opstchips">' + gemTegel + tegenTegel + vormTegel + fitTegel + '</div>' + gemZonder + (lenteFit() ? '<p class="cb-klein cb-lentefit">In de Lentebeker is iedereen fit. Moeheid, blessures en schorsingen tellen niet mee.</p>' : '') + adviesHtml + (fv ? CBUITLEG.fitStrook(fv.toe, fv.rust) : ''), ruil = vergelijkKaart(pl);
     $('cb-opstelling').innerHTML = '<div class="cb-opst cb-opst3' + (fris ? ' cb-fris' : '') + '" data-mtab="' + opstMTab + '"' + (tkUitlegAan() ? ' data-tkuitleg="1"' : '') + '>' + mtabs + linksKol + '<section class="cb-kaart"><div class="cb-rij"><h2>Opstelling' + (tg && !tg.vrij ? ' tegen ' + esc(tg.naam) : '') + '</h2><span class="cb-hand" id="cbOpgeslagen">' + (bewaarTimer ? 'even opslaan...' : 'opgeslagen') + '</span></div>' +
       '<div class="cb-formrij"><label class="cb-veld cb-formkies"><span>Formatie</span><select id="cbFormatie">' + Object.keys(C.FORMATIES).map(function(f){ return '<option value="' + f + '"' + (f === opst.formatie ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
-      '<p class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + '</p>' +
+      '<p class="cb-klein">' + esc(C.FORMUITLEG[opst.formatie] || '') + '</p>' + (C.motorNu() >= 11 && window.CBUITLEG ? CBUITLEG.vormUitleg(club, opst.formatie, tg) : '') +
       '</div>' + (fris ? '' : tips) +
       '<div class="cb-veldvak' + (rechtop ? ' staand' : '') + '" id="cbVeld">' + veldLijnen(rechtop) + plekken + '<span class="cb-hand" style="position:absolute;right:12px;top:8px;color:#FCDED6">' + (rechtop ? 'we spelen naar boven' : 'we spelen naar rechts') + '</span>' + tkPijlen(set0, rechtop, pl) + '</div>' +
       '<p class="cb-klein cb-tklegenda" style="margin:0"><span><i class="pijl"></i>zo val je aan: ' + esc({ midden: 'door het midden', vleugels: 'via de vleugels', lang: 'met de lange bal' }[set0.via]) + '</span><span><i class="lijn"></i>je verdedigingslinie (' + esc(set0.linie) + ')</span></p>' +
@@ -2954,7 +2946,7 @@
     return true;
   }
   /* (2.3) alleen als er een intro komt waarin een spandoek hangt. Duurt het laden langer dan 1,8 tellen, dan begint de wedstrijd zonder */
-  function metDoekJs(w, f){ if (!w.thuisDoek || window.CBW_DOEK || !C.deelAan('intro') || !introNodig(w)) return f(); var el = document.createElement('script'), af = false, klaar = function(){ if (af) return; af = true; clearTimeout(t); f(); }, t = setTimeout(klaar, 1800); el.src = 'clubbaas-doek.js'; el.onload = klaar; el.onerror = function(){ el.remove(); klaar(); }; document.head.appendChild(el); }
+  function metDoekJs(w, f){ if (!w.thuisDoek || window.CBW_DOEK || !C.deelAan('intro') || !introNodig(w)) return f(); var af = false, klaar = function(){ if (af) return; af = true; f(); }; setTimeout(klaar, 1800); metLos('CBW_DOEK', 'doek', klaar); }
   /* kl: wat de Lentebeker aan de intro verandert (CBLENTE.metIntro), of niets */
   function speelIntro(w, ring, daarna, landen, kl){
     /* (2.3) speelt een club thuis, dan hangen zijn spandoek en sjaals op de tribune. De server stuurt ze mee; clubbaas-doek.js laadt terwijl de opening dicht is */
@@ -3296,16 +3288,9 @@
   /* De herhaling (clubbaas-speler.js) en de intro (clubbaas-intro.js) laden pas na het eerste beeld, of meteen als je
      een wedstrijd opent: samen 200 kB die het clubhuis niet nodig heeft. */
   /* (2.2) de uitleg bij een uitslag, de fitheid vooruit en de eregalerij staan in een eigen bestand; laadt pas als de update open is */
-  var uitlegWacht = null;
   /* stond de wedstrijd er al voordat dit bestand binnen was, dan nu alsnog de nieuwe uitleg in het paneel */
   function uitlegBij(){ var p = $('cbNaWed') && $('cbNaWed').querySelector('.cb-waarom'); if (scherm !== 'wedstrijd' || !wed || !p) return; var h = waarom(wed); if (h) p.outerHTML = h; }
-  function metUitleg(f){
-    if (!bijKlaar(['avatar'])) return metBij(['avatar'], function(){ metUitleg(f); });   /* (snel, stap 5) */
-    if (window.CBUITLEG) return f(); if (uitlegWacht){ uitlegWacht.push(f); return; }
-    uitlegWacht = [f]; var el = document.createElement('script'); el.src = 'clubbaas-uitleg.js';
-    el.onload = function(){ var w = uitlegWacht; uitlegWacht = null; w.forEach(function(g){ g(); }); uitlegBij(); };
-    el.onerror = function(){ uitlegWacht = null; el.remove(); }; document.head.appendChild(el);
-  }
+  function metUitleg(f){ metBij(['avatar'], function(){ var was = window.CBUITLEG; metLos('CBUITLEG', 'uitleg', function(U){ if (!U) return; f(); if (!was) uitlegBij(); }); }); }
   /* (2.0) niet meer bij elk bezoek: alleen als er een wedstrijd te bekijken is, of zodra je naar Competitie wijst */
   ['pointerover', 'focusin'].forEach(function(n){ document.addEventListener(n, function(e){ if (club && !SP && !spelerWacht && e.target.closest && e.target.closest('#cbTabs [data-g="competitie"], #cbSub [data-s="wedstrijd"], [data-kijk]')) metSpeler(function(){}); }, { passive: true }); });
   var SP = null, tekenStadion = null, startSpeler = null, kantelNu = null, spelerWacht = null;
@@ -4892,29 +4877,12 @@
     });
   }
   function tekenKrant(){ var a = arguments; eerstSkelet('cb-krant', 'krant'); krantHaal(function(){ later(function(L){ if (kan('2.2')) return metKrant(function(N){ (N || L).tekenKrant.apply(null, a); }); L.tekenKrant.apply(null, a); }); }); }
-  /* (2.2) de nieuwe krant en Samen lezen op het digibord, in een eigen bestand. f krijgt CBKRANT, of niets als het laden mislukt (dan de oude krant) */
-  var krantLaadt = null;
-  function metKrant(f){
-    if (window.CBKRANT) return f(window.CBKRANT); if (krantLaadt){ krantLaadt.push(f); return; }
-    krantLaadt = [f]; var el = document.createElement('script'); el.src = 'clubbaas-krant.js';
-    el.onload = el.onerror = function(){ var w = krantLaadt; krantLaadt = null; if (!window.CBKRANT) el.remove(); w.forEach(function(g){ g(window.CBKRANT); }); };
-    document.head.appendChild(el);
-  }
+  /* (2.2) de nieuwe krant en Samen lezen op het digibord. Mislukt het laden, dan de oude krant */
+  function metKrant(f){ metLos('CBKRANT', 'krant', f); }
   function tekenClub(){ var a = arguments; if (!window.CBLATER) eerstSkelet('cb-club', 'twee'); metBij(['geluid'], function(){}); later(function(L){ metBij(['geluid'], function(){ L.tekenClub.apply(null, a); }); }); }
   /* (2.2) de nieuwe transfermarkt, met de opmaak in een eigen bestand. f krijgt CBTRANS, of niets als het laden mislukt (dan het oude scherm). Zonder
      argument is het opnieuw tekenen: dan blijft staan wat er open stond */
-  var transWacht = null, transT = 0;
-  function metTransfers(f){
-    if (window.CBTRANS) return f(window.CBTRANS);
-    if (transWacht && Date.now() - transT < 8000){ transWacht.push(f); return; }
-    transWacht = (transWacht || []).concat(f); transT = Date.now();
-    metBij(['avatar'], function(){ if (window.CBTRANS || !transWacht) return;
-      var over = 2, css = $('tmStijl') ? null : document.createElement('link'), el = document.createElement('script');
-      var klaar = function(){ if (--over > 0 || !transWacht) return; var w = transWacht; transWacht = null; w.forEach(function(g){ g(window.CBTRANS); }); };
-      if (css){ css.id = 'tmStijl'; css.rel = 'stylesheet'; css.href = 'clubbaas-transfers.css'; css.onload = klaar; css.onerror = function(){ css.remove(); klaar(); }; document.head.appendChild(css); } else over = 1;
-      el.src = 'clubbaas-transfers.js'; el.onload = klaar; el.onerror = function(){ el.remove(); klaar(); }; document.head.appendChild(el);
-    });
-  }
+  function metTransfers(f){ metStijl('CBTRANS', 'transfers', function(g){ metBij(['avatar'], g); }, f); }
   /* na een opdracht op het nieuwe transferscherm: de club (en soms de liga) die de server teruggaf */
   function naOpdracht(j){ club = j.club; if (j.liga){ liga = j.liga; zetLiga(); } opst = null; tekenBalk(); tabs(); }
   function tekenTransfers(){ var a = arguments; if (kan('2.2') && !bordModus && a[1] !== 'oud'){ if (!window.CBTRANS) eerstSkelet('cb-transfers', 'twee'); metTransfers(function(X){ if (scherm !== 'transfers') return; if (X) X.teken(a.length ? a[0] : 'stil'); else tekenTransfers(a[0], 'oud'); }); return; } if (!window.CBLATER) eerstSkelet('cb-transfers', 'twee'); later(function(L){ L.tekenTransfers.apply(null, a); }); }

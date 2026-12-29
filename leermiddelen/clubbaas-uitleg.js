@@ -7,6 +7,7 @@
    fitVooruit(...)         de fitheid van je elf bij de volgende wedstrijden
    restVoorstel(...)       ruilt de drie moeste spelers voor frisse
    fitStrook(...)          die twee samen als strookje html
+   vormUitleg(club, f, tg) onder de formatie in Opstelling: waar f sterk en zwak tegen is, en tegen de volgende tegenstander
    eregalerij(d, o)        de kaart met je elf aller tijden (d komt uit /eregalerij) */
 (function(g){
   'use strict';
@@ -29,7 +30,7 @@
      thuisvoordeel 4% en 8%: +0,27 +0,53                    3 of 6 spelers op een vreemde plek: 0,32 en 0,58
      drie trainingsniveaus (12%): +0,68                     rood: 1,36 per 90 minuten met een man minder (488 kaarten)
      Een andere motorversie met een andere balans vraagt een nieuwe meting. */
-  var EFFECT = { kw: 0.08, fit: 0.026, tv: 6.2, rood: 1.36 / 90, plek: 0.075, snel: 2, schot: 1.9 };
+  var EFFECT = { kw: 0.08, fit: 0.026, tv: 6.2, rood: 1.36 / 90, plek: 0.075, snel: 2, schot: 1.9, vorm: 0.2 };
   /* snel en schot: motorversie 11 rekent de training snelheid en schieten apart (ploeg.tv en ploeg.ts), niet in pf. Een keer 1,2 zo sterk geeft ongeveer
      0,37 en 0,35 goal (800 wedstrijden per proef, december 2026); het effect loopt met de logaritme */
   function trainApart(w, k){ var p = (w.sim.motor.v || 4) >= 11 && w.sim.motor.ploeg || [], q = p[k] || {}; return EFFECT.snel * Math.log(q.tv > 0 ? q.tv : 1) + EFFECT.schot * Math.log(q.ts > 0 ? q.ts : 1); }
@@ -76,6 +77,9 @@
       var rk = dr < 0 ? k : o, rn = 11 - rood[rk].length;
       erbij('rood', dr, (rk === k ? Wij + (ww ? ' speelden' : ' speelde') : zij + ' speelde') + ' vanaf <b>minuut ' + rood[rk][0].m + '</b> met ' + ({ 10: 'tien', 9: 'negen', 8: 'acht', 7: 'zeven' }[rn] || rn) + '.', rk === k ? 'Kies bij Tackelen voor Voorzichtig: dan krijg je minder kaarten.' : 'Een lagere druk of voorzichtig tackelen houdt jullie zelf met elf.');
     }
+    /* (v817) opstelling tegen opstelling, vanaf motorversie 11 */
+    var vt = (sim.motor.v || 4) >= 11 && sim.formatie ? C.vormTegen(sim.formatie[k], sim.formatie[o]) : 0;
+    if (vt) erbij('opstelling', vt * EFFECT.vorm, 'Opstelling: ' + wij + (ww ? ' stonden' : ' stond') + ' met ' + esc(sim.formatie[k]) + ' <b>' + (vt > 0 ? 'sterk' : 'zwak') + '</b> tegen de ' + esc(sim.formatie[o]) + ' van ' + zij + '.', vt < 0 ? 'Kijk in het tactiekboek welke opstelling hier sterk tegen is.' : 'Kijk ook de volgende keer eerst naar de opstelling van je tegenstander.');
     /* plan tegen plan: sinds motorversie 8 tellen de regels 'sterk tegen' */
     if ((sim.motor.v || 4) >= 8){
       var tk = [C.tactiek(sim.tactiek[0]), C.tactiek(sim.tactiek[1])], mv = sim.motor.v || 4, mijn = regelsVan(tk[k], tk[o], mv), hun = regelsVan(tk[o], tk[k], mv), som = function(l){ return l.reduce(function(a, x){ return a + x[1]; }, 0); }, dp = som(mijn) - som(hun);
@@ -314,6 +318,16 @@
       '<p class="cu-noot">Zo kiezen we: gemiddeld cijfer keer tien, plus een punt per wedstrijd (hoogstens twintig). Goals en assists zitten al in het cijfer.</p></section>';
   }
 
-  g.CBUITLEG = { waarom: waarom, oorzaken: oorzaken, kansRegel: kansRegel, kiesDrie: kiesDrie, antwoord: antwoord, kanUitleg: kanUitleg, koppel: koppel, stop: stop, invoer: invoer, zadenVan: zadenVan, EFFECT: EFFECT, REGEL: REGEL,
+  /* (v817) waar je opstelling sterk en zwak tegen is, en wat dat zegt over de volgende tegenstander. De scout gaat voor hun laatste wedstrijd */
+  function vormZij(club, tg){
+    if (!tg || tg.vrij) return ''; var r = club.scoutRapport && club.scoutRapport.tegen === tg.naam ? club.scoutRapport : null, x = r && (r.items || []).filter(function(q){ return q.k === 'formatie'; })[0];
+    var f = x ? x.w : tg.formatie; return C.FORMATIES[f] ? f : '';
+  }
+  function vormUitleg(club, f, tg){
+    var S = C.SOORTEN, k = C.soortVan(f), zij = vormZij(club, tg), t = zij ? C.vormTegen(f, zij) : 0; if (!k) return '';
+    return '<div class="cb-vormtegen"><span class="cb-sterkzwak"><span class="sterk"><b>Sterk tegen</b> ' + C.vormLijst(S[k].sterk, 'en') + '</span><span class="zwak"><b>Zwak tegen</b> ' + C.vormLijst(C.zwakVan(k), 'en') + '</span></span>' +
+      (zij ? '<p>' + (club.scoutRapport && club.scoutRapport.tegen === tg.naam ? 'Volgens je scout spelen zij ' : 'Zij speelden vorige keer ') + '<b>' + esc(zij) + '</b>. ' + (t > 0 ? 'Daar sta je sterk tegen.' : t < 0 ? 'Daar sta je zwak tegen. Sterk daartegen is ' + C.vormLijst(C.zwakVan(C.soortVan(zij)), 'of') + '.' : 'Dat geeft geen voordeel en geen nadeel.') + '</p>' : '') + '</div>';
+  }
+  g.CBUITLEG = { vormUitleg: vormUitleg, waarom: waarom, oorzaken: oorzaken, kansRegel: kansRegel, kiesDrie: kiesDrie, antwoord: antwoord, kanUitleg: kanUitleg, koppel: koppel, stop: stop, invoer: invoer, zadenVan: zadenVan, EFFECT: EFFECT, REGEL: REGEL,
     fitVooruit: fitVooruit, restVoorstel: restVoorstel, fitStrook: fitStrook, moeKost: moeKost, eregalerij: eregalerij };
 })(typeof window !== 'undefined' ? window : globalThis);

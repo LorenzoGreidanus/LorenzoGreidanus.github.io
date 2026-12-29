@@ -1196,6 +1196,8 @@
     /* (versie 11) opnieuw afgesteld tegen een gelijke 4-3-3: formaties met veel middenvelders winnen het meest bij de late loopacties 
        (v816) en daarna tegen het hele veld: 40.000 wedstrijden met willekeurige formaties en tactieken. Elke formatie zit nu binnen 0,05 goal van gemiddeld */
     var FORMF11 = { '3-4-2-1': [0.995, 0.995], '3-4-3': [1.033, 1.033], '3-5-2': [1.063, 1.063], '4-1-4-1': [0.94, 0.94], '4-2-2-2': [1.02, 1.02], '4-2-3-1': [0.907, 0.907], '4-3-1-2': [0.97, 0.97], '4-3-2-1': [0.943, 0.943], '4-3-3': [1, 1], '4-4-2': [1.06, 1.06], '4-4-2 ruit': [0.935, 0.935], '5-3-2': [1.017, 1.017], '5-4-1': [1.037, 1.037] };
+    /* (v817) opstellingen tellen mee: wie sterk staat tegen de opstelling van de ander (C.vormTegen), krijgt zoveel keer betere kansen, en de ander zoveel keer slechtere */
+    var VORM11 = 1.08;
     var C = inv.C, R = C.REGELS, WB = { geen: [], normaal: [[62, 2, 85]], vroeg: [[55, 3, 90]], vijf: [[60, 3, 95], [75, 2, 100]] };
     var tk = [C.tactiek(inv.tk[0]), C.tactiek(inv.tk[1])], pl = [C.plekken(inv.formatie[0]), C.plekken(inv.formatie[1])];
     var man = [0, 1].map(function(k){ return pl[k].map(function(q, i){ var e = (inv.elf[k] || [])[i] || {}; return { naam: e.naam || '', kw: e.kw || 70, fit: e.fit == null ? 100 : e.fit, pf: e.pf || 1 }; }); });
@@ -1212,7 +1214,7 @@
         kw: man.map(function(l){ return l.map(function(e){ return e.kw * (0.7 + 0.3 * e.fit / 100) * e.pf; }); }),
         spelers: man.map(function(l){ return l.map(function(e){ return { kw: e.kw, fit: e.fit, pf: e.pf }; }); }),
         bank: bank.map(function(l){ return l.map(function(b){ return { pos: b.pos, kw: b.kw, fit: b.fit, pf: b.pf }; }); }),
-        moeTot: tk.map(moeVan), moeVan: moeVan, kaartVan: kaartVan, ploeg: ploeg, v: inv.v || 10, TA9x: inv.TA9x || null, DEK9x: inv.DEK9x || null, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, V11x: inv.V11x || null, formF: (inv.formatie || []).map(function(f){ return (inv.formF || ((inv.v || 10) >= 11 ? FORMF11 : FORMF))[f] || [1, 1]; }),
+        moeTot: tk.map(moeVan), moeVan: moeVan, kaartVan: kaartVan, ploeg: ploeg, v: inv.v || 10, TA9x: inv.TA9x || null, DEK9x: inv.DEK9x || null, V5x: inv.V5x || null, V7x: inv.V7x || null, T8x: inv.T8x || null, V8x: inv.V8x || null, tegenX: inv.tegenX == null ? null : inv.tegenX, V11x: inv.V11x || null, formF: (inv.formatie || []).map(function(f, k){ var q = (inv.formF || ((inv.v || 10) >= 11 ? FORMF11 : FORMF))[f] || [1, 1]; return (inv.v || 10) >= 11 && C.vormTegen ? [q[0] * Math.pow(inv.vormX || VORM11, C.vormTegen(f, inv.formatie[1 - k])), q[1]] : q; }),
         wissels: tk.map(function(t){ return WB[t.wissels] || []; }), P: { bless: 0 } } });
     }
     /* met verlenging en een gelijke stand na negentig minuten: dezelfde wedstrijd nog eens, nu met twee keer een kwartier erbij.
