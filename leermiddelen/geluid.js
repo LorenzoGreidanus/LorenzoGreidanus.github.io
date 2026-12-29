@@ -5,7 +5,7 @@
    Gebruik:
      GELUID.speel('kanon')                         een geluid afspelen
      GELUID.speel('munt', { volume: 0.5, toon: 1.2, pan: -0.3 })
-                                                   volume 0..1, toon is een factor op de
+                                                   volume 0..2 (1 is normaal), toon is een factor op de
                                                    toonhoogte, pan -1 (links) tot 1 (rechts)
      GELUID.aan()                                  true of false
      GELUID.zetAan(false)                          uit, en bewaard in localStorage 'lg-geluid'
@@ -131,7 +131,7 @@
   // Een stem houdt bij welke nodes er bij het geluid horen. Als de laatste
   // bron is afgelopen, worden ze allemaal losgekoppeld.
   function Stem(opties){
-    var vol = opties.volume == null ? 1 : tussen(+opties.volume || 0, 0, 1);
+    var vol = opties.volume == null ? 1 : tussen(+opties.volume || 0, 0, 2);   // boven 1 is harder dan normaal
     this.k = opties.toon == null ? 1 : tussen(+opties.toon || 1, 0.25, 4);
     this.t = ctx.currentTime + 0.01;
     this.eind = this.t;

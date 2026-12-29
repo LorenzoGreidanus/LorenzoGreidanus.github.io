@@ -53,13 +53,17 @@
        Vol gas, en Balbezit wint van Counteren en Bus parkeren. In balans is het veilige midden: alleen zwak tegen Vol gas. Rustig rondspelen trekt een ploeg die diep
        staat uit elkaar, maar helpt niet meer tegen hoge druk. Hoge druk is nu sterk tegen een ploeg die door het midden opbouwt. Buiten die regel
        geeft rustig rondspelen iets kleinere kansen (0,87), en aanvallend met een hoge linie geeft achterin iets minder weg (V11.aanV).
-       Gemeten met 600 of 900 wedstrijden per paar; meet alle tien paren opnieuw na elke wijziging hier */
-    if (inv.vrij && (inv.vrij.v || 4) >= 11){ TEGEN8 = TEGEN8.filter(function(q){ return !(q[0] === 'tempo' && q[2] === 'druk'); }); TEGEN8.push(['tempo', ['rustig'], 'linie', ['diep'], 1.24], ['druk', ['hoog'], 'via', ['midden'], 1.14]); }
+       Gemeten met 600 of 900 wedstrijden per paar; meet alle tien paren opnieuw na elke wijziging hier.
+       (v815) Ook wie zelf een tactiek samenstelt, moet een tegenstander hebben die er goed tegen kan. Aanvallend, lange ballen, diep, rustig en smal
+       won van alle vijf plannen. Daarom: een lange bal is zwak tegen een diepe linie en geeft geen voordeel bij rustig rondspelen, wie lange ballen
+       speelt krijgt zelf meer kansen tegen (ver.via), smal en breed schelen achterin minder, en aanvallend met een diepe linie laat een gat (V11.gat).
+       Nagerekend met 20.000 wedstrijden met willekeurige tactieken: alle 729 combinaties van stijl, druk, route, linie, tempo en breedte */
+    if (inv.vrij && (inv.vrij.v || 4) >= 11){ TEGEN8 = TEGEN8.filter(function(q){ return !(q[0] === 'tempo' && q[2] === 'druk'); }); TEGEN8.push(['tempo', ['rustig'], 'linie', ['diep'], 1.32], ['druk', ['hoog'], 'via', ['midden'], 1.14], ['via', ['lang'], 'linie', ['diep'], 0.88]); }
     /* (versie 11) in de eigen zestien krijgt een diepe ploeg minder strafschoppen tegen (zest); daarom telt alles op verdedigen iets minder zwaar.
        Een voorzichtige ploeg krijgt zelf ook betere kansen dan in versie 10 (ondergrens 0,86): zij leefde van ballen op spitsen die buitenspel stonden, en die mogen niet meer */
-    if (inv.vrij && (inv.vrij.v || 4) >= 11 && !inv.vrij.T8x) T8.aan.tempo.rustig = 0.87;
+    if (inv.vrij && (inv.vrij.v || 4) >= 11 && !inv.vrij.T8x){ T8.aan.tempo.rustig = 0.87; T8.ver.via = { lang: 0.92 }; T8.ver.breedte = { smal: 1.01, breed: 0.98 }; }
     if (inv.vrij && (inv.vrij.v || 4) >= 11 && T8.klem) T8.klem = { aan: [0.86, 1.15], ver: [0.8, 1.16] };
-    function tegen8(k, o){ var a = tkNu[k] || {}, d = tkNu[o] || {}, f = 1, sch = inv.vrij && inv.vrij.tegenX != null ? inv.vrij.tegenX : 1.8; TEGEN8.forEach(function(q){ if (q[1].indexOf(a[q[0]] || STD8[q[0]]) >= 0 && q[3].indexOf(d[q[2]] || STD8[q[2]]) >= 0) f *= 1 + (q[4] - 1) * sch; }); return klem(f, 0.84, 1.25); }
+    function tegen8(k, o){ var a = tkNu[k] || {}, d = tkNu[o] || {}, f = 1, sch = inv.vrij && inv.vrij.tegenX != null ? inv.vrij.tegenX : 1.8; TEGEN8.forEach(function(q){ if (q[0] === 'tempo' && q[2] === 'linie' && a.via === 'lang') return; if (q[1].indexOf(a[q[0]] || STD8[q[0]]) >= 0 && q[3].indexOf(d[q[2]] || STD8[q[2]]) >= 0) f *= 1 + (q[4] - 1) * sch; }); return klem(f, 0.84, 1.25); }
     /* (versie 7) plan B doet er echt toe: wie na een uur achter staat en naar voren gaat, krijgt meer kansen en geeft er meer weg;
        wie voor staat en de voorsprong vasthoudt, geeft minder weg en komt zelf minder voor het doel */
     var V7 = Object.assign({ pbAan: 1.6, pbAanV: 0.75, pbVer: 1.6, pbVerA: 0.7 }, (inv.vrij && inv.vrij.V7x) || {});
@@ -83,7 +87,7 @@
        Lager dan in versie 10, want de beste ploeg krijgt nu ook meer kansen: tien punten beter hoort rond 60 procent te winnen */
     var V11 = { loop: 0.14, inOk: 0.62, diepM: 0.12, tweede: 0.45, tweeS: 0.6, red: 0.4, hoekBlok: 0.8, hoekRed: 0.68, hoekKop: 0.08, xg: 3.95, loopM: 8, diep: 0.07,
       kopVer: 20, kopVrij: 24, uitVrij: 6, oogTot: 13, oogLoop: 45, oogMax: 18, keeVan: 25, keeUit: 5, ver1: 0.09, ver2: 0.012, voor: 0.2, voorKop: 0.12, slotAan: 1.25, slotGelijk: 1.2, zest: [0.8, 0.3],
-      mSchot: 0.1, mKeep: 0.8, mVer: 0.35, aanV: 0.85, trS: 1.15, trV: 0.35, trD: 0.8 };
+      mSchot: 0.1, mKeep: 0.8, mVer: 0.35, aanV: 0.85, gat: 0.68, trS: 1.15, trV: 0.35, trD: 0.8 };
     /* (versie 11) de training van een ploeg: ts (schieten) maakt elk eigen schot gevaarlijker, tv (snelheid) laat de veldspelers harder lopen en
        makkelijker langs een tegenstander en achter de laatste man komen. trS, trV en trD: hoe zwaar dat telt. De server stuurt ze alleen mee
        bij versie 11; zonder ts en tv verandert er niets */
@@ -105,6 +109,7 @@
       /* (versie 5) verdedigend spelen met weinig aanvallers leverde te weinig op, alles naar voren te veel */
       if (N5){ if (wat === 'aan'){ var dd = (t.stijl === 'verdedigend' ? 1 : 0) + (t.linie === 'diep' ? 1 : 0); if (dd){ var na = 0; pl[k].forEach(function(q){ if (q.pos === 'AAN') na++; }); f *= macht(1 + VP.defA + VP.defSp * (3 - klem(na, 1, 3)) + (na <= 1 ? VP.def1 : 0), dd); } } else if (t.stijl === 'aanvallend' && t.linie === 'hoog') f *= VP.aanV; }
       if (N8){ var t8 = T8[wat] || {}, f8 = 1, g8 = (T8.klem || {})[wat]; for (var k8 in t8){ var w8 = t8[k8][t[k8]]; if (w8) f8 *= w8; } f *= g8 ? klem(f8, g8[0], g8[1]) : f8; }
+      if (N11 && wat === 'ver' && t.stijl === 'aanvallend' && t.linie === 'diep') f *= VP.gat;   /* het gat op het middenveld */
       return f; }
 
     /* de spelers */

@@ -2769,7 +2769,7 @@
     var via = t.linie === 'hoog' ? (set.via === 'vleugels' || t.breedte === 'smal' ? 'vleugels' : 'lang') : (t.linie === 'diep' || t.breedte === 'smal') ? 'vleugels' : hoog11 ? (set.via === 'vleugels' ? 'vleugels' : 'lang') : t.breedte === 'breed' ? 'midden' : null;
     if (via) w.via = via;
     if (t.linie === 'diep' && C.motorNu() >= 11) w.tempo = 'rustig';
-    if (t.stijl === 'aanvallend') w.linie = 'diep';
+    if (t.stijl === 'aanvallend'){ w.linie = 'diep'; if (C.motorNu() >= 11 && set.stijl === 'aanvallend') w.stijl = 'gebalanceerd'; }   /* aanvallend met een diepe linie laat een gat */
     else if (t.via === 'lang' && set.linie === 'hoog') w.linie = 'midden';
     var tekst = [];
     Object.keys(w).forEach(function(k){ if (set[k] === w[k]) delete w[k]; else tekst.push(C.TACTIEK[k].naam + ': ' + C.TACTIEK[k].keuzes.filter(function(x){ return x[0] === w[k]; })[0][1]); });
@@ -2975,10 +2975,10 @@
       if (ring[1] === u2) return { k1: u2, k2: u1, patroon: 'effen' };
       return Object.assign({ k1: c.k1, k2: c.k2, patroon: c.patroon }, C.px && C.px(c, 't'));
     });
-    /* (v759) de keeper in het keeperstenue van zijn club, net als in de wedstrijd; botst dat met een veldtenue of met de andere keeper, dan geel, groen of oranje */
+    /* (v815) de keeper draagt altijd het keeperstenue van zijn club, net als in de wedstrijd. Zonder keeperstenue: geel, groen of oranje */
     var GEELK = { k1: '#F2D649', k2: '#14224C', patroon: 'effen' }, keepers = [];
     [w.thuis, w.uit].forEach(function(c, k){ var ver = function(x, y){ return !C.kleurAfstand || C.kleurAfstand(x, y) > 0.2; }, kan = [Object.assign({ k1: c.keeK1, k2: c.keeK2 || '#14224C', patroon: c.keePat || 'effen' }, C.px && C.px(c, 'k')), GEELK, { k1: '#2FA36B', k2: '#14224C', patroon: 'effen' }, { k1: '#EA9836', k2: '#14224C', patroon: 'effen' }];
-      keepers[k] = kan.filter(function(q){ return q.k1 && ver(q.k1, kits[0].k1) && ver(q.k1, kits[1].k1) && (!k || ver(q.k1, keepers[0].k1)); })[0] || GEELK; });
+      keepers[k] = c.keeK1 ? kan[0] : kan.filter(function(q){ return q.k1 && ver(q.k1, kits[0].k1) && ver(q.k1, kits[1].k1) && (!k || ver(q.k1, keepers[0].k1)); })[0] || GEELK; });
     /* een lang woord in de clubnaam: kleinere letters op de kaart, zodat het woord heel blijft */
     var lang = function(c){ return String(c.naam || '').split(/\s+/).some(function(x){ return x.length > 7; }) ? ' lang' : ''; };
     /* in de Kerstbeker komen de doelpunten van vaste clubs uit de competitie (KERSTGOALS); s is het doelpunt, -1 de wedstrijd zelf */
@@ -3147,8 +3147,10 @@
       if (d.breedte === 'smal' && a.via === 'vleugels') uit.push(m + ' speelde smal, dus de vleugels van ' + n + ' lagen open' + (m8 ? '.' : '') + staart(1.08, ': ' + procent(1.08) + ' kans op een schot per aanval.'));
       if (d.breedte === 'breed' && a.via === 'midden') uit.push(m + ' speelde breed, dus het midden lag open voor ' + n + (m8 ? '.' : '') + staart(1.06, ': ' + procent(1.06) + ' kans op een schot per aanval.'));
       if (m8 && !(sim.motor.v >= 11) && a.tempo === 'rustig' && d.druk === 'hoog') uit.push(n + ' speelde rustig onder de hoge druk van ' + m + ' uit. Dat gaf grotere kansen.');
-      if (motorW && sim.motor.v >= 11 && a.tempo === 'rustig' && d.linie === 'diep') uit.push(n + ' speelde geduldig rond tegen de diepe linie van ' + m + '. Dat gaf grotere kansen.');
+      if (motorW && sim.motor.v >= 11 && a.tempo === 'rustig' && d.linie === 'diep' && a.via !== 'lang') uit.push(n + ' speelde geduldig rond tegen de diepe linie van ' + m + '. Dat gaf grotere kansen.');
       if (motorW && sim.motor.v >= 11 && a.druk === 'hoog' && d.via === 'midden') uit.push(n + ' zette hoog druk toen ' + m + ' door het midden opbouwde. Dat gaf grotere kansen.');
+      if (motorW && sim.motor.v >= 11 && a.via === 'lang' && d.linie === 'diep') uit.push(n + ' speelde lange ballen, maar ' + m + ' stond diep en kopte ze weg. Dat gaf kleinere kansen.');
+      if (motorW && sim.motor.v >= 11 && d.stijl === 'aanvallend' && d.linie === 'diep') uit.push(m + ' viel aan met een diepe linie. Daardoor lag het middenveld open voor ' + n + '. Dat gaf grotere kansen.');
     });
     sim.momenten.forEach(function(x){
       if (x.s === 'rood') uit.push(esc(x.naam) + ' (' + esc(nm[x.k]) + ') kreeg in minuut ' + x.m + ' rood; daarna speelde ' + esc(nm[x.k]) + ' met tien.');
@@ -3238,6 +3240,7 @@
         (bordModus && !bordVol && !bordConf && !document.fullscreenElement ? '<div class="cb-bordstart" id="cbBordStart"><button type="button" class="cb-knop cb-koraal cb-groot" id="cbBordStartVol">Speel af op volledig scherm</button><button type="button" class="cb-knop cb-rand cb-smal" id="cbBordStartNiet">Nee, hier kijken</button></div>' : '') + '</div>' +
       '<div class="cb-bediening"><button type="button" class="cb-knop cb-rand cb-smal" id="cbPauze">Pauze</button>' +
       '<button type="button" class="cb-knop cb-rand cb-smal cb-geluidknop" id="cbGeluid" aria-pressed="false">Geluid uit</button>' +
+      '<label class="cb-volume" hidden><span class="sronly">Hoe hard is het geluid</span><input type="range" min="0" max="100" step="5" value="50" id="cbVolume"></label>' +
       '<label class="cb-schuif"><span class="sronly">Waar in de wedstrijd</span><input type="range" min="0" max="1000" value="0" id="cbSchuif"><span id="cbStreepjes"></span></label>' +
       '<button type="button" class="cb-knop cb-rand cb-smal" id="cbSamen" aria-pressed="false">Samenvatting</button>' +
       '<details class="cb-wmenu" id="cbMeer"><summary class="cb-knop cb-rand cb-smal">Meer<i aria-hidden="true"></i></summary><div class="cb-wmenulijst">' +

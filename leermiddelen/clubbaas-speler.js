@@ -20,7 +20,7 @@ window.CBSPELER = function(ctx){
        gemiddelde volume van elk bestand (v714): publiek en spanning rond -43 dB, de pass het zachtst van de knallen (-36),
        kop, mis en stilte rond -33, schot, paal en redding rond -31, het net -30 en de goal het hardst (-28). */
     var VOL = { publiek: 0.13, spanning: 0.17, schot: 0.36, kop: 0.23, pass: 0.12, goal: 0.53, net: 0.34, mis: 0.19, paal: 0.33, redding: 0.42, stilte: 0.15 };
-    var ctx = null, uit = null, buf = {}, bezig = false, pubG = null, spanG = null, spanBron = null, spanNr = 0, tik = 0, klok = 0, hard = 1, gespeeld = [];
+    var ctx = null, uit = null, buf = {}, bezig = false, pubG = null, spanG = null, spanBron = null, spanNr = 0, tik = 0, klok = 0, hard = 1, basis = 0.85, gespeeld = [];
     function haal(naam){
       fetch(MAP + (naam === 'pass' ? 'pass2' : naam) + '.mp3').then(function(r){ return r.ok ? r.arrayBuffer() : null; }).then(function(a){
         if (!a || !ctx) return;
@@ -37,7 +37,7 @@ window.CBSPELER = function(ctx){
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
       if (!ctx){
         try { ctx = new AC(); } catch (e){ ctx = null; return false; }
-        uit = ctx.createGain(); uit.gain.value = 0.85; uit.connect(ctx.destination);
+        uit = ctx.createGain(); uit.gain.value = basis; uit.connect(ctx.destination);
         NAMEN.forEach(haal);
         /* zonder klik mag een browser geen geluid starten: de eerste klik of toets maakt het los */
         var los = function(){ if (ctx && ctx.state === 'suspended') ctx.resume(); };
@@ -72,7 +72,9 @@ window.CBSPELER = function(ctx){
       b.connect(g); g.connect(uit); b.start();
       return true;
     }
-    return { sfeer: sfeer, speel: speel, start: start, tel: function(){ return { ctx: ctx ? ctx.state : '', geladen: Object.keys(buf).length, pub: pubG ? +pubG.gain.value.toFixed(3) : -1, gespeeld: gespeeld.slice() }; } };
+    /* de schuif bij de herhaling: 1 is het gewone volume, 0 is stil, 2 is twee keer zo hard */
+    function volume(v){ basis = 0.85 * v; if (uit) uit.gain.setTargetAtTime(basis, ctx.currentTime, 0.03); }
+    return { sfeer: sfeer, speel: speel, start: start, volume: volume, tel: function(){ return { ctx: ctx ? ctx.state : '', geladen: Object.keys(buf).length, pub: pubG ? +pubG.gain.value.toFixed(3) : -1, gespeeld: gespeeld.slice() }; } };
   })());
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -709,10 +711,10 @@ window.CBSPELER = function(ctx){
       if (ring[1] === u2) return { k1: u2, k2: u1, patroon: 'effen' };
       return Object.assign({ k1: c.k1, k2: c.k2, patroon: c.patroon }, C.px && C.px(c, 't'));
     }), GEEL = { k1: '#F2D649', k2: '#14224C', patroon: 'effen' }, KEEPER = [null, null];
-    /* (v778) de keeper in het keeperstenue van zijn club, minder streng nagekeken (afstand 0,1 in plaats van 0,2); lijkt dat bijna precies op een van de veldtenues of op de andere keeper, dan geel, groen of oranje */
+    /* (v815) de keeper draagt altijd het keeperstenue van zijn club, ook als het op een veldtenue lijkt. Alleen een oude wedstrijd zonder keeperstenue krijgt geel, groen of oranje */
     [w.thuis, w.uit].forEach(function(c, k){
       var ver = function(a, b){ return !C.kleurAfstand || C.kleurAfstand(a, b) > 0.1; }, kan = [Object.assign({ k1: c.keeK1, k2: c.keeK2 || '#14224C', patroon: c.keePat || 'effen' }, C.px && C.px(c, 'k')), GEEL, { k1: '#2FA36B', k2: '#14224C', patroon: 'effen' }, { k1: '#EA9836', k2: '#14224C', patroon: 'effen' }];
-      KEEPER[k] = kan.filter(function(q){ return q.k1 && ver(q.k1, kits[0].k1) && ver(q.k1, kits[1].k1) && (!k || ver(q.k1, KEEPER[0].k1)); })[0] || GEEL;
+      KEEPER[k] = c.keeK1 ? kan[0] : kan.filter(function(q){ return q.k1 && ver(q.k1, kits[0].k1) && ver(q.k1, kits[1].k1) && (!k || ver(q.k1, KEEPER[0].k1)); })[0] || GEEL;
     });
     st.kitVan = function(k, i){ return i === 0 ? KEEPER[k] : kits[k]; };
     var gz = function(n, k, i){ return window.AVATAR ? (C.gezichtTenue ? C.gezichtTenue(n, 30, st.kitVan(k, i)) : AVATAR.svg(n, 30)) : ''; };
@@ -1949,7 +1951,7 @@ window.CBSPELER = function(ctx){
       var afEl = document.getElementById('cbBordAf'), lotEl = document.getElementById('cbLotAf'), bedekt = !!((afEl && !afEl.hidden) || (lotEl && !lotEl.hidden));
       SFX.sfeer(!!(st.geluid && st.speelt && !st.wacht && !bedekt && inSpel && st.t < st.totaal), s.soort === 'kans' && !herhaal ? (f < 0.2 ? f * 5 : f < 0.78 ? 1 : Math.max(0, 1 - (f - 0.78) * 6)) : s.soort === 'pen' && f < 0.56 ? 0.6 : 0);
       if (st.geluid && st.speelt && !bedekt && window.GELUID){
-        var klank = function(naam, sl, keer){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; if (naam.charAt(0) === '~') SFX.speel(naam.slice(1), keer); else GELUID.speel(naam); };
+        var klank = function(naam, sl, keer){ if (st.wacht || st.klank[sl]) return; st.klank[sl] = 1; if (naam.charAt(0) === '~') SFX.speel(naam.slice(1), keer); else GELUID.speel(naam, { volume: st.volume }); };
         /* elke pass: een tik op de bal als hij vertrekt, iets harder bij een lange bal (v698) */
         if (fasen && fz && fz.van && fz.naar && !fz.schot && !fz.kort && !herhaal && !(s.soort === 'aftrap')) klank('~pass', segNr + 'p' + fzNr, fz.lang ? 1.5 : 1);
         if (MObal && MOf){ if (st.moTrap != null && MOf.trapNr === st.moTrap + 1 && !herhaal) klank('~pass', 'mo' + MOf.trapNr, 1); st.moTrap = MOf.trapNr; }
@@ -2227,15 +2229,25 @@ window.CBSPELER = function(ctx){
     /* (r4) snelheid: drie knoppen naast elkaar, zodat je ziet wat er te kiezen is */
     $('cbSnel').onclick = function(e){ var b = e.target.closest('[data-snel]'); if (!b) return; st.snel = +b.getAttribute('data-snel'); this.querySelectorAll('[data-snel]').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); };
     $('cbLinies').onclick = function(){ st.linies = !st.linies; this.setAttribute('aria-pressed', st.linies); };
-    var gk = $('cbGeluid');
-    function zetGk(){ gk.setAttribute('aria-pressed', !!st.geluid); gk.textContent = st.geluid ? 'Geluid aan' : 'Geluid uit'; gk.title = st.geluid ? 'Het geluid staat aan. Klik om het uit te zetten.' : 'Het geluid staat uit. Klik om het aan te zetten.'; }
+    /* het volume van de herhaling, van 0 tot 100. In het midden (50) klinkt het zoals altijd, 100 is twee keer zo hard. Blijft bewaard op dit apparaat */
+    var gk = $('cbGeluid'), gv = $('cbVolume'), gvStand = 50;
+    try { var gvWas = localStorage.getItem('cb-volume'); if (gvWas != null && +gvWas >= 0 && +gvWas <= 100) gvStand = Math.round(+gvWas); } catch (e){}
+    function zetVol(v){ st.volume = v / 50; SFX.volume(st.volume); if (gv) gv.setAttribute('aria-valuetext', v ? v + ' procent' : 'stil'); }
+    zetVol(gvStand);
+    if (gv){
+      gv.value = gvStand;
+      gv.oninput = function(){ zetVol(+gv.value); };
+      /* pas bij het loslaten bewaren en een fluitje laten horen, zodat je weet hoe hard het is */
+      gv.onchange = function(){ zetVol(+gv.value); try { localStorage.setItem('cb-volume', gv.value); } catch (e){} if (st.geluid && window.GELUID) GELUID.speel('fluit', { volume: st.volume }); };
+    }
+    function zetGk(){ gk.setAttribute('aria-pressed', !!st.geluid); gk.textContent = st.geluid ? 'Geluid aan' : 'Geluid uit'; gk.title = st.geluid ? 'Het geluid staat aan. Klik om het uit te zetten.' : 'Het geluid staat uit. Klik om het aan te zetten.'; if (gv) gv.parentNode.hidden = !st.geluid || gk.hidden; }
     if (!window.GELUID) gk.hidden = true;
     try { st.geluid = !!window.GELUID && localStorage.getItem('cb-geluid') === 'aan' && GELUID.aan(); } catch (e){ st.geluid = false; }
     zetGk();
     gk.onclick = function(){
       st.geluid = !st.geluid;
       try { localStorage.setItem('cb-geluid', st.geluid ? 'aan' : 'uit'); } catch (e){}
-      if (st.geluid && window.GELUID){ if (!GELUID.aan()) GELUID.zetAan(true); SFX.start(); setTimeout(function(){ GELUID.speel('fluit'); }, 60); }
+      if (st.geluid && window.GELUID){ if (!GELUID.aan()) GELUID.zetAan(true); SFX.start(); setTimeout(function(){ GELUID.speel('fluit', { volume: st.volume }); }, 60); }
       zetGk();
     };
     $('cbKansen').onclick = function(){

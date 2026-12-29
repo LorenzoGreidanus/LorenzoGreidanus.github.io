@@ -110,6 +110,11 @@ const gelijk = duel({}, {}, 11);
   klopt(!C.tegenRegels(t.volgas, t.balans, 10).length && C.tegenRegels(t.volgas, t.balans, 11).length === 1, "hoge druk tegen het midden hoort pas bij versie 11");
   C.PLANNEN.forEach(p => klopt(p[4] && /[Zz]wak tegen/.test(p[4]) && C.planTekst(p, 10) === p[2], "plan " + p[0] + " zegt vanaf versie 11 niet waar het zwak tegen is"));
   klopt(C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 10).includes("hoog druk") && !C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 11).includes("hoog druk"), "de uitleg bij rustig past niet bij de versie"); }
+/* (v815) lange ballen zijn vanaf versie 11 zwak tegen een diepe linie, en rustig rondspelen helpt daar dan niet bij */
+{ const lang = C.tactiek({ via: "lang" }), langR = C.tactiek({ via: "lang", tempo: "rustig" }), diep = C.tactiek({ linie: "diep" });
+  klopt(C.tegenFactor(lang, diep, 11) < 1 && C.tegenFactor(langR, diep, 11) === C.tegenFactor(lang, diep, 11) && C.tegenFactor(lang, diep, 10) === 1, "lange ballen tegen een diepe linie klopt niet met de motor");
+  const tk = (g, w) => C.keuzeTekst(C.TACTIEK[g].keuzes.find(q => q[0] === w), 11); klopt(/diepe linie/.test(tk("via", "lang")) && /diepe linie/.test(tk("stijl", "aanvallend")) && /lange ballen/.test(tk("linie", "diep")), "de uitleg noemt de zwakke plek van lange ballen of aanvallend met een diepe linie niet");
+  klopt(C.tegenOver("via", "lang", 11).zwak.includes("een diepe linie") && !C.tegenOver("via", "lang", 10).zwak.length, "de zwakke plek van lange ballen hoort pas bij versie 11"); }
 { const rustig = C.tactiek({ tempo: "rustig" }), diep = C.tactiek({ linie: "diep" }); klopt(C.tegenRegels(rustig, diep, 11).length === C.tegenRegels(rustig, diep).length + 1 && C.tegenRegels(rustig, diep, 10).length === C.tegenRegels(rustig, diep).length, "de regel rustig tegen diep hoort pas bij versie 11"); klopt(/diep/.test(C.planTekst(C.PLANNEN[3], 11)) && !/diep/.test(C.planTekst(C.PLANNEN[3], 10)), "de tekst van Balbezit past niet bij de versie"); }
 
 /* ---------- 4. de eregalerij ---------- */
