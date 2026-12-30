@@ -66,3 +66,6 @@
 @media (prefers-reduced-motion:reduce){.ct-paneel{animation:none}}
 /* weinig hoogte: eerst de knoppen, dan de uitleg */
 @media (max-height:480px),(max-width:699px) and (orientation:portrait){.ct-paneel{display:flex;flex-direction:column}.ct-paneel>*{flex:none}.ct-paneel p{order:2}.ct-paneel .ct-niv,.ct-paneel .ct-werk{order:0}.ct-acties{order:1;margin-top:12px}}
+/* bouwen vanuit het terrein */
+.ct .ct-bouw{display:grid;gap:1px;justify-items:center;background:#EA9836;border-color:#EA9836;color:#14224C;padding:6px 10px}.ct .ct-bouw:hover{background:#F2AE5C;border-color:#F2AE5C}.ct-bouw small{font-size:.82rem;font-weight:500}
+.ct .ct-bouw[disabled]{background:var(--v);border:2px dashed var(--r);color:var(--i);cursor:not-allowed}.ct .ct-fout{flex:1 1 100%;margin:0;font-size:.9rem;font-weight:600}

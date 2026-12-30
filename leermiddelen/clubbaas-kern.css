@@ -186,7 +186,7 @@ details.cb-meldkaart .cb-link{align-self:flex-start;margin-top:6px}
 .cb h2:focus,.cb h3:focus{outline:none}
 @media(max-width:1180px){.cb-huis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .cb-huis>.cb-midden{grid-column:1/-1;order:-1}
-.cb-opst,.cb-wed,.cb-vragen,.cb-transfer,.cb-clubscherm,.cb-standscherm{grid-template-columns:minmax(0,1fr)}}
+.cb-opst,.cb-wed,.cb-vragen,.cb-transfer,.cb-standscherm{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.cb{padding:14px 12px;border-radius:0;margin:0 -14px}
 .cb-huis,.cb-opties{grid-template-columns:minmax(0,1fr)}
 .cb-train{grid-template-columns:repeat(2,minmax(0,1fr))}}

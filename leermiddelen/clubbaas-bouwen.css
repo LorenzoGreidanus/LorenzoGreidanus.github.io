@@ -1,0 +1,36 @@
+/* Clubbaas (update 2.3): het scherm Bouwen. Laadt samen met clubbaas-bouwen.js */
+.bw{display:grid;gap:14px}.bw h3,.bw h4,.bw p,.bw ul{margin:0}.bw ul{padding:0;list-style:none}
+.bw h3:focus,.bw h2:focus{outline:none}
+.bw-top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}.bw-top h2{margin:0}.bw-top p{color:var(--zacht);font-size:.95rem}
+.bw-top .cb-knop{min-height:46px}
+.bw-bezig{display:grid;gap:10px}.bw-bezig>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.bw-twee{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+.bw-kop{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}.bw-kop h3{font-size:1.2rem;min-width:0;overflow-wrap:anywhere}.bw-kop span{font-size:.875rem;color:var(--zacht)}
+.bw-uitleg{font-size:.875rem;color:var(--zacht)}
+.bw-train{display:grid;gap:10px}
+.bw-train li{display:grid;grid-template-columns:52px minmax(0,1fr) 168px;gap:6px 12px;align-items:center;padding:10px 0;border-top:1.5px solid var(--rand)}
+.bw-train li>i svg{display:block;width:52px;height:40px}
+.bw-train li>div{display:grid;gap:4px;min-width:0}.bw-train li>div>b{font-size:1rem}.bw-train li>div>span:not(.cb-pips){font-size:.82rem;line-height:1.35;color:var(--zacht)}
+.bw-train li>.cb-knop,.bw-train li>span{width:100%;min-width:0;margin:0;text-align:center}
+.bw-gebouwen{display:grid;gap:16px}
+.bw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bw-tabs button{display:grid;justify-items:center;gap:2px;min-width:0;padding:8px 4px;border:2px solid var(--rand);border-radius:14px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.bw-tabs i{display:block;width:100%;height:52px}.bw-tabs i svg{display:block;width:100%;height:100%}
+.bw-tabs b{font-size:.875rem;font-weight:600}.bw-tabs small{font-size:.78rem;color:var(--zacht)}
+.bw-tabs button:hover{border-color:#83A5F2}.bw-tabs button[aria-selected="true"]{border-color:#EA9836;background:rgba(234,152,54,.16)}
+.bw-tabs button:focus-visible{outline:3px solid #EA9836;outline-offset:2px}
+#bwPaneel{display:grid;gap:12px}
+.bw-beeld{height:190px}.bw-beeld svg{display:block;width:100%;height:100%}
+.bw-verschil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bw-verschil.een{grid-template-columns:minmax(0,1fr)}
+.bw-verschil>div{padding:12px 14px;border-radius:14px;background:rgb(var(--op) / .05)}.bw-verschil h4{font-size:.95rem;margin-bottom:6px}
+.bw-verschil li{font-size:.9rem;line-height:1.35;padding:3px 0}.bw-verschil .beter{font-weight:600}
+.bw .bw-straks{background:rgba(234,152,54,.16)}
+#bwPaneel>.cb-knop{width:100%;min-height:52px}
+.bw-reden,.bw-af{font-size:.9rem;color:var(--zacht)}
+.bw-links{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.bw-ac{display:grid;gap:8px;padding-top:12px;border-top:1.5px solid var(--rand)}.bw-ac p{font-size:.9rem;color:var(--zacht)}
+@media(max-width:1000px){.bw-twee{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+  .bw-train li{grid-template-columns:44px minmax(0,1fr)}.bw-train li>i svg{width:44px}.bw-train li>.cb-knop,.bw-train li>span{grid-column:1/-1}
+  .bw-tabs{gap:6px}.bw-tabs i{height:38px}.bw-tabs b{font-size:.78rem}.bw-tabs small{font-size:.75rem}.bw-beeld{height:150px}.bw-verschil>div{padding:10px}
+}

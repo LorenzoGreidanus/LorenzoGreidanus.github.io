@@ -1602,12 +1602,15 @@
       '<span class="cb-klein">' + (t.complex < R.complexMax ? 'Niveau ' + (t.complex + 1) + ': training tot ' + R.maxTraining(t.complex + 1) + (R.trainingen(t.complex + 1) > velden ? (t.complex + 1 >= 6 ? ', een overdekte hal als vierde trainingsplek' : ', een veld erbij') : '') + ' en ' + R.selectieMax(t.complex + 1) + ' plekken in je selectie.' : 'Je complex is af.') + '</span>' + upgradeKnop('complex', t.complex) + '</div>';
     return { velden: velden, complex: complex, kaart: '<div class="cb-kaart cb-trainkaart"><div class="cb-rij"><h3>' + (kop || 'Training') + '</h3><span class="cb-klein">geldt voor het hele elftal · ' + velden + (velden === 1 ? ' trainingsveld' : ' trainingsvelden') + '</span></div><div class="cb-train">' + training + '</div><div class="cb-jobs">' + jobs + '</div></div>' };
   }
-  function tekenTraining(){
+  function tekenTraining(oud){
     if (!club) return;
-    var tb = trainBouw(club, 'Trainingsvelden'), sec = $('cb-training');
+    var sec = $('cb-training');
     /* (r5) een oude clubbaas.html uit de cache heeft deze section nog niet */
     if (!sec && $('cb-club')){ sec = document.createElement('section'); sec.id = 'cb-training'; sec.setAttribute('aria-label', 'Training'); $('cb-club').parentNode.insertBefore(sec, $('cb-club')); }
     if (!sec) return;
+    /* (2.3) het nieuwe scherm staat in een eigen bestand. Laadt het niet, dan blijft het scherm van 2.2 */
+    if (kan('2.3') && oud !== 'oud'){ eerstSkelet('cb-training', 'lijst'); metLos('CBBOUWEN', 'bouwen', function(B){ if (scherm === 'training') B ? B.teken(sec) : tekenTraining('oud'); }); return; }
+    var tb = trainBouw(club, 'Trainingsvelden');
     if (kan('2.2')){
       sec.innerHTML = '<div class="cb-trainscherm cb-bouwscherm"><h2>Bouwen</h2><p class="cb-klein cb-trainintro">Hier maak je je club blijvend sterker. Goede antwoorden maken elke training en elke bouw sneller klaar.</p>' +
         tb.kaart + '<div class="cb-bouw">' + stadionKaart(club) + tb.complex + medischKaart(club) + academieKaart(club) + '</div>' +
@@ -4830,7 +4833,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '8b7685f1';
+  var LATER_V = 'fdf38a22';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */
@@ -4895,6 +4898,7 @@
     embleemKan: { get: function(){ return embleemKan; } },
     met3d: { get: function(){ return met3d; } },
     kan3d: { get: function(){ return kan3d; } }, elfDicht: { get: function(){ return elfDicht; } }, elfNu: { get: function(){ return elfNu; } }, elfGezienSl: { get: function(){ return elfGezienSl; } }, elfBord: { get: function(){ return elfBord; } },
+    bouwDelen: { get: function(){ return function(t){ return { tb: trainBouw(t), stadion: stadionKaart(t), medisch: medischKaart(t), academie: academieKaart(t) }; }; } },
     basisNu: { get: function(){ return (opst && opst.basis) || club.basis; } },
     metIntro: { get: function(){ return metIntro; } },
     artSleutel: { get: function(){ return artSleutel; } },

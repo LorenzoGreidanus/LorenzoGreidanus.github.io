@@ -88,8 +88,17 @@
   function elftalOpen(b, na){ openDeel('elftal', b, function(el, dicht){ window.CBW_ELFTAL.openen({ 'in': el, club: Object.assign({}, K.club, { basis: K.basisNu }), ontwerp: K.club.doek, sluit: dicht }); }, na); }
   /* ---------- (2.3) het clubterrein, en het spandoek met de sjaal ---------- */
   var BOUWKAART = { stadion: 0, training: 1, medisch: 2, academie: 3 };
-  function terreinOpen(b, bij){
-    var gekozen = '';
+  /* na het terrein naar het juiste gebouw op het scherm Bouwen. Dat laadt soms nog, dus even wachten tot het er staat */
+  function naarGebouw(id){
+    K.bouwKeus = id; K.naar('training'); var n = 0;
+    (function kijk(){ var p = document.getElementById('bwPaneel') || document.querySelectorAll('#cb-training .cb-bouw > .cb-kaart')[BOUWKAART[id]];
+      if (K.scherm !== 'training') return; if (!p){ if (++n < 60) setTimeout(kijk, 60); return; }
+      p.scrollIntoView({ block: p.id ? 'start' : 'center', behavior: 'auto' }); var h = p.querySelector('h3'); if (h && p.id) h.focus({ preventScroll: true }); })();
+  }
+  function terreinOpen(b, bij, zonder){
+    var gekozen = '', gebouwd = false, sch0 = K.scherm;
+    /* de knop om te bouwen heeft de prijzen van het scherm Bouwen nodig. Komt dat bestand niet, dan opent het terrein zonder die knop */
+    if (!window.CBBOUWEN && !zonder && K.C.updateAan('2.3', K.nu())) return haalJs('clubbaas-bouwen.js', 'CBBOUWEN', function(){ terreinOpen(b, bij, true); }, 5000);
     openDeel('terrein', b, function(el, dicht){
       var c = K.club, op = null, naar = function(id, gebouw){
         /* eerst alles weg (een toneel tegelijk), dan pas het volgende. Spandoek en elftalfoto komen daarna terug op het terrein */
@@ -98,15 +107,24 @@
         if (id === 'elftal') return elftalOpen(null, function(){ terreinOpen(null, gebouw); });
         if (id === 'kamer') return kamerOpen(null, '', function(){ terreinOpen(null, gebouw); });
         if (id === 'huis') return K.naar('huis');
-        K.naar('training'); setTimeout(function(){ var k = document.querySelectorAll('#cb-training .cb-bouw > .cb-kaart')[BOUWKAART[id]]; if (k) k.scrollIntoView({ block: 'center', behavior: 'auto' }); }, 60);
+        naarGebouw(id);
       };
       op = window.CBW_TERREIN.openen({ 'in': el, club: c, ontwerp: c.doek, nu: K.nu(), naar: naar, dicht: function(){ if (!gekozen) dicht(); },
+        doe: function(id, klaar){
+          var q = window.CBBOUWEN && window.CBBOUWEN.knop(id); if (!q || q.uit) return klaar('Dat kan nu niet.');
+          K.api('/upgrade', { wat: q.wat }).then(function(j){
+            if (!j.club) return klaar(j.fout ? j.fout.charAt(0).toUpperCase() + j.fout.slice(1) + '.' : 'Dat lukte niet. Probeer het nog eens.');
+            K.club = c = j.club; gebouwd = true; K.tekenBalk(); Promise.resolve(op.zet(c)).then(function(){ klaar(); });
+          });
+        },
         acties: function(id){
-          if (id === 'stadion') return [{ id: 'stadion', tekst: 'Naar je stadion' }].concat(c.doek ? [{ id: 'doek', tekst: 'Spandoek en sjaal', stil: 1 }] : [], [{ id: 'elftal', tekst: 'Elftalfoto', stil: 1 }]);
+          var q = window.CBBOUWEN && window.CBBOUWEN.knop(id), eerst = q ? [{ id: id, doe: 1, tekst: q.tekst, klein: q.klein, uit: q.uit }] : [];
+          if (eerst.length && id !== 'stadion') return eerst.concat({ id: id, tekst: { training: 'Naar de training', medisch: 'Naar de medische staf', academie: 'Naar de academie' }[id], stil: 1 });
+          if (id === 'stadion') return eerst.concat([{ id: 'stadion', tekst: 'Naar je stadion', stil: eerst.length }].concat(c.doek ? [{ id: 'doek', tekst: 'Spandoek en sjaal', stil: 1 }] : [], [{ id: 'elftal', tekst: 'Elftalfoto', stil: 1 }]));
           return id === 'clubhuis' ? (K.C.updateAan('2.3', K.nu()) ? [{ id: 'kamer', tekst: 'Naar je prijzenkast' }, { id: 'huis', tekst: 'Naar je clubhuis', stil: 1 }] : [{ id: 'huis', tekst: 'Naar je clubhuis' }]) : null;
         } });
       if (bij) op.klaar.then(function(){ op.ga(bij); });
-    }, function(){ if (!gekozen){ if (b && b.isConnected) b.focus({ preventScroll: true }); else { var k = document.querySelector('[data-terrein]'); if (k) k.focus({ preventScroll: true }); } } });
+    }, function(){ if (gebouwd && K.scherm === sch0 && !gekozen) K.naar(sch0, 'stil'); if (!gekozen){ if (b && b.isConnected) b.focus({ preventScroll: true }); else { var k = document.querySelector('[data-terrein]'); if (k) k.focus({ preventScroll: true }); } } });
   }
   function doekOpen(b, deel, na){
     openDeel('ontwerp', b, function(el, dicht){

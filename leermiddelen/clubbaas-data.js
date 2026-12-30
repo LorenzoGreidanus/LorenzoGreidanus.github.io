@@ -137,6 +137,8 @@
     { id: '2.3', t: Date.UTC(2027, 1, 28, 23), naam: 'Seizoen 2', kort: 'Je hele club in 3D, een prijzenkast, een jeugddag en tactiek die er echt toe doet.', punten: [
       ['\uD83C\uDFDF\uFE0F', 'Je hele club in 3D', 'Draai je stadion, je velden en je gebouwen rond. Tik op een gebouw en je bent er. Alles groeit mee met je club.'],
       ['\uD83C\uDFC6', 'Je prijzenkast in 3D', 'Al je bekers en titels achter glas. Pak er een op, draai hem rond en kijk de finale terug.'],
+      ['\uD83E\uDDF1', 'Bouwen op één scherm', 'Je ziet wat je nu hebt en wat je straks krijgt. Bouwen kan ook vanuit je club in 3D.'],
+      ['\uD83C\uDFC5', 'Een nieuwe erelijst', 'Je prijzenkast staat bovenaan, en je ziet welke prestatie je bijna hebt gehaald.'],
       ['\uD83D\uDCE3', 'Een spandoek en een sjaal', 'Ontwerp ze gratis in het Clubatelier, met je eigen tekst. Je tegenstanders zien ze in de intro als jij thuis speelt.'],
       ['\uD83D\uDC51', 'De huldiging', 'Win je een beker of word je kampioen, dan staat je elftal op het podium in je eigen stadion. Ook op het digibord.'],
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],

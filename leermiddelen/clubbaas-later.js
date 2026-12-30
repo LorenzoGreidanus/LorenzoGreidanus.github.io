@@ -141,9 +141,39 @@
     return '<div class="cb-kaart cb-recordkaart"><div class="cb-rij"><h3>Clubrecords</h3><span class="cb-klein">over alle seizoenen</span></div>' +
       (r || '<p class="cb-klein" style="margin:0">Na je eerste competitiewedstrijd staan hier je records: je grootste zege, je langste zegereeks en je topscorers aller tijden.</p>') + '</div>';
   }
+  /* (2.3) de drie prestaties waar je het dichtst bij bent. Een reeks of een record uit een wedstrijd die je nog niet zag, telt nog niet mee */
+  function bijna(){
+    var c = K.club, p = c.prestaties || {}, r = c.reeks || {}, sp = K.spoiler('competitie'), bk = K.spoiler('beker'), l = [];
+    function erbij(id, heb, doel, wat, naar, knop){ if (!p[id] && heb > 0 && heb < doel) l.push({ id: id, heb: heb, doel: doel, wat: wat, naar: naar, knop: knop }); }
+    erbij('vragen', c.goedTotaal || 0, 250, 'goede antwoorden', 'vragen', 'Naar de vragen');
+    erbij('stadion', c.stadion || 1, 5, 'niveaus van je stadion', 'training', 'Naar Bouwen');
+    if (!sp){ erbij('muur', r.nul || 0, 3, 'wedstrijden op rij zonder tegengoal'); erbij('reeks', r.ong || 0, 5, 'wedstrijden op rij niet verloren'); }
+    if (!sp && !bk && c.rec && c.rec.meeste) erbij('festijn', c.rec.meeste.voor || 0, 5, 'goals in een wedstrijd, je record');
+    return l.sort(function(a, b){ return b.heb / b.doel - a.heb / a.doel; }).slice(0, 3);
+  }
+  function bijnaKaart(){
+    var l = bijna(); if (!l.length) return '';
+    return '<div class="cb-kaart cb-bijna"><h3>' + (l[0].heb / l[0].doel >= .6 ? 'Bijna gehaald' : 'Hier werk je aan') + '</h3><ul>' + l.map(function(x){
+      var q = PRESTATIES.filter(function(y){ return y[0] === x.id; })[0], pct = Math.round(100 * x.heb / x.doel);
+      return '<li><span class="cb-medaille">' + K.ic(K.esc(q[3]), PRESTATIEIC[x.id], 24, { klasse: 'ic-effen' }) + '</span><div><b>' + K.esc(q[1]) + '</b><small>' + x.heb + ' van ' + x.doel + ' ' + x.wat + '</small><span class="cb-meter" aria-hidden="true"><i style="width:' + pct + '%"></i></span></div>' +
+        (x.naar ? '<button type="button" class="cb-knop cb-rand cb-smal" data-naar="' + x.naar + '"' + '>' + x.knop + '</button>' : '') + '</li>'; }).join('') + '</ul></div>';
+  }
+  /* wat je hebt staat open, de rest zit achter een klik */
+  function prestatieKort(){
+    var h = document.createElement('div'); h.innerHTML = prestatieKaart(); var ul = h.querySelector('.cb-medailles'), nee = [].slice.call(ul.querySelectorAll('.nee')), ja = ul.children.length - nee.length;
+    if (!nee.length) return h.innerHTML;
+    var dt = document.createElement('details'), u2 = ul.cloneNode(false); dt.className = 'cb-meer'; dt.innerHTML = '<summary>Nog te halen (' + nee.length + ')</summary>'; nee.forEach(function(x){ u2.appendChild(x); }); dt.appendChild(u2); ul.parentNode.appendChild(dt);
+    if (!ja){ ul.outerHTML = '<p class="cb-klein" style="margin:0">Je hebt nog geen prestaties. Je eerste komt vanzelf als je speelt.</p>'; dt.open = true; }
+    return h.innerHTML;
+  }
   function tekenErelijst(){
     if (!K.$('cb-erelijst')) return;
     var ere = K.C.updateAan('2.2', K.nu());
+    if (K.C.updateAan('2.3', K.nu())){
+      K.$('cb-erelijst').innerHTML = '<h2 class="sronly">Erelijst</h2><div class="cb-ere23">' + prijzenkast() + '<div class="cb-erelijst"><section class="cb-kol" aria-label="Prestaties">' + bijnaKaart() + prestatieKort() + '</section>' +
+        '<section class="cb-kol" aria-label="Geschiedenis en records">' + elfErelijst() + geschiedenisKaart() + recordsKaart() + '</section></div><div id="cbEre"></div>' + tijdlijnKaart() + '</div>';
+      eregalerij(); return;
+    }
     K.$('cb-erelijst').innerHTML = '<h2 class="sronly">Erelijst</h2>' + (ere ? '<div id="cbEre"></div>' : '') + tijdlijnKaart() + '<div class="cb-erelijst"><section class="cb-kol" aria-label="Prijzen en records">' + prijzenkast() + elfErelijst() + recordsKaart() + '</section>' +
       '<section class="cb-kol" aria-label="Geschiedenis en prestaties">' + geschiedenisKaart() + prestatieKaart() + '</section></div>';
     if (ere) eregalerij();
