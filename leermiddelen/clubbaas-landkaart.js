@@ -11,9 +11,27 @@
   'use strict';
   var K = window.CBKERN, P = window.CBPLAATSEN, NL = window.CBNL, esc = K.esc;
   if (!P || !NL) return;   /* de lijst of de kaart laadde niet: dan meldt clubbaas.js dat, en een volgende klik probeert het opnieuw */
-  function vlakken(){ return NL.vlak.map(function(v){ return '<path d="' + v[1] + '"/>'; }).join(''); }
-  function svg(erin){ return '<svg viewBox="0 0 ' + NL.breed + ' ' + NL.hoog + '" aria-hidden="true" focusable="false"><g class="lk-land">' + vlakken() + '</g>' + (erin || '') + '</svg>'; }
-  function pct(p){ return 'left:' + (p.x / NL.breed * 100).toFixed(2) + '%;top:' + (p.y / NL.hoog * 100).toFixed(2) + '%'; }
+  /* BOVEN: wat extra zee boven de Wadden, anders valt het embleem van Ameland buiten beeld */
+  var nr = 0, BOVEN = 40, HOOG = NL.hoog + BOVEN, MAAT = ' viewBox="0 -' + BOVEN + ' ' + NL.breed + ' ' + HOOG + '" aria-hidden="true" focusable="false"';
+  function stil(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  /* boompjes, molens en bootjes op vaste plekken waar geen plaats uit de lijst ligt */
+  var BOS = [[402, 342, 0], [416, 336, 1], [409, 352, 2], [424, 350, 0], [396, 356, 1], [505, 186, 0], [518, 180, 2], [512, 196, 1], [458, 128, 1], [470, 134, 0], [338, 402, 0], [349, 408, 2], [508, 322, 1], [519, 328, 0], [532, 404, 2], [543, 410, 0], [300, 566, 0], [312, 560, 1], [322, 570, 2], [240, 552, 1], [566, 146, 2], [430, 704, 0], [572, 236, 0], [382, 520, 1], [392, 526, 0], [186, 352, 1]],
+    MOLEN = [[262, 438], [252, 246], [376, 122]], BOOT = [[332, 206, 1], [96, 300, 1.3], [40, 452, 1], [300, 96, .8], [118, 168, .9]];
+  function versiering(){
+    return BOS.map(function(b){ return '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><ellipse class="lk-schaduw" cx="3" cy="1" rx="7" ry="2.500"/><path class="lk-stam" d="M0 1V-5"/><path class="lk-boom' + b[2] + '" d="M0-19C6-19 7-3 0-3S-6-19 0-19Z"/></g>'; }).join('') +
+      MOLEN.map(function(m){ return '<g class="lk-molen" transform="translate(' + m + ')"><path d="M-5 0L-3-13H3L5 0Z"/><path d="M-9-22L9-4M9-22L-9-4"/></g>'; }).join('') +
+      BOOT.map(function(b){ return '<g class="lk-boot" transform="translate(' + b[0] + ' ' + b[1] + ') scale(' + b[2] + ')"><path class="lk-golf" d="M-16 7Q-12 4-8 7T0 7T8 7T16 7"/><path d="M-10 0H10L6 6H-6Z"/><path class="lk-zeil" d="M0-18V-2H10ZM-2-14V-2H-8Z"/></g>'; }).join('');
+  }
+  function naamOp(x, y, t, k){ return '<text x="' + x + '" y="' + y + '"' + (k ? ' class="' + k + '"' : '') + '>' + t + '</text>'; }
+  /* de grond: zee die naar de kust lichter wordt, de buurlanden, en Nederland als een plaat met een rand. eigen: de naam van de provincie van je club */
+  function grond(eigen, kaal){
+    var id = 'lkVorm' + (++nr), u = function(k, y){ return '<use href="#' + id + '" class="' + k + '"' + (y ? ' y="' + y + '"' : '') + '/>'; };
+    return '<svg' + MAAT + '><defs><g id="' + id + '">' + NL.vlak.map(function(v){ return '<path d="' + v[1] + '"/>'; }).join('') + '</g></defs>' +
+      u('lk-diep3') + u('lk-diep2') + u('lk-diep1') + '<path class="lk-buren" d="' + NL.buren + '"/>' + u('lk-rand', 9) + u('lk-rand', 6) + u('lk-rand2', 3) +
+      '<g class="lk-land">' + NL.vlak.map(function(v, i){ return '<path class="lk-p' + (v[0] === eigen ? 'mijn' : [0, 1, 2, 3, 0, 2, 1, 2, 0, 1, 3, 0][i % 12]) + '" d="' + v[1] + '"/>'; }).join('') + '</g>' + versiering() +
+      (kaal ? '' : '<g class="lk-namen">' + naamOp(92, 236, 'Noordzee', 'lk-zee') + naamOp(330, 246, 'IJsselmeer', 'lk-zee lk-kl') + naamOp(300, 74, 'Waddenzee', 'lk-zee lk-kl') + naamOp(566, 560, 'Duitsland') + naamOp(262, 672, 'Belgi\u00eb') + '</g>') + '</svg>';
+  }
+  function pct(p){ return 'left:' + (p.x / NL.breed * 100).toFixed(2) + '%;top:' + ((p.y + BOVEN) / HOOG * 100).toFixed(2) + '%'; }
   /* 1 een tribune, 2 twee, 3 rondom, 4 met daken, 5 een ronde kom, 6 een tweede ring, 7 met lichtrand en schermen: net als in het echte stadion */
   function stadion(c, breed){
     var n = Math.max(1, Math.min(7, c.stadion || 1)), k1 = c.k1 || '#F26749', k2 = c.k2 || '#EA9836', D = '#0E1430', h = '', ring = '';
@@ -33,20 +51,20 @@
     return '<svg class="lk-st" viewBox="0 0 60 42" width="' + breed + '" height="' + Math.round(breed * .7) + '" aria-hidden="true" focusable="false">' + h + ring + '</svg>';
   }
   /* het embleem boven het stadion */
-  function samen(c, m){ return stadion(c, m) + '<span class="lk-emb">' + logo(c, Math.round(m * .5)) + '</span>'; }
+  function samen(c, m){ return '<span class="lk-op">' + stadion(c, m) + '<span class="lk-emb">' + logo(c, 22) + '</span></span>'; }
   function logo(c, m){ return K.C.clubLogo(c, m); }
   function mijnPlek(){ return P.plek(K.club.plaats && K.club.plaats.id); }
 
   function mini(el){
     var p = mijnPlek();
-    el.innerHTML = '<div class="lk-mini">' + svg() + (p ? '<span class="lk-pin" style="' + pct(p) + '">' + samen(K.club, 44) + '</span>' : '') + '</div>';
+    el.innerHTML = '<div class="lk-mini">' + grond(p && p.prov, true) + (p ? '<span class="lk-pin lk-jij" style="' + pct(p) + '">' + samen(K.club, 48) + '</span>' : '') + '</div>';
   }
 
   /* clubs die op dit scherm over elkaar zouden vallen, worden samen een knop met een getal */
-  function groepen(clubs, breed){
+  function groepen(clubs, breed, hoog, wijd){
     var schaal = breed / NL.breed, uit = [];
     clubs.slice().sort(function(a, b){ return (b.jij ? 1 : 0) - (a.jij ? 1 : 0); }).forEach(function(c){
-      var p = P.plek(c.plaats), g = uit.filter(function(x){ return Math.abs(x.p.x - p.x) * schaal < 42 && Math.abs(x.p.y - p.y) * schaal < 40; })[0];
+      var p = P.plek(c.plaats), g = uit.filter(function(x){ return Math.abs(x.p.x - p.x) * schaal < (wijd || 42) && Math.abs(x.p.y - p.y) * schaal < (hoog || 40); })[0];
       if (g) g.clubs.push(c); else uit.push({ p: p, clubs: [c] });
     });
     return uit;
@@ -55,36 +73,58 @@
 
   function open(van, begin){
     if (document.getElementById('cbLandkaart')) return;
-    var d = document.createElement('dialog'), clubs = null, mis = false, stand = begin === 'kies' ? 'kies' : 'kijk', div = 0, keus = mijnPlek(), gekozen = [], bezig = false, breedte = 0, zoom = 1;
+    var d = document.createElement('dialog'), clubs = null, mis = false, stand = begin === 'kies' ? 'kies' : 'kijk', div = 0, keus = mijnPlek(), gekozen = [], bezig = false, breedte = 0, zoom = 1, nieuw = true, geland = false, sleep = null;
     d.id = 'cbLandkaart'; d.className = 'lk'; d.setAttribute('aria-labelledby', 'lkKop');
-    d.innerHTML = '<div class="lk-balk"><h2 id="lkKop" tabindex="-1"></h2><button type="button" class="cb-knop cb-rand cb-smal" data-lkdicht>Sluiten</button></div><div class="lk-vak"><div class="lk-raam"><div class="lk-rol" id="lkRol"><div class="lk-kaart" id="lkKaart"></div></div><div class="lk-zoom" role="group" aria-label="Zoomen"><button type="button" data-lkzoom="1" aria-label="Dichterbij">+</button><button type="button" data-lkzoom="-1" aria-label="Verder weg">&minus;</button></div></div><div class="lk-zij" id="lkZij"></div></div>' +
+    d.innerHTML = '<div class="lk-balk"><h2 id="lkKop" tabindex="-1"></h2><button type="button" class="cb-knop cb-rand cb-smal" data-lkdicht>Sluiten</button></div><div class="lk-vak"><div class="lk-raam"><div class="lk-rol" id="lkRol"><div class="lk-kaart" id="lkKaart"><div class="lk-grond"></div><div class="lk-laag"></div></div></div><div class="lk-zoom" role="group" aria-label="Zoomen"><button type="button" data-lkzoom="1" aria-label="Dichterbij">+</button><button type="button" data-lkzoom="-1" aria-label="Verder weg">&minus;</button><button type="button" class="lk-heel" data-lkheel aria-label="Heel Nederland" hidden>Alles</button></div></div><div class="lk-zij" id="lkZij"></div></div>' +
       '<p class="lk-bron">Kaart: CBS, provinciegrenzen 2024 via PDOK (CC BY 4.0), vereenvoudigd.</p>';
-    var kaart = d.querySelector('#lkKaart'), rol = d.querySelector('#lkRol'), zij = d.querySelector('#lkZij'), kop = d.querySelector('#lkKop');
+    var kaart = d.querySelector('#lkKaart'), rol = d.querySelector('#lkRol'), zij = d.querySelector('#lkZij'), kop = d.querySelector('#lkKop'), laag = d.querySelector('.lk-laag'), eigen = null;
+    /* de grond is zwaar en verandert bijna nooit. Alleen de laag erboven wordt bij elke klik opnieuw getekend */
+    function tekenGrond(){ var p = stand === 'kies' ? keus : mijnPlek(), n = p ? p.prov : ''; if (n === eigen) return; eigen = n; d.querySelector('.lk-grond').innerHTML = grond(n); }
 
     function zien(){ return (clubs || []).filter(function(c){ return P.plek(c.plaats) && (!div || c.div === div || c.jij); }); }
-    /* de kaart groeit in een venster dat je kunt verschuiven. om: de plek die in het midden komt, anders blijft het midden het midden */
+    /* de kaart groeit in een venster dat je kunt verschuiven. om: de plek die in het midden komt, anders blijft het midden het midden.
+       Eerst staat alles op zijn nieuwe plek, daarna schuift het beeld er vloeiend heen: dat kost geen nieuwe tekening per beeldje */
     function zetZoom(z, om){
-      var mx = om ? om.x / NL.breed : (rol.scrollLeft + rol.clientWidth / 2) / rol.scrollWidth, my = om ? om.y / NL.hoog : (rol.scrollTop + rol.clientHeight / 2) / rol.scrollHeight;
-      zoom = Math.max(1, Math.min(3, z)); kaart.style.width = kaart.style.height = zoom * 100 + '%'; tekenKaart();
+      var r0 = kaart.getBoundingClientRect(), mx = om ? om.x / NL.breed : (rol.scrollLeft + rol.clientWidth / 2) / rol.scrollWidth, my = om ? (om.y + BOVEN) / HOOG : (rol.scrollTop + rol.clientHeight / 2) / rol.scrollHeight;
+      kaart.style.transform = kaart.style.transformOrigin = '';
+      zoom = Math.max(1, Math.min(3, z)); kaart.style.width = kaart.style.height = zoom * 100 + '%'; kaart.style.setProperty('--z', zoom); tekenKaart();
       rol.scrollLeft = mx * rol.scrollWidth - rol.clientWidth / 2; rol.scrollTop = my * rol.scrollHeight - rol.clientHeight / 2;
-      d.querySelector('[data-lkzoom="1"]').disabled = zoom === 3; d.querySelector('[data-lkzoom="-1"]').disabled = zoom === 1;
+      var kn = d.querySelectorAll('[data-lkzoom]'); kn[0].disabled = zoom === 3; kn[1].disabled = zoom === 1; d.querySelector('[data-lkheel]').hidden = zoom === 1; rol.classList.toggle('lk-los', zoom > 1);
+      var r1 = kaart.getBoundingClientRect(), f = r0.width / r1.width;
+      if (stil() || !kaart.animate || !r0.width || (Math.abs(f - 1) < .01 && Math.abs(r0.left - r1.left) + Math.abs(r0.top - r1.top) < 4)) return;
+      kaart.animate([{ transformOrigin: '0 0', transform: 'translate(' + (r0.left - r1.left) + 'px,' + (r0.top - r1.top) + 'px) scale(' + f + ')' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    /* de spelersbus in jouw kleuren rijdt naar de gekozen club, met het aantal kilometers erbij. f: zo blijft alles even groot bij elke zoom */
+    function reis(ik, doel){
+      var f = NL.breed / breedte, dx = doel.x - ik.x, dy = doel.y - ik.y, ver = Math.sqrt(dx * dx + dy * dy), bocht = Math.min(70, ver * .22) * (dx < 0 ? 1 : -1), qx = (ik.x + doel.x) / 2 - dy / (ver || 1) * bocht, qy = (ik.y + doel.y) / 2 + dx / (ver || 1) * bocht;
+      var weg = 'M' + ik.x + ' ' + ik.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + doel.x + ' ' + doel.y, mx = (ik.x + doel.x) / 4 + qx / 2, my = (ik.y + doel.y) / 4 + qy / 2, km = P.km(ik, doel) + ' km', b = km.length * 8.5 + 16;
+      if (!ver) return null;
+      var bus = '<g transform="scale(' + (dx < 0 ? -f : f).toFixed(3) + ' ' + f.toFixed(3) + ')"><path d="M-15-12H11Q15-12 15-7V3H-15Z" fill="' + esc(K.club.k1 || '#F26749') + '" stroke="#fff" stroke-width="1.500"/><path d="M-12-9H-6V-4H-12ZM-4-9H2V-4H-4ZM4-9H10L12-4H4Z" fill="#DCE9FF"/><path d="M-15 0H15" stroke="' + esc(K.club.k2 || '#EA9836') + '" stroke-width="2"/><circle cx="-8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/><circle cx="8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/></g>';
+      /* bij buren past er geen bus tussen de stadions */
+      return { weg: '<path class="lk-weg" d="' + weg + '" stroke-width="' + (6 * f).toFixed(1) + '"/><path class="lk-lijn" d="' + weg + '" stroke-width="' + (2.5 * f).toFixed(1) + '" stroke-dasharray="' + (6 * f).toFixed(1) + ' ' + (6 * f).toFixed(1) + '"/>' + '', bus: ver / f < 90 ? '' :
+        '<g' + (stil() ? ' transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ')"' : '') + '>' + bus + '<g transform="translate(0 ' + (-28 * f).toFixed(1) + ') scale(' + f.toFixed(3) + ')"><rect class="lk-km" x="' + -b / 2 + '" y="-11" width="' + b + '" height="22" rx="11"/><text class="lk-kmt" y="4.500">' + km + '</text></g>' +
+        (stil() ? '' : '<animateMotion dur="1.100s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keyPoints="0;.5" keySplines=".3 0 .2 1" path="' + weg + '"/>') + '</g>' };
     }
     function tekenKaart(){
-      var ik = mijnPlek(), h = '';
+      var ik = mijnPlek(), h = null;
+      tekenGrond();
       if (stand === 'kies'){
         kaart.className = 'lk-kaart lk-kiest';
-        kaart.innerHTML = svg('<g class="lk-stip">' + P.lijst.map(function(p){ return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (keus === p ? 0 : 5) + '"/>'; }).join('') + '</g>') +
-          (keus ? '<span class="lk-pin lk-nieuw" style="' + pct(keus) + '">' + samen(K.club, 50) + '</span>' : '');
+        laag.innerHTML = '<svg' + MAAT + '><g class="lk-stip">' + P.lijst.map(function(p){ return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (keus === p ? 0 : 5) + '"/>'; }).join('') + '</g></svg>' +
+          (keus ? '<span class="lk-pin lk-jij lk-nieuw lk-valt" style="' + pct(keus) + '">' + samen(K.club, 54) + '<em>' + esc(keus.naam) + '</em></span>' : '');
         return;
       }
-      kaart.className = 'lk-kaart'; breedte = kaart.clientWidth || 340;
-      var doel = gekozen.length && !gekozen[0].jij ? P.plek(gekozen[0].plaats) : null;
-      if (ik && doel) h = '<line class="lk-lijn" x1="' + ik.x + '" y1="' + ik.y + '" x2="' + doel.x + '" y2="' + doel.y + '"/>';
-      kaart.innerHTML = svg(h) + groepen(zien(), breedte).map(function(g){
-        var n = g.clubs.length, jij = g.clubs.some(function(c){ return c.jij; }), aan = gekozen.length && g.clubs.indexOf(gekozen[0]) >= 0;
+      breedte = kaart.clientWidth || 340;
+      var doel = gekozen.length === 1 && !gekozen[0].jij ? P.plek(gekozen[0].plaats) : null, op = nieuw && clubs, namen = zoom >= 1.5;
+      kaart.className = 'lk-kaart' + (op ? ' lk-begin' : '') + (namen ? ' lk-metnaam' : '') + (doel ? ' lk-reis' : '');
+      if (ik && doel) h = reis(ik, doel);
+      laag.innerHTML = '<svg' + MAAT + '>' + (h ? h.weg : '') + '</svg>' + groepen(zien(), breedte, namen ? 66 : 44, namen ? 60 : 42).sort(function(a, b){ return a.p.y - b.p.y; }).map(function(g, i){
+        var n = g.clubs.length, jij = g.clubs.some(function(c){ return c.jij; }), aan = gekozen.length && g.clubs.indexOf(gekozen[0]) >= 0, voor = aan && doel ? gekozen[0] : g.clubs[0];
         var naam = n > 1 ? n + ' clubs in de buurt van ' + g.p.naam + ': ' + g.clubs.map(function(c){ return c.naam; }).join(', ') : g.clubs[0].naam + ', ' + g.p.naam;
-        return '<button type="button" class="lk-pin' + (jij ? ' lk-jij' : '') + '" style="' + pct(g.p) + '" data-lkclubs="' + g.clubs.map(function(c){ return clubs.indexOf(c); }).join() + '" aria-pressed="' + !!aan + '" aria-label="' + esc(naam) + '">' + samen(g.clubs[0], 48) + (n > 1 ? '<i>' + n + '</i>' : '') + '</button>';
-      }).join('');
+        return '<button type="button" class="lk-pin' + (jij ? ' lk-jij' : '') + (jij && geland ? ' lk-valt' : '') + '" style="' + pct(g.p) + (op ? ';--i:' + i : '') + '" data-lkclubs="' + g.clubs.map(function(c){ return clubs.indexOf(c); }).join() + '" aria-pressed="' + !!aan + '" aria-label="' + esc(naam) + '">' + samen(voor, 48) + (n > 1 ? '<i>' + n + '</i>' : '') + '<em>' + esc(g.p.naam) + '</em></button>';
+      }).join('') + (h && h.bus ? '<svg class="lk-busvak"' + MAAT + '>' + h.bus + '</svg>' : '');
+      if (clubs) nieuw = geland = false;
+      var am = laag.querySelector('animateMotion'); if (am && am.beginElement) am.beginElement();
     }
     function rij(c, i, alle){
       var een = alle.length === 1, naam = c.stadionNaam || 'Stadion van ' + c.naam, p = P.plek(c.plaats), ik = mijnPlek(), km = ik && !c.jij ? P.km(ik, p) : null, tg = K.liga && K.liga.tegen;
@@ -93,6 +133,25 @@
         (!c.jij && tg && tg.naam === c.naam ? '<span class="lk-tegen">Je volgende tegenstander</span>' : '') + '</div>' +
         '<div class="lk-stadion">' + (een && window.CBTEKEN ? '<div class="lk-groot" aria-hidden="true">' + window.CBTEKEN.stadionSvg(c.stadion, c) + '</div>' : stadion(c, 64)) + '<div><b>' + esc(naam) + '</b><span>Niveau ' + c.stadion + ', ' + K.munt(K.C.REGELS.plaatsen(c.stadion)) + ' plaatsen</span>' +
         (K.kan3d() ? '<button type="button" class="cb-link" data-lk3d="' + i + '" aria-label="Bekijk ' + esc(naam) + ' in 3D">Bekijk in 3D</button>' : '') + '</div></div></li>';
+    }
+    /* zonder keuze vertelt het paneel meteen iets: jouw club, je volgende tegenstander, je buren en de langste busreis */
+    function kort(c, wat){
+      var ik = mijnPlek(), p = P.plek(c.plaats);
+      return '<button type="button" class="lk-tip" data-lkga="' + clubs.indexOf(c) + '">' + logo(c, 34) + '<span><small>' + wat + '</small><b>' + esc(c.naam) + '</b></span><span class="lk-ver">' + (c.jij || !ik ? esc(p.naam) : P.km(ik, p) + ' km') + '</span></button>';
+    }
+    function overzicht(z){
+      var ik = mijnPlek(), jij = z.filter(function(c){ return c.jij; })[0], rest = z.filter(function(c){ return !c.jij; }), tg = K.liga && K.liga.tegen, prov = [], h = '', groot;
+      if (!z.length) return '<p>Er staat nog geen club op de kaart. Wees de eerste.</p>';
+      z.forEach(function(c){ var n = P.plek(c.plaats).prov; if (prov.indexOf(n) < 0) prov.push(n); });
+      h = '<p class="lk-tel"><b>' + z.length + '</b> ' + (z.length === 1 ? 'club' : 'clubs') + ' in <b>' + prov.length + '</b> ' + (prov.length === 1 ? 'provincie' : 'provincies') + '. Tik op een stadion' + (ik ? ', dan rijdt je bus erheen.' : '.') + '</p><div class="lk-tips">';
+      if (jij) h += kort(jij, 'Jouw club');
+      var t = tg && rest.filter(function(c){ return c.naam === tg.naam; })[0]; if (t) h += kort(t, 'Je volgende tegenstander');
+      if (ik && rest.length){
+        rest.sort(function(a, b){ return P.km(ik, P.plek(a.plaats)) - P.km(ik, P.plek(b.plaats)); }); h += kort(rest[0], 'Dichtste buur');
+        if (rest.length > 1) h += kort(rest[rest.length - 1], 'Langste busreis');
+      }
+      groot = z.slice().sort(function(a, b){ return b.stadion - a.stadion; }); if (groot.length > 2 && groot[0].stadion > groot[1].stadion) h += kort(groot[0], 'Grootste stadion');
+      return h + '</div>';
     }
     function tekenZij(){
       if (stand === 'kies'){
@@ -110,7 +169,7 @@
       if (!clubs){ zij.innerHTML = mis ? '<p>De kaart laden lukte niet.</p><button type="button" class="cb-knop cb-blauw" id="lkOpnieuw">Probeer opnieuw</button>' : '<p role="status">De clubs worden opgehaald...</p>'; return; }
       var divs = [], z = zien(), ik = mijnPlek(); clubs.forEach(function(c){ if (divs.indexOf(c.div) < 0) divs.push(c.div); }); divs.sort(function(a, b){ return a - b; });
       zij.innerHTML = (divs.length > 1 ? '<label class="cb-veld"><span>Welke clubs</span><select id="lkDiv"><option value="0">Alle divisies</option>' + divs.map(function(n){ return '<option value="' + n + '"' + (n === div ? ' selected' : '') + '>' + esc(K.C.divNaam(n)) + '</option>'; }).join('') + '</select></label>' : '') +
-        '<div id="lkInfo" aria-live="polite">' + (gekozen.length ? '<ul class="lk-lijst">' + gekozen.map(rij).join('') + '</ul>' : '<p>' + (z.length ? 'Tik op een stadion. Dan zie je welke club daar speelt' + (ik ? ' en hoe ver dat is.' : '.') : 'Er staat nog geen club op de kaart. Wees de eerste.') + '</p>') + '</div>' +
+        '<div id="lkInfo" aria-live="polite">' + (gekozen.length ? '<button type="button" class="cb-link lk-terug" data-lkterug>Terug naar het overzicht</button><ul class="lk-lijst">' + gekozen.map(rij).join('') + '</ul>' : overzicht(z)) + '</div>' +
         '<button type="button" class="cb-knop ' + (ik ? 'cb-rand' : 'cb-blauw') + '" data-lkstand="kies">' + (ik ? 'Verander mijn plaats' : 'Zet mijn club op de kaart') + '</button>';
     }
     function keusTekst(){
@@ -129,23 +188,50 @@
       var fout = function(t){ var f = d.querySelector('#lkFout'); if (f){ f.textContent = t; f.hidden = false; } };
       K.api('/plaats', { plaats: id }).then(function(j){
         bezig = false; if (!j || !j.club){ if (stand === 'kies') keusTekst(); return fout((j && j.fout ? j.fout.charAt(0).toUpperCase() + j.fout.slice(1) : 'Opslaan lukte niet. Probeer het nog eens') + '.'); }
-        K.club = j.club; keus = mijnPlek(); stand = 'kijk'; gekozen = []; clubs = null; teken(); haal(); kop.focus({ preventScroll: true });
+        K.club = j.club; keus = mijnPlek(); stand = 'kijk'; geland = !!id; gekozen = []; clubs = null; teken(); haal(); kop.focus({ preventScroll: true });
         K.melding(id ? 'Je club staat nu op de kaart bij ' + keus.naam + '.' : 'Je club staat niet meer op de kaart.');
         var m = document.getElementById('cbKaartMini'); if (m) mini(m);
         [].forEach.call(document.querySelectorAll('[data-lkplaats]'), function(e){ e.textContent = tekst(); });
       }, function(){ bezig = false; if (stand === 'kies') keusTekst(); fout('Opslaan lukte niet. Probeer het nog eens.'); });
     }
+    /* een groep clubs: vlieg erheen, dan staan ze los van elkaar. Een club buiten beeld: schuif erheen */
+    function toon(lijst){
+      gekozen = lijst; tekenZij(); var p = P.plek(lijst[0].plaats), ik = mijnPlek();
+      if (lijst.length > 1 && zoom < 2.5 && groepen(lijst, rol.clientWidth * 2.5, 66, 60).length > 1) return zetZoom(2.5, { x: lijst.reduce(function(a, c){ return a + P.plek(c.plaats).x; }, 0) / lijst.length, y: lijst.reduce(function(a, c){ return a + P.plek(c.plaats).y; }, 0) / lijst.length });
+      if (lijst.length === 1 && zoom > 1 && ik && !lijst[0].jij){   /* de hele busreis in beeld */
+        var br = Math.abs(p.x - ik.x) / NL.breed + .25, ho = Math.abs(p.y - ik.y) / HOOG + .25; return zetZoom(Math.min(zoom, 1 / br, 1 / ho), { x: (p.x + ik.x) / 2, y: (p.y + ik.y) / 2 });
+      }
+      if (zoom > 1) zetZoom(zoom, p); else tekenKaart();
+    }
+    /* slepen met de muis. Een vinger schuift het venster zelf al */
+    rol.addEventListener('pointerdown', function(e){ sleep = e.pointerType === 'mouse' && e.button === 0 && zoom > 1 ? { x: e.clientX, y: e.clientY, l: rol.scrollLeft, t: rol.scrollTop, ver: false } : null; });
+    d.addEventListener('pointermove', function(e){
+      if (!sleep || !e.buttons) return; var x = e.clientX - sleep.x, y = e.clientY - sleep.y;
+      if (!sleep.ver && Math.abs(x) + Math.abs(y) < 6) return; sleep.ver = true; rol.classList.add('lk-sleept'); rol.scrollLeft = sleep.l - x; rol.scrollTop = sleep.t - y;
+    });
+    d.addEventListener('pointerup', function(){ rol.classList.remove('lk-sleept'); if (sleep && sleep.ver) setTimeout(function(){ sleep = null; }, 0); });
+    /* knijpen met twee vingers: eerst het beeld rekken, bij loslaten echt inzoomen */
+    var knijp = null;
+    function tussen(e){ var a = e.touches[0], b = e.touches[1], x = a.clientX - b.clientX, y = a.clientY - b.clientY; return { d: Math.sqrt(x * x + y * y), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; }
+    rol.addEventListener('touchstart', function(e){ if (e.touches.length !== 2) return; var m = tussen(e), r = kaart.getBoundingClientRect(); e.preventDefault(); knijp = { d: m.d || 1, f: 1, x: m.x - r.left, y: m.y - r.top, om: { x: (m.x - r.left) / r.width * NL.breed, y: (m.y - r.top) / r.height * HOOG - BOVEN } }; }, { passive: false });
+    rol.addEventListener('touchmove', function(e){ if (!knijp || e.touches.length !== 2) return; e.preventDefault(); knijp.f = Math.max(1 / zoom, Math.min(3 / zoom, tussen(e).d / knijp.d)); kaart.style.transformOrigin = knijp.x + 'px ' + knijp.y + 'px'; kaart.style.transform = 'scale(' + knijp.f + ')'; }, { passive: false });
+    function los(){ if (!knijp) return; var q = knijp; knijp = null; zetZoom(zoom * q.f, q.om); }
+    rol.addEventListener('touchend', los); rol.addEventListener('touchcancel', los);
     d.addEventListener('click', function(e){
-      var t = e.target, z = t.closest('[data-lkzoom]'), d3 = t.closest('[data-lk3d]'), b = t.closest('[data-lkclubs]'), s = t.closest('[data-lkstand]');
+      var t = e.target, z = t.closest('[data-lkzoom]'), d3 = t.closest('[data-lk3d]'), b = t.closest('[data-lkclubs]'), s = t.closest('[data-lkstand]'), ga = t.closest('[data-lkga]');
+      if (sleep && sleep.ver){ sleep = null; return; }
       if (t === d || t.closest('[data-lkdicht]')) return d.close();
       if (z) return zetZoom(zoom + +z.getAttribute('data-lkzoom') * .5, zoom === 1 ? (stand === 'kies' ? keus : gekozen.length ? P.plek(gekozen[0].plaats) : mijnPlek()) : null);
+      if (t.closest('[data-lkheel]')){ zetZoom(1); return d.querySelector('[data-lkzoom="1"]').focus({ preventScroll: true }); }
+      if (t.closest('[data-lkterug]')){ gekozen = []; teken(); return kop.focus({ preventScroll: true }); }
+      if (ga){ toon([clubs[+ga.getAttribute('data-lkga')]]); d.scrollTop = 0; return kop.focus({ preventScroll: true }); }
       if (d3){ var c3 = gekozen[+d3.getAttribute('data-lk3d')]; if (c3) K.later(function(X){ X.stadion3d(c3, d3); }); return; }
-      if (b){ var w = b.getAttribute('data-lkclubs'); gekozen = w.split(',').map(function(i){ return clubs[+i]; }); teken(); var n = d.querySelector('[data-lkclubs="' + w + '"]'); if (n) n.focus({ preventScroll: true }); return; }
+      if (b){ var w = b.getAttribute('data-lkclubs'); toon(w.split(',').map(function(i){ return clubs[+i]; })); var n = d.querySelector('[data-lkclubs="' + w + '"]') || d.querySelector('.lk-pin[aria-pressed=true]'); if (n) n.focus({ preventScroll: true }); return; }
       if (s){ stand = s.getAttribute('data-lkstand'); keus = mijnPlek(); teken(); d.scrollTop = 0; kop.focus({ preventScroll: true }); if (stand === 'kijk' && !clubs) haal(); return; }
       if (t.id === 'lkBewaar' && keus) return bewaar(keus.id);
       if (t.id === 'lkWeg') return bewaar('');
       if (t.id === 'lkOpnieuw') return haal();
-      if (stand === 'kies' && !bezig && t.closest('#lkKaart')){ var r = kaart.getBoundingClientRect(); kies(dichtst((e.clientX - r.left) / r.width * NL.breed, (e.clientY - r.top) / r.height * NL.hoog)); }
+      if (stand === 'kies' && !bezig && t.closest('#lkKaart')){ var r = kaart.getBoundingClientRect(); kies(dichtst((e.clientX - r.left) / r.width * NL.breed, (e.clientY - r.top) / r.height * HOOG - BOVEN)); }
     });
     d.addEventListener('change', function(e){
       if (e.target.id === 'lkPlaats') kies(P.plek(e.target.value));

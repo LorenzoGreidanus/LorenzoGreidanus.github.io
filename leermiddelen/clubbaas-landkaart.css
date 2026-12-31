@@ -5,20 +5,52 @@
 .lk-balk{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--kaart);border-bottom:1.5px solid var(--rand)}
 .lk-balk h2{margin:0;font:600 1.3rem/1.2 Poppins,sans-serif}.lk-balk h2:focus{outline:none}.lk-balk .cb-knop{min-height:44px}
 .lk-vak{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;padding:20px 24px 8px;align-items:start}
-.lk-raam{position:relative;aspect-ratio:646/760;width:min(520px,calc((100dvh - 170px)*.85))}
-.lk-rol{width:100%;height:100%;overflow:auto;border-radius:12px;background:#CFE3F2;scrollbar-width:thin}
-.lk-kaart{position:relative;width:100%;height:100%;overflow:hidden}
+.lk-raam{position:relative;aspect-ratio:646/800;width:min(520px,calc((100dvh - 170px)*.807))}
 .lk-zoom{position:absolute;left:10px;top:10px;display:grid;gap:6px;z-index:4}.lk-zoom button{width:44px;height:44px;border:1.5px solid #14224C;border-radius:10px;background:#fff;color:#14224C;font:600 1.4rem/1 Poppins,sans-serif;cursor:pointer}.lk-zoom button:disabled{opacity:.45;cursor:default}
-.lk svg{display:block}.lk-kaart>svg,.lk-mini>svg{width:100%;height:100%}
-.lk-land path,.lk-mini path{fill:#F4EFE2;stroke:#8FA39A;stroke-width:1.4;stroke-linejoin:round}
-.lk-kiest{cursor:pointer}.lk-stip circle{fill:#14224C;stroke:#fff;stroke-width:1.5}
-.lk-lijn{stroke:#14224C;stroke-width:3;stroke-dasharray:9 7;stroke-linecap:round}
-.lk-pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;margin:0;padding:0;border:0;background:none;filter:drop-shadow(0 2px 3px rgba(11,16,41,.45))}
-button.lk-pin{cursor:pointer}button.lk-pin:hover,.lk-pin[aria-pressed=true]{z-index:3}.lk-pin[aria-pressed=true]{transform:translate(-50%,-50%) scale(1.25)}
-.lk-st{align-self:end}.lk-emb{position:absolute;left:0;right:0;top:-7px;display:grid;justify-items:center}
-.lk-jij{z-index:2}.lk-jij .lk-emb::before,.lk-nieuw .lk-emb::before{content:"";position:absolute;top:-4px;width:32px;height:32px;border-radius:50%;background:#EA9836;border:2px solid #fff}.lk-emb svg{position:relative}
-.lk-pin i{position:absolute;right:-1px;top:-1px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#14224C;color:#fff;font:600 .75rem/20px Poppins,sans-serif;text-align:center}
-.lk-nieuw{pointer-events:none}
+/* de kleuren van de maquette: overdag, en in de donkere stand een nachtkaart met verlichte stadions */
+.lk,.lk-mini{--zee:#0B1433;--diep3:#101C45;--diep2:#162656;--diep1:#1F3470;--buren:#1B2447;--p0:#34467F;--p1:#3A4F8C;--p2:#304075;--p3:#405695;--pmijn:#5A5FA8;--lijn:#6E86C8;--plaat:#1A2656;--plaat2:#25346C;--naam:#A9BBEA;--zeenaam:#7E9AE0;--boom0:#3F6F72;--boom1:#4C7F7A;--boom2:#8A6A5C;--licht:rgba(255,222,140,.62);--weg:#0B1433;--stip:#FBF6F1;--reis:#FFD48A}
+:root[data-theme="light"] .lk,:root[data-theme="light"] .lk-mini{--zee:#9FCBEC;--diep3:#ABD3F0;--diep2:#BCDDF4;--diep1:#D3EAF9;--buren:#E3E1D8;--p0:#F5EBCF;--p1:#E3E9C2;--p2:#EDE3C0;--p3:#D8E3BC;--pmijn:#FBD9B0;--lijn:#fff;--plaat:#A88A62;--plaat2:#C8AC80;--naam:#6B6F7D;--zeenaam:#2F6699;--boom0:#5FA06B;--boom1:#86B45C;--boom2:#E59A4B;--licht:rgba(20,34,76,.28);--weg:#fff;--stip:#14224C;--reis:#14224C}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .lk,:root:not([data-theme="dark"]) .lk-mini{--zee:#9FCBEC;--diep3:#ABD3F0;--diep2:#BCDDF4;--diep1:#D3EAF9;--buren:#E3E1D8;--p0:#F5EBCF;--p1:#E3E9C2;--p2:#EDE3C0;--p3:#D8E3BC;--pmijn:#FBD9B0;--lijn:#fff;--plaat:#A88A62;--plaat2:#C8AC80;--naam:#6B6F7D;--zeenaam:#2F6699;--boom0:#5FA06B;--boom1:#86B45C;--boom2:#E59A4B;--licht:rgba(20,34,76,.28);--weg:#fff;--stip:#14224C;--reis:#14224C}}
+.lk-rol{width:100%;height:100%;overflow:auto;border-radius:16px;background:var(--zee);scrollbar-width:none;touch-action:pan-x pan-y}.lk-rol::-webkit-scrollbar{display:none}.lk-los{cursor:grab}.lk-sleept,.lk-sleept *{cursor:grabbing!important;user-select:none}
+.lk-kaart{position:relative;width:100%;height:100%;overflow:hidden}.lk-grond,.lk-laag{position:absolute;inset:0}
+.lk svg{display:block}.lk-grond>svg,.lk-laag>svg,.lk-mini>svg{width:100%;height:100%}.lk-laag>svg{position:absolute;inset:0}
+.lk-diep3,.lk-diep2,.lk-diep1{stroke-linejoin:round;fill:var(--diep1);stroke:var(--diep1);stroke-width:14}.lk-diep3{fill:var(--diep3);stroke:var(--diep3);stroke-width:74}.lk-diep2{fill:var(--diep2);stroke:var(--diep2);stroke-width:40}
+.lk-buren{fill:var(--buren);stroke:var(--buren);stroke-width:7;stroke-linejoin:round}
+.lk-grond use.lk-rand,.lk-mini use.lk-rand{fill:var(--plaat)}.lk-rand2{fill:var(--plaat2)}
+.lk-land path{fill:var(--p0);stroke:var(--lijn);stroke-width:1.5;stroke-linejoin:round}.lk-land .lk-p1{fill:var(--p1)}.lk-land .lk-p2{fill:var(--p2)}.lk-land .lk-p3{fill:var(--p3)}.lk-land .lk-pmijn{fill:var(--pmijn)}
+.lk-namen text{font:500 calc(17px/var(--z,1)) Poppins,sans-serif;fill:var(--naam);text-anchor:middle;letter-spacing:.06em}.lk-namen .lk-zee{fill:var(--zeenaam);font-style:italic}.lk-namen .lk-kl{font-size:calc(13px/var(--z,1))}
+.lk-schaduw{fill:rgba(11,16,41,.16)}.lk-stam{stroke:#7A5A3C;stroke-width:2}.lk-boom0{fill:var(--boom0)}.lk-boom1{fill:var(--boom1)}.lk-boom2{fill:var(--boom2)}
+.lk-molen path{fill:#8A5A3C;stroke:#5B3A26;stroke-width:1.6;stroke-linecap:round}.lk-molen path:first-child{stroke:none}
+.lk-boot path{fill:#7A4A34}.lk-boot .lk-zeil{fill:#FBF6F1}.lk-boot .lk-golf{fill:none;stroke:var(--diep1);stroke-width:2;stroke-linecap:round}
+.lk-kiest{cursor:pointer}.lk-stip circle{fill:var(--stip);stroke:var(--p0);stroke-width:1.5}
+.lk-weg{fill:none;stroke:var(--weg);stroke-linecap:round;opacity:.75}.lk-lijn{fill:none;stroke:var(--reis);stroke-linecap:round}
+.lk-km{fill:#14224C;stroke:#fff;stroke-width:1.5}.lk-kmt{font:600 13px Poppins,sans-serif;fill:#fff;text-anchor:middle}
+.lk-pin{position:absolute;transform:translate(-50%,-58%);display:block;width:48px;height:50px;margin:0;padding:0;border:0;background:none;color:inherit;transition:transform .18s ease}
+.lk-pin::before{content:"";position:absolute;left:-5px;right:-5px;bottom:-5px;height:32px;border-radius:50%;background:radial-gradient(closest-side,var(--licht),transparent)}
+.lk-op{position:absolute;inset:0;display:block;transform-origin:50% 85%}.lk-pin .lk-st{position:absolute;left:0;bottom:0}
+.lk-emb{position:absolute;left:50%;top:-12px;width:32px;height:32px;margin-left:-16px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(20,34,76,.55),0 2px 4px rgba(11,16,41,.3)}
+.lk-emb::after{content:"";position:absolute;bottom:-5px;left:50%;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+.lk-jij{z-index:2}.lk-jij .lk-emb{background:#EA9836;box-shadow:0 0 0 2px #fff,0 2px 5px rgba(11,16,41,.45)}.lk-jij .lk-emb::after{border-top-color:#EA9836}
+button.lk-pin{cursor:pointer}button.lk-pin:hover{z-index:4;transform:translate(-50%,-58%) scale(1.12)}.lk-pin[aria-pressed=true]{z-index:3}.lk-reis .lk-pin[aria-pressed=true]{transform:translate(-50%,-58%) scale(1.28)}
+.lk-pin i{position:absolute;right:-3px;top:-15px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#14224C;color:#fff;box-shadow:0 0 0 1.5px #fff;font:600 .75rem/20px Poppins,sans-serif;text-align:center}
+.lk-pin em{display:none;position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:8px;background:#fff;color:#14224C;font:600 .75rem/18px Poppins,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(11,16,41,.3)}
+.lk-metnaam em,.lk-nieuw em{display:block}.lk-nieuw{pointer-events:none}
+.lk-zoom .lk-heel{width:auto;padding:0 8px;font-size:.85rem}.lk-zoom .lk-heel[hidden]{display:none}
+/* een club gekozen: de rest stapt opzij, de bus rijdt over alles heen */
+.lk-reis button.lk-pin:not([aria-pressed=true]):not(.lk-jij):not(:hover):not(:focus-visible){opacity:.42}.lk-laag>.lk-busvak{z-index:5;pointer-events:none}
+.lk-tel b{font-size:1.15rem}.lk-tips{display:grid;gap:8px;margin-top:14px}
+.lk-tip{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 14px 8px 10px;border:1.5px solid var(--rand);border-radius:14px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.lk-tip:hover{border-color:var(--ink)}
+.lk-tip small,.lk-tip b{display:block}.lk-tip small{color:var(--zacht);font-size:.85rem}.lk-tip b{overflow-wrap:anywhere;line-height:1.3}.lk-ver{font-weight:600;white-space:nowrap}.lk-lijst .lk-terug,.lk-terug{min-height:44px}
+.lk-mini{position:relative;width:200px;aspect-ratio:646/800;border-radius:16px;overflow:hidden;background:var(--zee)}
+/* het begin: de stadions komen een voor een omhoog, van noord naar zuid. Alleen de eerste keer dat de clubs er zijn */
+@media(prefers-reduced-motion:no-preference){
+  .lk-begin .lk-op,.lk-begin .lk-pin i{animation:lkop .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*32ms + 120ms)}
+  .lk-valt .lk-op{animation:lkval .55s cubic-bezier(.3,1.3,.5,1) both}
+  .lk-valt::after,.lk-mini .lk-jij::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-4px;height:32px;border-radius:50%;border:2.5px solid #EA9836;animation:lkring 1.2s ease-out 2 both .3s}
+}
+@keyframes lkop{from{opacity:0;transform:translateY(8px) scale(.2)}to{opacity:1;transform:none}}
+@keyframes lkval{from{opacity:0;transform:translateY(-46px)}to{opacity:1;transform:none}}
+@keyframes lkring{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.7)}}
 .lk-zij{display:grid;gap:14px;justify-items:start}.lk-zij p{margin:0}.lk-zij .cb-veld,.lk-zij select{width:100%}.lk-zij .cb-knop{min-height:44px}
 #lkInfo{width:100%}.lk-lijst{list-style:none;margin:0;padding:0;display:grid;max-height:min(520px,60dvh);overflow:auto}
 .lk-lijst li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid var(--rand)}.lk-lijst li:last-child{border:0}
@@ -26,5 +58,4 @@ button.lk-pin{cursor:pointer}button.lk-pin:hover,.lk-pin[aria-pressed=true]{z-in
 .lk-lijst b,.lk-lijst span{display:block;overflow-wrap:anywhere}.lk-lijst span{color:var(--zacht);font-size:.95rem}.lk-lijst .lk-tegen{color:var(--ink);font-weight:600}
 .lk-keus b{font-size:1.25rem}.lk-keus span{color:var(--zacht)}.lk-knoppen{display:flex;flex-wrap:wrap;gap:10px}
 .lk-bron{margin:0;padding:4px 24px 16px;font-size:.8rem;color:var(--zacht)}
-.lk-mini{position:relative;width:170px;aspect-ratio:646/760;padding:0;border-radius:12px;background:#CFE3F2}
-@media(max-width:760px){.lk-balk{padding:10px 14px}.lk-vak{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 14px 6px}.lk-raam{width:min(100%,calc((100dvh - 290px)*.85));min-width:260px;margin:0 auto}.lk-knoppen,.lk-zij>.cb-knop,.lk-knoppen .cb-knop{width:100%}.lk-lijst{max-height:none}.lk-bron{padding:4px 14px 14px}}
+@media(max-width:760px){.lk-balk{padding:10px 14px}.lk-vak{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 14px 6px}.lk-raam{width:min(100%,calc((100dvh - 290px)*.807));min-width:260px;margin:0 auto}.lk-knoppen,.lk-zij>.cb-knop,.lk-knoppen .cb-knop{width:100%}.lk-lijst{max-height:none}.lk-bron{padding:4px 14px 14px}}
