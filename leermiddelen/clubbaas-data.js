@@ -114,7 +114,7 @@
       ['\uD83D\uDC55', 'Je tenue op het podium', 'Draai je tenue rond en tik aan wat je wilt veranderen. Je vindt het Clubatelier bij Club.'],
       ['\uD83D\uDEE1\uFE0F', 'Maak je eigen embleem', 'Kies een vorm, symbolen en een lint, en schuif alles op zijn plek. Je oude logo blijft van jou.'],
       ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
-      ['\uD83D\uDDFA\uFE0F', 'Je club op de kaart', 'Kies een plaats voor je club. Je ziet alle stadions op de kaart van Nederland. Spelersbussen rijden naar de volgende wedstrijd.'],
+      ['\uD83D\uDDFA\uFE0F', 'Je club op de kaart', 'Kies een plaats voor je club. Je ziet alle stadions op de kaart van Nederland. Ontwerp je eigen spelersbus in 3D en laat hem rijden.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
       ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
     { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe transfermarkt, krant en agenda', kort: 'Een nieuwe transfermarkt, een echte krant, een duidelijke stand en een rustiger clubhuis.', punten: [

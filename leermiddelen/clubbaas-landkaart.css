@@ -2,7 +2,7 @@
 .lk{width:min(980px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:16px;background:var(--kaart);color:var(--ink);font:400 1rem/1.5 Poppins,sans-serif;box-shadow:0 18px 50px rgba(11,16,41,.5);overscroll-behavior:contain}
 .lk::backdrop{background:rgba(11,16,41,.72)}
 .lk :focus-visible{outline:3px solid #83A5F2;outline-offset:2px}
-.lk-balk{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--kaart);border-bottom:1.5px solid var(--rand)}
+.lk-balk{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--kaart);border-bottom:1.5px solid var(--rand)}
 .lk-balk h2{margin:0;font:600 1.3rem/1.2 Poppins,sans-serif}.lk-balk h2:focus{outline:none}.lk-balk .cb-knop{min-height:44px}
 .lk-vak{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;padding:20px 24px 8px;align-items:start}
 .lk-raam{position:relative;aspect-ratio:646/800;width:min(520px,calc((100dvh - 170px)*.807))}
@@ -61,4 +61,4 @@ button.lk-pin{cursor:pointer}button.lk-pin:hover{z-index:4;transform:translate(-
 @media(max-width:760px){.lk-balk{padding:10px 14px}.lk-vak{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 14px 6px}.lk-raam{width:min(100%,calc((100dvh - 290px)*.807));min-width:260px;margin:0 auto}.lk-knoppen,.lk-zij>.cb-knop,.lk-knoppen .cb-knop{width:100%}.lk-lijst{max-height:none}.lk-bron{padding:4px 14px 14px}}
 /* de spelersbussen van de volgende speelronde */
 .lk-bus{pointer-events:auto;cursor:pointer}.lk-busknop{position:absolute;left:10px;bottom:10px;z-index:6;min-height:44px;padding:0 14px;border:1.5px solid #14224C;border-radius:10px;background:#fff;color:#14224C;font:600 .95rem/1.2 Poppins,sans-serif;cursor:pointer}.lk-busknop[hidden]{display:none}.lk-busknop:focus-visible{outline:3px solid var(--reis);outline-offset:2px}
-.lk .lk-zij h3.lk-kopje{margin:26px 0 6px;font-size:1.15rem}.lk-meer{margin-top:8px}.lk-meer summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.lk-rit{grid-template-columns:34px minmax(0,1fr) auto}
+.lk [data-lkmaak],.lk [data-lkbekijk]{margin-top:12px}.lk .lk-zij h3.lk-kopje{margin:26px 0 6px;font-size:1.15rem}.lk-meer{margin-top:8px}.lk-meer summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.lk-rit{grid-template-columns:34px minmax(0,1fr) auto}

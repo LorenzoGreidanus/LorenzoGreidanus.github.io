@@ -15,6 +15,7 @@
   /* per onderdeel: de scripts met hun naam, en de opmaak. Heeft je club een spandoek (2.3), dan komt clubbaas-doek.js erbij en hangt het overal */
   var DELEN = { podium: [[['clubbaas-podium.js', 'CBW_PODIUM']], []], elftal: [[['clubbaas-elftal.js', 'CBW_ELFTAL']], ['clubbaas-elftal.css']],
     terrein: [[['clubbaas-terrein-bouw.js', 'CBW_BOUW'], ['clubbaas-terrein.js', 'CBW_TERREIN']], ['clubbaas-terrein.css']], ontwerp: [[['naamfilter.js', 'NAAMFILTER'], ['clubbaas-ontwerp.js', 'CBW_ONTWERP']], ['clubbaas-elftal.css', 'clubbaas-ontwerp.css']],
+    bus: [[['clubbaas-bus.js', 'CBBUS'], ['clubbaas-busscherm.js', 'CBW_BUS']], ['clubbaas-elftal.css', 'clubbaas-ontwerp.css']],
     kamer: [[['clubbaas-bekers.js', 'CBW_BEKERS'], ['clubbaas-podium.js', 'CBW_PODIUM'], ['clubbaas-kamer.js', 'CBW_KAMER']], ['clubbaas-prijzen.css']], hulde: [[['clubbaas-bekers.js', 'CBW_BEKERS'], ['clubbaas-podium.js', 'CBW_PODIUM'], ['clubbaas-hulde.js', 'CBW_HULDE']], ['clubbaas-prijzen.css']] }, delWacht = {};
   /* Een bestand ophalen, en meteen weten of het lukte: f(true of false). Wie er tegelijk om vraagt, wacht mee. Blijft het hangen, dan houdt het na
      een tijdje op, en een volgende keer gaat er een nieuw verzoek uit in plaats van te wachten op het oude */
@@ -43,10 +44,10 @@
   function laagje(dicht){
     var d = document.createElement('dialog'), klaar = false; d.className = 'tn-dlg';
     d.addEventListener('cancel', function(e){ if (e.target !== d) return; e.preventDefault(); var el = d.firstElementChild; if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); else weg(true); });
-    d.addEventListener('close', function(){ if (klaar) return; var W = window.CBW_ONTWERP, o = W && W.kijk && W.kijk(); if (o && d.contains(o.el) && o.vuil()) return d.showModal(); weg(true); });
+    d.addEventListener('close', function(){ if (klaar) return; if ([window.CBW_ONTWERP, window.CBW_BUS].some(function(W){ var o = W && W.kijk(); return o && d.contains(o.el) && o.vuil(); })) return d.showModal(); weg(true); });
     function weg(zelf){
       if (klaar) return; klaar = true;
-      if (zelf) [['CBW_PODIUM', 'opruimen'], ['CBW_ELFTAL', 'sluiten'], ['CBW_ONTWERP', 'opruimen'], ['CBW_TERREIN', 'sluiten']].forEach(function(x){ if (window[x[0]] && d.querySelector('.pd,.cbo,.ct')) try { window[x[0]][x[1]](); } catch (e){} });
+      if (zelf) [['CBW_PODIUM', 'opruimen'], ['CBW_ELFTAL', 'sluiten'], ['CBW_ONTWERP', 'opruimen'], ['CBW_BUS', 'opruimen'], ['CBW_TERREIN', 'sluiten']].forEach(function(x){ if (window[x[0]] && d.querySelector('.pd,.cbo,.ct')) try { window[x[0]][x[1]](); } catch (e){} });
       if (d.open) d.close(); d.remove(); if (zelf && dicht) dicht();
     }
     document.body.appendChild(d); d.showModal();
@@ -133,6 +134,14 @@
       } });
     }, na);
   }
+  /* (2.1) de spelersbus: je eigen bus ontwerpen, of met c de bus van een andere club bekijken. na(): als het scherm weer dicht is */
+  function busOpen(b, c, na){
+    openDeel('bus', b, function(el, dicht){
+      window.CBW_BUS.openen({ 'in': el, club: c || K.club, kijk: !!c, sluit: dicht, opslaan: function(wat){
+        return K.api('/bus', wat).then(function(j){ if (!j.club) return { fout: j.fout ? j.fout.charAt(0).toUpperCase() + j.fout.slice(1) + '.' : 'Bewaren lukte niet. Probeer het nog eens.' }; K.club = j.club; return { club: j.club }; });
+      } });
+    }, na);
+  }
   function doekKaartVerf(){
     var v = document.getElementById('cbDoekBeeld'), c = K.club; if (!v || !c.doek) return;
     haalJs('clubbaas-doek.js', 'CBW_DOEK', function(){
@@ -203,5 +212,5 @@
     }
     if (meteen && !document.querySelector('.pd') && ![].some.call(document.querySelectorAll('dialog[open]'), function(){ return true; })) start(null);
   }
-  window.CBDRIE = { kamerOpen: kamerOpen, huldeOpen: huldeOpen, huldeVanzelf: huldeVanzelf, naFinale: naFinale, terreinOpen: terreinOpen, doekOpen: doekOpen, elftalOpen: elftalOpen, doekKaartVerf: doekKaartVerf, nieuweSpeler: nieuweSpeler };
+  window.CBDRIE = { kamerOpen: kamerOpen, huldeOpen: huldeOpen, huldeVanzelf: huldeVanzelf, naFinale: naFinale, terreinOpen: terreinOpen, doekOpen: doekOpen, busOpen: busOpen, elftalOpen: elftalOpen, doekKaartVerf: doekKaartVerf, nieuweSpeler: nieuweSpeler };
 })();

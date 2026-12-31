@@ -1344,7 +1344,7 @@
     (j ? metBoek : function(f){ metLos('CBTACTIEKBOEK', n, f); })(function(B){ if (!B) melding('Het ' + (j ? 'clubboek' : n) + ' laden lukte niet. Probeer het straks nog eens.'); else if (j) B.open(j, b); else B.open(b); });
   });
   /* (2.1) de landkaart met alle clubs */
-  function metLandkaart(f){ metStijl('CBLANDKAART', 'landkaart', function(g){ metLos('CBPLAATSEN', 'plaatsen', function(){ metLos('CBNL', 'nlkaart', g); }); }, f); }
+  function metLandkaart(f){ metStijl('CBLANDKAART', 'landkaart', function(g){ metLos('CBPLAATSEN', 'plaatsen', function(){ metLos('CBNL', 'nlkaart', function(){ metLos('CBBUS', 'bus', g); }); }); }, f); }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-landkaart]'); if (b && club) metLandkaart(function(X){ if (X) X.open(b, b.getAttribute('data-landkaart')); else melding('De kaart laden lukte niet. Probeer het straks nog eens.'); });
   });
@@ -4838,7 +4838,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '1df02593';
+  var LATER_V = 'a51a3237';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

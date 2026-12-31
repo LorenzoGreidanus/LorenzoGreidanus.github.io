@@ -44,7 +44,7 @@ klopt((await lees("a")).plaats === null, "een club zonder plaats"); klopt((await
 for (const x of ["Zwolle", "nergens", "__proto__", "<b>", null, 4, { a: 1 }, undefined]) klopt((await api("a", "/plaats", { plaats: x }))._status === 400 && T("a").plaats === "zwolle", "dit had geweigerd moeten worden: " + js(x));
 await api("b", "/plaats", { plaats: "zwolle" }); await api("c", "/plaats", { plaats: "texel" });
 { const j = await api("a", "/landkaart"); klopt(j.clubs.map(x => x.naam).sort().join() === "De Kade,FC Zeedijk,Kanaalkoers Zuid-Beijerl", "clubs op de kaart: " + js(j.clubs.map(x => x.naam))); klopt(j.clubs.filter(x => x.jij).map(x => x.naam).join() === "FC Zeedijk", "wie ben jij");
-  klopt(j.clubs.every(x => Object.keys(x).every(k => ["naam", "k1", "k2", "logo", "vorm", "letters", "emb", "div", "plaats", "stadion", "stadionNaam", "stoelen", "jij"].includes(k))), "de kaart stuurt te veel mee: " + js(j.clubs[0])); }
+  klopt(j.clubs.every(x => Object.keys(x).every(k => ["naam", "k1", "k2", "logo", "vorm", "letters", "emb", "div", "plaats", "stadion", "stadionNaam", "stoelen", "bus", "jij"].includes(k))), "de kaart stuurt te veel mee: " + js(j.clubs[0])); }
 await api("b", "/plaats", { plaats: "" }); klopt((await lees("b")).plaats === null && (await api("a", "/landkaart")).clubs.length === 2, "van de kaart halen werkt niet");
 
 /* ---------- los uit te zetten in beheer ---------- */
