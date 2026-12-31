@@ -1430,7 +1430,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<td><button class="knop" type="button" data-cbupd="aan" data-id="' + schoon(u.id) + '">Nu aan</button> <button class="knop stil" type="button" data-cbupd="uit" data-id="' + schoon(u.id) + '">Uit</button>' + (x.uit || x.aan || x.t ? ' <button class="knop stil" type="button" data-cbupd="weg" data-id="' + schoon(u.id) + '">Terug naar het schema</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
     var dl = i.delen || {}; cbHypeTeken(C, i); cbLenteTeken((cbData.inst || {}).lente); cbElfHaal(); cbTipTeken(C, i.tip);
-    $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, van = d[0] === 'doek' || d[0] === 'kaart' ? '2.3' : '2.1', dicht = d[0] !== 'intro' && !C.updateAan(van);
+    $('cbDeelLijst').innerHTML = '<table><thead><tr><th>Onderdeel</th><th>Staat</th><th></th></tr></thead><tbody>' + (C.LOSDELEN || []).map(function(d){ var uit = dl[d[0]] === 0, van = d[0] === 'doek' ? '2.3' : '2.1', dicht = d[0] !== 'intro' && !C.updateAan(van);
       return '<tr><td><strong>' + schoon(d[1]) + '</strong></td><td>' + (uit ? 'uitgezet' : dicht ? 'aan zodra ' + van + ' open is' : 'aan') + '</td><td><button class="knop' + (uit ? '' : ' stil') + '" type="button" data-cblos="' + schoon(d[0]) + '" data-zet="' + (uit ? 'aan' : 'uit') + '" aria-label="' + schoon(d[1]) + (uit ? ' aanzetten' : ' uitzetten') + '">' + (uit ? 'Zet aan' : 'Zet uit') + '</button></td></tr>'; }).join('') + '</tbody></table>';
     cbMeldPlek();
   }

@@ -1,4 +1,4 @@
-/* Clubbaas, (2.3) de landkaart: elke club kiest een plaats in Nederland, en je ziet waar de andere clubs vandaan komen.
+/* Clubbaas, (2.1) de landkaart: elke club kiest een plaats in Nederland, en je ziet waar de andere clubs vandaan komen.
    clubbaas.js laadt dit bestand met clubbaas-landkaart.css, clubbaas-plaatsen.js en clubbaas-nlkaart.js, pas als iemand een knop met data-landkaart ziet of gebruikt.
 
      CBLANDKAART.open(knop, 'kies')   het venster; 'kies' begint meteen met een plaats kiezen

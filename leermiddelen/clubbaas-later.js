@@ -639,7 +639,7 @@
       K.standTab === 'programma' ? '<div class="cb-kol">' + mijnProgramma(l) + '</div><div class="cb-kol">' + jaarStrook(l) + K.oefenKaart() + '</div>' :
       '<div class="cb-kol"><div class="cb-kaart">' + tabel +
         '<details class="cb-meer"><summary>Hoe werkt de competitie?</summary><p class="cb-klein">Een divisie heeft 8 tot ' + K.C.maxDivisie((K.liga || {}).seizoen) + ' clubs. Clubs met "vult aan" zijn computerclubs, zodat er altijd minstens acht spelen. Bij een oneven aantal is elke ronde een club vrij; die speelt vriendschappelijk. Winst is 3 punten, gelijk 1. De beste ' + K.R.promotie + ' gaan na het seizoen een divisie omhoog, de laatste ' + K.R.promotie + ' een omlaag. ' + (kr ? 'Dit seizoen gaan er meer clubs omlaag, omdat de divisies kleiner worden. Zo passen er vier competities in een schooljaar.' : 'De nummers 3 en 4 van onderen spelen daarna play-offs tegen de nummers 3 en 4 van de divisie eronder.') + ' Computerclubs tellen hierbij niet mee.</p></details></div></div>' +
-        '<div class="cb-kol">' + spanningKaart(l) + (l.playoff && !l.playoff.klaar && !kijk ? playoffHtml(l.playoff) : '') + (kijk ? '' : kampKaart(l) + voorspelKaart(l)) + (l.indeling && !kijk ? '<button type="button" class="cb-live cb-showlink" data-chopen="indeling">Bekijk de nieuwe indeling als show</button>' : live) + '</div>';
+        '<div class="cb-kol">' + spanningKaart(l) + (K.club.plaats !== undefined ? '<div class="cb-kaart"><h3>Clubs op de kaart</h3><p class="cb-klein">Zie waar de andere clubs vandaan komen.</p><button type="button" class="cb-knop cb-rand cb-smal" data-landkaart="kijk">Open de kaart</button></div>' : '') + (l.playoff && !l.playoff.klaar && !kijk ? playoffHtml(l.playoff) : '') + (kijk ? '' : kampKaart(l) + voorspelKaart(l)) + (l.indeling && !kijk ? '<button type="button" class="cb-live cb-showlink" data-chopen="indeling">Bekijk de nieuwe indeling als show</button>' : live) + '</div>';
     var vspOpen = K.standTab === 'stand' && !kijk && l.voorspel && l.voorspel.wedstrijden.length && l.voorspel.wedstrijden.some(function(w){ return !w.k; });
     K.$('cb-stand').innerHTML = kop + '<div class="cb-standscherm' + (vspOpen ? ' cb-vspopen' : '') + '">' + inhoud + '</div>';
   }
@@ -2534,7 +2534,7 @@
   }
   function viaDrie(naam){ return function(){ var a = arguments; drie(function(D){ if (D) D[naam].apply(null, a); }); }; }
   /* de kaart bij het Clubatelier: je doek en je sjaal, getekend zonder 3D */
-  /* (2.3) je club op de kaart van Nederland. Zonder plaats in de club is dit onderdeel dicht */
+  /* (2.1) je club op de kaart van Nederland. Zonder plaats in de club is dit onderdeel dicht */
   function landKaart(){
     var p = K.club.plaats; if (p === undefined) return ''; setTimeout(function(){ K.metLandkaart(function(X){ var e = K.$('cbKaartMini'); if (X && e) X.mini(e); }); }, 0);
     return '<section class="cb-kaart cb-doekkaart" aria-label="Je club op de kaart"><div class="cb-doekkaart-t"><h2>Je club op de kaart</h2><p data-lkplaats>' + (p ? 'Je club staat bij ' + K.esc(p.naam) + '.' : 'Je club staat nog niet op de kaart.') + '</p><button type="button" class="cb-knop cb-blauw" data-landkaart="kies">Kies een plaats</button><button type="button" class="cb-knop cb-rand" data-landkaart="kijk">Bekijk alle clubs</button></div><div class="cb-doekkaart-p" id="cbKaartMini"></div></section>';

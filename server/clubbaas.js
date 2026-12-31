@@ -657,7 +657,7 @@ function snap(tm){
     ...uiterlijk(tm), eigen: (tm.basis || []).slice(), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, doek: tm.doek, doekWeg: tm.doekWeg, plaats: tm.plaats || undefined, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, ster: C.sterVoor(tm), elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {}, (s.academie || 0) > Date.now() ? { ac: s.academie } : {}, s.car && (s.car.w || s.car.g) ? { cw: s.car.w || 0, cg: s.car.g || 0 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
-/* (2.3) de plaats van de club op de kaart, uit de vaste lijst. null: nog niet gekozen */
+/* (2.1) de plaats van de club op de kaart, uit de vaste lijst. null: nog niet gekozen */
 function plaatsUit(tm){ const p = globalThis.CBPLAATSEN.plek(tm.plaats); return p ? { id: p.id, naam: p.naam } : null; }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
 /* ============================================================================
@@ -3373,7 +3373,7 @@ export class Clubbaas extends DurableObject {
       await this.bewaarClub(true);
       return json({ club: this.publiek() });
     }
-    /* (2.3) een plaats op de kaart: alleen uit de vaste lijst, of leeg om eraf te gaan. En de kaart zelf, met alle clubs */
+    /* (2.1) een plaats op de kaart: alleen uit de vaste lijst, of leeg om eraf te gaan. En de kaart zelf, met alle clubs */
     if (p === "/plaats" || p === "/landkaart"){
       if (!C.landkaartAan()){ try { await this.naarLiga("updates"); } catch (e){} if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409); }
       if (p === "/landkaart") return json(await this.naarLiga("landkaart", { id: tm.id }));
@@ -6943,7 +6943,7 @@ export class Clubbaas extends DurableObject {
       const id = String(o.id || ""), uit = (lg.huur || []).filter(h => h.van === id && h.speler).map(h => h.speler.naam);
       return json(await erelijstLees(this.ctx.storage, id, Array.isArray(o.namen) ? o.namen.slice(0, 80).map(String) : [], uit));
     }
-    /* (2.3) alle clubs die een plaats kozen. Zonder id: een club-id is het account van een leerling */
+    /* (2.1) alle clubs die een plaats kozen. Zonder id: een club-id is het account van een leerling */
     if (p === "/landkaart"){
       if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409);
       const uit = [];

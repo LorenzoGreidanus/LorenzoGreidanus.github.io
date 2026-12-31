@@ -114,6 +114,7 @@
       ['\uD83D\uDC55', 'Je tenue op het podium', 'Draai je tenue rond en tik aan wat je wilt veranderen. Je vindt het Clubatelier bij Club.'],
       ['\uD83D\uDEE1\uFE0F', 'Maak je eigen embleem', 'Kies een vorm, symbolen en een lint, en schuif alles op zijn plek. Je oude logo blijft van jou.'],
       ['\uD83C\uDFA8', 'Nieuwe patronen en ontwerpen', 'Achttien nieuwe patronen, van Delfts blauw tot hoogtelijnen. Of kies een compleet ontwerp in je eigen kleuren. Zes ontwerpen bewaar je gratis.'],
+      ['\uD83D\uDDFA\uFE0F', 'Je club op de kaart', 'Kies een plaats in Nederland voor je club. Op de kaart zie je de stadions van alle clubs, met hun embleem en hoe ver het is.'],
       ['\uD83C\uDFA5', 'Goals van dichtbij', 'De herhaling van een goal zie je van achter het doel.'],
       ['\uD83D\uDCBA', 'Stoelen en verbouwing', 'Kies gratis een patroon voor je stoelen. En reken uit na hoeveel thuiswedstrijden je een groter stadion terugverdient.']] },
     { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe transfermarkt, krant en agenda', kort: 'Een nieuwe transfermarkt, een echte krant, een duidelijke stand en een rustiger clubhuis.', punten: [
@@ -140,7 +141,6 @@
       ['\uD83E\uDDF1', 'Bouwen op één scherm', 'Je ziet wat je nu hebt en wat je straks krijgt. Bouwen kan ook vanuit je club in 3D.'],
       ['\uD83C\uDFC5', 'Een nieuwe erelijst', 'Je prijzenkast staat bovenaan, en je ziet welke prestatie je bijna hebt gehaald.'],
       ['\uD83D\uDCE3', 'Een spandoek en een sjaal', 'Ontwerp ze gratis in het Clubatelier, met je eigen tekst. Je tegenstanders zien ze in de intro als jij thuis speelt.'],
-      ['\uD83D\uDDFA\uFE0F', 'Je club op de kaart', 'Kies een plaats in Nederland voor je club. Op de kaart zie je de stadions van alle clubs, met hun embleem en hoe ver het is.'],
       ['\uD83D\uDC51', 'De huldiging', 'Win je een beker of word je kampioen, dan staat je elftal op het podium in je eigen stadion. Ook op het digibord.'],
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
@@ -194,8 +194,8 @@
   function atelierOpen(t){ return updateAan('2.1', t) && deelAan('atelier'); }
   /* (2.3) het spandoek en de sjaal: in het Clubatelier, in je stadion en in de intro van je thuiswedstrijden. Kan in beheer los uit */
   function doekAan(t){ return updateAan('2.3', t) && deelAan('doek'); }
-  /* (2.3) een plaats voor je club op de kaart van Nederland. Kan in beheer los uit */
-  function landkaartAan(t){ return updateAan('2.3', t) && deelAan('kaart'); }
+  /* (2.1, keuze van de docent) een plaats voor je club op de kaart van Nederland. Kan in beheer los uit */
+  function landkaartAan(t){ return updateAan('2.1', t) && deelAan('kaart'); }
   /* (2.4) de tip van je docent: { vak, tp, deel, reden, van, tot }. Beheer bewaart hem in lg.inst.updates.tip, dus hij reist met het schema mee naar
      elke club. Hij vervalt vanzelf op tot (zondag om middernacht). Zonder tip: null */
   function tipNu(t){ var x = UPDATEINST.tip, nu = t == null ? Date.now() : t; return x && x.vak && nu < x.tot && updateAan('2.4', nu) ? x : null; }

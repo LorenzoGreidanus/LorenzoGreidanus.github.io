@@ -1,4 +1,4 @@
-/* Update 2.3: je club op de kaart van Nederland (/plaats, /landkaart, clubbaas-landkaart.js). node server/test-clubbaas-landkaart.mjs */
+/* Update 2.1: je club op de kaart van Nederland (/plaats, /landkaart, clubbaas-landkaart.js). node server/test-clubbaas-landkaart.mjs */
 import { register } from "node:module";
 import { readFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -33,9 +33,10 @@ klopt(P.lijst.length >= 80 && new Set(P.lijst.map(x => x.id)).size === P.lijst.l
 klopt(P.lijst.every(x => x.prov && x.x > 0 && x.x < 646 && x.y > 0 && x.y < 760), "een plaats valt buiten de kaart"); klopt(!P.plek("__proto__") && !P.plek("constructor") && !P.plek({}) && !P.plek(null), "iets anders geldt als plaats");
 { const km = P.km(P.plek("groningen"), P.plek("maastricht")); klopt(km > 260 && km < 275, "Groningen naar Maastricht: " + km); }
 
-/* ---------- voor 1 maart ---------- */
-nu = om("2027-01-14T10:20:00+01:00"); klopt(!("plaats" in await lees("a")), "voor 1 maart staat er al een plaats in de club"); klopt((await api("a", "/plaats", { plaats: "zwolle" }))._status === 409 && !T("a").plaats, "voor 1 maart kun je al kiezen"); klopt((await api("a", "/landkaart"))._status === 409, "voor 1 maart is de kaart al open");
-await api("a", "/test/updates", { id: "2.3", aan: 1 });
+/* ---------- voor 8 januari 14.00 uur ---------- */
+nu = om("2027-01-08T13:55:00+01:00"); klopt(!("plaats" in await lees("a")), "te vroeg staat er al een plaats in de club"); klopt((await api("a", "/plaats", { plaats: "zwolle" }))._status === 409 && !T("a").plaats, "te vroeg kun je al kiezen"); klopt((await api("a", "/landkaart"))._status === 409, "te vroeg is de kaart al open");
+nu = om("2027-01-08T14:01:00+01:00"); klopt(C.landkaartAan() && !C.updateAan("2.2") && !C.updateAan("2.3"), "de kaart gaat niet open op 8 januari, 14.00 uur");
+klopt(/K\.club\.plaats !== undefined \? [^\n]*data-landkaart/.test(bron("clubbaas-later.js")), "op het scherm Stand van voor 12 januari ontbreekt de kaart");
 
 /* ---------- kiezen ---------- */
 klopt((await lees("a")).plaats === null, "een club zonder plaats"); klopt((await api("a", "/landkaart")).clubs.length === 0, "er staan clubs op een lege kaart");
@@ -56,6 +57,6 @@ klopt(!/landkaart|plaatsen|nlkaart/.test(sw + bron("clubbaas.html")), "de kaart 
   new Function("window", bron("clubbaas-nlkaart.js"))(globalThis); klopt(globalThis.CBNL.vlak.length === 12, "niet alle provincies"); new Function("window", bron("clubbaas-landkaart.js"))(globalThis); const X = globalThis.CBLANDKAART;
   { const st = [1, 2, 3, 4, 5, 6, 7].map(q => X.stadion({ stadion: q, k1: "#C8102E", k2: "#FBF6F1" }, 48)); klopt(new Set(st).size === 7, "twee niveaus zien er gelijk uit"); klopt(st.every(q => q.length < 3000 && q.includes("#C8102E") && !/NaN|undefined/.test(q)), "het kleine stadion is te zwaar of kapot: " + st.map(q => q.length)); }
   const g = X.groepen([{ plaats: "haarlem" }, { plaats: "zaandam" }, { plaats: "texel" }, { plaats: "haarlem", jij: 1 }], 320); klopt(g.length === 2 && g[0].clubs.length === 3 && g[0].clubs[0].jij, "clubs dicht bij elkaar: " + js(g)); for (const x of P.lijst) klopt(X.dichtst(x.x, x.y) === x, "een tik op " + x.naam + " kiest iets anders"); }
-{ const p = C.UPDATES.find(x => x.id === "2.3").punten.find(x => x[1] === "Je club op de kaart"); klopt(p && p[2].length < 150 && bron("clubbaas-updates.html").includes("'Je club op de kaart'"), "de roadmap mist de kaart"); klopt(bron("clubbaas-landkaart.js").includes("CC BY 4.0"), "de bron van de kaart ontbreekt"); }
+{ const p = C.UPDATES.find(x => x.id === "2.1").punten.find(x => x[1] === "Je club op de kaart"); klopt(p && p[2].length < 150 && bron("clubbaas-updates.html").includes("'Je club op de kaart'"), "de roadmap mist de kaart"); klopt(bron("clubbaas-landkaart.js").includes("CC BY 4.0"), "de bron van de kaart ontbreekt"); }
 for (const [f, m] of [["clubbaas-landkaart.js", 8000], ["clubbaas-landkaart.css", 2500], ["clubbaas-plaatsen.js", 3000], ["clubbaas-nlkaart.js", 16000]]){ klopt(gzipSync(bron(f)).length < m, f + ": " + gzipSync(bron(f)).length); klopt(!/[\u2013\u2014]/.test(bron(f)), f + ": gedachtestreepje"); }
 console.log(fouten.length ? "FOUT\n- " + fouten.join("\n- ") : n + " controles, de landkaart is goed"); process.exit(fouten.length ? 1 : 0);

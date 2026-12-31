@@ -145,7 +145,7 @@ klopt(!nu_.length, "echte namen die nu ineens niet mogen: " + nu_.join(", "));
 klopt(C.afkVan("FC Zeedijk", "", vies) === "FCZ" && C.afkVan("Kuifje Utrecht Twente", "", vies) !== "KUT" && C.afkVan("De Kanjers", "DKA", vies) === "DKA" && C.afkVan("Ajax", "", vies) === "AJA" && C.afkVan("1908", "", vies) === "FC", "afkortingen: " + ["FC Zeedijk", "Kuifje Utrecht Twente", "Ajax", "1908"].map(x => C.afkVan(x, "", vies)).join());
 
 /* ---------- 9. de aankondiging, Zo werkt het en een oud clubbaas-data.js uit de cache ---------- */
-{ const u = C.UPDATES.filter(x => x.id === "2.1")[0]; klopt(/Clubatelier/.test(u.naam) && u.punten.length === 6 && u.punten.every(p => p[0] && p[1].length < 40 && p[2].length < 150) && !/[\u2013\u2014]/.test(JSON.stringify(u)), "de aankondiging van 2.1 klopt niet"); }
+{ const u = C.UPDATES.filter(x => x.id === "2.1")[0]; klopt(/Clubatelier/.test(u.naam) && u.punten.length === 7 && u.punten.every(p => p[0] && p[1].length < 40 && p[2].length < 150) && !/[\u2013\u2014]/.test(JSON.stringify(u)), "de aankondiging van 2.1 klopt niet"); }
 ["#204ECF,#FBF6F1", "#FBF6F1,#14224C", "#EA9836,#F26749", "#14224C,#14224C", "x,<b>", "undefined,"].forEach(k => { const [a, b] = k.split(","), h = C.atelierBeeld(a, b); klopt((h.match(/<svg/g) || []).length === 4 && !/undefined|NaN|<b>/.test(h), "het voorbeeld bij de aankondiging met " + k); });
 { const lees = f => readFileSync(new URL("../leermiddelen/" + f, import.meta.url), "utf8"), pagina = lees("clubbaas.js");
   klopt(/atelierKan\(\) \? \['Clubatelier'/.test(pagina) && /s === 'club' && atelierKan\(\)\) return 'Clubatelier'/.test(pagina), "Zo werkt het of het tabblad noemt het Clubatelier niet");
