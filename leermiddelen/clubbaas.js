@@ -1343,6 +1343,11 @@
     var b = e.target.closest && e.target.closest('[data-boek], [data-tactiekboek]'), j = b && b.getAttribute('data-boek'), n = j ? 'boek' : 'tactiekboek'; if (!b || !club) return; gebruikt(n + ':open');
     (j ? metBoek : function(f){ metLos('CBTACTIEKBOEK', n, f); })(function(B){ if (!B) melding('Het ' + (j ? 'clubboek' : n) + ' laden lukte niet. Probeer het straks nog eens.'); else if (j) B.open(j, b); else B.open(b); });
   });
+  /* (2.3) de landkaart met alle clubs */
+  function metLandkaart(f){ metStijl('CBLANDKAART', 'landkaart', function(g){ metLos('CBPLAATSEN', 'plaatsen', function(){ metLos('CBNL', 'nlkaart', g); }); }, f); }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-landkaart]'); if (b && club) metLandkaart(function(X){ if (X) X.open(b, b.getAttribute('data-landkaart')); else melding('De kaart laden lukte niet. Probeer het straks nog eens.'); });
+  });
   /* alleen de intro, voor de trailer. metSpeler laadt hem anders zelf */
   function metIntro(f){ metLos('CBINTRO', 'intro', function(){ f(); }); }
   function hypeOpen(wat, o){ metHype(function(H){ if (H) H.open(wat, o); else melding('Dat laden lukte niet. Probeer het straks nog eens.'); }); }
@@ -4833,7 +4838,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'fdf38a22';
+  var LATER_V = '7c5b7c9c';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */
@@ -4900,7 +4905,7 @@
     kan3d: { get: function(){ return kan3d; } }, elfDicht: { get: function(){ return elfDicht; } }, elfNu: { get: function(){ return elfNu; } }, elfGezienSl: { get: function(){ return elfGezienSl; } }, elfBord: { get: function(){ return elfBord; } },
     bouwDelen: { get: function(){ return function(t){ return { tb: trainBouw(t), stadion: stadionKaart(t), medisch: medischKaart(t), academie: academieKaart(t) }; }; } },
     basisNu: { get: function(){ return (opst && opst.basis) || club.basis; } },
-    metIntro: { get: function(){ return metIntro; } },
+    metIntro: { get: function(){ return metIntro; } }, metLandkaart: { get: function(){ return metLandkaart; } },
     artSleutel: { get: function(){ return artSleutel; } },
     bekerAlles: { get: function(){ return bekerAlles; }, set: function(v){ bekerAlles = v; } },
     bekerGroot: { get: function(){ return bekerGroot; } },

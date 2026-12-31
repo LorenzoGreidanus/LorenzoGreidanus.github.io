@@ -2198,7 +2198,7 @@
         '<p>Verander je tenues, je embleem, je sponsor en je stadion. Je betaalt pas als je opslaat, en wat je al kocht blijft van jou.</p><button type="button" class="cb-knop cb-blauw" id="cbAtelier">Open het Clubatelier</button></div>' +
         '<div class="cb-atelier-p" aria-hidden="true">' + K.C.metSterren(K.C.clubLogo(c, 92), K.C.sterVoor(c), 92, c.k2) + K.KITS.map(function(k){ return K.C.tenueSvg(tn[k[0]], k[0] === 'thuis' ? 118 : 88, { heel: true, nr: k[0] === 'keeper' ? 1 : r.nr, logo: lg, sponsor: c.sponsor }); }).join('') + '</div></section>';
     K.$('cbAtelier').addEventListener('click', function(){ atelierOpen(''); });
-    K.$('cb-club').insertAdjacentHTML('beforeend', doekKaart() + (K.C.TUNES.length ? tuneKaart() : ''));
+    K.$('cb-club').insertAdjacentHTML('beforeend', landKaart() + doekKaart() + (K.C.TUNES.length ? tuneKaart() : ''));
     if (extra !== 'stil' && !(window.ATELIER && window.ATELIER.isOpen())) atelierOpen(extra === 'naam' ? 'club' : '');
   }
   function tekenClub(extra){
@@ -2225,7 +2225,7 @@
         '<button type="button" class="cb-knop cb-blauw" id="cbTenueBewaar"' + (kosten > K.club.munten ? ' disabled title="Niet genoeg munten"' : '') + '>' + (kosten ? 'Kopen en opslaan · ' + K.munt(kosten) : 'Opslaan') + '</button></div></section>' +
       '<section class="cb-kaart cb-kiezer" aria-label="Kiezen"><div class="cb-kasttabs" role="tablist">' + KASTTABS.map(function(tb){ return '<button type="button" role="tab" data-kasttab="' + tb[0] + '" aria-selected="' + (x.tab === tb[0]) + '">' + tb[1] + '</button>'; }).join('') + '</div>' +
         '<div class="cb-kastvak"><h3>' + (['logo', 'club', 'rug'].indexOf(x.tab) >= 0 ? KASTTABS.filter(function(tb){ return tb[0] === x.tab; })[0][1] : K.KITS.filter(function(k){ return k[0] === x.kit; })[0][1] + 'tenue · ' + KASTTABS.filter(function(tb){ return tb[0] === x.tab; })[0][1].toLowerCase()) + '</h3>' + kastInhoud(x, kit, k1, k2, lt) + '</div></section></div>';
-    K.$('cb-club').insertAdjacentHTML('beforeend', doekKaart() + (K.C.TUNES.length ? tuneKaart() : ''));
+    K.$('cb-club').insertAdjacentHTML('beforeend', landKaart() + doekKaart() + (K.C.TUNES.length ? tuneKaart() : ''));
     K.$('cb-club').insertAdjacentHTML('beforeend', sterKaart());
     if (over) K.$('cbNaarAtelier').addEventListener('click', function(){ K.tenue = null; tekenClub(); });
     /* tekstvelden: het voorbeeld loopt mee; de cursor blijft staan */
@@ -2534,6 +2534,11 @@
   }
   function viaDrie(naam){ return function(){ var a = arguments; drie(function(D){ if (D) D[naam].apply(null, a); }); }; }
   /* de kaart bij het Clubatelier: je doek en je sjaal, getekend zonder 3D */
+  /* (2.3) je club op de kaart van Nederland. Zonder plaats in de club is dit onderdeel dicht */
+  function landKaart(){
+    var p = K.club.plaats; if (p === undefined) return ''; setTimeout(function(){ K.metLandkaart(function(X){ var e = K.$('cbKaartMini'); if (X && e) X.mini(e); }); }, 0);
+    return '<section class="cb-kaart cb-doekkaart" aria-label="Je club op de kaart"><div class="cb-doekkaart-t"><h2>Je club op de kaart</h2><p data-lkplaats>' + (p ? 'Je club staat bij ' + K.esc(p.naam) + '.' : 'Je club staat nog niet op de kaart.') + '</p><button type="button" class="cb-knop cb-blauw" data-landkaart="kies">Kies een plaats</button><button type="button" class="cb-knop cb-rand" data-landkaart="kijk">Bekijk alle clubs</button></div><div class="cb-doekkaart-p" id="cbKaartMini"></div></section>';
+  }
   function doekKaart(){
     if (!K.club.doek) return ''; setTimeout(function(){ drie(function(D){ if (D) D.doekKaartVerf(); }); }, 0);
     return '<section class="cb-kaart cb-doekkaart" aria-label="Spandoek en sjaal"><div class="cb-doekkaart-t"><h2>Spandoek en sjaal</h2><p>Ze hangen op je tribune, en je tegenstander ziet ze in de intro als jij thuis speelt. Ontwerpen is gratis.</p><button type="button" class="cb-knop cb-blauw" data-doek="doek">Ontwerp je spandoek</button></div><div class="cb-doekkaart-p" id="cbDoekBeeld"></div></section>';

@@ -341,6 +341,7 @@
     if (!M.bij) h += '<p class="cb-klein cp-later">Topscorers, records en nieuws komen terug zodra je bij bent.</p>';
     else if (M.N) h += '<div class="cp-duo">' + topscorers(M) + '<div class="cp-meerknop">' + knop(RAND, 'data-cpdoe="meer" aria-expanded="' + st.meer + '"', st.meer ? 'Minder tonen' : 'Records, nieuws en top 10') + '</div><section class="cp-meervak' + (st.meer ? ' cp-aan' : '') + '">' + feiten(M, T) + nieuws(l) + '</section></div>';
     else { var vs = vorigSz(l); h += '<div class="cp-duo' + (vs ? '' : ' cp-begin') + '">' + (vs ? '<section><h2>Vorig seizoen</h2>' + link('data-szov="' + vs.seizoen + '"', 'Bekijk hoe seizoen ' + vs.seizoen + ' afliep') + '</section>' : '') + '<section>' + nieuws(l) + '</section></div>'; }
+    if (K.club.plaats !== undefined) h += '<section class="cp-regel"><b>Clubs op de kaart</b><p>Zie waar de andere clubs vandaan komen.</p>' + knop(RAND, 'data-landkaart="kijk"', 'Open de kaart') + '</section>';
     return h + (M.N ? '<p class="cp-bordlink' + (st.meer ? ' cp-aan' : '') + '">' + link('data-cpbord="ronde"', 'Toon de ronde op het digibord') + '</p>' : '');
   }
   function vorigSz(l){ return (K.club.geschiedenis || []).filter(function(x){ return x.seizoen === (l.seizoen || 1) - 1 && !x.test; })[0]; }

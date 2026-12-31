@@ -41,6 +41,7 @@ import { magMunten, noteerVak, vakInfo, weekVan } from "./vakregels.js";
 import { laadOpen, kanOpen, openVraag, openJuist, keurOpen, kenmerk, rekenHulp, antwoordVorm } from "./typen-server.js";
 import CLUBBAAS from "../leermiddelen/clubbaas-data.js";
 import "./clubbaas-namen.js";
+import "../leermiddelen/clubbaas-plaatsen.js";
 import "../leermiddelen/clubbaas-tenue.js";
 import "../leermiddelen/clubbaas-embleem.js";
 import { maakKleding } from "./clubbaas-kleding.js";
@@ -653,9 +654,11 @@ function snap(tm){
   const kort = s => Object.assign({ id: s.id, naam: s.naam, pos: s.pos, rol: C.rolVan(s), kw: s.kw, fit: s.fit, fitT: s.fitT, herst: s.herst }, (s.blessure || 0) > Date.now() ? { bl: s.blessure } : {}, s.huur ? { ht: s.huur.tot } : {}, s.jeugd ? { jg: 1 } : {}, s.jeugd && s.pot > s.kw ? { pt: s.pot } : {});
   return { id: tm.id, naam: tm.naam, k1: tm.k1, k2: tm.k2, patroon: tm.patroon, logo: tm.logo, stadion: tm.stadion, tr: tm.tr, formatie: tm.formatie, tactiek: tm.tactiek,
     tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], wedplan: tm.wedplan || null, rivaal: tm.rivaal ? tm.rivaal.id : "", focus: tm.focus && tm.focus.w === weekVan(C.dagVan(Date.now())) ? tm.focus.f : "",
-    ...uiterlijk(tm), eigen: (tm.basis || []).slice(), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, doek: tm.doek, doekWeg: tm.doekWeg, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, ster: C.sterVoor(tm), elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {}, (s.academie || 0) > Date.now() ? { ac: s.academie } : {}, s.car && (s.car.w || s.car.g) ? { cw: s.car.w || 0, cg: s.car.g || 0 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
+    ...uiterlijk(tm), eigen: (tm.basis || []).slice(), naamVast: !!tm.naamVast, marktUit: !!tm.marktUit, doek: tm.doek, doekWeg: tm.doekWeg, plaats: tm.plaats || undefined, fans: tm.fans || R.fansStart, titels: (tm.bekers || []).filter(b => !b.plek).length + (tm.geschiedenis || []).filter(g => g.plek === 1).length, ster: C.sterVoor(tm), elf: elf.map(kort), bank: bank.map(kort), selectie: tm.spelers.map(s => Object.assign(kort(s), s.huur ? { huur: 1 } : {}, (s.academie || 0) > Date.now() ? { ac: s.academie } : {}, s.car && (s.car.w || s.car.g) ? { cw: s.car.w || 0, cg: s.car.g || 0 } : {})), kw: elf.reduce((a, s) => a + s.kw, 0) / 11,
     trGem: Object.keys(tm.tr).reduce((a, k) => a + tm.tr[k], 0) / 5 };
 }
+/* (2.3) de plaats van de club op de kaart, uit de vaste lijst. null: nog niet gekozen */
+function plaatsUit(tm){ const p = globalThis.CBPLAATSEN.plek(tm.plaats); return p ? { id: p.id, naam: p.naam } : null; }
 /* de kop van een club bij een wedstrijd: naam, kleuren, logo, stadion */
 /* ============================================================================
    DE KRANT: na elke speelronde een wedstrijdverslag van de topper en een rondeoverzicht.
@@ -2127,7 +2130,7 @@ function zetSchema(x){ C.zetUpdates(x); C.schemaBekend = true; }
 const finaleVan = x => x.dag && !x.walk && Number.isInteger(x.m) ? { wed: { div: 0, dag: x.dag, m: x.m } } : {};
 /* deze opdrachten van een club gaan een voor een (clubFetch) */
 const RIJ = new Set(["/lees", "/koop", "/verkoop", "/bod", "/bied", "/pupil-bied", "/topper-bied", "/legende", "/vs-nieuw", "/vs-antwoord", "/huur-terug", "/jeugddag",
-  "/upgrade", "/academie", "/goaltune", "/kleding", "/doek", "/scout", "/scoutniveau"]);
+  "/upgrade", "/academie", "/goaltune", "/kleding", "/doek", "/plaats", "/scout", "/scoutniveau"]);
 export class Clubbaas extends DurableObject {
   constructor(ctx, env){
     super(ctx, env);
@@ -3370,6 +3373,15 @@ export class Clubbaas extends DurableObject {
       await this.bewaarClub(true);
       return json({ club: this.publiek() });
     }
+    /* (2.3) een plaats op de kaart: alleen uit de vaste lijst, of leeg om eraf te gaan. En de kaart zelf, met alle clubs */
+    if (p === "/plaats" || p === "/landkaart"){
+      if (!C.landkaartAan()){ try { await this.naarLiga("updates"); } catch (e){} if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409); }
+      if (p === "/landkaart") return json(await this.naarLiga("landkaart", { id: tm.id }));
+      if (o.plaats !== "" && !globalThis.CBPLAATSEN.plek(o.plaats)) return json({ fout: "kies een plaats uit de lijst" }, 400);
+      if (o.plaats) tm.plaats = o.plaats; else delete tm.plaats;
+      await this.bewaarClub(true);
+      return json({ club: this.publiek() });
+    }
     /* (2.1) het atelier. Weet dit object nog niet dat de update in beheer eerder openging, dan vraagt het dat eerst aan de liga */
     if ((o.atelier || p === "/ontwerpen") && !C.atelierOpen()){ try { await this.naarLiga("updates"); } catch (e){} if (!C.atelierOpen()) return json({ fout: "het Clubatelier is nog niet open" }, 409); }
     if (p === "/ontwerpen"){
@@ -4025,7 +4037,7 @@ export class Clubbaas extends DurableObject {
       formatie: tm.formatie, basis: tm.basis, tactiek: tm.tactiek, tactiekUit: tm.tactiekUit || null, specialisten: tm.specialisten || {}, focus: tm.focus && tm.focus.w === weekVan(C.dagVan(nu)) ? tm.focus.f : "", geheim: !!tm.geheim, nietWissel: tm.nietWissel || [], eersteWissel: tm.eersteWissel || [], wedplan: tm.wedplan || null, scout: tm.scout || 1,
       rivaal: tm.rivaal ? { naam: tm.rivaal.naam, w: tm.rivaal.w || 0, g: tm.rivaal.g || 0, v: tm.rivaal.v || 0, lijst: tm.rivaal.lijst || [], beker: tm.rivaal.beker || "", kan: (tm.rivaal.sinds || 0) + R.rivaalWachten * 864e5 } : null, achter: tm.divGem ? Object.assign({ gem: tm.divGem, verschil: achterstand(tm), korting: achter(tm) ? R.marktKorting : 0 }, hulpNieuw(tm) ? { heel: tm.divKr } : {}) : null, svw: tm.svw || [], gesprek: { open: gesprekOpen(tm, nu), lijst: tm.gesprekken || [], feiten: gesprekFeiten(tm), sinds: (tm.gt && tm.gt.t0) || GT_START }, prestaties: tm.prestaties || {}, geschiedenis: tm.geschiedenis || [], dit: tm.dit && tm.dit.seizoen === tm.seizoen ? tm.dit : null, goedTotaal: tm.goedTotaal || 0, biedt: tm.biedt || {}, scoutRapport: tm.scoutRapport && tm.scoutRapport.sleutel > nu ? tm.scoutRapport : null, vormlijst: tm.vormlijst || [], opstSets: tm.opstSets || [], doel: doelVoorPagina(tm), boeken: C.updateAan("2.4") ? C.boekJaren(tm.geschiedenis).map(x => x.jaar) : undefined, szRonde: tm.szRonde && tm.szRonde.seizoen === tm.seizoen ? tm.szRonde.r : 0, jobs: tm.jobs, div: tm.div, seizoen: tm.seizoen, bod: tm.bod, zeges: tm.zeges, volg: tm.volg || [], ...(na22 ? { plan: planUit(tm), vsGeld: tm.vsGeld || {}, nieuwe: nieuweUit(tm, nu) } : {}), wachtTot: tm.wachtTot || 0, reeks: tm.reeks || { nul: 0, ong: 0 },
       fans: tm.fans || R.fansStart, fansVorig: tm.fansVorig || tm.fans || R.fansStart, talentV: tm.talentV || 0,
-      elfjaar: tm.elfjaar && tm.elfjaar.length ? tm.elfjaar : undefined, volgt: C.updateAan("2.3") ? volgtUit(tm) : undefined, doek: C.doekAan() ? DOEK.vol(tm) : undefined, hulde: C.updateAan("2.3") ? huldeUit(tm, nu) : undefined, szv: Object.keys(tm.szv || {}).reduce((a, k) => { a[k] = tm.szv[k].a.filter(x => x && x.klaar).length; return a; }, {}),
+      elfjaar: tm.elfjaar && tm.elfjaar.length ? tm.elfjaar : undefined, volgt: C.updateAan("2.3") ? volgtUit(tm) : undefined, doek: C.doekAan() ? DOEK.vol(tm) : undefined, plaats: C.landkaartAan() ? plaatsUit(tm) : undefined, hulde: C.updateAan("2.3") ? huldeUit(tm, nu) : undefined, szv: Object.keys(tm.szv || {}).reduce((a, k) => { a[k] = tm.szv[k].a.filter(x => x && x.klaar).length; return a; }, {}),
       rec: tm.rec ? { groot: tm.rec.groot, meeste: tm.rec.meeste, reeks: tm.rec.reeks || 0, top: Object.keys(tm.rec.goals || {}).sort((a, b) => tm.rec.goals[b] - tm.rec.goals[a]).slice(0, 3).map(n => ({ naam: n, g: tm.rec.goals[n] })) } : null,
       pers: tm.pers || null, persWed: (() => { const w = (tm.nieuws || []).filter(n => n.s === "wedstrijd")[0]; return w ? { ronde: w.ronde, u: w.u, tegen: w.tegen, thuis: w.thuis, voor: w.voor, tegenGoals: w.tegenGoals } : null; })(),
       dag: tm.dag.d === C.dagVan(nu) ? tm.dag.m : 0, vakken: vakInfo(tm, C.dagVan(Date.now()), R), antwoorden: tm.hist.length, goed, bekers: tm.bekers || [], ster: C.sterOk(tm.ster), naamVast: !!tm.naamVast, naamKan: (tm.naamT || 0) + R.naamWachten * 86400000, nieuws: tm.nieuws.slice(0, 6), nu,
@@ -6931,6 +6943,16 @@ export class Clubbaas extends DurableObject {
       const id = String(o.id || ""), uit = (lg.huur || []).filter(h => h.van === id && h.speler).map(h => h.speler.naam);
       return json(await erelijstLees(this.ctx.storage, id, Array.isArray(o.namen) ? o.namen.slice(0, 80).map(String) : [], uit));
     }
+    /* (2.3) alle clubs die een plaats kozen. Zonder id: een club-id is het account van een leerling */
+    if (p === "/landkaart"){
+      if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409);
+      const uit = [];
+      for (const div of Object.keys(lg.divs).map(Number).sort((a, b) => a - b)) for (const id of lg.divs[div].clubs){
+        const s = await this.ctx.storage.get("snap:" + id); if (!s || s.bot || !globalThis.CBPLAATSEN.plek(s.plaats)) continue;
+        uit.push({ naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, emb: s.emb, div, plaats: s.plaats, jij: id === String(o.id || "") ? 1 : undefined });
+      }
+      return json({ clubs: uit });
+    }
     /* (2.4) een seizoen voor het clubboek: de spelers en de mooiste wedstrijd, een keer uitgerekend en daarna bewaard */
     if (p === "/boekseizoen"){
       const id = String(o.id || ""), sz = Math.floor(+o.seizoen) || 0, sl = "boek:" + id + ":" + sz;
@@ -9003,6 +9025,14 @@ export async function behandel(req, env, url, hulp){
   if (p === "/doek" && req.method === "POST"){
     if (!await hulp.magDoor("cb-doek", 60, 60)) return json({ fout: "even wachten" }, 429);
     return post("/doek", { doek: o.doek, sjaal: o.sjaal });
+  }
+  if (p === "/plaats" && req.method === "POST"){
+    if (!await hulp.magDoor("cb-plaats", 30, 60)) return json({ fout: "even wachten" }, 429);
+    return post("/plaats", { plaats: typeof o.plaats === "string" ? o.plaats.slice(0, 40) : undefined });
+  }
+  if (p === "/landkaart" && req.method === "GET"){
+    if (!await hulp.magDoor("cb-landkaart", 60, 60)) return json({ fout: "even wachten" }, 429);
+    return post("/landkaart", {});
   }
   if (p === "/ster" && req.method === "POST") return post("/ster", { st: o.st, kl: o.kl, nee: o.nee });
   if (p === "/ontwerpen" && (req.method === "POST" || req.method === "GET")){
