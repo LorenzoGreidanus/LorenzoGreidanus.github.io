@@ -3421,7 +3421,7 @@ export class Clubbaas extends DurableObject {
     /* (2.1) een plaats op de kaart: alleen uit de vaste lijst, of leeg om eraf te gaan. En de kaart zelf, met alle clubs */
     if (p === "/plaats" || p === "/landkaart" || p === "/bus"){
       if (!C.landkaartAan()){ try { await this.naarLiga("updates"); } catch (e){} if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409); }
-      if (p === "/landkaart") return json(await this.naarLiga("landkaart", { id: tm.id }));
+      if (p === "/landkaart") return json(await this.naarLiga("landkaart", { id: tm.id, bus: o.bus }));
       /* de spelersbus: gratis, en zonder eigen tekst. Wat er niet bij zit, blijft zoals het was */
       if (p === "/bus"){ const r = globalThis.CBBUS.zet(tm, o); if (r.fout) return json({ fout: r.fout }, 400); await this.bewaarClub(true); return json({ club: this.publiek() }); }
       if (o.plaats !== "" && !globalThis.CBPLAATSEN.plek(o.plaats)) return json({ fout: "kies een plaats uit de lijst" }, 400);
@@ -7008,6 +7008,15 @@ export class Clubbaas extends DurableObject {
     if (p === "/landkaart"){
       if (!C.landkaartAan()) return json({ fout: "de kaart is nu niet open" }, 409);
       const uit = [], nr = {}, ik = String(o.id || "");
+      /* wie er in de spelersbus van een club zit: de hele selectie op alfabet, zodat je de opstelling er niet aan ziet */
+      if (typeof o.bus === "string"){
+        for (const div of Object.keys(lg.divs)) for (const id of lg.divs[div].clubs){
+          const s = await this.ctx.storage.get("snap:" + id); if (!s || s.bot || s.naam !== o.bus || !globalThis.CBPLAATSEN.plek(s.plaats)) continue;
+          const l = (s.selectie || (s.elf || []).concat(s.bank || [])).filter(x => x && x.naam).map(x => x.naam).sort();
+          return json({ spelers: l });
+        }
+        return json({ fout: "deze club staat niet op de kaart" }, 404);
+      }
       for (const div of Object.keys(lg.divs).map(Number).sort((a, b) => a - b)) for (const id of lg.divs[div].clubs){
         const s = await this.ctx.storage.get("snap:" + id); if (!s || s.bot || !globalThis.CBPLAATSEN.plek(s.plaats)) continue;
         nr[id] = uit.length;
@@ -9120,7 +9129,7 @@ export async function behandel(req, env, url, hulp){
   }
   if (p === "/landkaart" && req.method === "GET"){
     if (!await hulp.magDoor("cb-landkaart", 60, 60)) return json({ fout: "even wachten" }, 429);
-    return post("/landkaart", {});
+    return post("/landkaart", { bus: url.searchParams.has("bus") ? url.searchParams.get("bus").slice(0, 60) : undefined });
   }
   if (p === "/ster" && req.method === "POST") return post("/ster", { st: o.st, kl: o.kl, nee: o.nee });
   if (p === "/ontwerpen" && (req.method === "POST" || req.method === "GET")){

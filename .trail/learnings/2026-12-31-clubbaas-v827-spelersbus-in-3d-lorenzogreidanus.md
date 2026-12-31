@@ -19,3 +19,4 @@ touches:
 
 ## Watch out
 - Een `T.beeld` keert het plaatje om als je er van achteren tegenaan kijkt, zodat letters leesbaar blijven. Op de bus moet dat uit (`spiegel: 1`), anders steekt de andere zijkant erdoorheen.
+- (v828) Achter de ramen zitten de gezichten van de eigen selectie, in hun eigen kleur en niet in tenue: anders vallen ze weg tegen de bus. Van een andere club komen de namen pas bij het openen (`/landkaart?bus=clubnaam`), op alfabet, zodat niemand de opstelling eraan ziet.

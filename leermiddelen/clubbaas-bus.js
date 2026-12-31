@@ -143,7 +143,6 @@ globalThis.CBBUS = (function(){
     if (x.emb === 'ja' && o.logo){ var e = B.emb; g.drawImage(o.logo, X(e[0]) - e[2] / 2, Y(e[1]) - e[2] / 2, e[2], e[2]); }
   }
   /* de ramen met de spelers erachter, en rechts de deur. Zelfde maten als verfZij; in 3D is dit een eigen laag, die 's avonds licht geeft */
-  var HUID = ['#F2A18C', '#83A5F2', '#EA9836', '#9B6BF2', '#7FC8A9', '#F27BB0'];
   function glas(g, l, t, w, h, r, f){
     function vorm(d){ g.beginPath(); if (g.roundRect) g.roundRect(l - d, t - d, w + 2 * d, h + 2 * d, r + d); else g.rect(l - d, t - d, w + 2 * d, h + 2 * d); }
     g.fillStyle = '#0F1838'; vorm(0.045); g.fill(); g.save(); vorm(0); g.clip();
@@ -151,13 +150,11 @@ globalThis.CBBUS = (function(){
     g.fillStyle = 'rgba(255,255,255,.2)'; [[0.1, 0.24], [0.42, 0.08]].forEach(function(q){ var a = l + w * q[0], b = w * q[1]; g.beginPath(); g.moveTo(a + h * 0.45, t); g.lineTo(a + h * 0.45 + b, t); g.lineTo(a + b, t + h); g.lineTo(a, t + h); g.fill(); });
     g.restore();
   }
-  function hoofd(g, x, y, r, k, shirt){
-    g.fillStyle = shirt; g.beginPath(); g.ellipse(x, y + r * 1.95, r * 1.35, r * 1.1, 0, 0, 2 * PI); g.fill(); g.fillStyle = k; g.beginPath(); g.arc(x, y, r, 0, 2 * PI); g.fill();
-    g.fillStyle = INKT; [-1, 1].forEach(function(e){ g.beginPath(); g.arc(x + e * r * 0.36, y - r * 0.08, r * 0.13, 0, 2 * PI); g.fill(); }); g.strokeStyle = INKT; g.lineWidth = r * 0.13; g.lineCap = 'round'; g.beginPath(); g.arc(x, y + r * 0.08, r * 0.42, 0.45, PI - 0.45); g.stroke();
-  }
+  /* wie er op stoel nr zit: k zijn de plaatjes van de eigen spelers. Zonder plaatjes blijft de stoel leeg, er zit nooit zomaar een poppetje */
+  function hoofd(g, k, nr, x, onder, m){ if (k && k.length) g.drawImage(k[(nr % k.length + k.length) % k.length], x - m / 2, onder - m, m, m); }
   function verfRamen(g, x, o){
     var B = BUS[x.type], r = rand(B), X = function(a){ return o.links ? r[1] - a : a - r[0]; }, D = B.deur, y0 = o.links ? B.ramen[0][2] : 0.6, m = (D[0] + D[1] - 0.05) / 2;
-    ramen(B).forEach(function(q, i){ var w = q[1] - q[0], h = q[3] - q[2], l = Math.min(X(q[0]), X(q[1])); glas(g, l, -q[3], w, h, 0.12, i % 5 === 3 ? null : function(){ hoofd(g, l + w * (0.36 + i % 3 * 0.14), -q[2] - h * 0.42, Math.min(0.27, h * 0.3), HUID[(i * 5 + (o.links ? 2 : 0)) % 6], x.k2); }); });
+    ramen(B).forEach(function(q, i){ var w = q[1] - q[0], h = q[3] - q[2], l = Math.min(X(q[0]), X(q[1])); glas(g, l, -q[3], w, h, 0.12, function(){ hoofd(g, o.koppen, i + (o.links ? ramen(B).length : 0), l + w / 2, -q[2] + h * 0.06, Math.min(w, h * 1.02)); }); });
     glas(g, Math.min(X(D[0]), X(D[1] - 0.05)), -B.ramen[0][3], D[1] - D[0] - 0.05, B.ramen[0][3] - y0, 0.1); if (!o.links){ g.fillStyle = '#0F1838'; g.fillRect(X(m) - 0.025, -B.ramen[0][3], 0.05, B.ramen[0][3] - y0); g.fillStyle = '#D5DBF0'; g.fillRect(X(m) - 0.13, -1.55, 0.045, 0.5); g.fillRect(X(m) + 0.085, -1.55, 0.045, 0.5); }
   }
   /* de hele zijkant op een nieuw canvas van b punten breed */

@@ -46,10 +46,15 @@ nu = om("2027-01-08T14:01:00+01:00"); klopt((await lees("a")).bus.type === "tour
 klopt((await api("a", "/bus", { type: "raket" }))._status === 400 && (await api("a", "/bus", {}))._status === 400 && T("a").bus.type === "oud", "een fout ontwerp wordt bewaard");
 await api("a", "/plaats", { plaats: "zwolle" }); await api("b", "/plaats", { plaats: "texel" });
 { const c = (await api("b", "/landkaart")).clubs, a = c.find(x => x.naam === NAMEN[0]), b = c.find(x => x.naam === NAMEN[1]); klopt(a && B.vol(a).type === "oud" && B.vol(a).dak === "bal", "een ander ziet je bus niet"); klopt(b && !b.bus, "een gewone bus kost extra gegevens"); }
+/* de gezichten achter de ramen: alleen eigen spelers van die club, zonder te laten zien wie er in de opstelling staat */
+{ const q = n => api("b", "/landkaart?bus=" + encodeURIComponent(n)), j = await q(NAMEN[0]), eigen = T("a").spelers.map(x => x.naam).sort(); klopt(j.spelers && js(j.spelers) === js(eigen), "in de bus zitten andere spelers dan in de selectie: " + js(j).slice(0, 200));
+  klopt(Object.keys(j).filter(k => k !== "_status").join() === "spelers", "de bus stuurt te veel mee: " + Object.keys(j));
+  klopt((await q(NAMEN[2])).fout && (await q("bestaat niet")).fout && (await q("")).fout, "een club die niet op de kaart staat geeft toch spelers: " + js([await q(NAMEN[2]), await q("bestaat niet"), await q("")]).slice(0, 300)); }
 await api("a", "/test/updates", { deel: "kaart", uit: 1 }); klopt((await api("a", "/bus", { type: "tour" }))._status === 409 && !("bus" in await lees("a")), "de kaart staat uit, maar de bus is er nog"); await api("a", "/test/updates", { deel: "kaart", aan: 1 }); klopt((await lees("a")).bus.type === "oud", "de bus is weg na uit en aan");
 
 /* ---------- de pagina ---------- */
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8"), drie = bron("clubbaas-drie.js"), kaart = bron("clubbaas-landkaart.js");
-klopt(!/clubbaas-bus/.test(sw + bron("clubbaas.html")), "de bus laadt mee met het eerste scherm"); klopt(/bus: \[\[\['clubbaas-bus\.js'/.test(drie) && /busOpen: busOpen/.test(drie) && /busOpen: viaDrie/.test(bron("clubbaas-later.js")), "de bus gaat niet open"); klopt(/data-lkmaak/.test(kaart) && /data-lkbekijk/.test(kaart) && /B\.svg\(/.test(kaart), "de kaart kent de bus niet");
+klopt(!/clubbaas-bus/.test(sw + bron("clubbaas.html")), "de bus laadt mee met het eerste scherm"); klopt(/bus: \[\[[^\n]*'clubbaas-bus\.js'/.test(drie) && /busOpen: busOpen/.test(drie) && /busOpen: viaDrie/.test(bron("clubbaas-later.js")), "de bus gaat niet open"); klopt(/data-lkmaak/.test(kaart) && /data-lkbekijk/.test(kaart) && /B\.svg\(/.test(kaart), "de kaart kent de bus niet");
+klopt(!/HUID|ellipse/.test(bron("clubbaas-bus.js")), "er zitten verzonnen poppetjes in de bus");
 for (const [f, m] of [["clubbaas-bus.js", 8000], ["clubbaas-busscherm.js", 10500]]){ klopt(gzipSync(bron(f)).length < m, f + ": " + gzipSync(bron(f)).length); klopt(!/[\u2013\u2014]/.test(bron(f)), f + ": gedachtestreepje"); }
 console.log(fouten.length ? "FOUT\n- " + fouten.join("\n- ") : n + " controles, de spelersbus is goed"); process.exit(fouten.length ? 1 : 0);

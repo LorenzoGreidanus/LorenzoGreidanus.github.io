@@ -1,5 +1,6 @@
 /* CBW_BUS: de spelersbus in 3D (update 2.1, bij de kaart). Laadt pas als je hem opent.
-     CBW_BUS.openen({ in, club, kijk, opslaan(ontwerp), sluit() })
+     CBW_BUS.openen({ in, club, kijk, ploeg, opslaan(ontwerp), sluit() })
+        ploeg     belooft de namen van de spelers van de club. Hun gezichten zitten achter de ramen, in hun eigen kleur: in tenue vallen ze weg tegen de bus
         kijk      true: alleen bekijken, zonder keuzes (de bus van een andere club)
         opslaan   belooft { club } of { fout }. De server keurt altijd zelf
      CBW_BUS.sluiten()     vraagt eerst of je wilt bewaren als dat nodig is
@@ -11,7 +12,7 @@ window.CBW_BUS = (function(){
   function esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
   /* ---------- de bus als model. Geeft { zet(ontwerp), rijd(x, draai) } ---------- */
-  function bouw(T, club, x, logo){
+  function bouw(T, club, x, logo, koppen){
     var los = [], wielen = [], plek = 0;
     function erbij(q){ q.x0 = q.pos[0]; q.pos = [q.x0 + plek, q.pos[1], q.pos[2]]; los.push(q); return q; }
     function zet(n){
@@ -49,7 +50,7 @@ window.CBW_BUS = (function(){
         erbij(T.beeld({ b: lb, h: H, nx: 2, ny: 1, pos: [(r[0] + r[1]) / 2, H / 2, z * (b + 0.015)], hoek: z > 0 ? 0 : PI, spiegel: 1, plaat: TN.doek(2048, 1024, function(g){ g.setTransform(2048 / lb, 0, 0, 1024 / H, 0, 1024); B.verfZij(g, x, { links: z < 0, naam: club.naam, logo: logo }); }) }));
       });
       [1, -1].forEach(function(z){
-        erbij(T.beeld({ b: lb, h: H, nx: 2, ny: 1, pos: [(r[0] + r[1]) / 2, H / 2, z * (b + 0.03)], hoek: z > 0 ? 0 : PI, spiegel: 1, gloei: 0.45, plaat: TN.doek(2048, 1024, function(g){ g.setTransform(2048 / lb, 0, 0, 1024 / H, 0, 1024); B.verfRamen(g, x, { links: z < 0 }); }) }));
+        erbij(T.beeld({ b: lb, h: H, nx: 2, ny: 1, pos: [(r[0] + r[1]) / 2, H / 2, z * (b + 0.03)], hoek: z > 0 ? 0 : PI, spiegel: 1, gloei: 0.45, plaat: TN.doek(2048, 1024, function(g){ g.setTransform(2048 / lb, 0, 0, 1024 / H, 0, 1024); B.verfRamen(g, x, { links: z < 0, koppen: koppen }); }) }));
       });
       neus(M, b, r);
       if (x.emb === 'ja' && logo) erbij(T.beeld({ b: 0.62, h: 0.62, nx: 1, ny: 1, pos: [r[0] - 0.05, 1.22, 0], hoek: -PI / 2, spiegel: 1, plaat: logo }));
@@ -77,7 +78,7 @@ window.CBW_BUS = (function(){
     function neus(M, b, r){
       var d = M.delen[0], p = d.p[d.ruit], q = d.p[d.ruit + 1], u = function(y){ var f = (y - p[1]) / (q[1] - p[1]); return [p[0] + (q[0] - p[0]) * f, y]; }, w = b - 0.17;
       function ruit(y0, y1, bord, man){ opNeus(u(y0), u(y1), w, 1, 0.45, function(g, bb, hh){
-        B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.16, man ? function(){ B.hoofd(g, 0.55, hh * 0.55, Math.min(0.25, hh * 0.24), '#EDB066', K.inkt); } : null);
+        B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.16, man ? function(){ B.hoofd(g, koppen, -1, 0.52, hh, hh * (bord ? 0.68 : 0.92)); } : null);
         if (bord){ var n = String(club.naam || ''), m; g.fillStyle = '#0F1838'; g.fillRect(-bb / 2 + 0.3, 0.1, bb - 0.6, 0.3); g.save(); g.translate(0, 0.26); g.scale(0.01, 0.01); g.font = '700 21px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFC45A'; m = g.measureText(n).width; if (m > (bb - 0.75) * 100) g.scale((bb - 0.75) * 100 / m, 1); g.fillText(n, 0, 0); g.restore(); }
         if (man){ g.strokeStyle = '#0F1838'; g.lineWidth = 0.035; [-0.75, 0.15].forEach(function(a){ g.beginPath(); g.moveTo(a, hh - 0.06); g.lineTo(a + 0.55, hh * 0.68); g.stroke(); }); }
       }, 1024, 512); }
@@ -86,7 +87,7 @@ window.CBW_BUS = (function(){
       var e = x.type === 'oud' ? [[4.58, 0.85], [4.47, 1.4]] : x.type === 'dubbel' ? [[5.45, 0.97], [5.44, 1.26]] : [[5.9, 0.97], [5.86, 1.36]];
       opNeus(e[0], e[1], 0.52, 1, 0, function(g, bb, hh){ g.fillStyle = '#D5DBF0'; g.fillRect(-bb / 2, 0, bb, hh); g.fillStyle = '#0F1838'; g.fillRect(-bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1); g.fillStyle = '#8F9BC4'; for (var i = 1; i < 6; i++) g.fillRect(-bb / 2 + 0.05, i * hh / 6 - 0.01, bb - 0.1, 0.025); }, 512, 256);
       var y0 = x.type === 'dubbel' ? 3.05 : 1.65, y1 = x.type === 'dubbel' ? 3.9 : 2.4;
-      opNeus([r[0], y0], [r[0], y1], b - 0.28, -1, 0.45, function(g, bb, hh){ B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.14, function(){ B.hoofd(g, -0.45, hh * 0.52, 0.22, '#83A5F2', x.k2); B.hoofd(g, 0.4, hh * 0.52, 0.22, '#F27BB0', x.k2); }); }, 512, 256);
+      opNeus([r[0], y0], [r[0], y1], b - 0.28, -1, 0.45, function(g, bb, hh){ B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.14, function(){ B.hoofd(g, koppen, -2, -0.45, hh, hh * 0.96); B.hoofd(g, koppen, -3, 0.45, hh, hh * 0.96); }); }, 512, 256);
     }
     function rijd(p){ plek = p; var g = B.BUS[x.type].r; los.forEach(function(q){ q.pos = [q.x0 + p, q.pos[1], q.pos[2]]; }); wielen.forEach(function(w){ w.rol = -p / g; }); sch.x = p; }
     var sch = T.schaduw({ x: 0, z: 0, rx: 7, rz: 1.9, k: 1.3 });
@@ -97,7 +98,7 @@ window.CBW_BUS = (function(){
   /* ---------- het scherm ---------- */
   var KIJK = { schuin: { a: 0.62, h: 0.24 }, zij: { a: 0, h: 0.1 }, voor: { a: 1.2, h: 0.16 }, achter: { a: -2.3, h: 0.24 } };
   function openen(o){
-    if (nu) opruimen(); var club = o.club, kijk = !!o.kijk, x = B.vol(club), bewaard = JSON.stringify(x), terug = [], el = document.createElement('div'), T = null, H = null, slot = 'k1', stand = 'schuin', avond = false, dwing = false, teller = 0, klok = 0, dood = false, bezig = false, LG = null;
+    if (nu) opruimen(); var club = o.club, kijk = !!o.kijk, x = B.vol(club), bewaard = JSON.stringify(x), terug = [], el = document.createElement('div'), T = null, H = null, slot = 'k1', stand = 'schuin', avond = false, dwing = false, teller = 0, klok = 0, dood = false, bezig = false, LG = null, KP = [];
     el.className = 'cbo cbo-bus' + (kijk ? ' cbo-kijker' : ''); el.setAttribute('data-deel', 'bus'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', kijk ? 'De spelersbus van ' + club.naam : 'Ontwerp je spelersbus');
     el.innerHTML = '<header><button type="button" class="cbo-terug" data-d="sluit"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Terug</span></button><h2>' + (kijk ? 'Bus van ' + esc(club.naam) : 'Je spelersbus') + '</h2>' + (kijk ? '<span></span>' : '<div class="cbo-acties"><button type="button" class="cbo-stil" data-d="ongedaan" disabled>Ongedaan</button><button type="button" class="cbo-hoofd" data-d="bewaar">Bewaren</button></div>') + '</header>' +
       '<main>' + (kijk ? '' : '<section class="cbo-paneel" tabindex="-1" aria-label="Kiezen"></section>') + '<section class="cbo-beeld" aria-label="Zo ziet de bus eruit"><div class="tn-vak cbo-vak"></div><div class="cbo-kijk" role="group" aria-label="Kijken"></div><p class="cbo-laadt" aria-hidden="true">De bus komt eraan</p></section></main><p class="cbo-meld" role="status" aria-live="polite"></p><div class="cbo-vraag" hidden></div>';
@@ -110,7 +111,7 @@ window.CBW_BUS = (function(){
       [club.k1, club.k2].concat(C.KLEUREN.map(function(k){ return k[0]; })).forEach(function(k){ k = B.kleur(k); if (k && l.indexOf(k) < 0) l.push(k); });
       return '<fieldset class="cbo-groep"><legend>Kleuren</legend><div class="cbo-slots">' + [['k1', 'Bus'], ['k2', 'Patroon'], ['kl', 'Letters']].map(function(s){ return '<button type="button" data-slot="' + s[0] + '" aria-pressed="' + (s[0] === slot) + '"><i style="background:' + x[s[0]] + '"></i>' + s[1] + '</button>'; }).join('') + '</div><div class="cbo-stalen" role="group" aria-label="Kies een kleur">' + l.map(function(k){ return '<button type="button" data-zet="' + slot + '" data-w="' + k + '" style="--k:' + k + ';--vk:' + B.beste(k) + '" aria-pressed="' + (x[slot] === k) + '" aria-label="' + (KN[k] || 'clubkleur') + '" title="' + (KN[k] || 'clubkleur') + '"></button>'; }).join('') + '<label class="cbo-eigen" title="Eigen kleur"><span class="cbo-sr">Eigen kleur kiezen</span><input type="color" data-kleur value="' + x[slot].toLowerCase() + '"></label></div></fieldset>';
     }
-    function verfZij(c, y, b){ var k = B.zijkant(club, b, { ontwerp: y, los: 1, logo: LG }); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); }
+    function verfZij(c, y, b){ var k = B.zijkant(club, b, { ontwerp: y, los: 1, logo: LG, koppen: KP }); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); }
     function stalen(){ if (kijk) return; [].forEach.call(paneel.querySelectorAll('[data-staal]'), function(c){ var y = Object.assign({}, x, { tekst: 'geen', emb: 'nee', dak: 'geen' }); y[c.getAttribute('data-staal')] = c.getAttribute('data-s'); verfZij(c, y, 260); }); }
     function teken(){
       if (kijk) return; var sc = paneel.scrollTop, a = document.activeElement, sl = a && paneel.contains(a) && (a.hasAttribute('data-slot') ? '[data-slot="' + a.getAttribute('data-slot') + '"]' : a.hasAttribute('data-zet') ? '[data-zet="' + a.getAttribute('data-zet') + '"][data-w="' + a.getAttribute('data-w') + '"]' : a.hasAttribute('data-kleur') ? '[data-kleur]' : '');
@@ -126,7 +127,7 @@ window.CBW_BUS = (function(){
         cam: Object.assign({ fov: 0.5, breed: 1.5, hMin: 0.03, hMax: 1.1, zMin: 0.45, zMax: 1.5 }, cam()),
         grond: function(g){ g.fillStyle = K.tegel; g.fillRect(-70, -12, 140, 22); g.fillStyle = K.asfalt; g.fillRect(-70, -5.4, 140, 10.8); g.fillStyle = K.room; for (var i = -70; i < 70; i += 6) g.fillRect(i, 3.4, 3, 0.22); g.fillRect(-70, -4.6, 140, 0.18); },
         decor: function(h){ [-33, -25, -17, -9, 0, 9, 17, 25, 33].forEach(function(a, i){ h.boom(a, -14 - (i % 3) * 2.2, 2.1 + (i % 2) * 0.5, i % 3, i); }); [-21, -4, 13].forEach(function(a){ h.lantaarn(a, -8.2, 5.4); }); },
-        modellen: function(t){ H = bouw(t, club, x, LG); }, plat: function(v){ v.innerHTML = '<div class="cbo-plat"><canvas role="img" aria-label="De spelersbus van ' + esc(club.naam) + '"></canvas></div>'; verfPlat(v); setTimeout(function(){ if (!dood){ el.classList.remove('laadt'); knoppen(); } }, 0); } };
+        modellen: function(t){ H = bouw(t, club, x, LG, KP); }, plat: function(v){ v.innerHTML = '<div class="cbo-plat"><canvas role="img" aria-label="De spelersbus van ' + esc(club.naam) + '"></canvas></div>'; verfPlat(v); setTimeout(function(){ if (!dood){ el.classList.remove('laadt'); knoppen(); } }, 0); } };
     }
     function verfPlat(v){ var c = (v || vak).querySelector('.cbo-plat canvas'); if (c) verfZij(c, x, 1100); }
     function aankomst(t, ver){ if (t.stil || t.plat || !H) return; var h = H; t.anim(1.9, function(f){ if (H === h) h.rijd(-ver * Math.pow(1 - f, 3)); }); }
@@ -173,7 +174,9 @@ window.CBW_BUS = (function(){
     });
     nu = { el: el, toneel: function(){ return T; }, ontwerp: function(){ return x; }, vuil: vuil, doe: doe, weg: function(){ if (dood) return; dood = true; teller++; clearTimeout(klok); clearTimeout(zeg.k); if (T) T.weg(); T = H = null; el.remove(); } };
     teken(); el.classList.add('laadt'); S('[data-d=sluit]').focus({ preventScroll: true });
-    Promise.all([TN.logo(club), TN.fonts()]).then(function(r){ if (dood) return; LG = r[0]; stalen(); begin(); });
+    /* de gezichten horen erbij, maar de bus wacht er niet eindeloos op */
+    var gz = Promise.resolve(o.ploeg && window.AVATAR ? o.ploeg() : []).then(function(l){ return Promise.all((l || []).slice(0, 26).map(function(n){ return TN.plaatje(window.AVATAR.svg(n, 240, '', { stemming: 'blij' }), 200); })); }).then(function(l){ return l.filter(Boolean); }).catch(function(){ return []; });
+    Promise.all([TN.logo(club), TN.fonts(), Promise.race([gz, new Promise(function(k){ setTimeout(k, 5000, []); })])]).then(function(r){ if (dood) return; LG = r[0]; KP = r[2]; stalen(); begin(); });
     return nu;
   }
   function sluiten(){ if (!nu) return true; nu.doe('sluit'); return !nu; }
