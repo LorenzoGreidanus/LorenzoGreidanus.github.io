@@ -19,24 +19,19 @@ window.CBW_BUS = (function(){
       var M = B.BUS[x.type], b = M.b, r = B.rand(M), top = M.top;
       erbij(T.model(function(h){
         M.delen.forEach(function(d){
-          h.pers(d.p, -b, b, x.k1, -0.3);
-          /* de voorruit ligt net boven het schuine vlak, en houdt een rand over */
-          var i = d.ruit; if (i == null) return; var p = d.p[i], q = d.p[(i + 1) % d.p.length], nx = q[1] - p[1], ny = p[0] - q[0], l = Math.hypot(nx, ny), dx = nx / l * 0.03, dy = ny / l * 0.03, u = function(f){ return [p[0] + (q[0] - p[0]) * f + dx, p[1] + (q[1] - p[1]) * f + dy]; }, o = u(0.32), t = u(0.95);
-          h.vlak([o[0], o[1], -b + 0.14], [o[0], o[1], b - 0.14], [t[0], t[1], b - 0.14], [t[0], t[1], -b + 0.14], B.GLAS, [nx, ny, 0], -0.9);
-          if (x.type === 'dubbel') h.blok(r[1] - 0.02, 2.35, 0, 0.09, 0.5, b - 0.02, x.k1, -0.3);
+          romp(h, d.p, b);
         });
         [-1, 1].forEach(function(z){
-          B.ramen(M).forEach(function(q){ var zz = z * (b + 0.035); h.vlak([q[0], q[2], zz], [q[1], q[2], zz], [q[1], q[3], zz], [q[0], q[3], zz], B.GLAS, [0, 0, z], -0.9); });
-          var y0 = z > 0 ? 0.6 : M.ramen[0][2], d = M.deur; h.vlak([d[0], y0, z * (b + 0.035)], [d[1] - 0.05, y0, z * (b + 0.035)], [d[1] - 0.05, M.ramen[0][3], z * (b + 0.035)], [d[0], M.ramen[0][3], z * (b + 0.035)], B.GLAS, [0, 0, z], -0.9);
-          if (z > 0) h.blok((d[0] + d[1]) / 2, 0.6, b + 0.04, 0.025, M.ramen[0][3] - 0.6, 0.02, K.room);
           var vx = r[1] - 0.12, vy = x.type === 'oud' ? 1.02 : 0.95;
-          h.buis([vx - 0.1, vy, z * (b - 0.34)], [r[1] + 0.05, vy, z * (b - 0.34)], 0.17, '#FFF1D6', 0.8, 0.17, 16, true);
+          h.buis([vx - 0.1, vy, z * (b - 0.34)], [r[1] + 0.05, vy, z * (b - 0.34)], 0.23, K.beton, -0.5, 0.21, 22, true); h.bol(r[1] + 0.03, vy, z * (b - 0.34), 0.08, 0.18, 0.18, '#FFF1D6', 0, 0.8, 18); h.buis([vx - 0.05, vy - 0.33, z * (b - 0.3)], [r[1] - 0.01, vy - 0.33, z * (b - 0.3)], 0.08, K.oker, 0.5, 0.08, 12, true);
+          /* spatborden: een donkere rand om de wielkast */
+          M.wiel.forEach(function(a){ for (var i = 0; i < 12; i++){ var t = i / 12 * PI, u = (i + 1) / 12 * PI, R = M.r + 0.15; h.buis([a + Math.cos(t) * R, M.r + Math.sin(t) * R, z * (b + 0.02)], [a + Math.cos(u) * R, M.r + Math.sin(u) * R, z * (b + 0.02)], 0.045, K.inkt, 0, 0.045, 6); } });
           h.blok(r[0] - 0.03, 0.85, z * (b - 0.2), 0.05, 0.42, 0.12, K.koraal, 0.4);
           /* spiegels */
           var sx = x.type === 'oud' ? 2.15 : r[1] - 0.25, sy = x.type === 'oud' ? 2.3 : 2.65; h.buis([sx, sy, z * b], [sx + 0.3, sy, z * (b + 0.32)], 0.035, K.inkt, 0, 0.035, 6); h.blok(sx + 0.32, sy - 0.45, z * (b + 0.34), 0.05, 0.5, 0.12, K.inkt);
         });
         h.blok(r[1] - 0.06, 0.38, 0, 0.14, 0.24, b - 0.05, K.inkt); h.blok(r[0] + 0.06, 0.38, 0, 0.14, 0.24, b - 0.05, K.inkt);
-        h.blok(r[0] - 0.02, x.type === 'dubbel' ? 3.1 : 1.65, 0, 0.03, x.type === 'oud' ? 0.6 : 0.85, b - 0.25, B.GLAS, -0.9);
+        [-1, 1].forEach(function(z){ h.buis([r[1] - 0.1, 0.52, z * 0.45], [r[1] + 0.09, 0.52, z * 0.45], 0.06, K.beton, 0, 0.06, 8, true); });
         if (x.dak === 'geen' && x.type !== 'oud') h.blok(-1.6, top, 0, 1.1, 0.2, 0.7, K.room);
         if (x.dak === 'koffers'){
           [-1, 1].forEach(function(z){ h.buis([-3, top + 0.14, z * 0.8], [2, top + 0.14, z * 0.8], 0.045, K.inkt, 0, 0.045, 6); });
@@ -53,9 +48,45 @@ window.CBW_BUS = (function(){
       [1, -1].forEach(function(z){
         erbij(T.beeld({ b: lb, h: H, nx: 2, ny: 1, pos: [(r[0] + r[1]) / 2, H / 2, z * (b + 0.015)], hoek: z > 0 ? 0 : PI, spiegel: 1, plaat: TN.doek(2048, 1024, function(g){ g.setTransform(2048 / lb, 0, 0, 1024 / H, 0, 1024); B.verfZij(g, x, { links: z < 0, naam: club.naam, logo: logo }); }) }));
       });
+      [1, -1].forEach(function(z){
+        erbij(T.beeld({ b: lb, h: H, nx: 2, ny: 1, pos: [(r[0] + r[1]) / 2, H / 2, z * (b + 0.03)], hoek: z > 0 ? 0 : PI, spiegel: 1, gloei: 0.45, plaat: TN.doek(2048, 1024, function(g){ g.setTransform(2048 / lb, 0, 0, 1024 / H, 0, 1024); B.verfRamen(g, x, { links: z < 0 }); }) }));
+      });
+      neus(M, b, r);
       if (x.emb === 'ja' && logo) erbij(T.beeld({ b: 0.62, h: 0.62, nx: 1, ny: 1, pos: [r[0] - 0.05, 1.22, 0], hoek: -PI / 2, spiegel: 1, plaat: logo }));
       if (x.dak === 'vlaggen') [-3, 1].forEach(function(a){ erbij(T.beeld({ nx: 14, ny: 2, golf: [0.07, 5, 3], pos: [a, top + 1.45, 0], vorm: function(u, v){ return [-u * 1.45, (0.5 - v) * 0.9, 0]; }, plaat: TN.doek(256, 128, function(g){ g.fillStyle = x.k2; g.fillRect(0, 0, 256, 128); g.fillStyle = x.k1; g.fillRect(0, 44, 256, 40); }) })); });
       T.vraag();
+    }
+    /* de carrosserie met ronde randen. Het patroon loopt door over de rand, de neus en het dak */
+    function romp(h, p, b){
+      var ps = B.patroon(x.type, x.patroon), M = B.BUS[x.type], n = 4, ringen = [], i, j;
+      function kl(q, dak){ var X = q[0] - q[2] * 0.04, Y = q[1] - q[3] * 0.04; if (dak && x.patroon === 'banen' && q[3] > 0.5) return x.k1; if (!dak && Y < 1.3 && M.wiel.some(function(a){ return Math.hypot(X - a, Y - M.r) < M.r + 0.13; })) return K.inkt; return ps.some(function(v){ return B.binnen(v, X, Y); }) ? x.k2 : x.k1; }
+      for (i = 0; i <= n; i++){ var t = i / n * PI / 2; ringen.push({ z: b - B.RAND * (1 - Math.cos(t)), l: B.rondom(p, B.RAND * (1 - Math.sin(t))) }); }
+      var R0 = ringen[n].l, m = R0.length, rand = R0.map(function(q){ return kl(q); }), dak = R0.map(function(q){ return kl(q, true); });
+      for (j = 0; j < m; j++){ var k = (j + 1) % m, q = R0[j];
+        for (i = 0; i < n; i++) [1, -1].forEach(function(z){ var a = ringen[i], c = ringen[i + 1], hf = (i + 0.5) / n * PI / 2, naar = [q[2] * Math.sin(hf), q[3] * Math.sin(hf), z * Math.cos(hf)]; h.vlak([a.l[j][0], a.l[j][1], z * a.z], [a.l[k][0], a.l[k][1], z * a.z], [c.l[k][0], c.l[k][1], z * c.z], [c.l[j][0], c.l[j][1], z * c.z], rand[j], naar, -0.35); });
+        h.vlak([q[0], q[1], -ringen[n].z], [R0[k][0], R0[k][1], -ringen[n].z], [R0[k][0], R0[k][1], ringen[n].z], [q[0], q[1], ringen[n].z], dak[j], [q[2], q[3], 0], -0.35);
+      }
+      var f = ringen[0].l, mx = 0, my = 0; f.forEach(function(q){ mx += q[0] / m; my += q[1] / m; });
+      for (j = 0; j < m; j++) [1, -1].forEach(function(z){ var a = f[j], c = f[(j + 1) % m]; h.vlak([mx, my, z * b], [a[0], a[1], z * b], [c[0], c[1], z * b], [c[0], c[1], z * b], x.k1, [0, 0, z], -0.35); });
+    }
+    /* een plaatje op de neus of de achterkant, tussen de punten p en q (van onder naar boven). voor: 1 of -1 */
+    function opNeus(p, q, half, voor, gl, f, W, H){
+      var nx = q[1] - p[1], ny = p[0] - q[0], l = Math.hypot(nx, ny) * voor, dx = nx / l * 0.03, dy = ny / l * 0.03, bb = half * 2, hh = Math.abs(l);
+      erbij(T.beeld({ nx: 2, ny: 1, spiegel: 1, gloei: gl, vorm: function(u, v){ return [q[0] + (p[0] - q[0]) * v + dx, q[1] + (p[1] - q[1]) * v + dy, (0.5 - u) * bb * voor]; }, plaat: TN.doek(W, H, function(g){ g.setTransform(W / bb, 0, 0, H / hh, W / 2, 0); f(g, bb, hh); }) }));
+    }
+    function neus(M, b, r){
+      var d = M.delen[0], p = d.p[d.ruit], q = d.p[d.ruit + 1], u = function(y){ var f = (y - p[1]) / (q[1] - p[1]); return [p[0] + (q[0] - p[0]) * f, y]; }, w = b - 0.17;
+      function ruit(y0, y1, bord, man){ opNeus(u(y0), u(y1), w, 1, 0.45, function(g, bb, hh){
+        B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.16, man ? function(){ B.hoofd(g, 0.55, hh * 0.55, Math.min(0.25, hh * 0.24), '#EDB066', K.inkt); } : null);
+        if (bord){ var n = String(club.naam || ''), m; g.fillStyle = '#0F1838'; g.fillRect(-bb / 2 + 0.3, 0.1, bb - 0.6, 0.3); g.save(); g.translate(0, 0.26); g.scale(0.01, 0.01); g.font = '700 21px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFC45A'; m = g.measureText(n).width; if (m > (bb - 0.75) * 100) g.scale((bb - 0.75) * 100 / m, 1); g.fillText(n, 0, 0); g.restore(); }
+        if (man){ g.strokeStyle = '#0F1838'; g.lineWidth = 0.035; [-0.75, 0.15].forEach(function(a){ g.beginPath(); g.moveTo(a, hh - 0.06); g.lineTo(a + 0.55, hh * 0.68); g.stroke(); }); }
+      }, 1024, 512); }
+      if (x.type === 'dubbel'){ ruit(1.35, 2.35, true, true); ruit(2.95, 3.9); } else if (x.type === 'oud') ruit(1.82, 2.62, false, true); else ruit(1.45, 2.68, true, true);
+      /* de grille met het nummerbord, en op de achterkant een raam */
+      var e = x.type === 'oud' ? [[4.58, 0.85], [4.47, 1.4]] : x.type === 'dubbel' ? [[5.45, 0.97], [5.44, 1.26]] : [[5.9, 0.97], [5.86, 1.36]];
+      opNeus(e[0], e[1], 0.52, 1, 0, function(g, bb, hh){ g.fillStyle = '#D5DBF0'; g.fillRect(-bb / 2, 0, bb, hh); g.fillStyle = '#0F1838'; g.fillRect(-bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1); g.fillStyle = '#8F9BC4'; for (var i = 1; i < 6; i++) g.fillRect(-bb / 2 + 0.05, i * hh / 6 - 0.01, bb - 0.1, 0.025); }, 512, 256);
+      var y0 = x.type === 'dubbel' ? 3.05 : 1.65, y1 = x.type === 'dubbel' ? 3.9 : 2.4;
+      opNeus([r[0], y0], [r[0], y1], b - 0.28, -1, 0.45, function(g, bb, hh){ B.glas(g, -bb / 2 + 0.05, 0.05, bb - 0.1, hh - 0.1, 0.14, function(){ B.hoofd(g, -0.45, hh * 0.52, 0.22, '#83A5F2', x.k2); B.hoofd(g, 0.4, hh * 0.52, 0.22, '#F27BB0', x.k2); }); }, 512, 256);
     }
     function rijd(p){ plek = p; var g = B.BUS[x.type].r; los.forEach(function(q){ q.pos = [q.x0 + p, q.pos[1], q.pos[2]]; }); wielen.forEach(function(w){ w.rol = -p / g; }); sch.x = p; }
     var sch = T.schaduw({ x: 0, z: 0, rx: 7, rz: 1.9, k: 1.3 });

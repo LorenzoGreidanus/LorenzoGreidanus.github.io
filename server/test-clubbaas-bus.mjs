@@ -51,5 +51,5 @@ await api("a", "/test/updates", { deel: "kaart", uit: 1 }); klopt((await api("a"
 /* ---------- de pagina ---------- */
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8"), drie = bron("clubbaas-drie.js"), kaart = bron("clubbaas-landkaart.js");
 klopt(!/clubbaas-bus/.test(sw + bron("clubbaas.html")), "de bus laadt mee met het eerste scherm"); klopt(/bus: \[\[\['clubbaas-bus\.js'/.test(drie) && /busOpen: busOpen/.test(drie) && /busOpen: viaDrie/.test(bron("clubbaas-later.js")), "de bus gaat niet open"); klopt(/data-lkmaak/.test(kaart) && /data-lkbekijk/.test(kaart) && /B\.svg\(/.test(kaart), "de kaart kent de bus niet");
-for (const [f, m] of [["clubbaas-bus.js", 6500], ["clubbaas-busscherm.js", 8500]]){ klopt(gzipSync(bron(f)).length < m, f + ": " + gzipSync(bron(f)).length); klopt(!/[\u2013\u2014]/.test(bron(f)), f + ": gedachtestreepje"); }
+for (const [f, m] of [["clubbaas-bus.js", 8000], ["clubbaas-busscherm.js", 10500]]){ klopt(gzipSync(bron(f)).length < m, f + ": " + gzipSync(bron(f)).length); klopt(!/[\u2013\u2014]/.test(bron(f)), f + ": gedachtestreepje"); }
 console.log(fouten.length ? "FOUT\n- " + fouten.join("\n- ") : n + " controles, de spelersbus is goed"); process.exit(fouten.length ? 1 : 0);

@@ -97,7 +97,7 @@
     }
     /* de spelersbus in jouw kleuren rijdt naar de gekozen club, met het aantal kilometers erbij. f: zo blijft alles even groot bij elke zoom */
     /* de bus die de club zelf ontwierp (clubbaas-bus.js), schuin van boven en in de richting waarin hij rijdt */
-    function busje(c, f, g){ return '<g>' + B.svg(c, g.hoek, 3.1 * f) + '</g>'; }
+    function busje(c, f, g){ return '<g>' + B.svg(c, g.hoek, 3.7 * f) + '</g>'; }
     function boog(a, b){
       var dx = b.x - a.x, dy = b.y - a.y, ver = Math.sqrt(dx * dx + dy * dy), bocht = Math.min(70, ver * .22) * (dx < 0 ? 1 : -1), qx = (a.x + b.x) / 2 - dy / (ver || 1) * bocht, qy = (a.y + b.y) / 2 + dx / (ver || 1) * bocht;
       return { ver: ver, hoek: Math.atan2(dy, dx), weg: 'M' + a.x + ' ' + a.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + b.x + ' ' + b.y, mx: (a.x + b.x) / 4 + qx / 2, my: (a.y + b.y) / 4 + qy / 2 };
