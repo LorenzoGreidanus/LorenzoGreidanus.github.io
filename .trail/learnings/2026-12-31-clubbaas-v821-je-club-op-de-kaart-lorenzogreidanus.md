@@ -16,7 +16,8 @@ touches:
 ## Decided
 - Opent op 2.3 (1 maart) en is in Beheer los uit te zetten (LOSDELEN 'kaart').
 - Een vaste lijst van 83 plaatsen, geen adres en geen vrije tekst: het zijn clubs van leerlingen. Het scherm zegt dat het niet je woonplaats hoeft te zijn.
-- /landkaart stuurt van andere clubs alleen naam, embleem, divisie en plaats. Nooit een club-id, want dat is een account.
+- /landkaart stuurt van andere clubs alleen naam, embleem, stadion, divisie en plaats. Nooit een club-id, want dat is een account.
+- Op de kaart staat een klein eigen stadion (CBLANDKAART.stadion, onder 3 kB). De grote tekening van CBTEKEN is tot 325 kB en komt pas bij een aangetikte club, 3D pas na een klik.
 ## Watch out
 - Haal geen id uit clubbaas-plaatsen.js weg: clubs kunnen het bewaard hebben.
 - De kaart is CC BY 4.0 (CBS via PDOK). De bronregel onder de kaart moet blijven staan.

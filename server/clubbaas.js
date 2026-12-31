@@ -6949,7 +6949,7 @@ export class Clubbaas extends DurableObject {
       const uit = [];
       for (const div of Object.keys(lg.divs).map(Number).sort((a, b) => a - b)) for (const id of lg.divs[div].clubs){
         const s = await this.ctx.storage.get("snap:" + id); if (!s || s.bot || !globalThis.CBPLAATSEN.plek(s.plaats)) continue;
-        uit.push({ naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, emb: s.emb, div, plaats: s.plaats, jij: id === String(o.id || "") ? 1 : undefined });
+        uit.push({ naam: s.naam, k1: s.k1, k2: s.k2, logo: s.logo, vorm: s.vorm, letters: s.letters, emb: s.emb, div, plaats: s.plaats, stadion: s.stadion || 1, stadionNaam: s.stadionNaam || "", stoelen: s.stoelen || undefined, jij: id === String(o.id || "") ? 1 : undefined });
       }
       return json({ clubs: uit });
     }
