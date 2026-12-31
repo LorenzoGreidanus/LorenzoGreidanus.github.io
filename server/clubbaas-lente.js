@@ -392,6 +392,7 @@ async function rondeKrant(L, x, st, dag, weds, klaar, h){
   const verslag = (w, d) => { const nm = NAAM[/z/.test(w.soort) ? "z" : "g"], v = h.schrijfBekerVerslag(w.A, w.B, w.sim, { div: divVan, beker: nm, rondeNaam: w.rondeNaam, ko: w.ko }, C.hash(dag + ":lv:" + d + ":" + w.m)); if (C.updateAan("2.2")) try { h.bekerKop(v, { sim: w.sim, A: w.A, B: w.B }, { ed: C.hash(dag) % 7, koppen: [], nu: [], recent: [] }, C); } catch (e){} return Object.assign({ dag, wed: { dag, div: 0, m: w.m } }, v); };
   if (wNaam) await L.nieuwsOveral("beker", wNaam + " wint de " + NAAM[klaar[0]] + "!");
   else if (st.s === "p" && st.i === 2) await L.nieuwsOveral("beker", "De poules van de Lentebeker zijn klaar. Elke club speelt verder: in de Lentebeker of in de Zilveren Lentebeker.");
+  const rub = h.bekerRub ? h.bekerRub(weds, "Lentebeker", dag) : [];
   for (const k of Object.keys(lg.divs)){
     const d = +k, hier = lg.divs[k].clubs, eigen = weds.filter(w => hier.indexOf(w.A.id) >= 0 || hier.indexOf(w.B.id) >= 0), art = []; if (!hier.length) continue;
     if (klaar){
@@ -413,7 +414,7 @@ async function rondeKrant(L, x, st, dag, weds, klaar, h){
       art.push({ soort: "beker", beker: "Lentebeker", rondeNaam: rn, dag, winnaar: "", kop: st.s === "p" && st.i === 2 ? "Zo gaan goud en zilver verder" : st.s === "p" ? "Lentebeker: ronde " + (st.i + 1) + " van de poules" : "Lentebeker: zo deden de clubs uit de " + C.divNaam(d) + " het", intro: "Er " + (weds.length === 1 ? "was een wedstrijd" : "waren " + weds.length + " wedstrijden") + " in de Lentebeker, waarvan " + eigen.length + " met een club uit deze divisie.", tekst,
         bord: eigen.slice(0, 8).map(w => ({ t: w.A.naam, u: w.B.naam, s: w.sim.score, p: w.sim.pens ? w.sim.pens.stand : null })) });
     }
-    if (art.length) await L.krant(d, art);
+    if (art.length) await L.krant(d, art.concat(rub.map(a => Object.assign({}, a))));
   }
 }
 

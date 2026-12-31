@@ -20,7 +20,7 @@
   }
   /* ---------- toestand: blijft staan als de krant zich opnieuw tekent ---------- */
   var S = { pag: 1, tafel: false, lade: false, hulp: false, per: false, nu: 0, uit: null, y: 0, div: 0 }, X = null, wed = {}, uid = 0;
-  var PAG = [, 'Voorpagina', 'Wedstrijden', 'Spelers', 'Achterpagina'];
+  var PAG = [, 'Voorpagina', 'Wedstrijden', 'Clubs en spelers', 'Achterpagina'];
   var TW = ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien'];
   function tw(n){ return TW[n] || String(n); }
   function hl(t){ t = String(t || ''); return t === 'een' ? 'Eén' : t.charAt(0).toUpperCase() + t.slice(1); }
@@ -180,15 +180,17 @@
     if (a.eigen) return 'Jouw wedstrijd';
     if (x === 'voorbeschouwing') return a.alle ? (a.beker ? 'Voorbeschouwing ' + a.beker : dagLab(a.om) + 'ronde ' + ((a.ronde || 0) + 1)) : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik';
     if (x === 'verslag') return a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : 'Verslag';
+    if (x === 'moment') return a.label || 'Nieuws';
+    if (a.bk) return a.bk + (x === 'rapport' ? ', op rapport' : ', dit viel op');
     if (x === 'overzicht') return 'Speelronde ' + (a.ronde || '');
     if (x === 'beker') return a.beker === 'Play-offs' ? 'Play-offs' : a.komt ? 'Nieuwe indeling' : (a.beker || 'Beker') + (a.rondeNaam && a.beker !== 'Competitie' ? ', ' + a.rondeNaam : '');
     if (x === 'poll' || x === 'pollLive') return 'Lezersvraag';
-    return { svw: 'Speler van de week', elftal: 'Elftal van de week', transfer: 'Transfermarkt', voorspel: 'Voorspelspel', column: 'Column van ' + (a.schrijver || 'Toon Kraak'), fotoweek: 'Foto van de week', cartoon: 'Cartoon', grafiek: 'Grafiek van de week', doelen: 'Seizoensdoelen', ziekenboeg: 'Ziekenboeg', talent: 'Talent van de week', vorm: 'In vorm', titel: 'Titelstrijd', trailer: 'Seizoen 2', opening: 'Seizoen 2', jeugdblik: 'Jeugddag', record: 'Record', regel: 'De regel uitgelegd', brieven: 'Ingezonden brieven', gerucht: 'Het gerucht', gala: 'Gala', klassen: 'De klassen' }[x] || 'Nieuws';
+    return { svw: 'Speler van de week', elftal: 'Elftal van de week', transfer: 'Transfermarkt', voorspel: 'Voorspelspel', column: 'Column van ' + (a.schrijver || 'Toon Kraak'), fotoweek: 'Foto van de week', cartoon: 'Cartoon', grafiek: 'Grafiek van de week', doelen: 'Seizoensdoelen', ziekenboeg: 'Ziekenboeg', talent: 'Talent van de week', vorm: 'In vorm', titel: 'Titelstrijd', trailer: 'Seizoen 2', opening: 'Seizoen 2', jeugdblik: 'Jeugddag', record: 'Record', regel: 'De regel uitgelegd', brieven: 'Ingezonden brieven', gerucht: 'Het gerucht', opvallend: 'Dit viel op', rapport: 'Op rapport', analyse: 'Tactiekhoek', clubbeeld: 'Club in beeld', gala: 'Gala', klassen: 'De klassen' }[x] || 'Nieuws';
   }
   function dagLab(t){ if (!t) return 'Volgende keer: '; var d = K.C.dagVan(t), n = Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(K.C.dagVan(K.nu()) + 'T12:00:00Z')) / 864e5); return n === 0 ? 'Vandaag: ' : n === 1 ? 'Morgen: ' : 'Vooruitblik op '; }
   function pagVan(a){
     var x = a.soort;
-    if (/^(elftal|svw|grafiek|cijfers|doelen|talent|transfer|fotoweek|record|ziekenboeg|gala|jeugdblik)$/.test(x)) return 3;
+    if (/^(elftal|svw|grafiek|cijfers|doelen|talent|transfer|fotoweek|record|ziekenboeg|gala|jeugdblik|rapport|clubbeeld|moment)$/.test(x)) return 3;
     if (/^(column|regel|brieven|gerucht|poll|pollLive|trailer|opening|cartoon)$/.test(x)) return 4;
     return 2;
   }
@@ -211,6 +213,7 @@
   function stuk(a, o){
     if (!a) return ''; o = o || {}; gebruik(a);
     if (a.soort === 'cartoon') return '<article class="kk-st">' + lb(a) + '<div class="kk-cartoon">' + kunst(L.cartoonBeeld(a)) + '</div><p class="kk-bij">' + e(a.intro) + '</p></article>';
+    if (a.soort === 'opvallend' && !o.kort) return opvalStuk(a);
     if (a.soort === 'poll' || a.soort === 'pollLive') return pollStuk(a);
     if (a.soort === 'fotoweek') return '<article class="kk-st">' + lb(a) + filmpje(a) + '<h3>' + e(a.kop.replace(/^(Foto|Het moment) van de week: /, '')) + '</h3><p>' + e(a.intro.replace(/^De foto van de week komt/, 'De foto komt')) + '</p>' + (a.wed ? '<button type="button" class="kk-lk" data-kijk="' + ea(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') + '</article>';
     var wie = a.foto && a.foto.naam && /^(talent|svw|transfer|gala)$/.test(a.soort) ? gezicht(a.foto.naam, a.foto.svw ? '#D4A93A' : ring(volClub((a.clubs || [])[0]))) : a.soort === 'column' ? gezicht(a.schrijver || 'Toon Kraak', '#EA9836', '') : '';
@@ -358,6 +361,8 @@
     if (h.hype) return '<div class="kk-oud">' + L.hypeBeeld(h) + '</div>';
     if (h.soort === 'beker') return '<div class="kk-oud">' + (h.komt ? L.indelingBeeld(h) : L.bekerBeeld(h)) + '</div>';
     if (h.soort === 'elftal') return elftal(h);
+    if (h.soort === 'rapport') return rapLijst(h);
+    if (h.soort === 'analyse') return anaBalken(h);
     if (h.grafiek) return '<div>' + graf(h) + '</div>';
     if (h.soort === 'overzicht') return '<div>' + uitlijst((h.bord || []).slice(0, 7)) + '</div>';
     if (h.soort === 'titel') return liniaal(X.stand.slice(0, 5));
@@ -374,9 +379,9 @@
   }
   function wat(p){
     var o = X.lijst.filter(function(a){ return pagVan(a) === p; }), n = function(s){ return o.some(function(a){ return a.soort === s; }); }, l = [];
-    if (p === 2){ if (X.uits.length) l.push('alle uitslagen'); if (n('titel')) l.push('de titelstrijd'); if (n('beker') || o.some(function(a){ return a.beker; })) l.push('de beker'); if (n('voorbeschouwing')) l.push('de volgende ronde'); }
-    if (p === 3){ if (n('elftal')) l.push('elftal van de week'); if (n('grafiek')) l.push('de grafiek'); if (n('transfer')) l.push('transfers'); if (n('talent')) l.push('het talent'); if (X.cijfers) l.push('de cijfers'); }
-    if (p === 4){ if (n('column')) l.push('de column'); if (n('regel')) l.push('een regel uitgelegd'); if (n('brieven')) l.push('brieven'); if (n('gerucht')) l.push('het gerucht'); if (X.poll) l.push('stem mee'); }
+    if (p === 2){ if (X.uits.length) l.push('alle uitslagen'); if (n('opvallend')) l.push('wat er opviel'); if (n('analyse')) l.push('de tactiekhoek'); if (n('titel')) l.push('de titelstrijd'); if (n('beker') || o.some(function(a){ return a.beker; })) l.push('de beker'); if (n('voorbeschouwing')) l.push('de volgende ronde'); }
+    if (p === 3){ if (n('rapport')) l.push('de beste cijfers'); if (n('clubbeeld')) l.push('een club in beeld'); if (n('elftal')) l.push('elftal van de week'); if (n('grafiek')) l.push('de grafiek'); if (n('transfer')) l.push('transfers'); if (n('talent')) l.push('het talent'); if (X.cijfers) l.push('de cijfers'); }
+    if (p === 4){ if (quizVragen().length) l.push('de quiz'); if (n('column')) l.push('de column'); if (n('regel')) l.push('een regel uitgelegd'); if (n('brieven')) l.push('brieven'); if (n('gerucht')) l.push('het gerucht'); if (X.poll) l.push('stem mee'); }
     l = l.slice(0, 2); return hl(l.join(' en ') || { 2: 'uitslagen en nieuws', 3: 'cijfers en namen', 4: 'uitleg en meningen' }[p]);
   }
   function omNav(){ var r = X.pags.slice(1); return r.length ? '<nav class="kk-om kk-o' + r.length + '" aria-label="In deze krant">' + r.map(function(p){ return '<button type="button" data-kkp="' + p + '"><s>' + p + '</s><span><b>' + PAG[p] + '</b><span>' + ea(wat(p)) + '</span></span></button>'; }).join('') + '</nav>' : ''; }
@@ -407,17 +412,19 @@
     var voor = va || (X.hoofd && X.hoofd.alle && X.hoofd.duels ? X.hoofd : null), nu = function(a){ return X.vorige.indexOf(a) < 0; };
     var vm = pak('vorm'), v1 = pak(function(a){ return a.soort === 'verslag' && nu(a); }), vb = pak(function(a){ return a.soort === 'voorbeschouwing' && !a.alle && nu(a); });
     if (vm && !nu(vm)){ X.over.push(vm); vm = null; }
-    links = (u.length ? '<h3 class="kk-rub">Uitslagen van ronde ' + X.ronde + '</h3>' + uitlijst(u) : '') + (X.oud ? '' : '<button type="button" class="kk-lk" data-naar="stand">Bekijk de stand</button>') + stuk(vm);
+    var op = pak(function(a){ return a.soort === 'opvallend' && !a.bk && nu(a); }), an = pak(function(a){ return a.soort === 'analyse' && nu(a); });
+    links = (u.length ? '<h3 class="kk-rub">Uitslagen van ronde ' + X.ronde + '</h3>' + uitlijst(u) : '') + (X.oud ? '' : '<button type="button" class="kk-lk" data-naar="stand">Bekijk de stand</button>') + (op && vb ? opvalStuk(op) : '') + stuk(vm);
     midden = v1 ? foto(v1, '0 12 720 440') + stuk(v1, { gr: 1 }) + (ov ? stuk(ov) : '') : ov ? stuk(ov, { gr: 1 }) : '';
     if (!midden && X.hoofd && X.hoofd.soort === 'verslag') midden = stuk(X.hoofd, { gr: 1 });
-    rechts = (vb ? stuk(vb, { gr: 1 }) : '') + (X.oud || X.kijk || !X.l.voorspel ? '' : '<button type="button" class="kk-kn" data-naar="wedstrijd" data-job="voorspel">Voorspel de uitslagen</button>') + (X.vsp ? stuk(X.vsp) : '') + (X.eigen && X.eigen !== X.hoofd ? stuk(X.eigen, { kort: 1 }) : '');
+    /* zonder vooruitblik is de rechterkolom kort: dan staat Dit viel op daar */
+    rechts = (vb ? stuk(vb, { gr: 1 }) : op ? opvalStuk(op) : '') + (X.oud || X.kijk || !X.l.voorspel ? '' : '<button type="button" class="kk-kn" data-naar="wedstrijd" data-job="voorspel">Voorspel de uitslagen</button>') + (X.vsp ? stuk(X.vsp) : '') + (X.eigen && X.eigen !== X.hoofd ? stuk(X.eigen, { kort: 1 }) : '');
     var ti = pak(function(a){ return a.soort === 'titel' && nu(a); }), tl = X.oud || X.kijk ? '' : liniaal(X.stand.slice(0, 5)), bk = X.over.filter(function(a){ return (a.beker || a.soort === 'beker') && !a.komt && nu(a); }).slice(0, 2);
     var titel = ti || tl ? '<section>' + (ti ? '<article class="kk-tik">' + lb(ti) + '<h3 class="kk-k2">' + kopk(ti) + '</h3>' + tl + '<p>' + e(ti.intro) + '</p>' + meer(ti) + '</article>' : '<p class="kk-lab">Bovenaan</p><h3 class="kk-k2">De top vijf op een lijn</h3>' + tl + '<p>De punten na ronde ' + (X.l.ronde || X.ronde) + '.' + rondesZin(X.l) + '</p>') + '</section>' : '';
     var bek = bk.length ? '<section>' + bk.map(function(a){ return stuk(a, { gr: 1 }); }).join('') + '</section>' : '', kn = X.oud ? '' : kort(10, 1);
     if (titel && !bek && kn){ bek = '<section><h3 class="kk-rub">Kort nieuws</h3>' + kort(6) + '</section>'; kn = ''; }
     return pk('Wedstrijden', u.length ? g + (g === 1 ? ' goal' : ' goals') + ' in ' + u.length + (u.length === 1 ? ' wedstrijd' : ' wedstrijden') : 'Uitslagen en nieuws') +
       (voor && K.nu() < voor.om ? '<div class="kk-g2 kk-voorr"><section><h3 class="kk-rub">Dit staat er op het programma, ' + ea(K.tijdTekst(voor.om)) + '</h3>' + duels(voor) + '</section><div>' + stuk(voor, { gr: 1 }) + '</div></div><div class="kk-streep"></div>' : '') +
-      rij([vak(links), vak(midden), vak(rechts)]) + (titel || bek ? '<div class="kk-streep">' + rij([titel, bek], 'kk-gelijk') + '</div>' : '') + poules() + rest(2) + (kn ? '<section class="kk-streep"><h3 class="kk-rub">Kort nieuws</h3>' + kn + '</section>' : '') + blader();
+      rij([vak(links), vak(midden), vak(rechts)]) + (an ? '<div class="kk-streep">' + anaStuk(an) + '</div>' : '') + (titel || bek ? '<div class="kk-streep">' + rij([titel, bek], 'kk-gelijk') + '</div>' : '') + poules() + rest(2) + (kn ? '<section class="kk-streep"><h3 class="kk-rub">Kort nieuws</h3>' + kn + '</section>' : '') + blader();
   }
   function spelers(){
     var el = pak('elftal'), sv = pak('svw'), gr = pak('grafiek'), top = X.oud ? [] : (X.l.topscorers || []).slice(0, 5), cf = X.cijfers, dl = pak('doelen'), n = el ? el.elf.filter(function(q){ return q.club === mijn(); }).length : 0;
@@ -426,7 +433,9 @@
     var G = gr ? '<article>' + lb(gr) + '<h3 class="kk-k2">' + kopk(gr) + '</h3>' + graf(gr) + '<div class="kk-voet">' + (leesbaar(gr) ? '<button type="button" class="kk-lk" data-kka="' + ea(sl(gr)) + '">' + (lvOpen(gr) ? 'Naar de grafiekvraag' : 'Lees over de grafiek') + '</button>' : '') + vr(gr) + '</div></article>' : '';
     var D = (cf && cf.rijen && cf.rijen.length ? '<section class="kk-st"><h3 class="kk-rub">' + e(cf.kop) + '</h3><dl class="kk-cij">' + cf.rijen.map(function(c){ return '<div><dt>' + ea(c.l) + '<small>' + ea(c.c) + '</small></dt><dd><b>' + e(c.w) + '</b></dd></div>'; }).join('') + '</dl></section>' : '') + (dl ? doelStuk(dl) : '');
     var een = A ? rij([A, vak(B)], 'kk-gd') : '', twee = rij([G, vak(A ? D : B + D)], 'kk-gd');
-    return pk('Spelers', X.ronde ? 'Wie viel er op rond ronde ' + X.ronde + '?' : 'Namen en cijfers') + een + (een && twee ? '<div class="kk-streep">' + twee + '</div>' : twee) + rest(3) + blader();
+    var ra = pak(function(a){ return a.soort === 'rapport' && !a.bk && X.vorige.indexOf(a) < 0; }), cb = pak(function(a){ return a.soort === 'clubbeeld' && X.vorige.indexOf(a) < 0; }), nul = rij([ra ? rapStuk(ra) : '', cb ? beeldStuk(cb) : ''], 'kk-gd');
+    if (nul && (een || twee)) nul += '<div class="kk-streep"></div>';
+    return pk('Clubs en spelers', X.ronde ? 'Wie viel er op rond ronde ' + X.ronde + '?' : 'Namen en cijfers') + nul + een + (een && twee ? '<div class="kk-streep">' + twee + '</div>' : twee) + rest(3) + blader();
   }
   /* de seizoensdoelen: een stip per club die nu op koers ligt */
   function doelStuk(a){
@@ -446,7 +455,42 @@
   function achter(){
     var co = pak('column'), re = pak('regel') || pak('brieven') || pak('gerucht'), ge = pak('gerucht') || pak('brieven'), P = persruimte(), po = X.poll, t = X.l.tegen && (X.l.tegen.tijd || X.l.volgende);
     var A = co ? stuk(co, { gr: 1 }) : '', B = re ? stuk(re, { gr: 1, boven: re.soort === 'gerucht' ? '' : '<figure class="kk-foto kk-rp">' + plaat(re) + '</figure>' }) : '', r = rij([A, B, vak((ge ? stuk(ge) : '') + P)]);
-    return pk('Achterpagina', 'Meningen, uitleg en meedoen') + r + rest(4) + (X.oud || X.kijk ? '' : '<section class="kk-slot' + (po ? '' : ' kk-een') + '"><div><p class="kk-hand">' + (X.l.vakantie ? 'fijne vakantie!' : 'tot de volgende krant!') + '</p><h3>Dit was ' + (X.ronde ? 'editie ' + X.ronde : 'deze krant') + '</h3><p>' + (t || X.l.volgende ? 'Na de wedstrijden van ' + ea(K.tijdTekst(X.l.volgende).replace(/ om .*/, '')) + ' ligt de volgende krant klaar. ' : '') + 'Oude kranten blijven op de leestafel liggen.</p></div>' + (po ? '<div><h3>' + e(po.vraag) + '</h3><p>' + (po.tel ? 'De uitslag staat na de volgende ronde in de krant.' : e(po.intro)) + '</p>' + pollHtml(po) + '</div>' : '') + '</section>') + blader();
+    var qz = quizStuk();
+    return pk('Achterpagina', 'Meningen, uitleg en meedoen') + (qz ? qz + (r ? '<div class="kk-streep"></div>' : '') : '') + r + rest(4) + (X.oud || X.kijk ? '' : '<section class="kk-slot' + (po ? '' : ' kk-een') + '"><div><p class="kk-hand">' + (X.l.vakantie ? 'fijne vakantie!' : 'tot de volgende krant!') + '</p><h3>Dit was ' + (X.ronde ? 'editie ' + X.ronde : 'deze krant') + '</h3><p>' + (t || X.l.volgende ? 'Na de wedstrijden van ' + ea(K.tijdTekst(X.l.volgende).replace(/ om .*/, '')) + ' ligt de volgende krant klaar. ' : '') + 'Oude kranten blijven op de leestafel liggen.</p></div>' + (po ? '<div><h3>' + e(po.vraag) + '</h3><p>' + (po.tel ? 'De uitslag staat na de volgende ronde in de krant.' : e(po.intro)) + '</p>' + pollHtml(po) + '</div>' : '') + '</section>') + blader();
+  }
+
+  /* ---------- (v825) de nieuwe rubrieken ---------- */
+  function punt1(n){ return String(n).replace('.', ','); }
+  function opLijst(a){ return '<ol class="kk-op">' + (a.lijst || []).map(function(t){ return '<li><span>' + e(t) + '</span></li>'; }).join('') + '</ol>'; }
+  function opvalStuk(a){ gebruik(a); return '<article class="kk-st">' + lb(a) + '<h3>' + e(a.kop) + '</h3>' + opLijst(a) + '</article>'; }
+  function rapLijst(a){ return '<ol class="kk-rap">' + (a.rapport || []).map(function(s){ return '<li>' + gezicht(s.n, ring(clubVan(s.c))) + '<span><b>' + ea(s.n) + '</b><small>' + ea(s.c) + ', ' + ea(s.w) + '</small></span><em>' + punt1(s.cijfer) + '</em></li>'; }).join('') + '</ol>'; }
+  function rapStuk(a){ return '<article class="kk-tik">' + lb(a) + '<h3 class="kk-k2">' + kopk(a) + '</h3>' + rapLijst(a) + meer(a, 'Lees het hele rapport') + '</article>'; }
+  function beeldCijfers(a){ return '<dl class="kk-beeld">' + (a.beeld || []).map(function(q){ return '<div><dd>' + ea(q[1]) + '</dd><dt>' + ea(q[0]) + '</dt></div>'; }).join('') + '</dl>'; }
+  function beeldStuk(a){ var c = (a.clubs || [])[0] || {}; return '<article class="kk-tik">' + lb(a) + '<div class="kk-bkop">' + logo(volClub(c), 76) + '<h3 class="kk-k2">' + kopk(a, c.naam) + '</h3></div>' + beeldCijfers(a) + '<p>' + e(a.intro) + '</p>' + meer(a, 'Maak kennis met de club') + '</article>'; }
+  /* balbezit en schoten van beide clubs, als twee balken die samen vol zijn */
+  function anaBalken(a){
+    var q = a.ana, c = (a.clubs || []).map(volClub); if (!q || c.length < 2) return '';
+    return '<div class="kk-ana"><p class="kk-anak"><span>' + logo(c[0], 34) + '<b>' + ea(c[0].naam) + '</b><small>' + ea(q.f[0]) + '</small></span><strong>' + a.score.join(' - ') + '</strong><span>' + logo(c[1], 34) + '<b>' + ea(c[1].naam) + '</b><small>' + ea(q.f[1]) + '</small></span></p>' +
+      [['Balbezit', q.b, '%'], ['Schoten', q.s, '']].map(function(r){ var t = r[1][0] + r[1][1] || 1; return '<p class="kk-anar"><b>' + r[1][0] + r[2] + '</b><span>' + r[0] + '</span><b>' + r[1][1] + r[2] + '</b><i aria-hidden="true"><s style="width:' + (100 * r[1][0] / t).toFixed(1) + '%"></s></i></p>'; }).join('') + '</div>';
+  }
+  function anaStuk(a){ return '<article class="kk-tik kk-anas"><div>' + lb(a) + '<h3 class="kk-k2">' + kopk(a) + '</h3><p>' + e(a.intro) + '</p>' + meer(a, 'Lees de uitleg') + '</div>' + anaBalken(a) + '</article>'; }
+  /* de quiz: drie vragen over wat er in deze krant staat. Zonder munten, dus alles gebeurt in de pagina zelf */
+  var quiz = {};
+  function quizVragen(){
+    if (X.quiz) return X.quiz; var u = X.uits || [], v = [], z = K.C.rng(K.C.hash('quiz' + X.ronde + mijn())), meng = function(l){ return l.map(function(q){ return [z(), q]; }).sort(function(a, b){ return a[0] - b[0]; }).map(function(q){ return q[1]; }); };
+    var uniek = function(l){ return l.filter(function(q, i){ return q && l.indexOf(q) === i; }); }, erbij = function(vr, goed, fout, uitleg){ var f = meng(uniek(fout).filter(function(q){ return q !== goed; })).slice(0, 2); if (goed && f.length === 2) v.push({ v: vr, g: goed, o: meng([goed].concat(f)), u: uitleg }); };
+    if (u.length){
+      var w = meng(u)[0], s = w.s, so = Math.max.apply(null, u.map(function(q){ return q.s[0] + q.s[1]; })), veel = u.filter(function(q){ return q.s[0] + q.s[1] === so; });
+      erbij('Hoe eindigde ' + w.t + ' tegen ' + w.u + '?', s.join('-'), [(s[0] + 1) + '-' + s[1], s[0] + '-' + (s[1] + 1), (s[0] + 1) + '-' + (s[1] + 1)], 'Het werd ' + s.join('-') + '.');
+      if (veel.length === 1 && u.length > 2) erbij('In welke wedstrijd vielen de meeste goals?', veel[0].t + ' tegen ' + veel[0].u, u.map(function(q){ return q.t + ' tegen ' + q.u; }), 'Daar vielen ' + tw(so) + (so === 1 ? ' goal.' : ' goals.'));
+    }
+    var ra = X.lijst.filter(function(a){ return a.soort === 'rapport' && !a.bk && X.vorige.indexOf(a) < 0; })[0]; if (ra && ra.rapport[0].cijfer > ra.rapport[1].cijfer) erbij('Wie kreeg het hoogste cijfer van deze ronde?', ra.rapport[0].n, ra.rapport.slice(1).map(function(q){ return q.n; }), ra.rapport[0].n + ' kreeg een ' + punt1(ra.rapport[0].cijfer) + '.');
+    return X.quiz = v.length >= 2 ? v : [];
+  }
+  function quizStuk(){
+    var v = quizVragen(); if (!v.length) return ''; var sl0 = X.ronde + '|', al = v.filter(function(q, i){ return quiz[sl0 + i] != null; }).length, goed = v.filter(function(q, i){ return quiz[sl0 + i] === q.g; }).length;
+    return '<section class="kk-quiz" id="kkQuiz"><p class="kk-lab">Krantenquiz</p><h3 class="kk-k2">Heb je goed gelezen?</h3><p>Alle antwoorden staan in deze krant. Je verdient hier geen munten.</p><div class="kk-qr">' + v.map(function(q, i){
+      var k = quiz[sl0 + i]; return '<fieldset><legend>' + ea(q.v) + '</legend>' + q.o.map(function(o, j){ return k == null ? '<button type="button" data-kkquiz="' + i + '|' + j + '">' + ea(o) + '</button>' : '<p class="kk-qa' + (o === q.g ? ' kk-goed' : o === k ? ' kk-fout' : '') + '">' + ea(o) + (o === q.g ? '<small>goed antwoord</small>' : o === k ? '<small>jouw antwoord</small>' : '') + '</p>'; }).join('') + (k == null ? '' : '<p class="kk-qu" tabindex="-1">' + (k === q.g ? 'Goed! ' : 'Helaas. ') + ea(q.u) + '</p>') + '</fieldset>'; }).join('') + '</div>' + (al === v.length ? '<p class="kk-quit" role="status">Je had er ' + goed + ' van de ' + v.length + ' goed.</p>' : '') + '</section>';
   }
 
   /* ---------- het leesscherm ---------- */
@@ -477,6 +521,9 @@
     var h = '';
     if (a.grafiek) h = a.soort === 'grafiek' ? graf(a) : '<div class="kk-oud">' + L.grafiekBeeld(a) + '</div>';
     else if (a.soort === 'elftal') h = elftal(a);
+    else if (a.soort === 'rapport') h = rapLijst(a);
+    else if (a.soort === 'analyse') h = anaBalken(a);
+    else if (a.soort === 'clubbeeld') h = beeldCijfers(a);
     else if (a.soort === 'overzicht') h = a.bord ? uitlijst(a.bord) : '';
     else if (a.soort === 'voorspel') h = '<div class="kk-oud">' + L.voorspelBeeld(a) + '</div>';
     else if (a.poules) h = '<div class="kk-oud">' + L.pouleBeeld(a) + '</div>';
@@ -622,6 +669,7 @@
         var g = j.opnieuw ? R('.kk-hint') : null, s = R('.kk-uit'); if (s) s.focus({ preventScroll: true }); if (g || s) (g || s).scrollIntoView({ block: 'center', behavior: K.rustig() ? 'auto' : 'smooth' });
       });
     },
+    kkquiz: function(v){ var q = v.split('|'), vr = quizVragen()[+q[0]], k = document.getElementById('kkQuiz'); if (!vr || !k) return; quiz[X.ronde + '|' + q[0]] = vr.o[+q[1]]; k.outerHTML = quizStuk(); var f = document.querySelectorAll('#kkQuiz fieldset')[+q[0]]; f = f && f.querySelector('.kk-qu'); if (f) f.focus({ preventScroll: true }); },
     kkstem: function(v, b){ b.closest('.kk-poll').querySelectorAll('button').forEach(function(x){ x.disabled = true; }); K.api('/stem', { keuze: +v }).then(function(j){ if (j.fout) K.melding(j.fout); else if (K.liga && j.poll) K.liga.poll = j.poll; if (K.scherm === 'krant'){ tekenKrant(); focus('.kk-slot .kk-poll'); } }); }
   };
   document.addEventListener('click', function(ev){
@@ -646,7 +694,7 @@
   var B = null;
   var PRAAT = { verslag: ['Wat zou jij als clubbaas zeggen in de rust van deze wedstrijd?', 'Wat was volgens jou het belangrijkste moment? Zoek het op in de tekst.'], overzicht: ['Welke uitslag had je niet verwacht, en waarom niet?'], voorbeschouwing: ['Waar let jij op als je een uitslag voorspelt?'], brieven: ['Met wie ben jij het eens? Geef een argument dat nog niet in de brieven staat.'], regel: ['Teken samen een situatie waarin deze regel telt, en een waarin de regel niet telt.', 'Is dit een eerlijke regel? Leg uit waarom.'], gerucht: ['Welke woorden laten zien dat de schrijver het niet zeker weet?'], column: ['Ben je het eens met de schrijver? Waarom wel of niet?'], grafiek: ['Wat zie je in de grafiek dat niet in de tekst staat?'], transfer: ['Zou jij dit voor deze speler betalen? Waarom?'], titel: ['Wie wordt volgens jou kampioen? Gebruik een getal uit de tekst.'], talent: ['Wat is slimmer: een speler kopen of zelf opleiden?'] };
   function praat(a){ var l = PRAAT[a.soort] || ['Wat is het belangrijkste dat je hebt gelezen? Vertel het in één zin.']; return l[K.C.hash(sl(a)) % l.length]; }
-  function verklapt(a){ return /^(verslag|overzicht|cijfers|grafiek|titel|vorm|record|voorspel|beker|gala|cartoon|fotoweek|talent|elftal|svw)$/.test(a.soort) || (a.soort === 'voorbeschouwing') || a.soort === 'column'; }
+  function verklapt(a){ return /^(verslag|overzicht|cijfers|grafiek|titel|vorm|record|voorspel|beker|gala|cartoon|fotoweek|talent|elftal|svw|opvallend|rapport|analyse|clubbeeld)$/.test(a.soort) || (a.soort === 'voorbeschouwing') || a.soort === 'column'; }
   function bord(div){
     if (B) return;
     var w = document.getElementById('kkBord'); if (!w){ w = document.createElement('div'); w.id = 'kkBord'; document.body.appendChild(w); }

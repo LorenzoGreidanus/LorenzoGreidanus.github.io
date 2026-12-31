@@ -110,6 +110,26 @@ klopt(P.zacht({ soort: "x", kop: "A geeft B een lesje", intro: "i", tekst: ["Ond
     if (/reddingen, geen goals|keepers stelen/.test(a.kop)) klopt(!/rustige middag/.test(a.tekst.join(" ")), "beker: 0-0 spreekt zich tegen", t);
   }
   klopt(door > 300, "te weinig bekerzeges in de proef", door); }
+/* (v823) het verhaal van de wedstrijd: elke goal op volgorde en met de goede stand, geen kans die er niet was, en nooit een
+   verzonnen uitspraak van een speler. "node ... verhaal" laat voorbeelden zien */
+{ const begin = {}; let n = 0;
+  for (let z = 0; z < 2500; z++){
+    const i = Math.floor(r() * 7), v = wedstrijd(clubs[i], clubs[i + 1], i, i + 1), A = v.A, B = v.B, goals = v.sim.momenten.filter(x => x.s === "goal"), stand = m => goals.filter(g => g.m < m).reduce((a, g) => g.stand, [0, 0]);
+    goals.forEach(g => { g.sh = kies(["", "", "", "hoek", "vrij", "pen"]); if (g.sh === "pen") g.asNaam = ""; if (r() < 0.1) g.reb = 1; });
+    for (let q = 0; q < 4; q++){ const k = q % 2, m = 1 + Math.floor(r() * 89), x = { s: kies(["redding", "naast"]), k, m, naam: kies(v.sim.elf[k].slice(1)).naam, sh: kies(["", "hoek", "pen"]), groot: r() < 0.5 ? 1 : 0, stand: stand(m) }; if (x.s === "naast" && r() < 0.3) x.extra = kies(["paal", "lat"]); if (x.s === "redding" && r() < 0.2) x.dubbel = 1; v.sim.momenten.push(x); }
+    if (r() < 0.6) v.sim.momenten.push({ s: "tactiek", slot: 1, k: Math.floor(r() * 2), m: 80, tekst: "" });
+    v.sim.momenten.sort((a, b) => a.m - b.m);
+    const a = P.beter([M.schrijfVerslag(A, B, v.sim, {}, z)], { C, ronde: z, recent: [], stijg: [], topper: [], namen: KLOK })[0], t = a.tekst.join(" "), wat = JSON.stringify(goals.map(g => [g.m, g.naam, g.stand])) + " " + t; n++;
+    let plek = 0; goals.slice(0, 8).forEach(g => { const s = g.stand.join("-"), re = new RegExp("(: |\\()" + s + "[.)]"), q = t.slice(plek).search(re); klopt(q >= 0 && t.slice(plek, plek + q).indexOf(g.naam) >= 0, "verhaal: een goal ontbreekt of staat verkeerd", s + " " + wat); plek += Math.max(0, q) + 1; if (g.asNaam) klopt(t.indexOf("pass van " + g.asNaam) >= 0, "verhaal: de pass ontbreekt", wat); });
+    klopt(!/undefined|NaN|null|#|  | ,|\.\.|: \d+-\d+ na/.test(t), "verhaal: rare tekens", t);
+    const q = t.match(/“[^”]*”,? zegt ([^.]*)/); klopt(!q || !NAAM.some(x => q[1].indexOf(x.split(" ").pop()) >= 0), "verhaal: een speler doet een uitspraak", q && q[0]);
+    [...t.matchAll(/raakt ([^.]+?) de (paal|lat)\./g)].forEach(x => klopt(v.sim.momenten.some(y => y.naam === x[1] && y.extra === x[2]), "verhaal: een paal die er niet was", x[0]));
+    [...t.matchAll(/kans(?: van [^.]+?)? op de (gelijkmaker|voorsprong)/g)].forEach(x => { const m = +(t.slice(0, x.index).match(/minuut (\d+)[^]*?$/g) || ["0"]).pop().match(/(\d+)(?!.*minuut \d)/)[1], st = stand(m); if (m) klopt(x[1] === "voorsprong" ? st[0] === st[1] : Math.abs(st[0] - st[1]) === 1, "verhaal: gelijkmaker of voorsprong klopt niet", m + " " + st + " " + wat); });
+    klopt(a.tekst.every(x => x.trim()), "verhaal: lege alinea", t); klopt(t.length < 1900, "verhaal: te lang", t.length + " " + t.slice(0, 200));
+    const b = (a.tekst[0] || "").replace(/minuut \d+|\d+/g, "#").split(" ").slice(0, 3).join(" "); begin[b] = (begin[b] || 0) + 1;
+    if (process.argv[2] === "verhaal" && z < 12) console.log("\n## " + a.kop + "\n" + a.intro + "\n\n" + a.tekst.join("\n\n"));
+  }
+  klopt(Object.keys(begin).length >= 12, "verhaal: te weinig verschillende openingen", JSON.stringify(begin)); }
 /* zes zeges in de vorm: het kunnen er meer zijn, dus geen getal voor de volgende */
 for (let e = 0; e < 4; e++){ const mk = vm => { const i = { plek: { c0: 3, c1: 8 }, punten: { c0: 30, c1: 12 }, vorm: { c0: vm, c1: "vgv" }, scorers: {}, wanneer: "dinsdag 9 maart om 12.00", om: 1 }; return P.beter([M.schrijfVoorbeschouwing(clubs[0], clubs[1], i, e)], { C, ronde: e, recent: [], stijg: [], topper: [] })[0]; };
   const a = mk("wwwwww"), b = mk("vvwwww"); klopt(!/zege nummer/.test(a.kop) && /won de laatste zes wedstrijden/.test(a.intro), "zes zeges op rij", a.kop + " | " + a.intro); klopt(/won vier keer op rij/.test(b.intro), "vier zeges op rij", b.intro); klopt(/bij Wedstrijden/.test(b.tekst.join(" ")), "voorspel bij Wedstrijden", b.tekst.join(" ")); }

@@ -19,7 +19,7 @@ export default { VERSIE: 10, NIEUWST: 11, OUDSTE: 4, MOETEMPO: { rustig: 0.85, n
   return { MO: { score, schoten: [9, 9], opDoel: score.slice(), xg: [1, 1], eindFit: inv.elf.map(l => l.map(() => 50)) }, momenten: moms, bezit: [50, 50], verlengd: false }; } };`;
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n){ if (s === "cloudflare:workers") return { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true };
   if (/clubbaas-motor\\.js$/.test(s)) return { url: ${JSON.stringify("data:text/javascript," + encodeURIComponent(NEP))}, shortCircuit: true }; return n(s, c); }`), import.meta.url);
-const C = createRequire(import.meta.url)("../leermiddelen/clubbaas-data.js"), S = await import("./clubbaas.js"), E = await import("./clubbaas-elfjaar.js"), nl = C.lokaal;
+const C = createRequire(import.meta.url)("../leermiddelen/clubbaas-data.js"), S = await import("./clubbaas.js"), E = await import("./clubbaas-elfjaar.js"), { schrijfElfjaar } = await import("./clubbaas-rubrieken.js"), nl = C.lokaal;
 const klok = t => new Date(t + C.verschil(t)).toISOString().slice(0, 16).replace("T", " ");
 const logboek = []; console.error = (...a) => { logboek.push(a.join(" ").slice(0, 300)); }; console.warn = (...a) => { if (/mislukt|elftal/.test(a.join(" "))) logboek.push(a.join(" ").slice(0, 300)); };
 const VR = E.VRAGEN.map(v => v[0]), rolV = Object.fromEntries(E.VRAGEN);
@@ -151,7 +151,9 @@ async function geheim(id, waar){
   Object.values(naamVan).forEach(nm => klopt(!t.includes(nm), "een clubnaam voor de onthulling", waar + " " + nm)); klopt(!/stemm|gestemd|win|uitslag|club/i.test(t.replace(/"fase":"stemmen"|"niet":"[^"]*"|"naam":"[^"]*"/g, "")), "iets geheims in het antwoord", waar + " " + t.slice(0, 200));
   const l = await vraagAan(id, "/?licht=1"); alleen((l.liga || {}).elfjaar, "kort", waar); klopt(!(l.club || {}).elfjaar && !JSON.stringify((l.club || {}).spelers || []).includes('"ej"'), "een teken voor de onthulling", waar);
   for (const s of [undefined, "", "abcdefghjkmn"]){ const r = await ruw(id, "/elfshow", { sleutel: s }); klopt((r.s === 403 || r.s === 409) && Object.keys(r.j).every(k => k === "fout" || k === "mis"), "de show zonder sleutel", waar + " " + r.s + " " + Object.keys(r.j)); }
-  for (const pad of ["/bord?div=1", "/krantnu?div=1", "/updates"]){ const b = await vraagAan(id, pad), q = JSON.stringify(b); klopt(!/elftal van het jaar/i.test(q.replace(/"updates":\{.*?\}/g, "")) && !("elfjaar" in b), "het elftal in een ander antwoord", waar + " " + pad); }
+  for (const pad of ["/bord?div=1", "/krantnu?div=1", "/updates"]){ const b = await vraagAan(id, pad), oproep = schrijfElfjaar("open"), eigen = x => x && x.soort === "moment" && Object.keys(x).every(k => k in oproep || ["ronde", "dag", "t", "id"].includes(k)) && Object.keys(oproep).every(k => JSON.stringify(x[k]) === JSON.stringify(oproep[k])), q = JSON.stringify(b, (k, v) => Array.isArray(v) ? v.filter(x => !eigen(x)) : v);
+    /* alleen de vaste oproep om te stemmen mag in de krant staan (v826), woord voor woord en zonder extra velden */
+    (JSON.stringify(b).match(/"soort":"moment"[^}]*/g) || []).forEach(m => klopt(!Object.values(naamVan).some(nm => m.includes(nm)), "een clubnaam in de oproep", waar)); klopt(!/elftal van het jaar/i.test(q.replace(/"updates":\{.*?\}/g, "")) && !("elfjaar" in b), "het elftal in een ander antwoord", waar + " " + pad); }
   return j;
 }
 

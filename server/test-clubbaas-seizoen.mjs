@@ -95,7 +95,7 @@ var C = createRequire(pathToFileURL(SERVER))("../leermiddelen/clubbaas-data.js")
 const S = await import(pathToFileURL(SERVER).href), R = C.REGELS;
 if (S.GEHEUGEN){ S.GEHEUGEN.aan = waarde("--geheugen", "") !== "uit"; S.GEHEUGEN.controle = waarde("--geheugen", "") !== "vlug"; }
 /* met --zonderwed (de Kerstbeker met de oude code) telt de tekst van de openingskrant niet mee: die is in februari 2027 bewust veranderd */
-const OPENING = process.argv.includes("--zonderwed") ? (k, v) => v && v.soort === "opening" ? { soort: v.soort } : v : null;
+const OPENING = process.argv.includes("--zonderwed") ? (k, v) => k === "krant" && Array.isArray(v) ? v.map(a => a.soort + a.ronde) : v && v.soort === "opening" ? { soort: v.soort } : v : null;   /* de zinnen in de krant mogen veranderen (v823), welke artikelen er staan niet */
 const AFDRUK = waarde("--afdruk", ""), regels = [], ZONDERWED = process.argv.includes("--zonderwed") ? /(?<="seizoen":\d+),"wed":\{[^{}]*\}/g : /(?!)/;
 
 /* ---------- opslag en objecten, zoals Cloudflare ze geeft ---------- */
@@ -605,7 +605,7 @@ console.log("gespeeld: " + Object.keys(gedaan).map(k => k + " " + gedaan[k]).joi
 console.log("leerlingen: " + Object.keys(deed).sort().map(k => k + " " + deed[k]).join(", "));
 console.log("opslag: " + Object.keys(per).sort((a, b) => per[b].b - per[a].b).slice(0, 9).map(k => k + " " + per[k].n + "x " + Math.round(per[k].b / 1024) + " kB (grootste " + Math.round(per[k].max / 1024) + ")").join(", "));
 /* vul1 (v807) is alleen een vinkje dat de extra rondes een keer bekeken zijn: dat hoort bij een vergelijking met een oudere versie niet mee te tellen */
-if (AFDRUK) writeFileSync(AFDRUK, regels.concat([...opslag.liga.m].filter(([k]) => /^(liga|snap|uit|res|bres|eig|krant|trf)/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => "opslag " + k + " " + createHash("md5").update(JSON.stringify(k === "liga" ? Object.assign({}, v, { vul1: undefined }) : v)).digest("hex"))).join("\n"));
+if (AFDRUK) writeFileSync(AFDRUK, regels.concat([...opslag.liga.m].filter(([k]) => /^(liga|snap|uit|res|bres|eig|krant|trf)/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => "opslag " + k + " " + createHash("md5").update(JSON.stringify(k === "liga" ? Object.assign({}, v, { vul1: undefined }) : OPENING && /^krant:/.test(k) ? OPENING("krant", v) : v)).digest("hex"))).join("\n"));
 /* (snel 8) het verloop na een ronde leest geen hele wedstrijden meer, en is gelijk aan het verloop dat uit de wedstrijden komt */
 if (S.Clubbaas.prototype.wieVan && LG().dagen.length){
   const st = opslag.liga, g = st.get, L = object("liga"); await L.laadLiga(); let k = 0; st.get = async x => { k += [].concat(x).filter(y => y.startsWith("wed:")).length; return g(x); };

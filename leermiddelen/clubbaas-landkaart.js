@@ -73,9 +73,10 @@
 
   function open(van, begin){
     if (document.getElementById('cbLandkaart')) return;
-    var d = document.createElement('dialog'), clubs = null, mis = false, stand = begin === 'kies' ? 'kies' : 'kijk', div = 0, keus = mijnPlek(), gekozen = [], bezig = false, breedte = 0, zoom = 1, nieuw = true, geland = false, sleep = null;
+    var d = document.createElement('dialog'), clubs = null, mis = false, stand = begin === 'kies' ? 'kies' : 'kijk', div = 0, keus = mijnPlek(), gekozen = [], bezig = false, breedte = 0, zoom = 1, nieuw = true, geland = false, sleep = null, info = {}, rit = null, rijdt = !stil();
+    try { if (localStorage.getItem('cbBussen') === '0') rijdt = false; } catch (e){}
     d.id = 'cbLandkaart'; d.className = 'lk'; d.setAttribute('aria-labelledby', 'lkKop');
-    d.innerHTML = '<div class="lk-balk"><h2 id="lkKop" tabindex="-1"></h2><button type="button" class="cb-knop cb-rand cb-smal" data-lkdicht>Sluiten</button></div><div class="lk-vak"><div class="lk-raam"><div class="lk-rol" id="lkRol"><div class="lk-kaart" id="lkKaart"><div class="lk-grond"></div><div class="lk-laag"></div></div></div><div class="lk-zoom" role="group" aria-label="Zoomen"><button type="button" data-lkzoom="1" aria-label="Dichterbij">+</button><button type="button" data-lkzoom="-1" aria-label="Verder weg">&minus;</button><button type="button" class="lk-heel" data-lkheel aria-label="Heel Nederland" hidden>Alles</button></div></div><div class="lk-zij" id="lkZij"></div></div>' +
+    d.innerHTML = '<div class="lk-balk"><h2 id="lkKop" tabindex="-1"></h2><button type="button" class="cb-knop cb-rand cb-smal" data-lkdicht>Sluiten</button></div><div class="lk-vak"><div class="lk-raam"><div class="lk-rol" id="lkRol"><div class="lk-kaart" id="lkKaart"><div class="lk-grond"></div><div class="lk-laag"></div></div></div><div class="lk-zoom" role="group" aria-label="Zoomen"><button type="button" data-lkzoom="1" aria-label="Dichterbij">+</button><button type="button" data-lkzoom="-1" aria-label="Verder weg">&minus;</button><button type="button" class="lk-heel" data-lkheel aria-label="Heel Nederland" hidden>Alles</button></div><button type="button" class="lk-busknop" data-lkbus hidden></button></div><div class="lk-zij" id="lkZij"></div></div>' +
       '<p class="lk-bron">Kaart: CBS, provinciegrenzen 2024 via PDOK (CC BY 4.0), vereenvoudigd.</p>';
     var kaart = d.querySelector('#lkKaart'), rol = d.querySelector('#lkRol'), zij = d.querySelector('#lkZij'), kop = d.querySelector('#lkKop'), laag = d.querySelector('.lk-laag'), eigen = null;
     /* de grond is zwaar en verandert bijna nooit. Alleen de laag erboven wordt bij elke klik opnieuw getekend */
@@ -95,13 +96,33 @@
       kaart.animate([{ transformOrigin: '0 0', transform: 'translate(' + (r0.left - r1.left) + 'px,' + (r0.top - r1.top) + 'px) scale(' + f + ')' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
     /* de spelersbus in jouw kleuren rijdt naar de gekozen club, met het aantal kilometers erbij. f: zo blijft alles even groot bij elke zoom */
-    function reis(ik, doel){
-      var f = NL.breed / breedte, dx = doel.x - ik.x, dy = doel.y - ik.y, ver = Math.sqrt(dx * dx + dy * dy), bocht = Math.min(70, ver * .22) * (dx < 0 ? 1 : -1), qx = (ik.x + doel.x) / 2 - dy / (ver || 1) * bocht, qy = (ik.y + doel.y) / 2 + dx / (ver || 1) * bocht;
-      var weg = 'M' + ik.x + ' ' + ik.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + doel.x + ' ' + doel.y, mx = (ik.x + doel.x) / 4 + qx / 2, my = (ik.y + doel.y) / 4 + qy / 2, km = P.km(ik, doel) + ' km', b = km.length * 8.5 + 16;
+    function busje(c, f, links){
+      return '<g transform="scale(' + (links ? -f : f).toFixed(3) + ' ' + f.toFixed(3) + ')"><path d="M-15-12H11Q15-12 15-7V3H-15Z" fill="' + esc(c.k1 || '#F26749') + '" stroke="#fff" stroke-width="1.500"/><path d="M-12-9H-6V-4H-12ZM-4-9H2V-4H-4ZM4-9H10L12-4H4Z" fill="#DCE9FF"/><path d="M-15 0H15" stroke="' + esc(c.k2 || '#EA9836') + '" stroke-width="2"/><circle cx="-8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/><circle cx="8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/></g>';
+    }
+    function boog(a, b){
+      var dx = b.x - a.x, dy = b.y - a.y, ver = Math.sqrt(dx * dx + dy * dy), bocht = Math.min(70, ver * .22) * (dx < 0 ? 1 : -1), qx = (a.x + b.x) / 2 - dy / (ver || 1) * bocht, qy = (a.y + b.y) / 2 + dx / (ver || 1) * bocht;
+      return { ver: ver, links: dx < 0, weg: 'M' + a.x + ' ' + a.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + b.x + ' ' + b.y, mx: (a.x + b.x) / 4 + qx / 2, my: (a.y + b.y) / 4 + qy / 2 };
+    }
+    /* de wedstrijden van de volgende speelronde, die van jou voorop. Wie een divisie kiest, ziet alleen die bussen */
+    function ritten(){
+      if (!clubs) return [];
+      return (info.ritten || []).map(function(w, i){ return { i: i, t: clubs[w[0]], u: clubs[w[1]] }; }).filter(function(w){ return w.t && w.u && P.plek(w.t.plaats) && P.plek(w.u.plaats) && (!div || w.t.div === div || w.t.jij || w.u.jij); })
+        .sort(function(a, b){ return (b.t.jij || b.u.jij ? 1 : 0) - (a.t.jij || a.u.jij ? 1 : 0) || a.t.div - b.t.div || a.i - b.i; });
+    }
+    /* alle spelersbussen: elke uitclub rijdt naar het stadion van de thuisclub, wacht daar even en begint opnieuw. Verder weg duurt langer */
+    function verkeer(){
+      var f = NL.breed / breedte;
+      return ritten().map(function(w, n){
+        var a = P.plek(w.u.plaats), b = P.plek(w.t.plaats), g = boog(a, b), jij = w.t.jij || w.u.jij, duur = (6 + P.km(a, b) / 22).toFixed(1), af = (n * 1.7 % duur).toFixed(1); if (!g.ver) return '';
+        return '<g class="lk-bus' + (jij ? ' lk-mijn' : '') + '" data-lkrit="' + w.i + '"' + (rijdt ? '' : ' transform="translate(' + g.mx.toFixed(1) + ' ' + g.my.toFixed(1) + ')"') + '><title>' + esc(w.u.naam) + ' rijdt naar ' + esc(w.t.naam) + '</title><circle r="' + (20 * f).toFixed(1) + '" fill="transparent"/>' + busje(w.u, f * (jij ? 1 : .74), g.links) +
+          (rijdt ? '<animateMotion dur="' + duur + 's" begin="-' + af + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;.8;1" keyPoints="0;1;1" keySplines=".35 0 .5 1;0 0 1 1" path="' + g.weg + '"/><animate attributeName="opacity" dur="' + duur + 's" begin="-' + af + 's" repeatCount="indefinite" keyTimes="0;.06;.84;.92;1" values="0;1;1;0;0"/>' : '') + '</g>';
+      }).join('');
+    }
+    function reis(ik, doel, club){
+      var f = NL.breed / breedte, g = boog(ik, doel), weg = g.weg, mx = g.mx, my = g.my, ver = g.ver, km = P.km(ik, doel) + ' km', b = km.length * 8.5 + 16, bus = busje(club, f, g.links);
       if (!ver) return null;
-      var bus = '<g transform="scale(' + (dx < 0 ? -f : f).toFixed(3) + ' ' + f.toFixed(3) + ')"><path d="M-15-12H11Q15-12 15-7V3H-15Z" fill="' + esc(K.club.k1 || '#F26749') + '" stroke="#fff" stroke-width="1.500"/><path d="M-12-9H-6V-4H-12ZM-4-9H2V-4H-4ZM4-9H10L12-4H4Z" fill="#DCE9FF"/><path d="M-15 0H15" stroke="' + esc(K.club.k2 || '#EA9836') + '" stroke-width="2"/><circle cx="-8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/><circle cx="8" cy="4" r="3.200" fill="#14224C" stroke="#fff"/></g>';
       /* bij buren past er geen bus tussen de stadions */
-      return { weg: '<path class="lk-weg" d="' + weg + '" stroke-width="' + (6 * f).toFixed(1) + '"/><path class="lk-lijn" d="' + weg + '" stroke-width="' + (2.5 * f).toFixed(1) + '" stroke-dasharray="' + (6 * f).toFixed(1) + ' ' + (6 * f).toFixed(1) + '"/>' + '', bus: ver / f < 90 ? '' :
+      return { weg: '<path class="lk-weg" d="' + weg + '" stroke-width="' + (6 * f).toFixed(1) + '"/><path class="lk-lijn" d="' + weg + '" stroke-width="' + (2.5 * f).toFixed(1) + '" stroke-dasharray="' + (6 * f).toFixed(1) + ' ' + (6 * f).toFixed(1) + '"/>', bus: ver / f < 90 ? '' :
         '<g' + (stil() ? ' transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ')"' : '') + '>' + bus + '<g transform="translate(0 ' + (-28 * f).toFixed(1) + ') scale(' + f.toFixed(3) + ')"><rect class="lk-km" x="' + -b / 2 + '" y="-11" width="' + b + '" height="22" rx="11"/><text class="lk-kmt" y="4.500">' + km + '</text></g>' +
         (stil() ? '' : '<animateMotion dur="1.100s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keyPoints="0;.5" keySplines=".3 0 .2 1" path="' + weg + '"/>') + '</g>' };
     }
@@ -109,22 +130,23 @@
       var ik = mijnPlek(), h = null;
       tekenGrond();
       if (stand === 'kies'){
-        kaart.className = 'lk-kaart lk-kiest';
+        kaart.className = 'lk-kaart lk-kiest'; d.querySelector('[data-lkbus]').hidden = true;
         laag.innerHTML = '<svg' + MAAT + '><g class="lk-stip">' + P.lijst.map(function(p){ return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (keus === p ? 0 : 5) + '"/>'; }).join('') + '</g></svg>' +
           (keus ? '<span class="lk-pin lk-jij lk-nieuw lk-valt" style="' + pct(keus) + '">' + samen(K.club, 54) + '<em>' + esc(keus.naam) + '</em></span>' : '');
         return;
       }
       breedte = kaart.clientWidth || 340;
       var doel = gekozen.length === 1 && !gekozen[0].jij ? P.plek(gekozen[0].plaats) : null, op = nieuw && clubs, namen = zoom >= 1.5;
-      kaart.className = 'lk-kaart' + (op ? ' lk-begin' : '') + (namen ? ' lk-metnaam' : '') + (doel ? ' lk-reis' : '');
-      if (ik && doel) h = reis(ik, doel);
+      kaart.className = 'lk-kaart' + (op ? ' lk-begin' : '') + (namen ? ' lk-metnaam' : '') + (doel || rit ? ' lk-reis' : '');
+      if (rit) h = reis(P.plek(rit.u.plaats), P.plek(rit.t.plaats), rit.u); else if (ik && doel) h = reis(ik, doel, K.club);
+      var vk = doel || rit ? '' : verkeer(), bk = d.querySelector('[data-lkbus]'); bk.hidden = !ritten().length || stil(); bk.textContent = rijdt ? 'Bussen stil' : 'Bussen rijden';
       laag.innerHTML = '<svg' + MAAT + '>' + (h ? h.weg : '') + '</svg>' + groepen(zien(), breedte, namen ? 66 : 44, namen ? 60 : 42).sort(function(a, b){ return a.p.y - b.p.y; }).map(function(g, i){
-        var n = g.clubs.length, jij = g.clubs.some(function(c){ return c.jij; }), aan = gekozen.length && g.clubs.indexOf(gekozen[0]) >= 0, voor = aan && doel ? gekozen[0] : g.clubs[0];
+        var n = g.clubs.length, jij = g.clubs.some(function(c){ return c.jij; }), aan = rit ? g.clubs.indexOf(rit.t) >= 0 || g.clubs.indexOf(rit.u) >= 0 : gekozen.length && g.clubs.indexOf(gekozen[0]) >= 0, voor = rit && aan ? (g.clubs.indexOf(rit.t) >= 0 ? rit.t : rit.u) : aan && doel ? gekozen[0] : g.clubs[0];
         var naam = n > 1 ? n + ' clubs in de buurt van ' + g.p.naam + ': ' + g.clubs.map(function(c){ return c.naam; }).join(', ') : g.clubs[0].naam + ', ' + g.p.naam;
         return '<button type="button" class="lk-pin' + (jij ? ' lk-jij' : '') + (jij && geland ? ' lk-valt' : '') + '" style="' + pct(g.p) + (op ? ';--i:' + i : '') + '" data-lkclubs="' + g.clubs.map(function(c){ return clubs.indexOf(c); }).join() + '" aria-pressed="' + !!aan + '" aria-label="' + esc(naam) + '">' + samen(voor, 48) + (n > 1 ? '<i>' + n + '</i>' : '') + '<em>' + esc(g.p.naam) + '</em></button>';
-      }).join('') + (h && h.bus ? '<svg class="lk-busvak"' + MAAT + '>' + h.bus + '</svg>' : '');
+      }).join('') + (h && h.bus ? '<svg class="lk-busvak"' + MAAT + '>' + h.bus + '</svg>' : vk ? '<svg class="lk-busvak"' + MAAT + '>' + vk + '</svg>' : '');
       if (clubs) nieuw = geland = false;
-      var am = laag.querySelector('animateMotion'); if (am && am.beginElement) am.beginElement();
+      var am = h && laag.querySelector('animateMotion'); if (am && am.beginElement) am.beginElement();
     }
     function rij(c, i, alle){
       var een = alle.length === 1, naam = c.stadionNaam || 'Stadion van ' + c.naam, p = P.plek(c.plaats), ik = mijnPlek(), km = ik && !c.jij ? P.km(ik, p) : null, tg = K.liga && K.liga.tegen;
@@ -153,6 +175,25 @@
       groot = z.slice().sort(function(a, b){ return b.stadion - a.stadion; }); if (groot.length > 2 && groot[0].stadion > groot[1].stadion) h += kort(groot[0], 'Grootste stadion');
       return h + '</div>';
     }
+    /* de bussen van de volgende speelronde als lijst: ook te kiezen met het toetsenbord, want een rijdende bus is lastig te raken */
+    function wanneer(){
+      var C = K.C, dag = C.dagVan(info.om), x = new Date(dag + 'T12:00:00Z');
+      return dag === C.dagVan(K.nu ? K.nu() : Date.now()) ? 'Vandaag om 12.00 uur' : ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'][x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][x.getUTCMonth()] + ' om 12.00 uur';
+    }
+    function ritKnop(w){
+      return '<button type="button" class="lk-tip lk-rit" data-lkrit="' + w.i + '">' + logo(w.u, 30) + '<span><small>' + (w.t.jij ? 'Komt naar jou toe' : w.u.jij ? 'Jouw bus' : 'Rijdt naar') + '</small><b>' + (w.t.jij ? esc(w.u.naam) : w.u.jij ? 'Naar ' + esc(w.t.naam) : esc(w.t.naam)) + '</b></span><span class="lk-ver">' + P.km(P.plek(w.u.plaats), P.plek(w.t.plaats)) + ' km</span></button>';
+    }
+    function bussen(){
+      var l = ritten(), mijn = { jij: 'Zet je club op de kaart, dan rijdt jouw bus mee.', ander: 'Jouw bus rijdt nu niet. Je tegenstander koos nog geen plaats.', computer: 'Jouw bus rijdt nu niet. Je speelt tegen een computerclub.' }[info.mijn] || '';
+      if (!info.om || (!l.length && !mijn)) return '';
+      return '<h3 class="lk-kopje">Spelersbussen</h3><p class="lk-tel">' + (l.length ? wanneer() + ' is de volgende speelronde. ' + (l.length === 1 ? 'Deze bus is' : 'Deze bussen zijn') + ' onderweg.' : '') + (mijn ? (l.length ? ' ' : '') + mijn : '') + '</p>' +
+        (l.length ? '<div class="lk-tips">' + l.slice(0, 4).map(ritKnop).join('') + '</div>' + (l.length > 4 ? '<details class="lk-meer"><summary>Nog ' + (l.length - 4) + (l.length === 5 ? ' bus' : ' bussen') + '</summary><div class="lk-tips">' + l.slice(4).map(ritKnop).join('') + '</div></details>' : '') : '') +
+        (info.zonder && info.mijn !== 'jij' ? '<p class="cb-klein">' + (info.zonder === 1 ? 'Eén wedstrijd zie' : info.zonder + ' wedstrijden zie') + ' je hier niet, want daar koos een club nog geen plaats.</p>' : '');
+    }
+    function ritUit(){
+      var km = P.km(P.plek(rit.u.plaats), P.plek(rit.t.plaats));
+      return '<p class="lk-tel"><b>' + esc(rit.u.naam) + '</b> rijdt ' + km + ' kilometer naar <b>' + esc(rit.t.naam) + '</b>. ' + wanneer() + ' begint de wedstrijd.</p><div class="lk-tips">' + kort(rit.u, 'Uitclub') + kort(rit.t, 'Thuisclub') + '</div>';
+    }
     function tekenZij(){
       if (stand === 'kies'){
         kop.textContent = 'Kies een plaats voor je club';
@@ -169,7 +210,7 @@
       if (!clubs){ zij.innerHTML = mis ? '<p>De kaart laden lukte niet.</p><button type="button" class="cb-knop cb-blauw" id="lkOpnieuw">Probeer opnieuw</button>' : '<p role="status">De clubs worden opgehaald...</p>'; return; }
       var divs = [], z = zien(), ik = mijnPlek(); clubs.forEach(function(c){ if (divs.indexOf(c.div) < 0) divs.push(c.div); }); divs.sort(function(a, b){ return a - b; });
       zij.innerHTML = (divs.length > 1 ? '<label class="cb-veld"><span>Welke clubs</span><select id="lkDiv"><option value="0">Alle divisies</option>' + divs.map(function(n){ return '<option value="' + n + '"' + (n === div ? ' selected' : '') + '>' + esc(K.C.divNaam(n)) + '</option>'; }).join('') + '</select></label>' : '') +
-        '<div id="lkInfo" aria-live="polite">' + (gekozen.length ? '<button type="button" class="cb-link lk-terug" data-lkterug>Terug naar het overzicht</button><ul class="lk-lijst">' + gekozen.map(rij).join('') + '</ul>' : overzicht(z)) + '</div>' +
+        '<div id="lkInfo" aria-live="polite">' + (rit ? '<button type="button" class="cb-link lk-terug" data-lkterug>Terug naar het overzicht</button>' + ritUit() : gekozen.length ? '<button type="button" class="cb-link lk-terug" data-lkterug>Terug naar het overzicht</button><ul class="lk-lijst">' + gekozen.map(rij).join('') + '</ul>' : overzicht(z) + bussen()) + '</div>' +
         '<button type="button" class="cb-knop ' + (ik ? 'cb-rand' : 'cb-blauw') + '" data-lkstand="kies">' + (ik ? 'Verander mijn plaats' : 'Zet mijn club op de kaart') + '</button>';
     }
     function keusTekst(){
@@ -181,14 +222,14 @@
     function kies(p){ keus = p; d.querySelector('#lkPlaats').value = p ? p.id : ''; keusTekst(); tekenKaart(); }
     function haal(){
       mis = false; tekenZij();
-      K.api('/landkaart').then(function(j){ if (j && Array.isArray(j.clubs)) clubs = j.clubs; else mis = true; }, function(){ mis = true; }).then(function(){ if (d.isConnected && stand === 'kijk') teken(); });
+      K.api('/landkaart').then(function(j){ if (j && Array.isArray(j.clubs)) { clubs = j.clubs; info = j; } else mis = true; }, function(){ mis = true; }).then(function(){ if (d.isConnected && stand === 'kijk') teken(); });
     }
     function bewaar(id){
       if (bezig) return; bezig = true; keusTekst();
       var fout = function(t){ var f = d.querySelector('#lkFout'); if (f){ f.textContent = t; f.hidden = false; } };
       K.api('/plaats', { plaats: id }).then(function(j){
         bezig = false; if (!j || !j.club){ if (stand === 'kies') keusTekst(); return fout((j && j.fout ? j.fout.charAt(0).toUpperCase() + j.fout.slice(1) : 'Opslaan lukte niet. Probeer het nog eens') + '.'); }
-        K.club = j.club; keus = mijnPlek(); stand = 'kijk'; geland = !!id; gekozen = []; clubs = null; teken(); haal(); kop.focus({ preventScroll: true });
+        K.club = j.club; keus = mijnPlek(); stand = 'kijk'; geland = !!id; gekozen = []; rit = null; clubs = null; teken(); haal(); kop.focus({ preventScroll: true });
         K.melding(id ? 'Je club staat nu op de kaart bij ' + keus.naam + '.' : 'Je club staat niet meer op de kaart.');
         var m = document.getElementById('cbKaartMini'); if (m) mini(m);
         [].forEach.call(document.querySelectorAll('[data-lkplaats]'), function(e){ e.textContent = tekst(); });
@@ -196,12 +237,17 @@
     }
     /* een groep clubs: vlieg erheen, dan staan ze los van elkaar. Een club buiten beeld: schuif erheen */
     function toon(lijst){
-      gekozen = lijst; tekenZij(); var p = P.plek(lijst[0].plaats), ik = mijnPlek();
+      gekozen = lijst; rit = null; tekenZij(); var p = P.plek(lijst[0].plaats), ik = mijnPlek();
       if (lijst.length > 1 && zoom < 2.5 && groepen(lijst, rol.clientWidth * 2.5, 66, 60).length > 1) return zetZoom(2.5, { x: lijst.reduce(function(a, c){ return a + P.plek(c.plaats).x; }, 0) / lijst.length, y: lijst.reduce(function(a, c){ return a + P.plek(c.plaats).y; }, 0) / lijst.length });
       if (lijst.length === 1 && zoom > 1 && ik && !lijst[0].jij){   /* de hele busreis in beeld */
         var br = Math.abs(p.x - ik.x) / NL.breed + .25, ho = Math.abs(p.y - ik.y) / HOOG + .25; return zetZoom(Math.min(zoom, 1 / br, 1 / ho), { x: (p.x + ik.x) / 2, y: (p.y + ik.y) / 2 });
       }
       if (zoom > 1) zetZoom(zoom, p); else tekenKaart();
+    }
+    function toonRit(i){
+      rit = ritten().filter(function(w){ return w.i === i; })[0] || null; gekozen = []; tekenZij(); if (!rit) return tekenKaart();
+      var a = P.plek(rit.u.plaats), b = P.plek(rit.t.plaats), z = zoom === 1 ? 1 : Math.min(zoom, 1 / (Math.abs(a.x - b.x) / NL.breed + .25), 1 / (Math.abs(a.y - b.y) / HOOG + .25));
+      if (zoom > 1) zetZoom(z, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); else tekenKaart();
     }
     /* slepen met de muis. Een vinger schuift het venster zelf al */
     rol.addEventListener('pointerdown', function(e){ sleep = e.pointerType === 'mouse' && e.button === 0 && zoom > 1 ? { x: e.clientX, y: e.clientY, l: rol.scrollLeft, t: rol.scrollTop, ver: false } : null; });
@@ -223,11 +269,13 @@
       if (t === d || t.closest('[data-lkdicht]')) return d.close();
       if (z) return zetZoom(zoom + +z.getAttribute('data-lkzoom') * .5, zoom === 1 ? (stand === 'kies' ? keus : gekozen.length ? P.plek(gekozen[0].plaats) : mijnPlek()) : null);
       if (t.closest('[data-lkheel]')){ zetZoom(1); return d.querySelector('[data-lkzoom="1"]').focus({ preventScroll: true }); }
-      if (t.closest('[data-lkterug]')){ gekozen = []; teken(); return kop.focus({ preventScroll: true }); }
+      if (t.closest('[data-lkbus]')){ rijdt = !rijdt; try { localStorage.setItem('cbBussen', rijdt ? '1' : '0'); } catch (x){} return tekenKaart(); }
+      if (t.closest('[data-lkrit]')){ toonRit(+t.closest('[data-lkrit]').getAttribute('data-lkrit')); d.scrollTop = 0; return kop.focus({ preventScroll: true }); }
+      if (t.closest('[data-lkterug]')){ gekozen = []; rit = null; teken(); return kop.focus({ preventScroll: true }); }
       if (ga){ toon([clubs[+ga.getAttribute('data-lkga')]]); d.scrollTop = 0; return kop.focus({ preventScroll: true }); }
       if (d3){ var c3 = gekozen[+d3.getAttribute('data-lk3d')]; if (c3) K.later(function(X){ X.stadion3d(c3, d3); }); return; }
       if (b){ var w = b.getAttribute('data-lkclubs'); toon(w.split(',').map(function(i){ return clubs[+i]; })); var n = d.querySelector('[data-lkclubs="' + w + '"]') || d.querySelector('.lk-pin[aria-pressed=true]'); if (n) n.focus({ preventScroll: true }); return; }
-      if (s){ stand = s.getAttribute('data-lkstand'); keus = mijnPlek(); teken(); d.scrollTop = 0; kop.focus({ preventScroll: true }); if (stand === 'kijk' && !clubs) haal(); return; }
+      if (s){ rit = null; stand = s.getAttribute('data-lkstand'); keus = mijnPlek(); teken(); d.scrollTop = 0; kop.focus({ preventScroll: true }); if (stand === 'kijk' && !clubs) haal(); return; }
       if (t.id === 'lkBewaar' && keus) return bewaar(keus.id);
       if (t.id === 'lkWeg') return bewaar('');
       if (t.id === 'lkOpnieuw') return haal();
@@ -235,7 +283,7 @@
     });
     d.addEventListener('change', function(e){
       if (e.target.id === 'lkPlaats') kies(P.plek(e.target.value));
-      if (e.target.id === 'lkDiv'){ div = +e.target.value; gekozen = []; teken(); d.querySelector('#lkDiv').focus({ preventScroll: true }); }
+      if (e.target.id === 'lkDiv'){ div = +e.target.value; gekozen = []; rit = null; teken(); d.querySelector('#lkDiv').focus({ preventScroll: true }); }
     });
     function maat(){ if (stand === 'kijk' && clubs && Math.abs(kaart.clientWidth - breedte) > 8) tekenKaart(); }
     window.addEventListener('resize', maat);

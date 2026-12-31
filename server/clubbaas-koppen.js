@@ -9,6 +9,7 @@
    toeschouwers, schoten en balbezit staan in a.cij (het blokje In cijfers), niet in de inleiding; over een verliezer
    staat er niets lelijks. a.kv is de gebruikte vorm (soort, regel en variant), a.kn de sterkte van het nieuws (laag = sterk).
    ============================================================================ */
+import { verhaal, rondeTekst, vooruitTekst } from "./clubbaas-verhaal.js";
 const TW = ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf", "dertien", "veertien", "vijftien", "zestien", "zeventien", "achttien", "negentien", "twintig"];
 export const MAXKOP = 60;
 export function tw(n){ return TW[n] || String(n); }
@@ -71,8 +72,8 @@ function verslagKop(d, st, o){
       { intro: "Na " + a.m + " minuten leek het klaar. " + (b ? "De beslissing viel in minuut " + b.m + ", van " + b.naam + ". " : "") + met });
   }
   if (W && b && b.m >= 85) return Object.assign(k(3, [b.naam + " beslist het in minuut " + b.m, b.naam + " wacht tot minuut " + b.m + " en scoort dan", "Minuut " + b.m + ": " + (b.stand[d.wk] - 1 === b.stand[1 - d.wk] ? W + " wint alsnog" : "de beslissing voor " + W)]), { intro: "Het bleef heel lang spannend. " + (o.beker ? "Het werd " + d.s + " voor " + W + "." : "Met " + d.s + " gaan de punten naar " + W + ".") });
-  if (d.stunt) return Object.assign(k(4, ["Nummer " + d.stunt[0] + " verslaat nummer " + d.stunt[1], W + " verrast de nummer " + d.stunt[1], "Verrassing: " + W + " wint van " + L]), { intro: (b ? "Goal van " + b.naam + " in minuut " + b.m + ", en " : "") + met });
-  if (d.verras && W) return Object.assign(k(13, [W + " verrast " + L, "Verrassing: " + W + " wint van " + L]), { intro: (b ? "Goal van " + b.naam + " in minuut " + b.m + ", en " : "") + met });
+  if (d.stunt) return Object.assign(k(4, ["Nummer " + d.stunt[0] + " verslaat nummer " + d.stunt[1], W + " verrast de nummer " + d.stunt[1], "Verrassing: " + W + " wint van " + L]), { intro: (b ? b.naam + " scoorde in minuut " + b.m + ". " : "") + met });
+  if (d.verras && W) return Object.assign(k(13, [W + " verrast " + L, "Verrassing: " + W + " wint van " + L]), { intro: (b ? b.naam + " scoorde in minuut " + b.m + ". " : "") + met });
   if (d.gelijkLaat){
     const g = d.gelijkLaat, c = [d.A, d.B][g.k], v = [d.A, d.B][1 - g.k];
     return Object.assign(k(5, [g.naam + " redt een punt voor " + c, "Minuut " + g.m + ": " + g.naam + " maakt gelijk", c + " pakt een punt in minuut " + g.m]), { intro: v + " was er bijna. Toen viel er toch nog een goal, en werd het " + d.s + "." });
@@ -106,10 +107,21 @@ function nulNul(a, d){
   if (d.goals.length) return;
   a.tekst = a.tekst.map(t => (d.red >= DRUK ? t.replace("Beide keepers hadden een rustige middag.", "Kansen waren er wel, maar de keepers stonden hun mannetje.") : t.replace("Kansen waren er wel, maar de keepers stonden hun mannetje.", "Beide keepers hadden een rustige middag.")).replace(/ schoot (\d+) keer, (.+) (\d+) keer\.$/, " kwam $1 keer tot een schot, $2 $3 keer."));
 }
+/* (v823) de alinea's met goals en de rode kaart worden een verhaal; wat eromheen staat (de beker, de stand, de schoten) blijft.
+   Lukt het niet, dan blijft de gewone tekst staan */
+function vertel(a, d, w, st, o){
+  const oud = (WEET.get(a) || {}).delen; if (!oud || !oud.goals.length) return;
+  try {
+    const n = verhaal(w, d, st, o), i = a.tekst.indexOf(oud.goals[0]); if (i < 0 || !n.goals.length) return;
+    const weg = oud.goals.concat(oud.rood || []);
+    const voor = a.tekst.slice(0, i), na = a.tekst.slice(i).filter(t => weg.indexOf(t) < 0);
+    a.tekst = voor.concat(n.goals, n.rood || [], na.slice(0, -1), n.reactie || [], na.slice(-1));
+  } catch (e){ console.warn("clubbaas: het verhaal bij een verslag mislukt", e && e.message); }
+}
 function verslag(a, w, st, C){
   const d = verslagFeiten(w.sim, w.A, w.B, w.info), x = verslagKop(Object.assign(d, { verras: !!a.stunt }), st);
   a.kop = x.kop; a.intro = x.intro.trim(); a.kv = x.kv;
-  nulNul(a, d); a.kn = a.stunt ? 1 : KRACHT[x.regel] || 6; a.cij = cijfers(w.sim, w.A, C);
+  vertel(a, d, w, st, { C }); nulNul(a, d); a.kn = a.stunt ? 1 : KRACHT[x.regel] || 6; a.cij = cijfers(w.sim, w.A, C);
 }
 /* een bekerverslag: strafschoppen, een bekerstunt en de finale houden hun eigen kop */
 export function beker(a, w, st, C){
@@ -117,10 +129,11 @@ export function beker(a, w, st, C){
   a.cij = cijfers(w.sim, w.A, C);
   /* toeschouwers en balbezit staan in het blokje In cijfers */
   a.intro = zinnen(a.intro, namen).filter(z => !/ toeschouwers(\.| op de tribune\.)$|^Het balbezit was | had de bal het meest /.test(z)).join(" ") || a.intro;
+  { const d = verslagFeiten(w.sim, w.A, w.B, {}); vertel(a, d, w, st, { C, beker: 1 }); nulNul(a, d); }
   if (w.sim.pens){ a.kop = a.kop.replace(/^(Finale: )?(.+) struikelt in de strafschoppenserie$/, (m, f, l) => (f || "") + (l === w.A.naam ? w.B.naam : w.A.naam) + " wint na strafschoppen"); a.kn = 1; return zacht(a, namen); }
   /* op de hele naam zoeken: in een clubnaam kan een punt staan */
   const zin = W + " gaat door naar ", i = W ? a.intro.indexOf(zin) : -1, door = i < 0 ? "" : zin + a.intro.slice(i + zin.length).match(/^[^,.]*/)[0], finale = /^Finale: /.test(a.kop);
-  if (!/stunt|Verrassing in de beker|oploper|klopt nummer|verrast /.test(a.kop)){ const d = verslagFeiten(w.sim, w.A, w.B, {}), x = verslagKop(d, st, { beker: 1 }); nulNul(a, d); a.kop = (finale ? "Finale: " : "") + x.kop; a.kv = x.kv; a.intro = x.intro.trim() + (door ? " " + door.trim() + "." : ""); }
+  if (!/stunt|Verrassing in de beker|oploper|klopt nummer|verrast /.test(a.kop)){ const d = verslagFeiten(w.sim, w.A, w.B, {}), x = verslagKop(d, st, { beker: 1 }); a.kop = (finale ? "Finale: " : "") + x.kop; a.kv = x.kv; a.intro = x.intro.trim() + (door ? " " + door.trim() + "." : ""); }
   else if (door) a.intro = a.intro.replace(/, voor .{1,60}? zit de beker erop\./, ".");
   a.kop = a.kop.replace(/^(Finale: )?Hekkensluiter /, "$1");
   a.kn = finale ? 0 : 2;
@@ -143,10 +156,10 @@ function overzicht(a, w, st, x){
   else if (stijg && stijg.van - stijg.naar >= 3){ k = kies("o4", [stijg.naam + " springt van plek " + stijg.van + " naar " + stijg.naar, hl(tw(stijg.van - stijg.naar)) + " plekken erbij voor " + stijg.naam], st, [stijg.naam]); intro = "Een goede uitslag was genoeg om " + tw(stijg.van - stijg.naar) + " clubs voorbij te gaan. " + een.naam + " blijft eerste met " + pt(een.p) + "."; }
   else if (x.gem && goals >= x.gem * 1.4 && goals >= 8){ k = kies("o5", [goals + " goals in een ronde", "Het regende goals: " + goals + " in " + eens(u.length, "duel", "duels")], st); intro = "Normaal zijn het er ongeveer " + Math.round(x.gem) + ". Bij " + meest.t + " tegen " + meest.u + " vielen er de meeste."; }
   else { k = kies("o6", [(goals === 1 ? "Eén goal" : hl(tw(goals)) + " goals") + ", en bovenaan verandert niets", een.naam + " blijft eerste na ronde " + w.ronde, "Ronde " + w.ronde + ": " + eens(goals, "goal", "goals") + " in " + eens(u.length, "duel", "duels")], st, [een.naam]); intro = (nu ? "Het verschil tussen de nummers 1 en 2 is " + pt(nu).replace(/^\d+/, z => tw(+z)) + "." : een.naam + " en " + twee.naam + " hebben allebei " + pt(een.p) + ".") + topper; }
-  a.kop = k.kop; a.kv = k.kv; a.intro = intro;
+  a.kop = k.kop; a.kv = k.kv; a.intro = intro; if (x.C) a.tekst = rondeTekst(a.tekst, w, Object.assign({ al: /plek/.test(k.kop) ? k.kop : "" }, x), x.C);
 }
 function reeks(v){ v = String(v || ""); let n = 0; for (let i = v.length - 1; i >= 0 && v[i] === "w"; i--) n++; return n; }
-function vooruit(a, w, st){
+function vooruit(a, w, st, C){
   const A = w.A.naam, B = w.B.naam, i = w.info, pa = i.plek[w.A.id], pb = i.plek[w.B.id], ver = Math.abs((i.punten[w.A.id] || 0) - (i.punten[w.B.id] || 0)), ra = reeks(i.vorm[w.A.id]), rb = reeks(i.vorm[w.B.id]);
   const wan = "Op " + i.wanneer + " ", sa = i.scorers[A], sb = i.scorers[B], laag = pa > pb ? A : B, hoog = pa > pb ? B : A, kort = n => String(n).split(" ").slice(-1)[0], N = [A, B];
   let k, intro;
@@ -159,7 +172,7 @@ function vooruit(a, w, st){
     k = kies("t4", ["Wie stopt " + S + "?", vol ? S + " blijft maar winnen" : S + " jaagt op zege nummer " + tw(n + 1)], st, [S]); intro = (vol ? S + " won de laatste " + tw(n) + " wedstrijden. " : S + " won " + tw(n) + " keer op rij. ") + wan + "mag " + T + " het proberen."; }
   else if (sa && sb && sa.g >= 2 && sb.g >= 2){ k = kies("t5", [kort(sa.naam) + " (" + sa.g + ") tegen " + kort(sb.naam) + " (" + sb.g + ")", "Twee topscorers op één veld"], st); intro = wan + "speelt " + A + " tegen " + B + ". " + sa.naam + " maakte " + tw(sa.g) + " goals, " + sb.naam + " " + tw(sb.g) + "."; }
   else { k = kies("t6", [A + " ontvangt " + B, B + " op bezoek bij " + A, "Nummer " + pa + " tegen nummer " + pb], st, N); intro = wan + "begint de wedstrijd tussen de nummers " + pa + " en " + pb + " van de divisie."; }
-  a.kop = k.kop; a.kv = k.kv; a.intro = intro;
+  a.kop = k.kop; a.kv = k.kv; a.intro = intro; if (C) a.tekst = vooruitTekst(a.tekst, w, C);
 }
 function talent(a, w, st){
   const t = w.t, vn = t.naam.split(" ")[0]; let k, intro;
@@ -227,7 +240,7 @@ export function beter(art, x){
       if (w){
         if (a.soort === "verslag") verslag(a, w, st, x.C);
         else if (a.soort === "overzicht") overzicht(a, w, st, x);
-        else if (a.soort === "voorbeschouwing" && !a.alle) vooruit(a, w, st);
+        else if (a.soort === "voorbeschouwing" && !a.alle) vooruit(a, w, st, x.C);
         else if (a.soort === "talent") talent(a, w, st);
         else if (a.soort === "grafiek") grafiek(a, w, st);
       }
