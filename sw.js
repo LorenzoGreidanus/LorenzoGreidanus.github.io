@@ -20,7 +20,7 @@
 
    Wat hij niet aanraakt: de spelkamers en het klassement (/api/, /ws/, /q),
    want die moeten altijd live zijn. */
-var VERSIE = "v829";
+var VERSIE = "v830";
 /* KERN en VAST horen bij een versie. VOORRAAD niet: daar staan de pagina's en
    scripts die van het net kwamen, en die worden bij elk bezoek ververst (eerst
    het net). Vroeger hoorde ook die bij een versie, en dan was na elke nieuwe
@@ -125,15 +125,29 @@ self.addEventListener("fetch", function(e){
   /* Pagina's, stijl en scripts: eerst het net, en de voorraad is het vangnet.
      Zo horen een pagina en zijn scripts altijd bij dezelfde versie. Duurt het
      net te lang, dan komt de voorraad alsnog. */
+  /* de voorraad bewaart op het adres zonder wat er achter het vraagteken staat: zo zoekt hij direct en loopt hij niet alles langs (ignoreSearch).
+     Het net begint meteen, tijdens het zoeken */
+  var sleutel = url.origin + url.pathname, net = fetch(req);
+  net.catch(function(){});
   e.respondWith(caches.open(VOORRAAD).then(function(c){
     /* De kern wordt bij het installeren gevuld maar werd daarna nooit
        geraadpleegd, dus zonder verbinding startte de leeromgeving alsnog niet.
        Nu telt hij mee als vangnet. */
-    return c.match(req, { ignoreSearch: true }).then(function(r){
-      return r || caches.open(KERN).then(function(k){ return k.match(req, { ignoreSearch: true }); });
+    var inVoorraad = true;
+    return c.match(sleutel).then(function(r){
+      inVoorraad = !!r;
+      return r || caches.open(KERN).then(function(k){ return k.match(sleutel); });
+    }).then(function(r){
+      /* lang geleden bewaard met een vraagteken erbij: alleen dan alles langslopen */
+      return r || c.match(req, { ignoreSearch: true });
     }).then(function(bewaard){
-      var vanNet = fetch(req).then(function(r){
-        if (r && r.ok){ c.put(new Request(url.origin + url.pathname), r.clone()); return r; }
+      var vanNet = net.then(function(r){
+        if (r && r.ok){
+          /* hetzelfde bestand staat er al: niet nog een keer wegschrijven */
+          var merk = r.headers.get("etag");
+          if (!inVoorraad || !merk || merk !== bewaard.headers.get("etag")) c.put(new Request(sleutel), r.clone());
+          return r;
+        }
         /* een foutmelding van de server is geen reden om een werkende pagina weg te gooien */
         return bewaard || r;
       });

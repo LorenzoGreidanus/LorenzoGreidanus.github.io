@@ -9,7 +9,8 @@
      keurOpen(q, invoer, vak, lijst) -> { i, goed, bijna, eenheid? }
      antwoordVorm(q, vak)        wat voor antwoord er gevraagd wordt (voor de aanwijzing)
 
-   Houd dit gelijk met typen.js: verandert daar een regel, dan ook hier. */
+   Houd dit gelijk met typen.js: verandert daar een regel, dan ook hier. Uitzondering (1 jan 2027): los() en de
+   strengere regel voor "bijna goed gespeld" in keurOpen staan nog alleen hier. */
 const STRENG = { ned: 1, eng: 1 }, NAMEN = { topografie: 1, vlaggen: 1 };
 const MET_LIJST = ["aard", "bio", "burg", "eco", "eng", "ges", "ned", "wis"];
 
@@ -121,6 +122,21 @@ function goedeVormen(t, vak){
   return uit;
 }
 
+/* dezelfde waarde anders getypt: 10.000 of 10 000, \u2212 11, \u20ac 27,00 of 27,-, 18:20 uur, 9:50, 3 / 4, cm^2, 1900 bij "ongeveer 1900", en \u2019 van de iPhone */
+function los(t, vak){
+  let s = kaal(t).replace(/[\u2018\u2019]/g, "'");
+  if (!/\d/.test(s)) return STRENG[vak] ? norm(s, vak) : "";
+  s = s.replace(/^(\d{1,2})[.,u:](\d{2}) ?uur$/i, "$1:$2");
+  s = s.replace(/[\u2212\u2013]/g, "-").replace(/^= */, "").replace(/^- +(?=\d)/, "-").replace(/^(ongeveer|ruim|precies|ca\.?) /i, "").replace(/(\d)[. ](?=\d{3}(?!\d))/g, "$1").replace(/(\d)\.(\d)/g, "$1,$2").replace(/\^([23])/g, "$1");
+  s = norm(s, vak).replace(/\u00d7/g, "x").replace(/\u00b2/g, "2").replace(/\u00b3/g, "3").replace(/^(0?)(\d{1,2}:\d{2})( uur)?$/, (m, n, u) => u.replace(/^0(?=\d)/, ""));
+  s = s.replace(/^(-?\d+) ?\/ ?(\d+)$/, "$1/$2");
+  if (!/^(€ ?)?-?\d+(,\d+)?(,-)?( ?(%|°c?|[a-zµ]+[23]?(\/[a-z]+)?))?$|^-?\d+\/\d+$|^\d{1,2}:\d{2}$/.test(s)) return "";
+  s = s.replace(/,-$/, "").replace(/(,\d*?)0+(?!\d)/g, "$1").replace(/,(?!\d)/g, "").replace(/ /g, "");
+  return s.replace(/^(-?\d+(?:,\d+)?)euro$/, "\u20ac$1");
+}
+function losGetal(t, vak){ const m = /^\u20ac?(-?\d+(?:,\d+)?)(%|[a-z\u00b5]+[23]?(?:\/[a-z]+)?)?$/.exec(los(t, vak)); return m ? m[1] : ""; }
+/* d: het verschil met het echte gemiddelde, e: een stap in de laatste decimaal. Netjes afgerond of afgekapt is goed, verder omhoog niet */
+const rondOk = (d, e) => d <= e / 2 + 1e-9 && d > -0.9 * e;
 export function keurOpen(q, invoer, vak, lijst){
   const x = norm(invoer, vak), vormen = goedeVormen(q.o[q.g], vak), op = versie(q, lijst);
   if (op && Array.isArray(op.a)) op.a.forEach(a => goedeVormen(a, vak).forEach(f => { if (vormen.indexOf(f) < 0) vormen.push(f); }));
@@ -135,7 +151,10 @@ export function keurOpen(q, invoer, vak, lijst){
   if (KAALGETAL.test(x) && eenheidMoet(q, vak) && getalDeel(q.o[q.g], vak) === x) return { i: -1, goed: false, bijna: false, eenheid: true };
   if (vormen.indexOf(x) >= 0 || vormen.indexOf(xKaal) >= 0) return { i: q.g, goed: true, bijna: false };
   for (let k = 0; k < q.o.length; k++) if (k !== q.g && goedeVormen(q.o[k], vak).indexOf(x) >= 0) return { i: k, goed: false, bijna: false };
-  if (!STRENG[vak] && vormen.some(v => v.length >= 6 && !/\d/.test(v) && afstand(x, v) <= 1)) return { i: q.g, goed: true, bijna: true };
+  const l = los(invoer, vak), goede = [q.o[q.g]].concat(op && Array.isArray(op.a) ? op.a : []), fout = q.o.filter((o, k) => k !== q.g);
+  if (l && !fout.some(o => los(o, vak) === l) && goede.some(a => los(a, vak) === l || (KAALGETAL.test(l) && losGetal(a, vak) === l && !fout.some(o => losGetal(o, vak) === l)))) return { i: q.g, goed: true, bijna: false };
+  if (/^gemiddelde van [\d, ]+$/i.test(q.v) && /^\d+,\d{2,}$/.test(l)){ const g = q.v.match(/\d+/g).map(Number), m = g.reduce((a, b) => a + b, 0) / g.length; if (rondOk(getalVan(l) - m, Math.pow(10, -l.split(",")[1].length))) return { i: q.g, goed: true, bijna: false }; }
+  if (!STRENG[vak] && !/\d/.test(x) && vormen.some(v => v.length >= 6 && !/\d/.test(v) && v[0] === x[0] && (/\s\S$/.test(v) ? v.slice(-2) === x.slice(-2) : true) && afstand(x, v) <= 1)) return { i: q.g, goed: true, bijna: true };
   return { i: -1, goed: false, bijna: false };
 }
 

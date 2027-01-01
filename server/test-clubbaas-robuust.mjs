@@ -30,6 +30,27 @@ const bron = readFileSync(new URL("./clubbaas.js", import.meta.url), "utf8");
   const r = await club.bodNaar("bied", { bedrag: 50 }); klopt(r.ok && k.length === 2 && k[1].nog === 1 && !k[0].nog && k[0].bn && k[0].bn === k[1].bn, "een bod zonder antwoord wordt niet nagevraagd");
   club.naarLiga = async () => { throw new Error("weg"); }; klopt((await club.bodNaar("bied", {})).fout, "zonder verbinding geen nette melding"); }
 klopt((bron.match(/o\.nog && o\.bn && (x|pu\.bod\[id\])\.bn === o\.bn/g) || []).length === 3, "de liga herkent een bod niet aan zijn kenmerk: dan betaalt een club twee keer");
+/* meldingen (munten terug, gewonnen spelers): opnieuw tot de club zegt dat ze bewaard zijn, en nooit dubbel */
+{ const m = new Map([["vmeld:a", [{ s: "vsTerug", bedrag: 10 }, { s: "vsTerug", bedrag: 20 }]]]);
+  const L = Object.assign(Object.create(M.Clubbaas.prototype), { ctx: { storage: { get: async k => Array.isArray(k) ? new Map(k.filter(x => m.has(x)).map(x => [x, structuredClone(m.get(x))])) : structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k) } } });
+  const een = await L.meldGeef("a", []), twee = await L.meldGeef("a", []); klopt(een.length === 2 && JSON.stringify(een) === JSON.stringify(twee) && een[0].mi !== een[1].mi, "een melding komt niet opnieuw als de club hem niet bewaarde");
+  const club = Object.assign(Object.create(M.Clubbaas.prototype), { tm: { munten: 0 } }); let telt = 0; club.meldEen = async l => { telt += l[0].bedrag; if (l[0].bedrag === 10) throw new Error("stuk"); };
+  const w = console.warn; console.warn = () => {}; await club.meldingen(een); await club.meldingen(twee); console.warn = w; klopt(telt === 30, "een melding telt dubbel, of een kapotte melding houdt de rest tegen: " + telt);
+  klopt((await L.meldGeef("a", club.tm.meldG)).length === 0 && !m.size, "bewaarde meldingen blijven liggen");
+  m.set("vmeld:a", [{ s: "x" }]); klopt((await L.meldGeef("a")).length === 1 && !m.size, "een club op de oude versie krijgt een melding vaker"); }
+
+/* een opdracht aan de liga waarvan het antwoord wegvalt */
+{ const club = Object.create(M.Clubbaas.prototype), k = []; club.naarLiga = async (p, o) => { k.push(o); if (k.length === 1) throw new Error("weg"); return { ok: true }; };
+  await club.zeker("koop", { id: "a" }); klopt(k.length === 2 && k[0].bn && k[0].bn === k[1].bn && k[1].nog === 1 && !k[0].nog, "een koop zonder antwoord wordt niet met hetzelfde kenmerk nagevraagd");
+  for (const p of ["koop", "legende-koop", "vs-nieuw", "vs-antwoord", "vs-uitvoer"]) klopt(bron.includes('"/liga/' + p + '"') && !bron.includes('this.naarLiga("' + p + '"'), p + " loopt niet via zeker()"); }
+
+/* getypte antwoorden: gewone schrijfwijzen zijn goed, een ander antwoord niet */
+{ const T = await import("./typen-server.js"), keur = (v, goed, fout, typ) => T.keurOpen({ v, o: [goed].concat(fout), g: 0, t: "" }, typ, "reken", {}).goed;
+  klopt(keur("2 pakken kosten € 4,50. Wat kosten 4 pakken?", "€ 9,00", ["€ 8,00", "€ 18,00", "€ 4,50"], "9"), "9 bij 9,00 telt als fout"); klopt(!keur("2 pakken kosten € 4,50. Wat kosten 4 pakken?", "€ 9,00", ["€ 8,00", "€ 18,00", "€ 4,50"], "8"), "8 bij 9,00 telt als goed");
+  klopt(keur("10 tot de macht 4", "10000", ["1000", "100000", "40"], "10.000"), "10.000 telt als fout"); klopt(keur("Ongeveer hoeveel is 38 x 51?", "ongeveer 2000", ["ongeveer 200", "ongeveer 20000"], "2000"), "ongeveer telt mee");
+  const gem = x => keur("Gemiddelde van 3, 4, 9", "5,3", ["5,0", "16", "6,0"], x); klopt(gem("5,33") && gem("5,3") && !gem("5,34") && !gem("5,4"), "het afronden van een gemiddelde klopt niet"); }
+klopt(/zet\.tip = \{[^\n]*toch: tip\.toch \? 1 : 0/.test(readFileSync(new URL("./index.js", import.meta.url), "utf8")), "Toch klaarzetten bij de tip komt niet aan");
+
 klopt(/const RIJ = new Set\(\[[^\]]*"\/leesvraag"/.test(bron), "de leesvraag wacht niet op zijn beurt: dan levert hij vaker munten op");
 
 /* geen pass bij een strafschop of directe vrije trap, wel bij een kopgoal uit een vrije trap */

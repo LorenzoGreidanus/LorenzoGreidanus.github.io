@@ -4556,9 +4556,11 @@
   function bordShows(j){ var s = j.show || {}; return (bordFilmKijk() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer="2">Trailer met jullie clubs</button>' : '') + (trailerAan() ? '<button type="button" class="cb-knop cb-bord-lot" data-updtrailer>Trailer updates</button>' : '') + [['slotdag', 'Slotdag'], ['indeling', 'Nieuwe indeling'], ['trailer', 'Trailer seizoen 2']].filter(function(x){ return s[x[0]]; }).map(function(x){ return '<button type="button" class="cb-knop cb-bord-lot" data-chopen="' + x[0] + '">' + x[1] + '</button>'; }).join(''); }
   /* clubbaas.html?bord=1&show=trailer (of indeling, slotdag) opent de show meteen, met een startknop */
   var bordShow = (location.search.match(/[?&]show=(trailer|indeling|slotdag)\b/) || [])[1] || '';
-  var bordBegon = 0;
+  var bordBegon = 0, bordMis = false;
   /* loopt er op het bord een verse wedstrijd (intro of herhaling)? Dan wacht de aftelling en de volgende wedstrijd (v695: troostfinale voor de finale) */
   function bordLoopt(){ return bordVers && (Date.now() - bordBegon < 25000 || !!(speler2 && speler2.speelt && speler2.t < speler2.totaal)); }
+  /* leest de klas samen of loopt er een show, dan begint een nieuwe wedstrijd pas als die dicht is */
+  function bordVak(){ return !!document.querySelector('dialog[open],#kkBord,.cp-bordlaag,.cb-lot,.lh'); }
   function bordSpeel(t){
     bordBegon = Date.now();
     wedKeuze = { dag: t.wed.dag, div: t.wed.div, m: t.wed.m };
@@ -4570,6 +4572,9 @@
     bordPeil = Date.now();
     api('/bord' + (bordDiv ? '?div=' + bordDiv : '')).then(function(j){
       if (j._status === 401){ tekenInloggen(); if ($('cbBordKop')) $('cbBordKop').innerHTML = elfBordKnop(); return; }
+      /* geen goed antwoord: het bord blijft staan, de klok van 20 seconden probeert het weer */
+      if (j._status !== 200){ bordMis = bordMis || eerst; if (!bordJ) $('cbBordVolgende').textContent = 'Geen verbinding. Het bord probeert het zo opnieuw.'; return; }
+      eerst = eerst || bordMis; bordMis = false;
       if (j.updates) C.zetUpdates(j.updates); C.zetSeizoenNu(j.seizoen);
       if (bordShow){ var bs = bordShow; bordShow = ''; hypeOpen(bs, { div: j.div, bord: 1 }); }
       bordDiv = j.div; bordJ = j;
@@ -4587,9 +4592,9 @@
       var vers = t && Date.now() - t.t < 3 * 3600000;
       if (bordFase){
         /* tijdens het aftellen en het wachten: alleen de wedstrijd van na de aftrap komt in beeld */
-        if (t && sleutel !== bordGezien && t.t >= bordAftrap - 120000){ bordFase = ''; bordAfTeken(); bordGezien = sleutel; bordVers = true; bordConf = null; bordVol = true; bordKop(); bordSpeel(t); }
+        if (t && sleutel !== bordGezien && t.t >= bordAftrap - 120000 && !bordVak()){ bordFase = ''; bordAfTeken(); bordGezien = sleutel; bordVers = true; bordConf = null; bordVol = true; bordKop(); bordSpeel(t); }
       } else if (t && (sleutel !== bordGezien) && (vers || eerst) && !(bordGezien && bordLoopt())){
-        bordGezien = sleutel; bordVers = !!vers; bordConf = null; bordSpeel(t);
+        if (bordVak()) bordMis = eerst; else { bordGezien = sleutel; bordVers = !!vers; bordConf = null; bordSpeel(t); }
       } else if (!t && !bordToernooi){
         $('cb-wedstrijd').hidden = true; $('cbBordWacht').style.display = '';
       }
@@ -4841,7 +4846,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '1c07fb36';
+  var LATER_V = '9b738e21';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

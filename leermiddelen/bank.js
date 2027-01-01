@@ -814,7 +814,9 @@ function schatVraag(r){
   if (teken === '\u00d7'){ b = 2 + rnd(48); }
   /* bij keer blijft een getal onder de tien staan: 3 afronden op tientallen gaf 0 */
   var ra = Math.round(a / 100) * 100, rb = teken === '+' ? Math.round(b / 100) * 100 : b < 10 ? b : Math.round(b / 10) * 10, s2 = teken === '+' ? ra + rb : ra * rb;
-  var fouten2 = [s2 * 10, s2 / 10, s2 + (teken === '+' ? 200 : 1000), s2 - (teken === '+' ? 200 : 1000)].filter(function(x){ return x > 0 && x !== s2; });
+  var echt = teken === '+' ? a + b : a * b;
+  /* een fout antwoord ligt nooit dichter bij de echte uitkomst dan het goede */
+  var fouten2 = (teken === '+' ? [s2 * 10, s2 / 10, s2 + 200, s2 - 200] : [s2 * 10, s2 / 10, s2 * 2, s2 / 2, s2 * 3]).filter(function(x){ return x > 0 && x % 1 === 0 && Math.abs(x - echt) > Math.abs(s2 - echt); });
   return bouw('Ongeveer hoeveel is ' + a + ' ' + teken + ' ' + b + '?', 'ongeveer ' + s2, function(){ return 'ongeveer ' + kies(fouten2); }, 'Rond af: ' + ra + ' ' + teken + ' ' + rb + ' = ' + s2 + '. Precies is het ' + (teken === '+' ? a + b : a * b) + '.', 'schatten');
 }
 function rekenSom(rang, toegestaan) {

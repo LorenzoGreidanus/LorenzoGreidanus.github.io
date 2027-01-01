@@ -1325,7 +1325,7 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
         '<div class="cbfm-knop">' + (f ? '<button type="button" class="knop stil klein" data-wat="kijk"' + L + 'bekijken"' + dicht + '>Bekijken</button>' : '') + '<button type="button" class="knop ' + (f ? 'stil ' : '') + 'klein" data-wat="kies"' + L + (f ? 'vervangen' : 'kies een film') + '"' + dicht + '>' + (f ? 'Vervangen' : 'Kies een film') + '</button>' + (f ? '<button type="button" class="knop stil klein" data-wat="wis"' + L + 'wissen"' + dicht + '>Wissen</button>' : '') + '</div>') + '</div>';
     }).join('');
   }
-  function cbFmDoe(w){ return haal(cbFmPad(), { method:'POST', body:JSON.stringify(w) }).then(function(r){ if (!r.ok) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); }
+  function cbFmDoe(w){ return haal(cbFmPad(), { method:'POST', body:JSON.stringify(w) }).catch(function(){ throw new Error('Geen verbinding. Probeer het nog een keer.'); }).then(function(r){ if (!r.ok) throw new Error((r.j && r.j.fout) || 'Dat lukte niet.'); return r.j; }); }
   function cbFmMaten(b){
     return new Promise(function(klaar, mis){
       var v = document.createElement('video'), u = URL.createObjectURL(b), af = function(f, x){ clearTimeout(t); v.removeAttribute('src'); URL.revokeObjectURL(u); f(x); }, t = setTimeout(function(){ af(klaar, {}); }, 8000);
@@ -1542,6 +1542,9 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
     var b = e.target.closest('[data-cbupd]'); if (!b) return;
     var id = b.getAttribute('data-id'), wat = b.getAttribute('data-cbupd'), body = { id:id };
     if (wat === 't'){ var v = $('cbUpdT' + id).value; if (!v){ cbMeld(b, 'Kies eerst een dag en tijd.'); return; } body.t = new Date(v).getTime(); } else body[wat] = 1;
+    /* een open update gaat door een andere dag of door het schema weer dicht */
+    var gaat = wat === 't' ? body.t : wat === 'weg' ? window.CLUBBAAS.UPDATES.filter(function(u){ return u.id === id; })[0].t : 0;
+    if (gaat > Date.now() && window.CLUBBAAS.updateAan(id) && !confirm('Update ' + id + ' is nu open en gaat dan dicht tot ' + cbWanneer(gaat) + '. Leerlingen zien er tot dan niets meer van. Doorgaan?')) return;
     /* (v808) deze twee gelden meteen voor iedereen: eerst vragen */
     if ((wat === 'aan' || wat === 'uit') && !confirm(wat === 'aan' ? 'Update ' + id + ' nu aanzetten? Alle clubs zien hem dan meteen.' : 'Update ' + id + ' uitzetten? Leerlingen zien er dan niets meer van, tot je hem weer aanzet.')) return;
     cbRegelStuur({ update:body }, b, 'Update ' + id + (wat === 'aan' ? ' staat nu aan.' : wat === 'uit' ? ' staat nu uit.' : wat === 't' ? ' is verzet.' : ' volgt weer het schema.'));
@@ -1836,21 +1839,21 @@ tr.cbstil td{background:rgba(242,103,73,.1)}
   $('cbBewerk').addEventListener('close', function(){ cbKies = null; });
   $('cbBewerk').addEventListener('click', function(e){ if (e.target === $('cbBewerk')) $('cbBewerk').close(); });
   $('cbBewaar').addEventListener('click', function(){
-    if (!cbKies) return;
+    if (!cbKies) return; var wie = cbKies;
     var body = { id:cbKies.id, naam:$('cbNaam').value, vast:$('cbVast').checked, stadionNaam:$('cbStadion').value, sponsor:$('cbSponsor').value, letters:$('cbLetters').value, rugnaam:$('cbRug').value, marktUit:$('cbUit').checked };
     if ($('cbEmbWeg').checked) body.embleemTekst = '';
     $('cbBewaar').disabled = true; $('cbBewerkStatus').textContent = 'Even wachten…';
     haal('/api/beheer/clubbaas-club', { method:'POST', body:JSON.stringify(body) }).then(function(r){
-      if (!r.ok){ $('cbBewerkStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
+      if (!r.ok){ if (cbKies === wie) $('cbBewerkStatus').textContent = (r.j && r.j.fout) || 'Dat lukte niet.'; return; }
       var c = r.j.club;
-      var wilUit = $('cbUit').checked;
-      Object.assign(cbKies, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '', embleemTekst:c.embleemTekst || '', marktUit:!!c.marktUit });
-      cbEmb(cbKies);
+      var wilUit = body.marktUit;
+      Object.assign(wie, { naam:c.naam, vast:c.vast, stadionNaam:c.stadionNaam, sponsor:c.sponsor, letters:c.letters, rugnaam:(c.rug && c.rug.naam) || '', embleemTekst:c.embleemTekst || '', marktUit:!!c.marktUit });
+      cbTeken(); if (cbKies !== wie) return;
+      cbEmb(wie);
       $('cbUit').checked = !!c.marktUit;
       $('cbBewerkKop').textContent = c.naam + ' aanpassen';
       $('cbBewerkStatus').textContent = (r.j.wat.length ? 'Bewaard. De leerling ziet het meteen, en klasgenoten bij het volgende laden.' : 'Er was niets veranderd.') + (!wilUit && c.marktUit ? ' Deze club staat in de code op de lijst zonder inhaalmarkt: dat vinkje kan hier niet uit.' : '');
-      cbTeken();
-    }).catch(function(){ $('cbBewerkStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbBewaar').disabled = false; });
+    }).catch(function(){ if (cbKies === wie) $('cbBewerkStatus').textContent = 'Geen verbinding.'; }).then(function(){ $('cbBewaar').disabled = false; });
   });
   /* zonder sleutel alleen het inlogscherm; met sleutel de gekozen pagina */
   function toonPaginas(){

@@ -1648,7 +1648,7 @@
       if (straks) dagen.forEach(function(d, i){ uit.push({ dag: d, t: agNl(d, 12), soort: 'plan', p: { uur: true, kop: i ? 'Speeldag in seizoen ' + s.nr : 'Seizoen ' + s.nr + ' begint', sub: i ? 'Je tegenstander staat er zodra het seizoen begint.' : 'De eerste speelronde, met een nieuwe indeling.' }, chip: i ? K.uurTekst(agNl(d, 12)) : 'start' }); });
       if (s.nr >= J.ik.nr) uit.push({ dag: s.tot, t: agNl(s.tot, 13), soort: 'sz', p: { kop: 'Seizoen ' + s.nr + ' is uiterlijk vandaag klaar', sub: 'Daarna zijn de prijzen en de nieuwe indeling bekend.' }, chip: 'einde' });
     });
-    (K.C.UPDATES || []).forEach(function(u){ var t = K.C.updateT(u.id); if (t && t > nu) uit.push({ dag: K.C.dagVan(t), t: t, soort: 'nieuw', p: { kop: 'Update ' + u.id + ': ' + u.naam, sub: 'Vanaf dan staat hij in het spel. Kijk op de roadmap wat erin zit.' }, chip: 'update' }); });
+    (K.C.UPDATES || []).forEach(function(u){ var t = K.C.updateT(u.id); if (t > nu && t < Infinity) uit.push({ dag: K.C.dagVan(t), t: t, soort: 'nieuw', p: { kop: 'Update ' + u.id + ': ' + u.naam, sub: 'Vanaf dan staat hij in het spel. Kijk op de roadmap wat erin zit.' }, chip: 'update' }); });
     (K.C.VAKANTIES || []).forEach(function(v){ balken.push({ van: v[0], tot: agPlus(v[1], -1), soort: 'vak', tekst: K.C.vakNaam(v[2]), vak: true }); });
     uit.sort(function(a, b){ return a.t - b.t; });
     return { lijst: uit, zonder: zonder, volgende: volgende, balken: balken };

@@ -146,8 +146,12 @@ async function beheerKlopt(env, req){
   return verschil === 0;
 }
 async function beheerToegang(env, req){
+  /* een lange sleutel is niet te raden: die gaat altijd voor, ook als iemand op hetzelfde (school)adres foute sleutels stuurt.
+     Bij een korte sleutel blijft de rem ervoor staan */
+  const lang = typeof env.BEHEER === "string" && env.BEHEER.length >= 20;
+  if (lang && await beheerKlopt(env, req)) return null;
   if (!await magDoor(env, req, "beheer-fout", 30, 600, true)) return json({ fout: "even wachten" }, 429);
-  if (await beheerKlopt(env, req)) return null;
+  if (!lang && await beheerKlopt(env, req)) return null;
   await magDoor(env, req, "beheer-fout", 30, 600);
   return json({ fout: "geen toegang" }, 403);
 }
@@ -512,7 +516,7 @@ async function verdeel(req, env, ctx){
         if (u && typeof u === "object") zet.update = { id: String(u.id || "").slice(0, 8), aan: u.aan ? 1 : 0, uit: u.uit ? 1 : 0, weg: u.weg ? 1 : 0, t: +u.t || 0, deel: u.deel ? String(u.deel).slice(0, 12) : undefined, hype: u.hype ? String(u.hype).slice(0, 12) : undefined };
         /* (2.4) de tip van de docent */
         const tip = opdr && opdr.tip;
-        if (tip && typeof tip === "object"){ zet.tip = { vak: String(tip.vak || "").slice(0, 8), tp: String(tip.tp || "").slice(0, 40), reden: String(tip.reden || "").slice(0, 200), weg: tip.weg ? 1 : 0, delen: tip.delen ? String(tip.delen).slice(0, 8) : undefined }; zet.origin = url.origin; }
+        if (tip && typeof tip === "object"){ zet.tip = { vak: String(tip.vak || "").slice(0, 8), tp: String(tip.tp || "").slice(0, 40), reden: String(tip.reden || "").slice(0, 200), weg: tip.weg ? 1 : 0, toch: tip.toch ? 1 : 0, delen: tip.delen ? String(tip.delen).slice(0, 8) : undefined }; zet.origin = url.origin; }
         const le = opdr && opdr.lente;
         if (le && typeof le === "object") zet.lente = { uit: le.uit ? 1 : 0, aan: le.aan ? 1 : 0, weg: le.weg ? 1 : 0, loting: +le.loting || 0, finale: +le.finale || 0 };
         if (!zet.markt && !zet.beker && !zet.update && !zet.tip && !zet.lente) return json({ fout: "geen opdracht" }, 400);

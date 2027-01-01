@@ -45,13 +45,13 @@ export async function laadTopo(env, origin, kaart, tot){
   const j = await r.json(), m = (j.kaarten || {})[kaart] || (j.kaarten || {}).eu;
   if (!m) return [];
   const id = (j.kaarten || {})[kaart] ? kaart : "eu";
-  let mee = m.landen.map((l, i) => ({ n: l[0], v: l[1], i })).filter(l => l.v <= tot);
-  if (mee.length < 6) mee = m.landen.map((l, i) => ({ n: l[0], v: l[1], i }));
+  let mee = m.landen.map((l, i) => ({ n: l[0], v: l[1], ook: l[2], i })).filter(l => l.v <= tot);
+  if (mee.length < 6) mee = m.landen.map((l, i) => ({ n: l[0], v: l[1], ook: l[2], i }));
   const lijst = [];
   const kies3 = goed => { const rest = mee.filter(x => x.n !== goed); for (let i = rest.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)), h = rest[i]; rest[i] = rest[k]; rest[k] = h; } return rest.slice(0, 3).map(x => x.n); };
   mee.forEach(l => {
     const fout = kies3(l.n), wat = m.wat === "hoofdstad" ? "Welke hoofdstad" : m.wat === "provincie" ? "Welke provincie" : m.wat === "eiland" ? "Welk eiland" : m.wat === "stad" ? "Welke stad" : "Welk land";
-    lijst.push({ v: wat + " licht op?", o: [l.n].concat(fout), g: 0, u: "", t: "topo", n: 2, k: m.naam, topo: { kaart: id, soort: "naam", i: l.i }, sl: wat + " licht op? (" + l.n + ")" });
+    lijst.push({ v: wat + " licht op?", o: [l.n].concat(fout), g: 0, u: "", t: "topo", n: 2, k: m.naam, topo: { kaart: id, soort: "naam", i: l.i }, ook: l.ook, sl: wat + " licht op? (" + l.n + ")" });
     lijst.push({ v: "Wijs aan: " + l.n, o: [l.n].concat(fout), g: 0, u: "", t: "topo", n: 2, k: m.naam, topo: { kaart: id, soort: "wijs" }, sl: "Wijs aan: " + l.n });
   });
   lijst.delen = { topo: m.naam };
