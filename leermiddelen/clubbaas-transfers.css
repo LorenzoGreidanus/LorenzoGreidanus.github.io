@@ -721,3 +721,6 @@
 .cb-ruim :is(.tm>#tmIn,.tm .dr,.tm-vast .vastv){zoom:1.12}.cb-ruim .tm #tmMeld{font-size:1rem}
 /* 80px van boven groeit ook mee: zonder die aftrek valt de onderkant van een volle kaart onder het scherm */
 .cb-ruim .tm .t-kaart{max-height:calc((100vh - 12px)/1.12 - 80px)}
+
+/* (2.3) de zes eigen waardes van een speler */
+.tm .eigw{margin:12px 0}.tm .eigw p{margin:0 0 8px}.tm .eigw dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 12px;margin:0}.tm .eigw dl div{display:flex;justify-content:space-between;gap:6px;font-size:.84rem;line-height:1.4}.tm .eigw dt{margin:0;min-width:0;overflow-wrap:anywhere}.tm .eigw dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.tm .eigw .top dt,.tm .eigw .top dd{font-weight:700;text-decoration:underline;text-decoration-color:#EA9836;text-decoration-thickness:3px;text-underline-offset:3px}

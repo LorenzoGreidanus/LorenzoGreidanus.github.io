@@ -1,13 +1,4 @@
-/* ============================================================================
-   CLUBBAAS: de pagina van de voetbalmanager (clubbaas.html).
-   Alles wat telt (munten, training, antwoorden, transfers, de wedstrijden) doet
-   de server (server/clubbaas.js); deze pagina laat het zien en stuurt keuzes door.
-   De regels, het shirt en het logo staan in clubbaas-data.js.
-
-   Schermen (tabbladen): clubhuis, vragen, opstelling, wedstrijd, stand, transfers, club.
-   Lokaal testen zonder Microsoft: clubbaas.html?test=naam (de server staat dat
-   alleen op localhost toe).
-   ============================================================================ */
+/* CLUBBAAS: de pagina van de voetbalmanager. Wat telt, doet de server (server/clubbaas.js). Lokaal testen: clubbaas.html?test=naam */
 (function(){
   'use strict';
   var C = window.CLUBBAAS, R = C.REGELS;
@@ -2932,10 +2923,8 @@
     });
   })();
   function stopWedstrijd(){ if (intro3d){ intro3d.stop(true); intro3d = null; lotMuziekStop(); } if (speler2){ cancelAnimationFrame(speler2.raf); if (speler2.d3) speler2.d3.weg(); speler2 = null; } }
-  /* De intro van een wedstrijd (clubbaas-intro.js): een keer per wedstrijd en per apparaat, en altijd over te slaan.
-     In de Kerstbeker in het grootste stadion in de sneeuw. Daarbuiten bij elke wedstrijd die je terugkijkt, ook van andere clubs,
-     in het stadion van de thuisclub en zonder de doelpunten: de camera vliegt naar binnen en landt bij de opstellingen. Niet bij een oefenwedstrijd.
-     Niet bij Alle wedstrijden op het digibord, niet als je vanuit de krant naar een goal springt, en niet voor wie minder beweging wil. */
+  /* De intro van een wedstrijd (clubbaas-intro.js): een keer per wedstrijd en apparaat, altijd over te slaan. Niet bij een oefenwedstrijd,
+     niet bij Alle wedstrijden op het digibord, niet vanuit de krant naar een goal, en niet voor wie minder beweging wil. */
   /* (v749) volledig scherm in breedbeeld: het beeld vult het hele scherm. Het stadion wordt groter dan het scherm hoog is,
      zodat het veld de hoogte vult; de tribunes boven en onder vallen buiten beeld. --volb is de breedte van het stadion,
      --volh de hoogte van het beeld, --voly schuift het stadion omhoog tot het veld in het midden staat */
@@ -3649,11 +3638,7 @@
   });
 
   /* ---------- club en tenue ----------
-     Een kleedkamer: links een groot voorbeeld van het gekozen tenue (voor- of achterkant) en het logo, met
-     de prijs en de knop om op te slaan; rechts tabjes per onderdeel. Kleuren zijn gratis; extra patronen,
-     halzen, nummerstijlen, de aanvoerdersband, logovormen, vullingen, symbolen en de sponsor koop je een
-     keer (club.bezit). Mouwen, sokken, kraag en boordjes lopen mee met de shirtkleur zolang je ze niet zelf
-     anders kiest. */
+     Kleuren zijn gratis; de rest koop je een keer (club.bezit). Mouwen, sokken, kraag en boordjes volgen de shirtkleur tot je ze zelf kiest. */
   var tenue = null;
   var KITS = [['thuis', 'Thuis'], ['uit', 'Uit'], ['keeper', 'Keeper']];
   var MEELOPEN = { k1: ['mouw', 'sok'], k2: ['kraag', 'boord', 'sokband'], kraag: ['boord'] };
@@ -4388,10 +4373,8 @@
       el.className = 'cb-status ' + x.s; el.title = STATUSTITEL[x.s];
     });
   }
-  /* Samen kijken (v679): is er net een speelronde of bekerronde gespeeld terwijl je pagina openstaat, dan telt een balk af
-     naar de eerstvolgende hele minuut. Iedereen die dan kijkt, start de herhaling van zijn eigen wedstrijd op hetzelfde
-     moment. Wie op Kijk mee klikt, gaat er bij de aftrap vanzelf heen; wie niets doet en niet midden in iets zit ook.
-     Wie een vraag maakt of de balk sluit, blijft waar hij is. Had je club geen wedstrijd, dan verdwijnt de balk. */
+  /* Samen kijken (v679): is er net een ronde gespeeld terwijl je pagina openstaat, dan telt een balk af naar de hele minuut en start iedereen
+     zijn herhaling tegelijk. Wie een vraag maakt of de balk sluit, blijft waar hij is. */
   var aftrap = null, aftrapKlok = 0;
   /* is er gespeeld sinds het vorige kenmerk: een speelronde (deel 1), een bekerdag (deel 2) of een ronde van de Kerstbeker
      (het tweede getal van deel 4). Elke gespeelde ronde start de balk een keer, ook als je hem daarna sluit. */
@@ -4474,12 +4457,8 @@
     if (document.visibilityState === 'visible') return hier(nu() - hierGoed > 60000);
     if (hierRest && club && !bordModus){ hierRest = false; fetch('/api/clubbaas/hier' + (TEST ? '?test=' + TEST : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"rest":1}', credentials: 'same-origin', keepalive: true }).catch(function(){}); }
   });
-  /* (snel, stap 1) Gezichtjes stil op een trage computer. De klasse cb-rustig op html zet het ademen en knipperen uit (clubbaas.css) en het
-     volgen van de muis (avatar.js); zonder die klasse verandert er niets. Traag wordt gemeten, niet geraden: drie seconden terwijl er niets
-     gebeurt en er gezichtjes in beeld zijn, een keer in het clubhuis en een keer in de opstelling. Per beeld tellen de rekentijd (van het
-     begin van het beeld tot na het tekenen) en de tijd tussen twee beelden, allebei de middelste waarde, zodat een hapering niets doet.
-     Beide helften moeten traag zijn. Een vaste 30 beelden per seconde (spaarstand) met weinig rekentijd is niet traag.
-     De uitkomst blijft een week staan (cb-traag); binnen een bezoek gaat het alleen van bewegen naar stil. */
+  /* (snel, stap 1) Gezichtjes stil op een trage computer: de klasse cb-rustig op html. Traag wordt drie seconden gemeten, een keer in het
+     clubhuis en een keer in de opstelling: rekentijd en tijd tussen twee beelden moeten allebei traag zijn. De uitkomst blijft een week staan (cb-traag) */
   var RUSTIG_REKEN = { huis: 3.5, opstelling: 7 }, RUSTIG_BEELD = 45, rustigStand = null, rustigBezig = false, rustigInvoer = 0;
   function rustigAan(){
     document.documentElement.classList.add('cb-rustig');
@@ -4848,7 +4827,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = '9b738e21';
+  var LATER_V = '3493fb8e';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

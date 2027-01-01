@@ -90,6 +90,7 @@
   /* 4. wat verder helpt */
   var TIPS = [
     ['Goede spelers tellen het zwaarst', 'Een slim plan helpt, maar je wint er niet altijd mee. Train je spelers en zet je beste elf neer.'],
+    ['Kijk waar een speler goed in is', 'Op zijn spelerskaart staan zes waardes. Snelle aanvallers passen goed bij lange ballen. Goede koppers helpen bij voorzetten en hoekschoppen. Goede passers helpen bij Balbezit.'],
     ['Zet spelers op hun eigen plek', 'Een verdediger hoort in de verdediging en een aanvaller in de aanval. Op een andere plek speelt hij slechter.'],
     ['Stuur een scout', 'Je scout kijkt hoe je tegenstander speelt. Zoek hun plan en hun opstelling daarna op in dit boek.'],
     ['Let op moeie spelers', 'Hoge druk, een snel tempo en mandekking kosten veel kracht. Speel je snel weer een wedstrijd? Kies dan rustiger of wissel spelers.'],

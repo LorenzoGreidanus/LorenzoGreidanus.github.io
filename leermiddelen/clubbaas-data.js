@@ -1,19 +1,5 @@
-/* ============================================================================
-   CLUBBAAS: de gedeelde gegevens en spelregels van de voetbalmanager.
-   Werkt in de browser (window.CLUBBAAS) en op de server (import), net als
-   teambaas-data.js: wat hier staat rekent de server echt af, de pagina toont het.
-
-   - Drie speeldagen per week: dinsdag, donderdag en zaterdag om 12.00 (Nederlandse tijd).
-   - Een divisie heeft 8 tot 16 clubs. Computerclubs vullen alleen aan tot 8; bij een
-     oneven aantal is elke ronde een club vrij en speelt die een vriendschappelijke
-     wedstrijd. Een seizoen is een hele competitie, uit en thuis: bij 8 clubs 14
-     speelrondes (bijna 5 weken), bij 16 clubs 30. De grootste divisie bepaalt hoe lang
-     het seizoen duurt; een kleinere divisie begint dan weer van voren.
-   - Spelers zijn echte voetballers op hun eigen positie (ROLLEN). Een speler bestaat
-     maar een keer: de liga houdt bij welke club hem heeft (server/clubbaas.js).
-   - REGELS: munten, training, stadion, complex, fitheid, transfers.
-   - Het shirt en het logo als svg, zodat de pagina en de voorpagina ze delen.
-   ============================================================================ */
+/* CLUBBAAS: de gedeelde gegevens en spelregels van de voetbalmanager, in de browser (window.CLUBBAAS) en op de server (import).
+   Wat hier staat rekent de server echt af, de pagina toont het. Spelers bestaan maar een keer: de liga houdt bij welke club ze heeft. */
 (function(g){
   'use strict';
   var DAG = 86400000, UUR = 3600000;
@@ -116,6 +102,7 @@
     { id: '2.2', t: Date.UTC(2027, 0, 12, 7), naam: 'Nieuwe transfermarkt, krant en agenda', kort: 'Een nieuwe transfermarkt, een echte krant, een duidelijke stand en een rustiger clubhuis.', punten: [
       ['\uD83D\uDED2', 'Een nieuwe transfermarkt', 'Zet een speler naast je eigen elftal en zie wat hij oplevert en kost. Is de markt dicht, dan maak je een plan om voor te sparen.'],
       ['\uD83D\uDC55', 'Welkom in het stadion', 'Een nieuwe speler komt door de tunnel het stadion in en krijgt zijn shirt. Elke speler heeft een vast rugnummer.'],
+      ['\u2B50', 'Spelerskaarten om te sparen', 'Elke speler heeft een eigen kaart: brons, zilver, goud of ster. Wordt hij beter, dan wordt zijn kaart dat ook.'],
       ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. Met cijfers voor spelers, een tactiekhoek, een quiz en verslagen van alle bekers.'],
       ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
       ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],
@@ -141,6 +128,7 @@
       ['\u2B50', 'Jeugddag', 'Vier talenten melden zich. Jij kiest er twee, en je keuze staat in de krant.'],
       ['\uD83C\uDF31', 'Volg een talent', 'Kies een talent. Hij groeit als eerste van je goede antwoorden, en je ziet zijn eerste wedstrijd en eerste goal terug.'],
       ['\uD83C\uDFAC', 'Jouw seizoen', 'Een kort filmpje over je seizoen, met daarna drie rekenvragen over je eigen cijfers. Het staat klaar zodra een seizoen voorbij is.'],
+      ['\uD83D\uDCAA', 'Elke speler is anders', 'Elke speler krijgt zes eigen waardes, zoals snelheid, schieten en passen. Ze tellen echt mee in de wedstrijd. Kies spelers die bij je plan passen.'],
       ['\u2699\uFE0F', 'Gevaarlijker middenveld', 'Middenvelders komen vaker voor het doel en scoren meer.'],
       ['\u26A1', 'Snelheid en schieten tellen zwaarder', 'Met de training Snelheid komen je spelers vaker langs een tegenstander. Met Schieten heeft elk schot van je ploeg meer kans.'],
       ['\u26BD', 'Echtere aanvallen', 'Bij een hoekschop lopen de koppers mee naar voren. Er komen meer voorzetten en minder goals van ver, en bij een steekbal komt de keeper zijn doel uit.'],
@@ -546,6 +534,19 @@
   var ROLVOLG = ['K', 'LA', 'CV', 'RA', 'VM', 'CM', 'AM', 'LB', 'RB', 'SP'];
   /* de positie van een speler; spelers van voor de echte posities hebben alleen een linie */
   function rolVan(s){ return s && ROLLEN[s.rol] ? s.rol : ({ KEE: 'K', VER: 'CV', MID: 'CM', AAN: 'SP' })[s && s.pos] || 'CM'; }
+  /* (2.3) zes eigen waardes en een stijl per speler, berekend uit naam en linie. Per linie: [waarde, verhouding tot de kwaliteit, gewicht]; met de
+     gewichten is het gemiddelde de kwaliteit. f: hoeveel beter dan normaal op zijn plek (motorversie 11). NIET wijzigen na de eerste wedstrijd ermee */
+  var EIGNAAM = { sn: 'Snelheid', sc: 'Schieten', pa: 'Passen', dr: 'Dribbelen', ve: 'Verdedigen', ko: 'Koppen', re: 'Reflexen', va: 'Vangen', een: 'E\u00E9n tegen \u00E9\u00E9n', ho: 'Hoge ballen', ui: 'Uittrappen' };
+  var EIGLIJN = { AAN: [['sn', 1.04, .2], ['sc', 1.05, .27], ['pa', .92, .09], ['dr', 1.01, .2], ['ve', .5, .02], ['ko', .95, .22]], MID: [['sn', .97, .13], ['sc', .93, .12], ['pa', 1.06, .22], ['dr', 1.03, .2], ['ve', .97, .29], ['ko', .86, .04]],
+    VER: [['sn', .96, .2], ['sc', .58, .02], ['pa', .92, .11], ['dr', .78, .03], ['ve', 1.05, .4], ['ko', 1.02, .24]], KEE: [['re', 1.03, .46], ['va', 1, .12], ['een', 1, .18], ['ho', .98, .12], ['ui', .95, .09], ['sn', .7, .03]] };
+  var EIGSTIJL = { AAN: [['Sprinter', 'sn', 'dr', 'ko'], ['Afmaker', 'sc', 'ko', 'pa'], ['Kopper', 'ko', 'sc', 'sn'], ['Dribbelaar', 'dr', 'sn', 'sc'], ['Aangever', 'pa', 'dr', 'ko']],
+    MID: [['Spelmaker', 'pa', 'dr', 've'], ['Dribbelaar', 'dr', 'sn', 've'], ['Schutter', 'sc', 'pa', 've'], ['Balafpakker', 've', 'ko', 'sc'], ['Loper', 'sn', 've', 'pa']],
+    VER: [['Rots', 've', 'ko', 'sn'], ['Sprinter', 'sn', 'dr', 'ko'], ['Kopper', 'ko', 've', 'dr'], ['Opbouwer', 'pa', 'dr', 'ko']], KEE: [['Kat', 're', 'een', 'ui'], ['Vanger', 'va', 'ho', 'een'], ['Opbouwer', 'ui', 'sn', 'va'], ['Durfal', 'een', 'ho', 're']] };
+  function eigen(naam, lijn, kw){
+    var l = EIGLIJN[lijn] || EIGLIJN.MID, st = EIGSTIJL[lijn] || EIGSTIJL.MID, s = st[hash('stijl:' + naam) % st.length], som = 0, gw = 0, f = {};
+    l.forEach(function(x){ var t = (hash(x[0] + ':' + naam) % 1001) / 1000, v = x[0] === s[1] ? .101 + t * .05 : t * .1 - .05 + (x[0] === s[2] ? .05 : x[0] === s[3] ? -.1 : 0); f[x[0]] = v; som += v * x[2]; gw += x[2]; });
+    return { stijl: s[0], top: s[1], f: f, w: l.map(function(x){ f[x[0]] = Math.round((1 + f[x[0]] - som / gw) * 10000) / 10000; return [x[0], EIGNAAM[x[0]], Math.max(15, Math.min(99, Math.round((kw || 0) * x[1] * f[x[0]])))]; }) };
+  }
   /* hoe goed een speler past op een plek: alleen de linie telt (keeper, verdediger, middenvelder,
      aanvaller). Zijn eigen linie 1, een andere linie 0,8, een keeper in het veld (of andersom) 0,3.
      De echte posities (ROLLEN) bepalen alleen welke namen bij een linie horen. */
@@ -658,7 +659,8 @@
     { v: 11, a: { tempo: ['rustig'] }, niet: { via: ['lang'] }, d: { linie: ['diep'] }, f: 1.32, aSterk: 'een diepe linie (je speelt ze uit elkaar)', dZwak: 'een ploeg die rustig rondspeelt', na: 'geduldig om de diepe linie heen' },
     { v: 11, a: { druk: ['hoog'] }, d: { via: ['midden'] }, f: 1.08, aSterk: 'een ploeg die door het midden opbouwt', dZwak: 'hoge druk', na: 'na een balverovering met hoge druk' },
     { v: 11, a: { via: ['lang'] }, d: { linie: ['diep'] }, f: 0.88, aZwak: 'een diepe linie', dSterk: 'lange ballen', na: 'met lange ballen tegen een diepe linie' },
-    { v: 11, a: { via: ['midden'] }, d: { linie: ['diep'] }, f: 0.95, aZwak: 'een diepe linie', dSterk: 'aanvallen door het midden', na: 'door het midden tegen een diepe linie' }
+    { v: 11, a: { via: ['midden'] }, d: { linie: ['diep'] }, f: 0.95, aZwak: 'een diepe linie', dSterk: 'aanvallen door het midden', na: 'door het midden tegen een diepe linie' },
+    { v: 11, a: { stijl: ['aanvallend'] }, d: { linie: ['midden'] }, f: 1.05, aSterk: 'een gewone linie', dZwak: 'een aanvallende ploeg', na: 'aanvallend tegen een gewone linie' }
   ];
   function geldt(x, v){ return !(x.v > (v || 0)) && !(x.tot < (v || 0)); }
   function past(eis, tk){ return Object.keys(eis).every(function(k){ return eis[k].indexOf(tk[k]) >= 0; }); }
@@ -1311,7 +1313,7 @@
   function divNaam(n){ n = +n || 1; return DIVNAMEN[n - 1] || 'Divisie ' + n; }
 
   g.CLUBBAAS = { wedMoe: wedMoe, moePerMinuut: moePerMinuut, motorNu: motorNu, planTekst: planTekst, SOORTEN: SOORTEN, soortVan: soortVan, zwakVan: zwakVan, vormTegen: vormTegen, vormLijst: vormLijst, keuzeTekst: keuzeTekst, krachtElf: krachtElf, clubKracht: clubKracht, RUSTDELEN: RUSTDELEN, rustTk: rustTk, STERPRIJS: STERPRIJS, sterOk: sterOk, sterAlle: sterAlle, sterVoor: sterVoor, sterVan: sterVan, metSterren: metSterren, DIVNAMEN: DIVNAMEN, divNaam: divNaam, REGELS: REGELS, PERS: PERS, persDelen: persDelen, persZin: persZin, fansNa: fansNa, toeschouwers: toeschouwers, TRAINING: TRAINING, POS: POS, POSKLEUR: POSKLEUR, FORMATIES: FORMATIES, FORMRIJEN: FORMRIJEN, FORMUITLEG: FORMUITLEG, plekken: plekken, TACTIEK: TACTIEK, tactiek: tactiek, TKF: TKF, TEGEN: TEGEN, tegenRegels: tegenRegels, tegenFactor: tegenFactor, tegenOver: tegenOver, tactiekMeters: tactiekMeters, TKM: TKM, PLANNEN: PLANNEN, welkPlan: welkPlan,
-    naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
+    naamVoor: naamVoor, kiesNaam: kiesNaam, GALA: GALA, LEGENDES: LEGENDES, isLegende: isLegende, legendePrijs: legendePrijs, NAMEN_VERSIE: 4, NAMEN: NAMEN, STER: STER, ROLLEN: ROLLEN, ROLVOLG: ROLVOLG, EIGNAAM: EIGNAAM, eigen: eigen, rolVan: rolVan, pasBij: pasBij, START: START, speler: speler, startSelectie: startSelectie, fansWinst: fansWinst, waarde: waarde, waardeOud: waardeOud, salarisVan: salarisVan, fitNu: fitNu, besteElf: besteElf, schema: schema, BOTCLUBS: BOTCLUBS, BEKERDAG: BEKERDAG, BEKERANDERS: BEKERANDERS, volgendeBeker: volgendeBeker, bekerNetGeweest: bekerNetGeweest, netGeweest: netGeweest, bekerRonde: bekerRonde, SPEELDAGEN: SPEELDAGEN,
     KLEUREN: KLEUREN, patroonSvg: patroonSvg, symboolSvg: symboolSvg, kleurOk: kleurOk, PATRONEN: PATRONEN, patroonOk: patroonOk, patroonPrijs: patroonPrijs, LOGOS: LOGOS, logoOk: logoOk, LOGOVORMEN: LOGOVORMEN, vormOk: vormOk, vormVol: vormVol, vormDelen: vormDelen, LOGOEXTRA: LOGOEXTRA, vormPrijs: vormPrijs, lettersOk: lettersOk,
     nummerSvg: nummerSvg, NRSTIJLEN: NRSTIJLEN, nrStijlOk: nrStijlOk, nrStijlPrijs: nrStijlPrijs, BANDPRIJS: BANDPRIJS, rugOk: rugOk, HALZEN: HALZEN, halsOk: halsOk, halsPrijs: halsPrijs, sponsorOk: sponsorOk, SPONSORPRIJS: SPONSORPRIJS, symboolPrijs: symboolPrijs, LOGOVULLING: LOGOVULLING, vormDelen: vormDelen, vulPrijs: vulPrijs, uiterlijkPrijs: uiterlijkPrijs, sterPad: sterPad,
     kleurAfstand: kleurAfstand, tenue: tenue, tenues: tenues, tenueSvg: tenueSvg, shirtSvg: shirtSvg, gezichtTenue: gezichtTenue, logoOp: logoOp, logoSvg: logoSvg, clubLogo: clubLogo, helderheid: helderheid,

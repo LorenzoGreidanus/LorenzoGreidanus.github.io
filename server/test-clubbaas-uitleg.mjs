@@ -107,7 +107,7 @@ const gelijk = duel({}, {}, 11);
 { const t = Object.fromEntries(C.PLANNEN.map(p => [p[0], C.tactiek(p[3])])), som = (a, b) => C.tegenFactor(t[a], t[b], 11) / C.tegenFactor(t[b], t[a], 11);
   klopt(som("volgas", "bezit") > 1 && som("bezit", "counter") > 1 && som("bezit", "bus") > 1 && som("counter", "volgas") > 1 && som("bus", "volgas") > 1, "de plannen zijn niet meer sterk en zwak zoals de tekst zegt");
   klopt(C.tegenRegels(C.tactiek({ tempo: "rustig" }), C.tactiek({ druk: "hoog" }), 10).length === 1 && !C.tegenRegels(C.tactiek({ tempo: "rustig" }), C.tactiek({ druk: "hoog" }), 11).length, "rustig tegen hoge druk hoort alleen bij de oude motor");
-  klopt(!C.tegenRegels(t.volgas, t.balans, 10).length && C.tegenRegels(t.volgas, t.balans, 11).length === 1, "hoge druk tegen het midden hoort pas bij versie 11");
+  klopt(!C.tegenRegels(t.volgas, t.balans, 10).length && C.tegenRegels(t.volgas, t.balans, 11).map(x => x.f).join() === "1.08,1.05" && som("volgas", "balans") > 1, "hoge druk tegen het midden en aanvallend tegen een gewone linie horen pas bij versie 11");
   C.PLANNEN.forEach(p => klopt(p[4] && /[Zz]wak tegen/.test(p[4]) && C.planTekst(p, 10) === p[2], "plan " + p[0] + " zegt vanaf versie 11 niet waar het zwak tegen is"));
   klopt(C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 10).includes("hoog druk") && !C.keuzeTekst(C.TACTIEK.tempo.keuzes[0], 11).includes("hoog druk"), "de uitleg bij rustig past niet bij de versie"); }
 /* (v815) lange ballen zijn vanaf versie 11 zwak tegen een diepe linie, en rustig rondspelen helpt daar dan niet bij */

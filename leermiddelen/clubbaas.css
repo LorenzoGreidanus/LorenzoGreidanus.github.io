@@ -357,10 +357,8 @@ button.cb-pr-score:hover{box-shadow:0 0 0 2px #FBF6F1}button.cb-pr-score:focus-v
 .cb-veldvak.cb-3d{transform:rotateX(32deg);transform-origin:50% 100%;transform-style:preserve-3d;overflow:visible;background:transparent;border-radius:0}
 .cb-veldvak.cb-3d>svg{border-radius:4px;box-shadow:0 0 0 4px #1A224D,0 0 0 6px #0B1029}
 .cb-3dst .cb-man,.cb-3dst .cb-bal,.cb-3dst .cb-spoor{backface-visibility:hidden}
-/* snelheid: de gezichtjes op het veld ademen niet (nog geen halve pixel) en knipperen via de klasse knipt (knipper() in clubbaas-speler.js); een
-   doorlopende animatie in 23 tekeningen kostte de helft van elk beeld. De overgang van de opacity staat alleen aan bij het vervagen (vaagt).
-   (snel 2) een knipoog is een vaste stand (dicht of open) in plaats van een animatie: die schilderde de tekening 0,4 s lang elk beeld opnieuw.
-   Het stadion, elke speler en elke schaduw hebben een eigen laag, het gezichtje erin niet meer */
+/* snelheid: de gezichtjes op het veld ademen niet en knipperen via de klasse knipt (knipper() in clubbaas-speler.js), zonder animatie: die kostte
+   de helft van elk beeld. Het stadion, elke speler en elke schaduw hebben een eigen laag */
 .cb-3dst .cb-man .av-alles,.cb-3dst .cb-man .av-ogen{animation:none}.cb-3dst #cbStadion,.cb-3dst .cb-msch{will-change:transform}
 .cb-3dst .cb-man.knipt .av-ogen{transform:scaleY(.06)}
 .cb-3dst .cb-man,.cb-3dst .cb-msch{transition:none}.cb-3dst .cb-man.vaagt,.cb-3dst .cb-msch.vaagt{transition:opacity .4s}

@@ -2458,7 +2458,14 @@
   }
   function spCijfer(x){ return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
   function spDatum(t){ var d = new Date(t); return d.getDate() + ' ' + K.MAAND[d.getMonth()] + ' ' + d.getFullYear(); }
+  /* (2.2) de kaart als verzamelkaart staat in clubbaas-spelkaart.js. Lukt het laden niet, of duurt het te lang, dan komt de gewone kaart */
+  var spkMis = 0, spkVraag = 0;
   function spelerskaart(id, bron, terug){
+    var nieuw = K.C.updateAan('2.2') && Date.now() - spkMis > 30000;
+    if (nieuw && !window.CBSPELKAART){
+      var vr = ++spkVraag, sch = K.scherm, el = document.createElement('script'), af = function(){ clearTimeout(tt); if (!window.CBSPELKAART){ spkMis = Date.now(); el.remove(); } if (vr !== spkVraag || K.scherm !== sch) return; spkVraag++; spelerskaart(id, bron, terug); }, tt = setTimeout(af, 4000);
+      el.src = 'clubbaas-spelkaart.js'; el.onload = el.onerror = af; document.head.appendChild(el); return;
+    }
     var z = spZoek(id, bron || 'eigen'), s = z.s; if (!s) return;
     var C = K.C, l = K.linie(s), car = s.car || null, vol = !!(car && car.cl), w = car ? car.w || 0 : 0, g = car ? car.g || 0 : 0;
     var rolNaam = ((C.ROLLEN[C.rolVan(s)] || [K.LINIE[l] || 'speler'])[0]);
@@ -2513,6 +2520,10 @@
     d.innerHTML = '<div class="cb-spk-kop"><span class="cb-spk-gz">' + gz + '</span><div class="cb-spk-wie"><p class="cb-spk-rol">Spelerskaart · ' + K.esc(rolNaam) + (z.eigen && s.nr ? ' · nr\u00A0' + s.nr : '') + '</p>' +
       '<h2 id="cbSpkKop" tabindex="-1">' + K.esc(s.naam) + '</h2><p class="cb-spk-sub"><span class="cb-spk-kw">' + s.kw + '</span>kwaliteit' + extra + '</p><p class="cb-spk-waar">' + waar + '</p></div>' +
       '<button type="button" class="cb-knop cb-rand cb-smal cb-spk-dicht" data-spkdicht="1">Sluiten</button></div><div class="cb-spk-lijf">' + lijf + '</div>';
+    if (nieuw && window.CBSPELKAART) try {
+      var kitVan = function(x){ if (x.id === s.id) return kit; var t = K.club.tenues || C.tenues(K.club); return K.linie(x) === 'KEE' ? t.keeper : t.thuis; };
+      CBSPELKAART(d, { s: s, K: K, kit: kit, kitVan: kitVan, club: z.eigen ? K.club : z.club, eigen: !!z.eigen, open: function(n){ spelerskaart(n, 'eigen', terug); } });
+    } catch (e){ if (window.console) console.error(e); }
     (K.$('cb') || document.body).appendChild(d);
     d.addEventListener('close', function(){ if (d.parentNode) d.parentNode.removeChild(d); if (terug && terug.isConnected && terug.getAttribute('tabindex') !== '-1') try { terug.focus({ preventScroll: true }); } catch (e){} });
     d.addEventListener('click', function(e){ if (e.target === d || e.target.closest('[data-spkdicht]')) d.close(); });

@@ -368,6 +368,8 @@ export function speelMotor(A, B, zaad, thuisVoordeel, opties){
   const trF = (z, pos) => pos === "AAN" && mv >= 11 ? 1 : pos === "KEE" ? z.b("keepen") : pos === "VER" ? z.b("verdedigen") : pos === "MID" ? z.b("passen") : (z.b("schieten") + z.b("snelheid")) / 2;
   const af = x => Math.round(x * 10000) / 10000, alg = z => (1 + (z.tv || 0)) * (z.vorm || 1);
   const elf = kant.map(z => z.elf.map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fit), pf: af(s.pf * alg(z) * trF(z, s.pos)) })));
+  /* (versie 11) staat iemand op een andere linie, dan gaat zijn eigen linie mee: daar horen zijn eigen waardes bij */
+  if (mv >= 11) kant.forEach((z, k) => z.elf.forEach((s, i) => { const l = (C.ROLLEN[s.eigen] || [])[1]; if (l && l !== s.pos) elf[k][i].l = l; }));
   const bankIn = kant.map(z => z.bank.filter(s => !weg(s)));
   const bank = bankIn.map((l, k) => l.map(s => ({ naam: s.naam, pos: s.pos, kw: s.kw, fit: Math.round(s.fitW == null ? 100 : s.fitW), pf: af(alg(kant[k]) * trF(kant[k], s.pos)) })));
   const tactiek = kant.map(z => Object.assign({}, z.tk)), formatie = [A.formatie, B.formatie];
