@@ -4137,7 +4137,7 @@ export class Clubbaas extends DurableObject {
       doelWinter: (() => { const w = welkomVan(tm, nu); return w && tm.doelWinter !== w.id ? { tot: w.eind } : null; })(),
       goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakNu(tm), kent: C.updateAan("2.2") ? kentVan(tm) : undefined, gelezen: (tm.gelezen || []).slice(-30), leesMis: tm.leesMis || [],
       cadeau: (() => { const d = cadeauDag(tm, nu), c = KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(KERSTCADEAUS).filter(x => !KERSTCADEAUS[x].nieuwjaar).sort(), k = (tm.kerstC || {})[d];
-        return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined, ...(c.nieuwjaar ? { nr: 1, van: 1, hand: c.hand, kop: c.kop, zin: c.zin, slot: c.slot, munten: k ? c.munten : undefined } : {}) }; })(),
+        return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined, ...(c.nieuwjaar ? { nj: 1, nr: 1, van: 1, hand: c.hand, kop: c.kop, zin: c.zin, slot: c.slot, munten: k ? c.munten : undefined } : {}) }; })(),
       gemaakt: tm.gemaakt || 0, startBeloond: !!tm.startBeloond, oefenOoit: !!(tm.oefen || tm.oefenOoit), doelOoit: tm.doelOoit || (tm.weekdoel && tm.weekdoel.vak) ? true : undefined, duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
   }
 

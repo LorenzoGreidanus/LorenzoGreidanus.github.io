@@ -92,4 +92,9 @@ const voor = a.tm.munten; j = await doe(a, "/startklaar"); klopt(j.club && j.clu
   const samen = await Promise.all([doe(b, "/cadeau", { speler: sp.id }), doe(b, "/cadeau", { speler: sp.id })]), j = samen.find(x => x.club); klopt(samen.filter(x => x.club).length === 1 && b.tm.munten === m0 + 200 && b.tm.spelers.find(x => x.id === sp.id).kw === kw + 2, "het cadeau klopt niet of telt dubbel: " + (b.tm.munten - m0));
   klopt(j.club.cadeau.open && j.club.cadeau.munten === 200 && b.tm.nieuws[0].nj === 200, "de uitslag van het cadeau"); dag(7, 9); klopt((await lees()).open && (await doe(b, "/cadeau", { speler: sp.id })).fout && b.tm.munten === m0 + 200, "het cadeau kan op een andere dag nog een keer"); }
 
+/* ---------- het beeld bij het nieuwjaarscadeau: los geladen, en zonder dat bestand blijft het gewone venster werken ---------- */
+{ const nj = readFileSync(new URL("../leermiddelen/clubbaas-nieuwjaar.js", import.meta.url), "utf8"), t = functie("toonCadeau"), sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  klopt(/if \(k\.nj\)/.test(t) && /clubbaas-nieuwjaar\.js/.test(t) && !/clubbaas-nieuwjaar/.test(sw), "het nieuwjaarsbeeld wordt niet los geladen"); klopt(/function rust\(\)/.test(nj) && /if \(stil\)/.test(nj) && /cv\.isConnected/.test(nj), "minder beweging, of stoppen als het venster dicht is, ontbreekt");
+  const g = { window: {}, document: {} }; new Function("window", "document", nj)(g.window, g.document); klopt(typeof g.window.CBNJ === "function", "het nieuwjaarsbeeld start niet"); }
+
 console.log(fouten.length ? "Niet goed:\n- " + fouten.join("\n- ") : "Verbeteringen van januari: alles klopt (" + n + " controles)"); process.exit(fouten.length ? 1 : 0);

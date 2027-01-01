@@ -1443,6 +1443,8 @@
       '<div class="cb-klaag-knoppen" id="cbKknoppen"><button type="button" class="cb-knop cb-oker" id="cbKpak">Pak uit</button><button type="button" class="cb-link" id="cbKlater">Later</button></div></div>';
     document.body.appendChild(l); document.addEventListener('keydown', cadeauToets);
     var pak = $('cbKpak'); if (pak) pak.focus({ preventScroll: true });
+    /* het nieuwjaarscadeau krijgt een eigen beeld. Laadt dat niet, dan blijft dit venster gewoon staan */
+    if (k.nj){ var nj = function(){ if (l.isConnected && window.CBNJ) CBNJ(l, club); }; if (window.CBNJ) nj(); else { var s = document.createElement('script'); s.src = 'clubbaas-nieuwjaar.js'; s.onload = nj; document.head.appendChild(s); } }
   }
   function cadeauKlaar(j){
     club = j.club; opst = null; tekenBalk(); if (scherm === 'huis') tekenHuis();
