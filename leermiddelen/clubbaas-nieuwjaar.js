@@ -81,16 +81,23 @@
   /* ---------- het cadeau als 3D-model: papier in de clubkleuren, een satijnen strik, een kaartje met de clubnaam. Uit de doos komen
      een bal en munten. Een klein eigen WebGL-beeld; lukt dat niet, dan geeft model() null en blijft de doos van css staan ---------- */
   var VS = 'attribute vec3 p,n,k;attribute vec3 u;uniform mat4 V,M;varying vec3 P,N,K,U;void main(){vec4 w=M*vec4(p,1.);P=w.xyz;N=mat3(M)*n;K=k;U=u;gl_Position=V*w;}';
-  var FS = 'precision mediump float;varying vec3 P,N,K,U;uniform sampler2D T;uniform vec3 O;uniform float G;' +
-    'float ster(vec3 n){vec3 a=abs(n);float f=.85065,g=.52573;return max(max(a.y*g+a.z*f,a.x*g+a.y*f),a.x*f+a.z*g);}' +
+  var FS = '#extension GL_OES_standard_derivatives:enable\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 P,N,K,U;uniform sampler2D T;uniform vec3 O;uniform float G;uniform mat3 R;' +
+    /* de bal uit de wedstrijden (FS_BAL in clubbaas-3d.js): vijfhoeken en zeshoeken. x: hoe zwart, y: hoe ver van een naad */
+    'vec2 bal(vec3 n){vec3 a=abs(n);float v=max(a.y*.850651+a.x*.525731,max(a.z*.850651+a.y*.525731,a.x*.850651+a.z*.525731))*1.064699,z1=0.,z2=0.,d;' +
+    ['dot(a,vec3(.57735))', 'a.z*.9341724+a.x*.3568221', 'a.z*.9341724-a.x*.3568221', 'a.y*.9341724+a.z*.3568221', 'a.y*.9341724-a.z*.3568221', 'a.x*.9341724+a.y*.3568221', 'a.x*.9341724-a.y*.3568221'].map(function(e){ return 'd=(' + e + ')*1.09295;if(d>z1){z2=z1;z1=d;}else if(d>z2)z2=d;'; }).join('') +
+    'float p=(v-z1)/.7+.036;return vec2(p,p>0.?p:min(-p,(z1-z2)/.78));}' +
     'void main(){vec3 n=normalize(N),v=normalize(O-P);if(dot(n,v)<0.)n=-n;vec3 k=K;float g=.12,s=24.,e=0.;' +
     'if(U.z>4.5){float d=length(U.xy*2.-1.);if(U.z>5.5){float x=U.x*2.-1.,h=U.y;float w=.34+.62*h;float a=smoothstep(w,w*.2,abs(x))*(1.-h)*(1.-h);a*=.75+.25*sin(x/w*9.+h*2.);gl_FragColor=vec4(vec3(1.,.84,.42)*a*G*.85,0.);return;}gl_FragColor=vec4(0.,.01,.04,.55*smoothstep(1.,.2,d));return;}' +
-    'if(U.z<.5){k=texture2D(T,U.xy).rgb;g=.32;s=46.;}else if(U.z<1.5){g=.75;s=34.;}else if(U.z<2.5){float q=ster(normalize(K));k=mix(vec3(.97),vec3(.06,.09,.2),smoothstep(.925,.94,q));g=.3;s=60.;}else if(U.z<3.5){e=G*(1.-clamp(P.y/1.5,0.,1.)*.45);g=0.;}else{g=1.;s=50.;}' +
+    'if(U.z<.5){k=texture2D(T,U.xy).rgb;g=.32;s=46.;}else if(U.z<1.5){g=.75;s=34.;}else if(U.z<2.5){vec2 q=bal(normalize(K));float w=.012,h=smoothstep(0.,.11,q.y);' +
+    '\n#ifdef GL_OES_standard_derivatives\nw=max(fwidth(q.x),.006);\n#endif\n' +
+    /* de panelen staan een beetje bol: de helling bij de naad draait het licht mee */
+    'vec3 m=normalize(K),y=vec3(.03,0.,0.);vec3 b=vec3(smoothstep(0.,.11,bal(normalize(m+y)).y),smoothstep(0.,.11,bal(normalize(m+y.yxy)).y),smoothstep(0.,.11,bal(normalize(m+y.yyx)).y))-h;b=R*b;n=normalize(n-.42*(b-n*dot(b,n)));' +
+    'k=mix(vec3(1.,.985,.965),vec3(.055,.085,.2),smoothstep(-w,w,q.x));k*=mix(.3,1.,smoothstep(.006,.04+w,q.y));g=.42;s=70.;}else if(U.z<3.5){e=G*(1.-clamp(P.y/1.5,0.,1.)*.45);g=0.;}else{g=1.;s=50.;}' +
     'vec3 l1=normalize(vec3(-.55,.8,.62)),l2=normalize(vec3(.8,.55,.35)),r=reflect(-v,n);float d1=max(dot(n,l1),0.),d2=max(dot(n,l2),0.);' +
     'vec3 c=k*(vec3(.2,.23,.36)+vec3(.22,.24,.3)*(n.y*.5+.5)+vec3(1.,.96,.86)*d1*.85+vec3(.55,.66,1.)*d2*.34);' +
     'float h1=pow(max(dot(r,l1),0.),s),h2=pow(max(dot(r,l2),0.),s*.6),f=pow(1.-max(dot(n,v),0.),3.);float w=smoothstep(.1,.9,r.y)*.5+smoothstep(.55,.62,r.x)*smoothstep(.95,.6,r.x)*.35;' +
     'c+=g*(mix(vec3(1.),k*1.5,.35)*h1*1.1+vec3(.6,.72,1.)*h2*.5+k*w*.55+vec3(.5,.6,.95)*f*.5);' +
-    'c+=vec3(1.,.72,.26)*G*.5*max(0.,1.-length(P-vec3(0.,1.7,0.))/1.9)*step(1.35,P.y)*(.4+.6*max(0.,-n.y*.5+.5));c=mix(c,vec3(1.,.86,.46)*(1.1-.25*U.x),e);gl_FragColor=vec4(c/(1.+max(c-.85,0.)*.6),1.);}';
+    'c+=vec3(1.,.72,.26)*(U.z>1.5&&U.z<2.5?k:vec3(1.))*G*.5*max(0.,1.-length(P-vec3(0.,1.7,0.))/1.9)*step(1.35,P.y)*(.4+.6*max(0.,-n.y*.5+.5));c=mix(c,vec3(1.,.86,.46)*(1.1-.25*U.x),e);gl_FragColor=vec4(c/(1.+max(c-.85,0.)*.6),1.);}';
   function hex(k){ return [1, 3, 5].map(function(i){ return parseInt(k.slice(i, i + 2), 16) / 255; }); }
   function papier(k1, k2, naam){
     var c = document.createElement('canvas'), g = c.getContext('2d'), x, y, i; c.width = 1024; c.height = 512;
@@ -131,7 +138,7 @@
       var nm = rij.map(function(q, i){ var a = rij[Math.max(0, i - 1)], b = rij[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
       for (i = 0; i < n; i++) for (j = 0; j < 4; j++){ var P = function(a, v){ var q = rij[a], b = nm[a], kr = .05 * (1 - v * v), x = q[0] + b[0] * kr, z = q[2] * v; return [x * c - z * s, q[1] + b[1] * kr, x * s + z * c]; }, N = function(a, v){ var b = nm[a]; return [b[0] * c - v * .4 * s, b[1], b[0] * s + v * .4 * c]; }, v0 = j / 2 - 1, v1 = v0 + .5; vlak(P(i, v0), P(i, v1), P(i + 1, v1), P(i + 1, v0), [N(i, v0), N(i, v1), N(i + 1, v1), N(i + 1, v0)], k, null, 1); }
     }
-    function bol(vlak, r, sy, k, m){ var a, b, N = m === 2 ? 22 : 12; for (a = 0; a < N; a++) for (b = 0; b < N * 2; b++){ var p = function(i, j){ var h = i / N * PI, q = j / N * PI; return [Math.sin(h) * Math.cos(q), Math.cos(h), Math.sin(h) * Math.sin(q)]; }, q = [p(a, b), p(a, b + 1), p(a + 1, b + 1), p(a + 1, b)], x = q.map(function(v){ return [v[0] * r, v[1] * r * sy, v[2] * r]; }); vlak(x[0], x[1], x[2], x[3], q, m === 2 ? q : k, null, m); } }
+    function bol(vlak, r, sy, k, m){ var a, b, N = m === 2 ? 30 : 12; for (a = 0; a < N; a++) for (b = 0; b < N * 2; b++){ var p = function(i, j){ var h = i / N * PI, q = j / N * PI; return [Math.sin(h) * Math.cos(q), Math.cos(h), Math.sin(h) * Math.sin(q)]; }, q = [p(a, b), p(a, b + 1), p(a + 1, b + 1), p(a + 1, b)], x = q.map(function(v){ return [v[0] * r, v[1] * r * sy, v[2] * r]; }); vlak(x[0], x[1], x[2], x[3], q, m === 2 ? q : k, null, m); } }
     var donker = lint.map(function(v){ return v * .78; }), W = .96, B = .19, H = 1.5, D = 1.05, e = .012;
     return {
       bak: doe(function(vlak){
@@ -152,7 +159,7 @@
         bol(function(a, b, c, e, n, k, u, m){ var o = function(p){ return [p[0], p[1] + .14, p[2]]; }; vlak(o(a), o(b), o(c), o(e), n, k, u, m); }, .19, .8, lint, 1);
       }),
       kaart: doe(function(vlak){ var b = .62, h = .31, z = .012, g = [.93, .88, .8]; vlak([-b, -h, z], [b, -h, z], [b, h, z], [-b, h, z], [0, 0, 1], [1, 1, 1], [[.502, .498], [.998, .498], [.998, .002], [.502, .002]], 0); vlak([-b, -h, -z], [b, -h, -z], [b, h, -z], [-b, h, -z], [0, 0, -1], g, null, 2.6); [[-b, 1], [b, 1]].forEach(function(q){ vlak([q[0], -h, -z], [q[0], h, -z], [q[0], h, z], [q[0], -h, z], [1, 0, 0], g, null, 2.6); }); vlak([-.012, h, 0], [.012, h, 0], [.012, h + .34, -.02], [-.012, h + .34, -.02], [0, 0, 1], lint, null, 1); }),
-      bal: doe(function(vlak){ bol(vlak, .56, 1, null, 2); }),
+      bal: doe(function(vlak){ bol(vlak, .68, 1, null, 2); }),
       munt: doe(function(vlak){ var n = 28, r = .2, d = .035, i, g = [1, .78, .26], g2 = [.86, .6, .14]; for (i = 0; i < n; i++){ var a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI, p = function(h, q, z){ return [Math.cos(h) * q, Math.sin(h) * q, z]; }; [1, -1].forEach(function(s){ vlak([0, 0, s * d * .6], p(a, r * .76, s * d * .6), p(b, r * .76, s * d * .6), [0, 0, s * d * .6], [0, 0, s], g2, null, 4); vlak(p(a, r * .76, s * d), p(a, r, s * d), p(b, r, s * d), p(b, r * .76, s * d), [0, 0, s], g, null, 4); }); vlak(p(a, r, -d), p(b, r, -d), p(b, r, d), p(a, r, d), [p(a, 1, 0), p(b, 1, 0), p(b, 1, 0), p(a, 1, 0)], g, null, 4); } }),
       schaduw: doe(function(vlak){ vlak([-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], 5); }),
       straal: doe(function(vlak){ vlak([-1, 0, 0], [1, 0, 0], [1, 1, 0], [-1, 1, 0], [0, 0, 1], [0, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], 6); })
@@ -164,15 +171,15 @@
   function model(vak, k1, k2, naam, stil){
     var cv = document.createElement('canvas'), gl = null; cv.className = 'nj-model'; cv.setAttribute('aria-hidden', 'true');
     try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); } catch (e){} if (!gl) return null;
-    var pr = gl.createProgram(), ok = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].every(function(q){ var s = gl.createShader(q[0]); gl.shaderSource(s, q[1]); gl.compileShader(s); gl.attachShader(pr, s); return gl.getShaderParameter(s, gl.COMPILE_STATUS); }); gl.linkProgram(pr);
+    gl.getExtension('OES_standard_derivatives'); var pr = gl.createProgram(), ok = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].every(function(q){ var s = gl.createShader(q[0]); gl.shaderSource(s, q[1]); gl.compileShader(s); gl.attachShader(pr, s); return gl.getShaderParameter(s, gl.COMPILE_STATUS); }); gl.linkProgram(pr);
     if (!ok || !gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     /* goud lint, behalve op geel papier: dan donkerblauw */
-    var a = hex(k1), geel = a[0] > .7 && a[1] > .5 && a[2] < .45, lint = geel ? [.14, .24, .62] : [1, .74, .2], V = bouw(lint), L = {}, U = {}, n; ['p', 'n', 'k', 'u'].forEach(function(q){ L[q] = gl.getAttribLocation(pr, q); gl.enableVertexAttribArray(L[q]); }); ['V', 'M', 'O', 'G', 'T'].forEach(function(q){ U[q] = gl.getUniformLocation(pr, q); });
+    var a = hex(k1), geel = a[0] > .7 && a[1] > .5 && a[2] < .45, lint = geel ? [.14, .24, .62] : [1, .74, .2], V = bouw(lint), L = {}, U = {}, n; ['p', 'n', 'k', 'u'].forEach(function(q){ L[q] = gl.getAttribLocation(pr, q); gl.enableVertexAttribArray(L[q]); }); ['V', 'M', 'O', 'G', 'T', 'R'].forEach(function(q){ U[q] = gl.getUniformLocation(pr, q); });
     for (n in V){ var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, V[n], gl.STATIC_DRAW); V[n] = { b: b, n: V[n].length / 12 }; }
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, papier(k1, k2, naam)); [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function(q){ gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); }); gl.generateMipmap(gl.TEXTURE_2D);
     gl.enable(gl.DEPTH_TEST); vak.appendChild(cv);
     var open = 0, geest = 0, begin = performance.now(), vorig = begin, gem = 16, sleep = 0, pak = null, weg = false;
-    function zet(naam2, M){ var v = V[naam2]; gl.bindBuffer(gl.ARRAY_BUFFER, v.b); [['p', 3, 0], ['n', 3, 12], ['k', 3, 24], ['u', 3, 36]].forEach(function(q){ gl.vertexAttribPointer(L[q[0]], q[1], gl.FLOAT, false, 48, q[2]); }); gl.uniformMatrix4fv(U.M, false, M); gl.drawArrays(gl.TRIANGLES, 0, v.n); }
+    function zet(naam2, M){ var v = V[naam2]; gl.bindBuffer(gl.ARRAY_BUFFER, v.b); [['p', 3, 0], ['n', 3, 12], ['k', 3, 24], ['u', 3, 36]].forEach(function(q){ gl.vertexAttribPointer(L[q[0]], q[1], gl.FLOAT, false, 48, q[2]); }); gl.uniformMatrix4fv(U.M, false, M); if (naam2 === 'bal') gl.uniformMatrix3fv(U.R, false, [M[0], M[1], M[2], M[4], M[5], M[6], M[8], M[9], M[10]]); gl.drawArrays(gl.TRIANGLES, 0, v.n); }
     function zacht(f){ f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); }
     function teken(nu){
       var d = gem > 30 ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) return; if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -186,7 +193,7 @@
       if (open) zet('schaduw', plek(dx, .004, .5, [1.2 * p + .01, 1, .9 * p + .01])); gl.depthMask(true); gl.disable(gl.BLEND);
       zet('bak', B); zet('deksel', D); zet('strik', keer(D, plek(0, .44, 0))); zet('kaart', keer(keer(B, plek(.5, 1.0, 1.04)), draai('z', -.16 + Math.sin(t * 1.3) * .05)));
       if (open){
-        var s = zacht((o - .35) / .8), e = s + Math.sin(Math.min(1, Math.max(0, (o - .35) / .8)) * Math.PI) * .18; zet('bal', keer(keer(plek(0, .7 + 1.5 * e + Math.sin(t * 2) * .05 * s, 0), draai('z', .3)), keer(draai('y', t * 1.1), draai('x', .5))));
+        var s = zacht((o - .35) / .8), e = s + Math.sin(Math.min(1, Math.max(0, (o - .35) / .8)) * Math.PI) * .18; zet('bal', keer(keer(plek(0, .74 + 1.56 * e + Math.sin(t * 2) * .05 * s, 0), draai('z', .3)), keer(draai('y', t * 1.1), draai('x', .5))));
         for (var i = 0; i < 16; i++){ var q = o - .3 - (i % 8) * .09, h0 = i * 2.4 + .4, v = 4.3 + (i * 37 % 10) * .17, r = .75 + (i * 53 % 10) * .1, y = .9 + v * q - 4.4 * q * q, x, z, af; if (q <= 0) continue; af = (v + Math.sqrt(v * v + 4 * 4.4 * .86)) / 8.8; if (q > af){ q = af; y = .045; } x = Math.cos(h0) * r * q; z = Math.sin(h0) * r * q * .8 + .25 * q; if (y < 1.45 && Math.abs(x) < 1.15 && Math.abs(z) < 1.15 && q > .4){ z = (z < 0 ? -1 : 1) * 1.3; } zet('munt', keer(plek(x, y, z), q === af ? keer(draai('y', h0), draai('x', Math.PI / 2)) : keer(draai('y', q * 5 + i), draai('x', q * 7 + i)))); }
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); zet('straal', plek(0, 1.35, 0, [1.9, 3.1 * geest + .01, 1])); gl.depthMask(true); gl.disable(gl.BLEND);
       }
