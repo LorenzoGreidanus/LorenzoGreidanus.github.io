@@ -20,4 +20,5 @@ touches:
 - Een lange beheersleutel (20 tekens of meer) gaat voor op de rem bij foute sleutels.
 
 ## Watch out
-- Valt de club van de verkoper om na vs-uitvoer en voor het bewaren, dan staat de speler bij twee clubs. Zeer zeldzaam, bestond al. Oplossing: bij vs-uitvoer een vast kenmerk (het id van het voorstel).
+- vs-uitvoer heeft een vast kenmerk (het id van het voorstel) en vraagt altijd eerst het bewaarde antwoord op: valt de club van de verkoper om voor het bewaren, dan rondt dezelfde melding de verkoop alsnog af.
+- meldingen() kort het nieuws van de club altijd in tot twaalf, ook als er niets klaarligt. De Lentebekertest vergelijkt met oude code en merkt het als dat wegvalt.

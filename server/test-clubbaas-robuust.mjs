@@ -44,6 +44,8 @@ klopt((bron.match(/o\.nog && o\.bn && (x|pu\.bod\[id\])\.bn === o\.bn/g) || []).
   await club.zeker("koop", { id: "a" }); klopt(k.length === 2 && k[0].bn && k[0].bn === k[1].bn && k[1].nog === 1 && !k[0].nog, "een koop zonder antwoord wordt niet met hetzelfde kenmerk nagevraagd");
   for (const p of ["koop", "legende-koop", "vs-nieuw", "vs-antwoord", "vs-uitvoer"]) klopt(bron.includes('"/liga/' + p + '"') && !bron.includes('this.naarLiga("' + p + '"'), p + " loopt niet via zeker()"); }
 
+klopt(/zeker\("vs-uitvoer", \{ bn: "vs" \+ x\.vs,/.test(bron) && bron.includes('(o.nog || p === "/liga/vs-uitvoer")'), "een afgesproken verkoop die halverwege stopt, wordt niet afgerond");
+
 /* getypte antwoorden: gewone schrijfwijzen zijn goed, een ander antwoord niet */
 { const T = await import("./typen-server.js"), keur = (v, goed, fout, typ) => T.keurOpen({ v, o: [goed].concat(fout), g: 0, t: "" }, typ, "reken", {}).goed;
   klopt(keur("2 pakken kosten € 4,50. Wat kosten 4 pakken?", "€ 9,00", ["€ 8,00", "€ 18,00", "€ 4,50"], "9"), "9 bij 9,00 telt als fout"); klopt(!keur("2 pakken kosten € 4,50. Wat kosten 4 pakken?", "€ 9,00", ["€ 8,00", "€ 18,00", "€ 4,50"], "8"), "8 bij 9,00 telt als goed");

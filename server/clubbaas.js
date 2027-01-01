@@ -2229,7 +2229,8 @@ export class Clubbaas extends DurableObject {
     if (req.method === "POST"){ try { o = await req.json(); } catch (e){ o = {}; } }
     if (p.startsWith("/liga/")){
       const k = EENS.has(p) && o.id && o.bn ? "eens:" + o.id : "";
-      if (k && o.nog){ const x = await this.ctx.storage.get(k); if (x && x.bn === o.bn) return json(x.j); }
+      /* vs-uitvoer: viel de club om voor het bewaren, dan komt dezelfde melding terug en geldt het eerste antwoord */
+      if (k && (o.nog || p === "/liga/vs-uitvoer")){ const x = await this.ctx.storage.get(k); if (x && x.bn === o.bn) return json(x.j); }
       const r = await this.ligaFetch(p.slice(5), o, url);
       if (k){ const j = await r.clone().json(); if (!j.fout){ delete j.lijst; await this.ctx.storage.put(k, { bn: o.bn, j }); } }
       this.seinen(); return r;
@@ -4023,7 +4024,7 @@ export class Clubbaas extends DurableObject {
         /* de bieder zegt ja op jouw tegenbod: de verkoop gebeurt nu */
         const sp = tm.spelers.filter(y => y.id === x.spelerId)[0], kan = sp && !sp.huur && tm.spelers.length > R.selectieMin && !laatsteKeeper(tm, sp) && !teWeinigEigen(tm, sp);
         let r = null;
-        try { r = await this.zeker("vs-uitvoer", { id: tm.id, vs: x.vs, speler: kan ? sp : null }); } catch (e){ r = null; }
+        try { r = await this.zeker("vs-uitvoer", { bn: "vs" + x.vs, id: tm.id, vs: x.vs, speler: kan ? sp : null }); } catch (e){ r = null; }
         if (kan && r && r.ok){
           tm.spelers = tm.spelers.filter(y => y !== sp); tm.munten += x.bedrag; if (x.soort === "huur") leenNummer(tm, sp, r.tot, Date.now()); zorgElf(tm);
           tm.nieuws.unshift({ t: Date.now(), s: x.soort === "huur" ? "verhuurd" : "vsverkocht", naam: sp.naam, club: x.club, bedrag: x.bedrag, tot: r.tot });
