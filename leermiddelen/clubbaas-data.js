@@ -19,19 +19,15 @@
   var DAG = 86400000, UUR = 3600000;
 
   /* ---------- tijd: alles in Nederlandse tijd ---------- */
-  /* Het verschil met Nederlandse tijd. Dat is binnen een uur altijd gelijk (zomer- en wintertijd wisselen op het hele uur),
-     dus we onthouden het per uur en maken de opmaker een keer: deze functie loopt honderden keren per scherm en per
-     verzoek aan de server, en was daar het traagste stuk. */
-  var VERSCHILFMT = null, VERSCHILMEM = {}, VERSCHILTEL = 0;
+  /* Het verschil met Nederlandse tijd: zomertijd van de laatste zondag van maart tot de laatste zondag van oktober, steeds om 01.00 UTC.
+     Zelf gerekend en niet met Intl: het aanmaken daarvan kostte bij elk openen een kwart van de langste taak. Binnen een uur is het
+     altijd gelijk, dus we onthouden het per uur: deze functie loopt honderden keren per scherm en per verzoek aan de server. */
+  function wisselDag(j, m){ var e = Date.UTC(j, m + 1, 0, 1); return e - new Date(e).getUTCDay() * DAG; }
+  var VERSCHILMEM = {}, VERSCHILTEL = 0;
   function verschil(t){
-    var k = Math.floor(t / 3600000), m = VERSCHILMEM[k];
+    var k = Math.floor(t / UUR), m = VERSCHILMEM[k];
     if (m !== undefined) return m;
-    try {
-      if (!VERSCHILFMT) VERSCHILFMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-      var o = {};
-      VERSCHILFMT.formatToParts(new Date(t)).forEach(function(p){ o[p.type] = p.value; });
-      m = Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute, +o.second) - Math.floor(t / 1000) * 1000;
-    } catch (e){ return UUR; }
+    var j = new Date(t).getUTCFullYear(); m = t >= wisselDag(j, 2) && t < wisselDag(j, 9) ? 2 * UUR : UUR;
     if (++VERSCHILTEL > 4000){ VERSCHILMEM = {}; VERSCHILTEL = 0; }
     VERSCHILMEM[k] = m;
     return m;

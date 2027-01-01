@@ -83,6 +83,8 @@ function maakOpslag(m0){ const m = m0 || new Map(); let alarm = null; const zet 
   put: async (k, v) => zet(() => { if (k && typeof k === "object"){ const l = Object.keys(k); if (l.length > 128) throw new Error("meer dan 128 sleutels"); const c = structuredClone(k); l.forEach(x => m.set(x, c[x])); } else m.set(k, structuredClone(v)); }),
   delete: async k => zet(() => { if (Array.isArray(k) && k.length > 128) throw new Error("meer dan 128 sleutels"); return Array.isArray(k) ? k.filter(x => m.delete(x)).length : m.delete(k); }), deleteAll: async () => m.clear(),
   list: async o => { let l = [...m.keys()].filter(k => (!o.prefix || k.startsWith(o.prefix)) && (!o.startAfter || k > o.startAfter)).sort(); if (o.reverse) l.reverse(); if (o.limit) l = l.slice(0, o.limit); return new Map(l.map(k => [k, structuredClone(m.get(k))])); },
+  /* net als in het echt: gaat er iets mis, dan draait alles terug */
+  transaction: async f => { const oud = new Map(m), a0 = alarm; try { return await f(); } catch (e){ m.clear(); oud.forEach((v, k) => m.set(k, v)); alarm = a0; throw e; } },
   getAlarm: async () => alarm, setAlarm: async t => { alarm = +t; }, deleteAlarm: async () => { alarm = null; } }; }
 const env = { ASSETS: { fetch: async () => new Response("{}") }, CLUBBAAS: { idFromName: x => x, get: x => ({ fetch: (u, i) => object(x).fetch(u instanceof Request ? u : new Request(u, i)) }) } };
 function object(x){ if (!opslag[x]) opslag[x] = maakOpslag(); return levend[x] || (levend[x] = new S.Clubbaas({ storage: opslag[x], getWebSockets: () => [], waitUntil: () => {} }, env)); }

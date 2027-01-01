@@ -4239,7 +4239,9 @@
       if (j._status === 401){ metCss(tekenInloggen); return; }
       if (j.nieuw){ metCss(tekenNieuw); metBij(['avatar', 'geluid'], function(){}); return; }
       if (!j.club && !cssVol && !laad.css){ laad.css = true; return new Promise(function(k){ metCss(k); }).then(laad); }   /* geen verbinding: nog een keer, met de volledige opmaak */
-      if (!j.club){ $('cbStart').hidden = false; $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Probeer het zo nog eens.') + '</p></div>'; $('cbInhoud').hidden = true; return; }
+      /* mislukt op de achtergrond: het scherm blijft staan, over 15 tot 20 tellen nog een keer */
+      if (!j.club && club){ hierNieuw = true; laad.rust = Date.now() + 15000 + Math.random() * 5000; return; }
+      if (!j.club){ clearTimeout(laad.weer); laad.weer = setTimeout(function(){ if (!club) laad(); }, 15000 + Math.random() * 5000); $('cbStart').hidden = false; $('cbStart').innerHTML = '<div class="cb-kaart cb-nieuw"><h2>Even geen verbinding</h2><p>' + esc(j.fout || 'Probeer het zo nog eens.') + '</p></div>'; $('cbInhoud').hidden = true; return; }
       club = j.club; liga = j.liga; if (liga && !liga.krant && krantNu && krantNu.div === liga.div && krantNu.t === liga.krantT) liga.krant = krantNu.art; zetLiga(); hierStempel = (liga && liga.s) || null; hierNieuw = false; klokVerschil = (club.nu || Date.now()) - Date.now(); opst = null; tenue = null; marktLijst = null; zetGezienStart();
       volgendeOphalen = liga && liga.volgende ? liga.volgende + 90000 : 0;
       $('cbStart').hidden = true; $('cbInhoud').hidden = false;
@@ -4301,7 +4303,7 @@
     if (updOp && t > updOp && scherm !== 'vragen' && !kijktWed() && !typt && !laad.bezig && !document.querySelector('.cb-lot, dialog[open], .cp-bordlaag') && !(window.ATELIER && ATELIER.isOpen())){
       updOp = 0; laad.bezig = true; var updKlaar = function(){ laad.bezig = false; }; laad().then(updKlaar, updKlaar); return;
     }
-    if (klaar && scherm !== 'vragen' && !kijktWed() && !typt && !document.querySelector('.cb-lot') && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; /* een seintje van de directe lijn: ook de voorstellen opnieuw ophalen (die bewaart de pagina los, in vsData), en zeggen als er een nieuw voorstel voor je is binnengekomen */ var sein = hierNieuw, vsVoor = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; hierNieuw = false; if (sein) vsData = null; laad().then(function(){ laad.bezig = false; if (!sein) return; var vsNa = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; if (vsNa > vsVoor) melding(vsNa - vsVoor === 1 ? 'Er is een nieuw transfervoorstel voor je. Kijk bij Transfers.' : 'Er zijn nieuwe transfervoorstellen voor je. Kijk bij Transfers.'); }); }
+    if (klaar && !(laad.rust > Date.now()) && scherm !== 'vragen' && !kijktWed() && !typt && !document.querySelector('.cb-lot') && !laad.bezig){ laad.bezig = true; volgendeOphalen = 0; /* een seintje van de directe lijn: ook de voorstellen opnieuw ophalen (die bewaart de pagina los, in vsData), en zeggen als er een nieuw voorstel voor je is binnengekomen */ var sein = hierNieuw, vsVoor = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; hierNieuw = false; if (sein) vsData = null; laad().then(function(){ laad.bezig = false; if (!sein) return; var vsNa = liga && liga.vs ? (liga.vs.in || 0) + (liga.vs.tegen || 0) : 0; if (vsNa > vsVoor) melding(vsNa - vsVoor === 1 ? 'Er is een nieuw transfervoorstel voor je. Kijk bij Transfers.' : 'Er zijn nieuwe transfervoorstellen voor je. Kijk bij Transfers.'); }); }
   }, 1000);
   /* elke 30 seconden: je bent online, en de server geeft een kenmerk. Verandert dat (een wedstrijd gespeeld, de loting,
      een uitnodiging voor een oefenwedstrijd), dan haalt de pagina alles opnieuw op, zodra je niet midden in iets zit */
@@ -4460,6 +4462,7 @@
     return scherm !== 'vragen' && !kijktWed() && scherm !== 'club' && !typt && !document.querySelector('dialog[open]') && !document.querySelector('.cb-lot') && !laad.bezig;
   }
   function bijwerken(){ versieNieuw = false; location.reload(); }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.oud && !bordModus && !versieNieuw){ versieNieuw = true; if (club) tekenBalk(); } });
   ['pointerdown', 'keydown', 'scroll'].forEach(function(n){ addEventListener(n, function(){ laatstBezig = Date.now(); }, { passive: true, capture: true }); });
   setInterval(function(){ if (versieNieuw && kalm() && document.visibilityState === 'visible' && Date.now() - laatstBezig > 60000) bijwerken(); }, 5000);
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; if (versieNieuw && kalm()) bijwerken(); else versieKijk(120000); });
@@ -4838,7 +4841,7 @@
      Een ingang hieronder haalt dat bestand op (als dat nog niet gebeurd is) en roept daarna de echte functie aan.
      CBKERN geeft dat bestand toegang tot wat hier staat: het leest en schrijft de namen uit deze lijst als K.naam.
      Hoog LATER_V op als clubbaas-later.js verandert, anders krijgt een browser de oude uit zijn cache. --- */
-  var LATER_V = 'a51a3237';
+  var LATER_V = '1c07fb36';
   var laterWacht = [], laterBezig = false;
   function later(f){
     /* (snel, stap 5) wat hier getekend wordt, heeft gezichtjes nodig: allebei tegelijk ophalen */

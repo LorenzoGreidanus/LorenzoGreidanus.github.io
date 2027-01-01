@@ -107,6 +107,8 @@ function maakOpslag(){
     delete: async k => Array.isArray(k) ? k.filter(x => m.delete(x)).length : m.delete(k),
     deleteAll: async () => m.clear(),
     list: async o => { o = o || {}; let l = [...m.keys()].filter(k => (!o.prefix || k.startsWith(o.prefix)) && (!o.startAfter || k > o.startAfter) && (!o.start || k >= o.start)).sort(); if (o.reverse) l.reverse(); if (o.limit) l = l.slice(0, o.limit); return new Map(l.map(k => [k, structuredClone(m.get(k))])); },
+  /* net als in het echt: gaat er iets mis, dan draait alles terug */
+  transaction: async f => { const oud = new Map(m), a0 = alarm; try { return await f(); } catch (e){ m.clear(); oud.forEach((v, k) => m.set(k, v)); alarm = a0; throw e; } },
     getAlarm: async () => alarm, setAlarm: async t => { alarm = +t; }, deleteAlarm: async () => { alarm = null; } };
 }
 const opslag = {}, levend = {};

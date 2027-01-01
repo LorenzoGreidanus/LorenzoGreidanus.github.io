@@ -488,7 +488,7 @@
     return X.quiz = v.length >= 2 ? v : [];
   }
   function quizStuk(){
-    var v = quizVragen(); if (!v.length) return ''; var sl0 = X.ronde + '|', al = v.filter(function(q, i){ return quiz[sl0 + i] != null; }).length, goed = v.filter(function(q, i){ return quiz[sl0 + i] === q.g; }).length;
+    var v = quizVragen(); if (!v.length) return ''; var sl0 = X.div + '|' + X.ronde + '|', al = v.filter(function(q, i){ return quiz[sl0 + i] != null; }).length, goed = v.filter(function(q, i){ return quiz[sl0 + i] === q.g; }).length;
     return '<section class="kk-quiz" id="kkQuiz"><p class="kk-lab">Krantenquiz</p><h3 class="kk-k2">Heb je goed gelezen?</h3><p>Alle antwoorden staan in deze krant. Je verdient hier geen munten.</p><div class="kk-qr">' + v.map(function(q, i){
       var k = quiz[sl0 + i]; return '<fieldset><legend>' + ea(q.v) + '</legend>' + q.o.map(function(o, j){ return k == null ? '<button type="button" data-kkquiz="' + i + '|' + j + '">' + ea(o) + '</button>' : '<p class="kk-qa' + (o === q.g ? ' kk-goed' : o === k ? ' kk-fout' : '') + '">' + ea(o) + (o === q.g ? '<small>goed antwoord</small>' : o === k ? '<small>jouw antwoord</small>' : '') + '</p>'; }).join('') + (k == null ? '' : '<p class="kk-qu" tabindex="-1">' + (k === q.g ? 'Goed! ' : 'Helaas. ') + ea(q.u) + '</p>') + '</fieldset>'; }).join('') + '</div>' + (al === v.length ? '<p class="kk-quit" role="status">Je had er ' + goed + ' van de ' + v.length + ' goed.</p>' : '') + '</section>';
   }
@@ -669,7 +669,7 @@
         var g = j.opnieuw ? R('.kk-hint') : null, s = R('.kk-uit'); if (s) s.focus({ preventScroll: true }); if (g || s) (g || s).scrollIntoView({ block: 'center', behavior: K.rustig() ? 'auto' : 'smooth' });
       });
     },
-    kkquiz: function(v){ var q = v.split('|'), vr = quizVragen()[+q[0]], k = document.getElementById('kkQuiz'); if (!vr || !k) return; quiz[X.ronde + '|' + q[0]] = vr.o[+q[1]]; k.outerHTML = quizStuk(); var f = document.querySelectorAll('#kkQuiz fieldset')[+q[0]]; f = f && f.querySelector('.kk-qu'); if (f) f.focus({ preventScroll: true }); },
+    kkquiz: function(v){ var q = v.split('|'), vr = quizVragen()[+q[0]], k = document.getElementById('kkQuiz'); if (!vr || !k) return; quiz[X.div + '|' + X.ronde + '|' + q[0]] = vr.o[+q[1]]; k.outerHTML = quizStuk(); var f = document.querySelectorAll('#kkQuiz fieldset')[+q[0]]; f = f && f.querySelector('.kk-qu'); if (f) f.focus({ preventScroll: true }); },
     kkstem: function(v, b){ b.closest('.kk-poll').querySelectorAll('button').forEach(function(x){ x.disabled = true; }); K.api('/stem', { keuze: +v }).then(function(j){ if (j.fout) K.melding(j.fout); else if (K.liga && j.poll) K.liga.poll = j.poll; if (K.scherm === 'krant'){ tekenKrant(); focus('.kk-slot .kk-poll'); } }); }
   };
   document.addEventListener('click', function(ev){

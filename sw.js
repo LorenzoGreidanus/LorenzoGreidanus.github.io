@@ -20,7 +20,7 @@
 
    Wat hij niet aanraakt: de spelkamers en het klassement (/api/, /ws/, /q),
    want die moeten altijd live zijn. */
-var VERSIE = "v828";
+var VERSIE = "v829";
 /* KERN en VAST horen bij een versie. VOORRAAD niet: daar staan de pagina's en
    scripts die van het net kwamen, en die worden bij elk bezoek ververst (eerst
    het net). Vroeger hoorde ook die bij een versie, en dan was na elke nieuwe
@@ -145,7 +145,11 @@ self.addEventListener("fetch", function(e){
         new Promise(function(klaar){ setTimeout(function(){ klaar(bewaard); }, NETGEDULD); })
       ]).then(function(r){
         /* ook als de voorraad won, wordt de verse versie alsnog bewaard */
-        e.waitUntil(vanNet.catch(function(){}));
+        /* won de voorraad en heeft het net een andere versie, dan hoort de pagina dat: die werkt zich op een rustig moment bij */
+        e.waitUntil(vanNet.then(function(vers){
+          if (r !== bewaard || !vers || vers === bewaard || !vers.headers.get("etag") || vers.headers.get("etag") === bewaard.headers.get("etag")) return;
+          return self.clients.get(e.resultingClientId || e.clientId).then(function(w){ if (w) w.postMessage({ oud: 1 }); });
+        }).catch(function(){}));
         return r || bewaard;
       });
     });

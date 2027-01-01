@@ -77,11 +77,11 @@
   /* Een onderdeel openen vanaf een knop: b staat zolang uit, en krijgt daarna de focus terug. na(): wat er na het sluiten gebeurt. mis(): het ging niet open.
      Duurt het laden lang en is de leerling intussen op een ander scherm bezig, dan gaat er niets meer open. sch: het scherm waar het begon */
   function openDeel(k, b, f, na, mis, sch){
-    sch = sch || K.scherm; var oud = '', kt = 0;
+    sch = sch || K.scherm; var oud = '', kt = 0, lgv = b && b.closest && b.closest('dialog');
     if (b){ if (b.disabled) return; b.disabled = true; b.setAttribute('aria-busy', 'true'); kt = setTimeout(function(){ oud = b.innerHTML; b.style.minWidth = b.offsetWidth + 'px'; b.textContent = 'Even laden'; }, 300); }
     metDeel(k, function(ok){
       clearTimeout(kt); if (b){ b.disabled = false; b.removeAttribute('aria-busy'); if (oud){ b.innerHTML = oud; b.style.minWidth = ''; } }
-      if (K.scherm !== sch || b && b.isConnected && !b.getClientRects().length || document.querySelector('.tn-dlg')){ if (mis) mis(); return; }
+      if (K.scherm !== sch || b && b.isConnected && !b.getClientRects().length || lgv && !lgv.isConnected || document.querySelector('.tn-dlg')){ if (mis) mis(); return; }
       if (!ok){ K.melding('Dat laden lukte niet. Probeer het straks nog eens.'); if (mis) mis(); return; }
       var dicht = function(){ lg.weg(); if (na) na(); else if (b && b.isConnected) b.focus({ preventScroll: true }); }, lg = laagje(dicht); f(lg.el, dicht); lg.vast();
     });
@@ -137,7 +137,7 @@
   /* (2.1) de spelersbus: je eigen bus ontwerpen, of met c de bus van een andere club bekijken. na(): als het scherm weer dicht is */
   /* wie er in de bus zit. Je eigen spelers staan in club, met de basis voorop. Van een andere club vragen we ze pas als je de bus opent */
   function busPloeg(c){
-    if (c && !c.jij) return K.api('/landkaart?bus=' + encodeURIComponent(c.naam)).then(function(j){ return j.spelers || []; });
+    if (c && !c.jij) return K.api('/landkaart?bus=' + encodeURIComponent(c.naam) + '&d=' + (c.div || '') + '&pl=' + encodeURIComponent(c.plaats || '')).then(function(j){ return j.spelers || []; });
     var bs = K.basisNu || [], l = (K.club.spelers || []).slice().sort(function(p, q){ var i = bs.indexOf(p.id), k = bs.indexOf(q.id); return (i < 0 ? 99 : i) - (k < 0 ? 99 : k); });
     return Promise.resolve(l.map(function(s){ return s.naam; }));
   }

@@ -160,19 +160,23 @@ window.CBW_BUS = (function(){
     }
     function vraagDicht(){ var v = S('.cbo-vraag'); v.hidden = false; v.innerHTML = '<div role="alertdialog" aria-label="Bewaren?"><p>Je bus is nog niet bewaard.</p><div><button type="button" class="cbo-hoofd" data-d="bewaarweg">Bewaren</button><button type="button" class="cbo-stil" data-d="gooiweg">Niet bewaren</button><button type="button" class="cbo-stil" data-d="blijf">Verder ontwerpen</button></div></div>'; v.querySelector('button').focus(); }
     function klaar(){ var f = o.sluit; opruimen(); if (f) f(); }
+    /* de eigen kleur wacht even tot het schuiven klaar is. Wie meteen bewaart of sluit, neemt hem toch mee */
+    var kl = null, klT = 0;
+    function kleurNu(){ clearTimeout(klT); var q = kl; kl = null; if (q && !dood) zet(q[0], q[1]); }
     function doe(d){
+      kleurNu();
       if (d === 'sluit') return vuil() ? vraagDicht() : klaar(); if (d === 'bewaar') return bewaar(); if (d === 'gooiweg') return klaar(); if (d === 'blijf'){ S('.cbo-vraag').hidden = true; return S('[data-d=sluit]').focus(); }
       if (d === 'bewaarweg'){ S('.cbo-vraag').hidden = true; return bewaar().then(function(g){ if (g) klaar(); }); }
       if (d === 'ongedaan' && terug.length){ x = JSON.parse(terug.pop()); teken(); verver(); }
     }
     el.addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var g = function(k){ return b.getAttribute(k); }; if (g('data-d')) doe(g('data-d')); else if (g('data-slot')){ slot = g('data-slot'); teken(); } else if (g('data-zet')) zet(g('data-zet'), g('data-w')); else if (g('data-kijk')) kijkNaar(g('data-kijk')); });
-    el.addEventListener('input', function(e){ if (!e.target.hasAttribute('data-kleur')) return; var i = e.target; clearTimeout(klok); klok = setTimeout(function(){ if (!dood) zet(slot, i.value.toUpperCase()); }, 90); });
+    el.addEventListener('input', function(e){ if (!e.target.hasAttribute('data-kleur')) return; clearTimeout(klT); kl = [slot, e.target.value.toUpperCase()]; klT = setTimeout(kleurNu, 90); });
     el.addEventListener('keydown', function(e){
       if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); return doe(S('.cbo-vraag').hidden ? 'sluit' : 'blijf'); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !kijk){ e.preventDefault(); return doe('ongedaan'); }
       if (e.key === 'Tab' && !S('.cbo-vraag').hidden){ var b = S('.cbo-vraag').querySelectorAll('button'), i = [].indexOf.call(b, document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); }
     });
-    nu = { el: el, toneel: function(){ return T; }, ontwerp: function(){ return x; }, vuil: vuil, doe: doe, weg: function(){ if (dood) return; dood = true; teller++; clearTimeout(klok); clearTimeout(zeg.k); if (T) T.weg(); T = H = null; el.remove(); } };
+    nu = { el: el, toneel: function(){ return T; }, ontwerp: function(){ return x; }, vuil: vuil, doe: doe, weg: function(){ if (dood) return; dood = true; teller++; clearTimeout(klok); clearTimeout(klT); clearTimeout(zeg.k); if (T) T.weg(); T = H = null; el.remove(); } };
     teken(); el.classList.add('laadt'); S('[data-d=sluit]').focus({ preventScroll: true });
     /* de gezichten horen erbij, maar de bus wacht er niet eindeloos op */
     var gz = Promise.resolve(o.ploeg && window.AVATAR ? o.ploeg() : []).then(function(l){ return Promise.all((l || []).slice(0, 26).map(function(n){ return TN.plaatje(window.AVATAR.svg(n, 240, '', { stemming: 'blij' }), 200); })); }).then(function(l){ return l.filter(Boolean); }).catch(function(){ return []; });

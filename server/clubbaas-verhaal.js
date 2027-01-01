@@ -10,6 +10,10 @@
    ============================================================================ */
 const TW = ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"];
 const tw = n => TW[n] || String(n);
+/* de plek in een zin voor hoe het ging: een teken dat nooit in een clubnaam staat */
+const PLEK = "\u0001";
+/* wie de pass gaf. Bij een strafschop en een directe vrije trap is er geen pass */
+export const passer = g => g.sh === "pen" || (g.sh === "vrij" && !g.kop) ? "" : g.asNaam || "";
 const hoofd = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* kiest een zin die in deze krant nog niet gebruikt is. st.zin: de zinnen (als vorm, dus zonder namen) die al gebruikt zijn */
@@ -67,19 +71,19 @@ export function verhaal(w, d, st, o){
     else if (v && v.k === g.k && kort <= 5 && !druk) voor = kies("door", [club + " ruikt een kans en gaat door. ", "En het is nog niet klaar. ", "Het tempo gaat omhoog. "]);
     else if (v && kort >= 25 && kort < 99 && !druk && !rij.some(x => x.v && x.m >= v.m && x.m <= g.m)) voor = kies("stil", ["Daarna wil de bal er lang niet in. ", "Dan blijft het een tijd stil op het scorebord. "]);
     const t = wanneer(g, v);
-    if (goals.length === 1) kern = kies("enige", [t + " maakt " + wie + " de enige goal van de wedstrijd", t + " scoort " + wie + "# voor " + club + ", en meer goals komen er niet"]);
+    if (goals.length === 1) kern = kies("enige", [t + " maakt " + wie + " de enige goal van de wedstrijd", t + " scoort " + wie + PLEK + " voor " + club + ", en meer goals komen er niet"]);
     else if (!v) kern = kies("open", [t + " zet " + wie + " " + club + " op voorsprong", t + " maakt " + wie + " de eerste goal", t + " scoort " + wie + " voor " + club]);
-    else if (a === b) kern = kies("gelijk", [t + " maakt " + wie + " gelijk voor " + club, t + " scoort " + wie + "#, en alles ligt weer open", t + " trekt " + wie + " de stand weer gelijk"]);
+    else if (a === b) kern = kies("gelijk", [t + " maakt " + wie + " gelijk voor " + club, t + " scoort " + wie + PLEK + ", en alles ligt weer open", t + " trekt " + wie + " de stand weer gelijk"]);
     else if (winnend) kern = kies("win", [t + " scoort " + wie + " de goal die " + club + " de winst geeft", t + " maakt " + wie + " het winnende doelpunt", t + " beslist " + wie + " de wedstrijd voor " + club]);
-    else if (a === b + 1) kern = kies("weer", [t + " schiet " + wie + " " + club + " opnieuw aan de leiding", t + " scoort " + wie + "#, en " + club + " staat weer voor"]);
-    else if (a >= b + 2 && g.m >= 80 && laatste) kern = kies("klaar", [t + " scoort " + wie + "# en is het echt klaar", t + " zet " + wie + " er een streep onder"]);
+    else if (a === b + 1) kern = kies("weer", [t + " schiet " + wie + " " + club + " opnieuw aan de leiding", t + " scoort " + wie + PLEK + ", en " + club + " staat weer voor"]);
+    else if (a >= b + 2 && g.m >= 80 && laatste) kern = kies("klaar", [t + " scoort " + wie + PLEK + " en is het echt klaar", t + " zet " + wie + " er een streep onder"]);
     else if (a > b) kern = kies("bij", [t + " maakt " + wie + " het verschil nog groter", t + " scoort ook " + wie + " voor " + club, t + " is het weer raak voor " + club + ": " + wie + " scoort"]);
-    else kern = kies("terug", [t + " doet " + wie + " iets terug voor " + club, t + " scoort " + wie + "#, en " + club + " heeft weer hoop", t + " scoort " + wie + "#, en ineens kijkt iedereen weer op"]);
+    else kern = kies("terug", [t + " doet " + wie + " iets terug voor " + club, t + " scoort " + wie + PLEK + ", en " + club + " heeft weer hoop", t + " scoort " + wie + PLEK + ", en ineens kijkt iedereen weer op"]);
     if (g.kop && / schiet /.test(kern)) kern = kern.replace(" schiet ", " kopt ");
     /* "ook" alleen als hij nog niet scoorde */
     if (/ scoort ook /.test(kern) && n > 1) kern = kern.replace(" scoort ook ", " scoort weer ");
-    /* # is de plek voor hoe het ging. Is dat al een heel stuk, dan komt de pass in een eigen zin */
-    const h = hoe(g), pas = g.asNaam && !h ? " na een pass van " + g.asNaam : "", uit = (kern.indexOf("#") >= 0 ? kern.replace("#", h + pas) : kern + h + pas) + (/: /.test(kern) ? " (" + stand + ")." : ": " + stand + ".") + (g.asNaam && h ? " Hij krijgt de pass van " + g.asNaam + "." : "");
+    /* PLEK is de plek voor hoe het ging. Is dat al een heel stuk, dan komt de pass in een eigen zin */
+    const h = hoe(g), as = passer(g), pas = as && !h ? " na een pass van " + as : "", uit = (kern.indexOf(PLEK) >= 0 ? kern.replace(PLEK, () => h + pas) : kern + h + pas) + (/: /.test(kern) ? " (" + stand + ")." : ": " + stand + ".") + (as && h ? " Hij krijgt de pass van " + as + "." : "");
     const inval = wissels.find(x => x.k === g.k && x.in === wie && x.m <= g.m), na = [];
     if (inval && n === 1) na.push(g.m - inval.m <= 0 ? "Hij staat er net in." : "Hij staat dan pas " + tw(g.m - inval.m) + (g.m - inval.m === 1 ? " minuut" : " minuten") + " in het veld.");
     else if (n === 2) na.push(/ weer /.test(kern) ? "Het is zijn tweede van de wedstrijd." : kies("n2", ["Het is zijn tweede van de wedstrijd.", "Weer hij!"]));

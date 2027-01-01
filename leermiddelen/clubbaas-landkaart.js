@@ -100,7 +100,7 @@
     function busje(c, f, g){ return '<g>' + B.svg(c, g.hoek, 3.7 * f) + '</g>'; }
     function boog(a, b){
       var dx = b.x - a.x, dy = b.y - a.y, ver = Math.sqrt(dx * dx + dy * dy), bocht = Math.min(70, ver * .22) * (dx < 0 ? 1 : -1), qx = (a.x + b.x) / 2 - dy / (ver || 1) * bocht, qy = (a.y + b.y) / 2 + dx / (ver || 1) * bocht;
-      return { ver: ver, hoek: Math.atan2(dy, dx), weg: 'M' + a.x + ' ' + a.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + b.x + ' ' + b.y, mx: (a.x + b.x) / 4 + qx / 2, my: (a.y + b.y) / 4 + qy / 2 };
+      return { q: [a.x, a.y, qx, qy, b.x, b.y], ver: ver, hoek: Math.atan2(dy, dx), weg: 'M' + a.x + ' ' + a.y + 'Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + b.x + ' ' + b.y, mx: (a.x + b.x) / 4 + qx / 2, my: (a.y + b.y) / 4 + qy / 2 };
     }
     /* de wedstrijden van de volgende speelronde, die van jou voorop. Wie een divisie kiest, ziet alleen die bussen */
     function ritten(){
@@ -109,12 +109,15 @@
         .sort(function(a, b){ return (b.t.jij || b.u.jij ? 1 : 0) - (a.t.jij || a.u.jij ? 1 : 0) || a.t.div - b.t.div || a.i - b.i; });
     }
     /* alle spelersbussen: elke uitclub rijdt naar het stadion van de thuisclub, wacht daar even en begint opnieuw. Verder weg duurt langer */
+    var rijden = [];
     function verkeer(){
+      rijden = [];
       var f = NL.breed / breedte;
       return ritten().map(function(w, n){
         var a = P.plek(w.u.plaats), b = P.plek(w.t.plaats), g = boog(a, b), jij = w.t.jij || w.u.jij, duur = (6 + P.km(a, b) / 22).toFixed(1), af = (n * 1.7 % duur).toFixed(1); if (!g.ver) return '';
-        return '<g class="lk-bus' + (jij ? ' lk-mijn' : '') + '" data-lkrit="' + w.i + '"' + (rijdt ? '' : ' transform="translate(' + g.mx.toFixed(1) + ' ' + g.my.toFixed(1) + ')"') + '><title>' + esc(w.u.naam) + ' rijdt naar ' + esc(w.t.naam) + '</title><circle r="' + (20 * f).toFixed(1) + '" fill="transparent"/>' + busje(w.u, f * (jij ? 1 : .74), g) +
-          (rijdt ? '<animateMotion dur="' + duur + 's" begin="-' + af + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;.8;1" keyPoints="0;1;1" keySplines=".35 0 .5 1;0 0 1 1" path="' + g.weg + '"/><animate attributeName="opacity" dur="' + duur + 's" begin="-' + af + 's" repeatCount="indefinite" keyTimes="0;.06;.84;.92;1" values="0;1;1;0;0"/>' : '') + '</g>';
+        var m = Math.ceil(44 * (jij ? 1 : .74)), q = g.q, px = function(x, y){ return 'translate(' + ((x / f) - m).toFixed(1) + 'px,' + ((y + BOVEN) / f - m).toFixed(1) + 'px)'; };
+        if (rijdt) rijden.push({ i: w.i, duur: duur * 1000, af: af * 1000, k: [0,.0425,.1,.17,.25,.34,.43,.52,.62,.72,.82,.91,1].map(function(t){ var e = t * t * (3 - 2 * t), n = 1 - e; return { offset: t * .8, transform: px(n * n * q[0] + 2 * n * e * q[2] + e * e * q[4], n * n * q[1] + 2 * n * e * q[3] + e * e * q[5]) }; }).concat({ offset: 1, transform: px(q[4], q[5]) }) });
+        return '<svg class="lk-bus' + (jij ? ' lk-mijn' : '') + '" data-lkrit="' + w.i + '" width="' + 2 * m + '" height="' + 2 * m + '" viewBox="' + [-m, -m, 2 * m, 2 * m] + '" style="transform:' + px(g.mx, g.my) + '"><title>' + esc(w.u.naam) + ' rijdt naar ' + esc(w.t.naam) + '</title><circle r="20" fill="transparent"/>' + busje(w.u, jij ? 1 : .74, g) + '</svg>';
       }).join('');
     }
     function reis(ik, doel, club){
@@ -143,7 +146,8 @@
         var n = g.clubs.length, jij = g.clubs.some(function(c){ return c.jij; }), aan = rit ? g.clubs.indexOf(rit.t) >= 0 || g.clubs.indexOf(rit.u) >= 0 : gekozen.length && g.clubs.indexOf(gekozen[0]) >= 0, voor = rit && aan ? (g.clubs.indexOf(rit.t) >= 0 ? rit.t : rit.u) : aan && doel ? gekozen[0] : g.clubs[0];
         var naam = n > 1 ? n + ' clubs in de buurt van ' + g.p.naam + ': ' + g.clubs.map(function(c){ return c.naam; }).join(', ') : g.clubs[0].naam + ', ' + g.p.naam;
         return '<button type="button" class="lk-pin' + (jij ? ' lk-jij' : '') + (jij && geland ? ' lk-valt' : '') + '" style="' + pct(g.p) + (op ? ';--i:' + i : '') + '" data-lkclubs="' + g.clubs.map(function(c){ return clubs.indexOf(c); }).join() + '" aria-pressed="' + !!aan + '" aria-label="' + esc(naam) + '">' + samen(voor, 48) + (n > 1 ? '<i>' + n + '</i>' : '') + '<em>' + esc(g.p.naam) + '</em></button>';
-      }).join('') + (h && h.bus ? '<svg class="lk-busvak"' + MAAT + '>' + h.bus + '</svg>' : vk ? '<svg class="lk-busvak"' + MAAT + '>' + vk + '</svg>' : '');
+      }).join('') + (h && h.bus ? '<svg class="lk-busvak"' + MAAT + '>' + h.bus + '</svg>' : vk ? '<div class="lk-busvak">' + vk + '</div>' : '');
+      rijden.forEach(function(r){ var e = laag.querySelector('.lk-busvak>[data-lkrit="' + r.i + '"]'); if (!e || !e.animate) return; var o = { duration: r.duur, delay: -r.af, iterations: Infinity }; e.animate(r.k, o); e.animate([{ opacity: 0, offset: 0 }, { opacity: 1, offset: .06 }, { opacity: 1, offset: .84 }, { opacity: 0, offset: .92 }, { opacity: 0, offset: 1 }], o); });
       if (clubs) nieuw = geland = false;
       var am = h && laag.querySelector('animateMotion'); if (am && am.beginElement) am.beginElement();
     }
@@ -290,7 +294,10 @@
     });
     function maat(){ if (stand === 'kijk' && clubs && Math.abs(kaart.clientWidth - breedte) > 8) tekenKaart(); }
     window.addEventListener('resize', maat);
-    d.addEventListener('close', function(){ window.removeEventListener('resize', maat); d.remove(); if (van && van.isConnected) van.focus({ preventScroll: true }); });
+    /* ligt er een ander venster overheen (de bus of het stadion in 3D), dan staan de bussen stil: anders rekent de browser onzichtbaar door */
+    function bedekt(){ var v = laag.querySelector('.lk-busvak'), vol = !!document.querySelector('.tn-dlg,#cb3dk'); if (v && v.pauseAnimations) v[vol ? 'pauseAnimations' : 'unpauseAnimations'](); else if (v) [].forEach.call(v.children, function(e){ if (e.getAnimations) e.getAnimations().forEach(function(a){ if (vol) a.pause(); else a.play(); }); }); }
+    var kijker = new MutationObserver(bedekt); kijker.observe(document.body, { childList: true }); if (document.querySelector('.cb')) kijker.observe(document.querySelector('.cb'), { childList: true });
+    d.addEventListener('close', function(){ kijker.disconnect(); window.removeEventListener('resize', maat); d.remove(); if (van && van.isConnected) van.focus({ preventScroll: true }); });
     (document.querySelector('.cb') || document.body).appendChild(d); d.showModal(); teken(); if (stand === 'kijk') haal(); kop.focus({ preventScroll: true });
   }
   function tekst(){ return K.club.plaats ? 'Je club staat bij ' + K.club.plaats.naam + '.' : 'Je club staat nog niet op de kaart.'; }

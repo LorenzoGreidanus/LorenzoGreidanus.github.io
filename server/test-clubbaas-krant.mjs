@@ -115,7 +115,7 @@ klopt(P.zacht({ soort: "x", kop: "A geeft B een lesje", intro: "i", tekst: ["Ond
 { const begin = {}; let n = 0;
   for (let z = 0; z < 2500; z++){
     const i = Math.floor(r() * 7), v = wedstrijd(clubs[i], clubs[i + 1], i, i + 1), A = v.A, B = v.B, goals = v.sim.momenten.filter(x => x.s === "goal"), stand = m => goals.filter(g => g.m < m).reduce((a, g) => g.stand, [0, 0]);
-    goals.forEach(g => { g.sh = kies(["", "", "", "hoek", "vrij", "pen"]); if (g.sh === "pen") g.asNaam = ""; if (r() < 0.1) g.reb = 1; });
+    goals.forEach(g => { g.sh = kies(["", "", "", "hoek", "vrij", "pen"]); if (g.sh === "pen" || g.sh === "vrij") g.asNaam = ""; if (r() < 0.1) g.reb = 1; });
     for (let q = 0; q < 4; q++){ const k = q % 2, m = 1 + Math.floor(r() * 89), x = { s: kies(["redding", "naast"]), k, m, naam: kies(v.sim.elf[k].slice(1)).naam, sh: kies(["", "hoek", "pen"]), groot: r() < 0.5 ? 1 : 0, stand: stand(m) }; if (x.s === "naast" && r() < 0.3) x.extra = kies(["paal", "lat"]); if (x.s === "redding" && r() < 0.2) x.dubbel = 1; v.sim.momenten.push(x); }
     if (r() < 0.6) v.sim.momenten.push({ s: "tactiek", slot: 1, k: Math.floor(r() * 2), m: 80, tekst: "" });
     v.sim.momenten.sort((a, b) => a.m - b.m);

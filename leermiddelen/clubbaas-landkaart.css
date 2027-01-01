@@ -62,3 +62,8 @@ button.lk-pin{cursor:pointer}button.lk-pin:hover{z-index:4;transform:translate(-
 /* de spelersbussen van de volgende speelronde */
 .lk-bus{pointer-events:auto;cursor:pointer}.lk-busknop{position:absolute;left:10px;bottom:10px;z-index:6;min-height:44px;padding:0 14px;border:1.5px solid #14224C;border-radius:10px;background:#fff;color:#14224C;font:600 .95rem/1.2 Poppins,sans-serif;cursor:pointer}.lk-busknop[hidden]{display:none}.lk-busknop:focus-visible{outline:3px solid var(--reis);outline-offset:2px}
 .lk [data-lkmaak],.lk [data-lkbekijk]{margin-top:12px}.lk .lk-zij h3.lk-kopje{margin:26px 0 6px;font-size:1.15rem}.lk-meer{margin-top:8px}.lk-meer summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.lk-rit{grid-template-columns:34px minmax(0,1fr) auto}
+.lk-laag>div.lk-busvak{position:absolute;inset:0;overflow:hidden;contain:strict}
+.lk-busvak>.lk-bus{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.lk-bus>*{pointer-events:auto}
+/* achter een open venster staan de gezichtjes stil */
+html:has(dialog[open]) .av-alles:not(dialog *),html:has(dialog[open]) .av-ogen:not(dialog *){animation-play-state:paused!important}

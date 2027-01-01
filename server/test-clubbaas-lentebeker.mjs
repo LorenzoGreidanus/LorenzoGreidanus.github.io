@@ -76,6 +76,8 @@ function maakOpslag(){ const m = new Map(); let alarm = null; return { m, wek: (
   put: async (k, v) => { if (k && typeof k === "object") Object.keys(k).forEach(x => m.set(x, structuredClone(k[x]))); else m.set(k, structuredClone(v)); },
   delete: async k => Array.isArray(k) ? k.filter(x => m.delete(x)).length : m.delete(k), deleteAll: async () => m.clear(),
   list: async o => { let l = [...m.keys()].filter(k => (!o.prefix || k.startsWith(o.prefix)) && (!o.startAfter || k > o.startAfter)).sort(); if (o.limit) l = l.slice(0, o.limit); return new Map(l.map(k => [k, structuredClone(m.get(k))])); },
+  /* net als in het echt: gaat er iets mis, dan draait alles terug */
+  transaction: async f => { const oud = new Map(m), a0 = alarm; try { return await f(); } catch (e){ m.clear(); oud.forEach((v, k) => m.set(k, v)); alarm = a0; throw e; } },
   getAlarm: async () => alarm, setAlarm: async t => { alarm = +t; }, deleteAlarm: async () => { alarm = null; } }; }
 const env = { ASSETS: { fetch: async () => new Response("{}") }, CLUBBAAS: { idFromName: x => x, get: x => ({ fetch: (u, i) => object(x).fetch(u instanceof Request ? u : new Request(u, i)) }) } };
 function object(x){ if (!opslag[x]) opslag[x] = maakOpslag(); return levend[x] || (levend[x] = new S.Clubbaas({ storage: opslag[x], getWebSockets: () => [], waitUntil: () => {} }, env)); }

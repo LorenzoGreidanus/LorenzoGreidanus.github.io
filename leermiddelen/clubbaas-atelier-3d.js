@@ -375,7 +375,7 @@ window.ATELIER3D = (function(){
       if (los){ var q = gl.getExtension('WEBGL_lose_context'); if (q) q.loseContext(); doek.width = doek.height = 1; }
     }
     return { weg: weg, licht: !!licht, /* de snelste van drie rondes: een hik van de computer telt zo niet mee */
-      meet: function(){ var px = new Uint8Array(4), snelst = 1e9; for (var j = 0; j < 3; j++){ var t = performance.now(); for (var i = 0; i < 2; i++){ teken(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } snelst = Math.min(snelst, (performance.now() - t) / 2); } return snelst; }, beeld: beeld, zet: zet, teken: teken, raak: raak, plek: plek, scherm: scherm, hex: hex, gl: gl, roer: function(){ vuil = true; }, isVuil: function(){ return vuil; } };
+      meet: function(){ var px = new Uint8Array(4), snelst = 1e9; for (var j = 0; j < 3; j++){ var t = performance.now(); for (var i = 0; i < 2; i++){ teken(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } snelst = Math.min(snelst, (performance.now() - t) / 2); if (j && snelst > 80) break; } return snelst; }, beeld: beeld, zet: zet, teken: teken, raak: raak, plek: plek, scherm: scherm, hex: hex, gl: gl, roer: function(){ vuil = true; }, isVuil: function(){ return vuil; } };
   }
   return { maak: maak, halsLijn: halsLijn, Y0: Y0 };
 })();

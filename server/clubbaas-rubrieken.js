@@ -80,13 +80,13 @@ export function schrijfAnalyse(x){
   const vt = x.formTelt && x.C.vormTegen ? x.C.vormTegen(W.formatie, L.formatie) : 0;
   if (vt) tekst.push(vt > 0 ? "De opstelling hielp ook: " + W.formatie + " is sterk tegen " + L.formatie + "." : "Opvallend: " + W.formatie + " is juist zwak tegen " + L.formatie + ". " + W.naam + " won toch.");
   tekst.push("Wat kun jij hiervan leren? Kijk na je eigen wedstrijd niet alleen naar de uitslag, maar ook naar balbezit en schoten.");
-  return { soort: "analyse", kop: kp, intro: (W.formatie === L.formatie ? W.naam + " en " + L.naam + " speelden allebei " + W.formatie : W.naam + " speelde " + W.formatie + " en " + L.naam + " " + L.formatie) + ". Het werd " + sc[0] + "-" + sc[1] + (k ? " voor de uitclub" : "") + ".", tekst, clubs: c.map(kop), score: sc.slice(), wed: w.wed, ana: { b: b.map(Math.round), s: s.slice(), f: c.map(q => q.formatie) } };
+  return { soort: "analyse", kop: kp, intro: (W.formatie === L.formatie ? W.naam + " en " + L.naam + " speelden allebei " + W.formatie : W.naam + " speelde " + W.formatie + " en " + L.naam + " " + L.formatie) + ". " + W.naam + " won " + (k ? "uit" : "thuis") + " met " + sc[k] + "-" + sc[1 - k] + ".", tekst, clubs: c.map(kop), score: sc.slice(), wed: w.wed, ana: { b: b.map(Math.round), s: s.slice(), f: c.map(q => q.formatie) } };
 }
 
 /* ---------- Club in beeld: elke ronde een andere echte club, tot ze allemaal zijn geweest ---------- */
 export function schrijfClubbeeld(x){
   const echt = x.stand.filter(c => !c.bot && c.g); if (!echt.length) return null;
-  const al = x.geweest || [], over = echt.filter(c => al.indexOf(c.id) < 0), lijst = over.length ? over : echt, c = lijst[x.ronde % lijst.length], w = x.weds.filter(q => q.A.id === c.id || q.B.id === c.id)[0], me = w && (w.A.id === c.id ? w.A : w.B), sp = x.scorers.filter(s => s.club === c.naam && s.g > 0).sort((a, b) => b.g - a.g)[0];
+  const al = x.geweest || [], over = echt.filter(c => al.indexOf(c.id) < 0), lijst = over.length ? over : echt, c = lijst[x.ronde % lijst.length], w = x.weds.filter(q => q.A.id === c.id || q.B.id === c.id)[0], me = w && (w.A.id === c.id ? w.A : w.B), sp = x.stand.filter(q => q.naam === c.naam).length > 1 ? null : x.scorers.filter(s => s.club === c.naam && s.g > 0).sort((a, b) => b.g - a.g)[0];
   if (!me) return null;
   const tekst = [], v = c.vorm || "", zg = v.split("").filter(q => q === "w").length, meeste = echt.every(q => q === c || q.dv < c.dv), minste = echt.every(q => q === c || q.dt > c.dt);
   tekst.push(c.naam + " maakte dit seizoen " + (c.dv ? eens(c.dv, "goal", "goals") : "nog geen goal") + " in " + eens(c.g, "wedstrijd", "wedstrijden") + "." + (meeste && c.dv ? " Geen andere club van een clubbaas scoorde er meer." : minste ? " De club kreeg " + (c.dt ? "maar " + eens(c.dt, "goal", "goals") : "nog geen goal") + " tegen. Dat is het laagste aantal van alle clubs met een clubbaas." : ""));
@@ -102,7 +102,7 @@ export function schrijfClubbeeld(x){
 /* ---------- bij een beker: Dit viel op en Op rapport over een bekerronde. bk zegt bij welke beker het hoort ----------
    dag moet erop: de pagina haalt daarmee weg wat de finale van de Lentebeker verklapt */
 export function bekerRubrieken(x, beker, dag){
-  const y = Object.assign({ stand: [], scorers: [], ronde: 0, waar: "de " + beker }, x);
+  const y = Object.assign({ stand: [], scorers: [], ronde: 0, waar: "deze ronde van de " + beker }, x);
   return [y.weds.length > 1 ? schrijfOpvallend : null, schrijfRapport].filter(Boolean).map(f => { try { return f(y); } catch (e){ console.warn("clubbaas: bekerrubriek mislukt", e && e.message); return null; } }).filter(Boolean).map(a => Object.assign(a, { bk: beker, dag }));
 }
 /* ---------- bijzondere momenten: een veiling die iedereen volgt, een legende en het Elftal van het jaar ---------- */

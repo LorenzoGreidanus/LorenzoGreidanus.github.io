@@ -2218,7 +2218,7 @@ window.CBSPELER = function(ctx){
       if (st.rust < 15 && st.rustT < 4){ st.wijzig = false; teken(); st.rust = st.wijzig ? 0 : st.rust + 1; }
       /* (snel 2) staat het spel stil (pauze of eindsignaal), dan nog een keer met alle ogen open */
       if (!stil && (st.speelt || st.knipAan)){ knipper(tijd, !st.speelt); st.knipAan = st.speelt; }
-      st.raf = requestAnimationFrame(stap);
+      if (!st.speelt && !st.wacht && (st.rust >= 15 || st.rustT >= 4)) setTimeout(function(){ st.raf = requestAnimationFrame(stap); }, 100); else st.raf = requestAnimationFrame(stap);
     }
     $('cbPauze').onclick = function(){
       if (st.t >= st.totaal){ st.t = 0; st.regels = -1; st.speelt = true; st.snap = true; st.klank = {}; st.gevierd = {}; }

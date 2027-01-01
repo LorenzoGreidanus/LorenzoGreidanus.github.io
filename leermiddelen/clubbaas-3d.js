@@ -534,7 +534,7 @@ window.CB3D = (function(){
       (niv < R.stadionMax && !o.ander ? '<div class="cb-3dk-seg" role="group" aria-label="Welk niveau"><button type="button" data-niv="' + niv + '" aria-pressed="true">Nu</button><button type="button" data-niv="' + (niv + 1) + '" aria-pressed="false">Niveau ' + (niv + 1) + '</button></div>' : '') +
       '<div class="cb-3dk-knoppen" role="group" aria-label="Kijken">' + [['links', 'Links'], ['rechts', 'Rechts'], ['in', 'Dichterbij'], ['uit', 'Verder weg']].map(function(k){ return '<button type="button" data-d="' + k[0] + '">' + icoon(k[0]) + '<span>' + k[1] + '</span></button>'; }).join('') + '</div></div>' + (o.voet || '');
     (document.querySelector('.cb') || document.body).appendChild(d);
-    var cv = d.querySelector('canvas'), beeld = d.querySelector('.cb-3dk-beeld'), tip = d.querySelector('.cb-3dk-tip'), stil = rustig(), X = null, T = null, dood = false, raf = 0, vorige = 0;
+    var cv = d.querySelector('canvas'), beeld = d.querySelector('.cb-3dk-beeld'), tip = d.querySelector('.cb-3dk-tip'), stil = rustig(), X = null, T = null, dood = false, raf = 0, vorige = 0, kw = 1, duren = [];
     /* de camera: draaihoek, hoogte en afstand; w is waar hij heen glijdt */
     var cam = { a: 0.42, h: 0.56, z: 1 }, w = { a: 0.42, h: 0.56, z: 1 }, duw = 0, autoT = stil ? 0 : 26, groei = 1, basis = 150, wBasis = 150;
     function tekst(){ d.querySelector('[data-t="kop"]').textContent = 'Niveau ' + kies + ': ' + R.tribune(kies); d.querySelector('[data-t="sub"]').textContent = R.plaatsen(kies).toLocaleString('nl-NL') + ' plaatsen' + (kies === niv ? '' : ' (nu ' + R.plaatsen(niv).toLocaleString('nl-NL') + ')'); }
@@ -547,19 +547,20 @@ window.CB3D = (function(){
       vraag();
     }
     function teken(){
-      var b = cv.clientWidth, h = cv.clientHeight; if (!b || !h) return; var dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(b * dpr), H = Math.round(h * dpr);
+      var b = cv.clientWidth, h = cv.clientHeight; if (!b || !h) return; var dpr = Math.min(1.5, window.devicePixelRatio || 1) * kw, W = Math.round(b * dpr), H = Math.round(h * dpr);
       if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
       var asp = W / H, af = basis * cam.z * Math.max(1, (kies < 3 ? 1.68 : 1.3) / asp), fl = H / (2 * Math.tan(0.29)), oog = [Math.sin(cam.a) * Math.cos(cam.h) * af, 3 + Math.sin(cam.h) * af, 7 + Math.cos(cam.a) * Math.cos(cam.h) * af], c = kijk(oog, [0, 3, 7], fl, W / 2, H * 0.47);
       var m = beeldM(c, W, H, 4, 900); T.teken(m, W, H, fl, { groei: zacht(groei), oog: oog, mast: 1, hy: klem(0.5 + Math.tan(cam.h) * fl / H, 0, 1) }); T.net(m, zacht(groei));
     }
     function lus(nu){
-      raf = 0; if (dood) return; var dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0.016, bezig = false; vorige = nu;
+      raf = 0; if (dood) return; var dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0.016, bezig = false;
+      if (vorige && duren.push(nu - vorige) > 7){ if (duren.sort(function(a, b){ return a - b; })[4] > 42) kw = Math.max(0.48, kw * 0.8); duren = []; } vorige = nu;
       if (autoT > 0){ autoT -= dt; w.a += dt * 0.13 * Math.min(1, autoT / 2); bezig = true; }
       if (Math.abs(duw) > 0.02){ w.a += duw * dt; duw *= Math.exp(-dt * 3.2); bezig = true; }
       var f = stil ? 1 : 1 - Math.exp(-dt * 11); ['a', 'h', 'z'].forEach(function(k){ if (Math.abs(w[k] - cam[k]) > 0.0006){ cam[k] += (w[k] - cam[k]) * f; bezig = true; } else cam[k] = w[k]; });
       if (Math.abs(wBasis - basis) > 0.1){ basis += (wBasis - basis) * (stil ? 1 : 1 - Math.exp(-dt * 6)); bezig = true; } else basis = wBasis;
       if (groei < 1){ groei = Math.min(1, groei + dt * 1.5); bezig = true; }
-      teken(); if (bezig) vraag(); else vorige = 0;
+      teken(); if (bezig) vraag(); else { vorige = 0; duren = []; if (kw < 1) setTimeout(function(){ if (dood || raf) return; var k = kw; kw = 1; teken(); kw = k; }, 160); }
     }
     function vraag(){ if (!raf && !dood) raf = requestAnimationFrame(lus); }
     function raak(){ autoT = 0; tip.classList.add('weg'); }
