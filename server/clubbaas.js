@@ -3532,7 +3532,7 @@ export class Clubbaas extends DurableObject {
       const nu = Date.now(), dag = cadeauDag(tm, nu), c = KERSTCADEAUS[dag];
       if (!c) return json({ fout: "vandaag ligt er geen cadeau" }, 409);
       tm.kerstC = tm.kerstC || {};
-      if (tm.kerstC[dag]) return json({ fout: "je hebt het cadeau van vandaag al uitgepakt" }, 409);
+      if (tm.kerstC[dag]) return json({ fout: "je hebt dit cadeau al uitgepakt" }, 409);
       const kreeg = { t: nu };
       if (c.soort === "training"){
         /* de leerling kiest zelf wie beter wordt; een gehuurde speler niet, die gaat weer terug */
@@ -3546,7 +3546,7 @@ export class Clubbaas extends DurableObject {
       if (c.munten) tm.munten += c.munten;
       if (c.soort === "fit" || c.soort === "groot" || c.fit) tm.spelers.forEach(s => { s.fit = 100; s.fitT = nu; if (c.soort === "groot" && (s.blessure || 0) > nu) s.blessure = 0; });
       tm.kerstC[dag] = kreeg;
-      tm.nieuws.unshift({ t: nu, s: "kerstcadeau", dag, titel: c.titel, tekst: c.tekst, naam: kreeg.naam, van: kreeg.van, naar: kreeg.naar }); tm.nieuws = tm.nieuws.slice(0, 12);
+      tm.nieuws.unshift({ t: nu, s: "kerstcadeau", dag, titel: c.titel, tekst: c.tekst, naam: kreeg.naam, van: kreeg.van, naar: kreeg.naar, ...(c.nieuwjaar ? { nj: c.munten } : {}) }); tm.nieuws = tm.nieuws.slice(0, 12);
       await this.bewaarClub(true);
       return json({ club: this.publiek(), cadeau: Object.assign({ dag }, kreeg) });
     }
@@ -4136,8 +4136,8 @@ export class Clubbaas extends DurableObject {
         return { id: w.id, naam: w.naam, munten: R.welkomMunten, nieuws: (tm.nieuws || []).filter(n => n.t >= van && n.s !== "welkom" && !n.lente).slice(0, 6) }; })(),
       doelWinter: (() => { const w = welkomVan(tm, nu); return w && tm.doelWinter !== w.id ? { tot: w.eind } : null; })(),
       goedReeks: tm.goedReeks || 0, kampVandaag: tm.kampDag === C.dagVan(nu), zwakSet: tm.zwakSet || null, zwak: zwakNu(tm), kent: C.updateAan("2.2") ? kentVan(tm) : undefined, gelezen: (tm.gelezen || []).slice(-30), leesMis: tm.leesMis || [],
-      cadeau: (() => { const d = cadeauDag(tm, nu), c = KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(KERSTCADEAUS).sort(), k = (tm.kerstC || {})[d];
-        return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined }; })(),
+      cadeau: (() => { const d = cadeauDag(tm, nu), c = KERSTCADEAUS[d]; if (!c) return null; const dagen = Object.keys(KERSTCADEAUS).filter(x => !KERSTCADEAUS[x].nieuwjaar).sort(), k = (tm.kerstC || {})[d];
+        return { dag: d, nr: dagen.indexOf(d) + 1, van: dagen.length, open: !!k, titel: k ? c.titel : undefined, tekst: k ? c.tekst : undefined, naam: k ? k.naam : undefined, vanKw: k ? k.van : undefined, naarKw: k ? k.naar : undefined, ...(c.nieuwjaar ? { nr: 1, van: 1, hand: c.hand, kop: c.kop, zin: c.zin, slot: c.slot, munten: k ? c.munten : undefined } : {}) }; })(),
       gemaakt: tm.gemaakt || 0, startBeloond: !!tm.startBeloond, oefenOoit: !!(tm.oefen || tm.oefenOoit), doelOoit: tm.doelOoit || (tm.weekdoel && tm.weekdoel.vak) ? true : undefined, duurste: tm.duurste || (tm.nieuws || []).filter(n => n.s === "veiling" && n.prijs).sort((a, b) => b.prijs - a.prijs).map(n => ({ naam: n.naam, prijs: n.prijs, t: n.t, seizoen: tm.seizoen }))[0] || null };
   }
 
@@ -9105,13 +9105,16 @@ const KERSTCADEAUS = {
   "2026-12-15": { soort: "training", plus: 1, fit: true, titel: "Rust en een training", tekst: "Je hele selectie is weer helemaal fit, en je kiest zelf welke speler 1 punt beter wordt." },
   "2026-12-16": { soort: "munten", munten: 250, titel: "Een dikke envelop", tekst: "250 munten voor je club." },
   "2026-12-17": { soort: "training", plus: 2, titel: "Een extra training", tekst: "Kies zelf welke speler 2 punten beter wordt." },
-  "2026-12-18": { soort: "groot", munten: 400, titel: "Het grote kerstcadeau", tekst: "400 munten, en je hele selectie is fit en hersteld van blessures." }
+  "2026-12-18": { soort: "groot", munten: 400, titel: "Het grote kerstcadeau", tekst: "400 munten, en je hele selectie is fit en hersteld van blessures." },
+  /* het nieuwe jaar: de eerste schoolweek, zodat elke klas een les heeft om het uit te pakken. Een keer per club */
+  "2027-01-04": { tot: "2027-01-08", nieuwjaar: 1, soort: "training", plus: 2, munten: 200, titel: "Een goed begin", tekst: "200 munten, en je kiest zelf welke speler 2 punten beter wordt.",
+    hand: "gelukkig nieuwjaar", kop: "Er ligt een nieuwjaarscadeau voor je club", zin: "Wat erin zit, zie je als je het uitpakt. Het ligt klaar tot en met vrijdag 8 januari.", slot: "Veel succes in het nieuwe jaar!" }
 };
 /* de naam van een poule: A tot en met Z, daarna A2, B2 */
 const LENTEHULP = { speel, strafschoppen, kopVan, spelerCijfers, pouleNaam, schrijfBeker, schrijfBekerVerslag, bekerKop, bekerRub };   /* voor server/clubbaas-lente.js */
 function pouleNaam(g){ return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[g % 26] + (g >= 26 ? Math.floor(g / 26) + 1 : ""); }
-/* welke dag het voor het kerstcadeau is: de echte dag, of lokaal een testdag (/test/cadeau) */
-function cadeauDag(tm, nu){ return tm.testCadeauDag || C.dagVan(nu); }
+/* welk cadeau er nu ligt: dat van de echte dag, of lokaal van een testdag (/test/cadeau). Een cadeau met tot blijft tot en met die dag liggen */
+function cadeauDag(tm, nu){ const d = tm.testCadeauDag || C.dagVan(nu); return Object.keys(KERSTCADEAUS).find(k => k <= d && d <= (KERSTCADEAUS[k].tot || k)) || d; }
 export async function behandel(req, env, url, hulp){
   const p = url.pathname.replace(/^\/api\/clubbaas/, "") || "/";
   /* (2.0) het updateschema is openbaar, ook zonder inlog (clubbaas-updates.html) */

@@ -96,7 +96,7 @@ const S = await import(pathToFileURL(SERVER).href), R = C.REGELS;
 if (S.GEHEUGEN){ S.GEHEUGEN.aan = waarde("--geheugen", "") !== "uit"; S.GEHEUGEN.controle = waarde("--geheugen", "") !== "vlug"; }
 /* met --zonderwed (de Kerstbeker met de oude code) telt de tekst van de openingskrant niet mee: die is in februari 2027 bewust veranderd */
 const OPENING = process.argv.includes("--zonderwed") ? (k, v) => k === "krant" && Array.isArray(v) ? v.map(a => a.soort + a.ronde) : v && v.soort === "opening" ? { soort: v.soort } : v : null;   /* de zinnen in de krant mogen veranderen (v823), welke artikelen er staan niet */
-const AFDRUK = waarde("--afdruk", ""), regels = [], ZONDERWED = process.argv.includes("--zonderwed") ? /(?<="seizoen":\d+),"wed":\{[^{}]*\}/g : /(?!)/;
+const AFDRUK = waarde("--afdruk", ""), regels = [], ZONDERWED = process.argv.includes("--zonderwed") ? /(?<="seizoen":\d+),"wed":\{[^{}]*\}|(?<="cadeau":)(?:null|\{[^{}]*"dag":"2027-01-04"[^{}]*\})/g : /(?!)/;
 
 /* ---------- opslag en objecten, zoals Cloudflare ze geeft ---------- */
 function maakOpslag(){

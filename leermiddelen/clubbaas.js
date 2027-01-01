@@ -576,7 +576,7 @@
       '<button type="button" class="cb-tel cb-munt" data-uitleg="munten" title="Zo verdien en besteed je munten">' + ic('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#EA9836"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#0B1029" stroke-width="2"/></svg>', 'munten', 24) + '<div><b>' + munt(club.munten) + '</b><span>' + (vastNu() ? 'en ' + munt(vastNu()) + ' vast' : 'munten') + '</span></div></button>' +
       '<button type="button" class="cb-tel cb-seizoenchip" data-uitleg="seizoen" title="' + (er ? 'Jouw club speelt dit seizoen ' + er.tot + ' competitiewedstrijden. Klik voor de kalender.' : 'De kalender van dit seizoen') + '"><div><span>Seizoen ' + (l.seizoen || 1) + (l.vakantie ? ' · vakantie' : '') + '</span><b>' + (er ? er.gesp + ' van ' + er.tot + ' gespeeld' : 'Ronde ' + ronde + ' van ' + rondes()) + '</b></div><div class="cb-meter" aria-hidden="true"><i style="width:' + pct + '%;background:#F26749"></i></div></button>' +
       (versieNieuw ? '<button type="button" class="cb-tel cb-bijwerk" data-bijwerk title="Er is een nieuwe versie van Clubbaas">' + ic('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9L19 9M19 4v5h-5M19 12a7 7 0 0 1-12 4.9L5 15M5 20v-5h5" fill="none" stroke="#204ECF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'herhalen', 24) + '<span><b>Nieuw</b><small>werk bij</small></span></button>' : '') +
-      (club.cadeau && !club.cadeau.open ? '<button type="button" class="cb-tel cb-pakje" data-cadeau title="Het kerstcadeau van vandaag ligt nog klaar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 6.5h18V10H3z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6.5V20M12 6.5C10 6.5 8 5.5 8 4s2.5-.5 4 2.5C13.5 3.5 16 2.5 16 4s-2 2.5-4 2.5z" fill="none" stroke="#F2D649" stroke-width="1.6" stroke-linejoin="round"/></svg><div><b>Cadeau</b><span>pak uit</span></div></button>' : '') +
+      (club.cadeau && !club.cadeau.open ? '<button type="button" class="cb-tel cb-pakje" data-cadeau title="Er ligt nog een cadeau klaar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 6.5h18V10H3z" fill="#F26749" stroke="#14224C" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6.5V20M12 6.5C10 6.5 8 5.5 8 4s2.5-.5 4 2.5C13.5 3.5 16 2.5 16 4s-2 2.5-4 2.5z" fill="none" stroke="#F2D649" stroke-width="1.6" stroke-linejoin="round"/></svg><div><b>Cadeau</b><span>pak uit</span></div></button>' : '') +
       (C.UPDATES.length ? '<button type="button" class="cb-knop cb-rand cb-smal cb-roadknop" data-roadmap title="Wat komt er nieuw in Clubbaas, en wanneer?">Roadmap</button>' : '') +
       '<button type="button" class="cb-knop cb-rand cb-smal cb-hulpknop" data-uitleg="munten" title="Zo werkt het: uitleg en rondleiding"><span aria-hidden="true">?</span><span class="cb-hulptekst">Zo werkt het</span></button>';
   }
@@ -696,7 +696,7 @@
     if (n.s === 'leesterug') return '<li>Alsnog uitbetaald: +' + munt(n.munten) + ' munten voor ' + n.n + (n.n === 1 ? ' goede leesvraag' : ' goede leesvragen') + ' in de krant. Leesvragen tellen niet meer mee voor je dagmaximum.</li>';
     if (n.s === 'kamp') return '<li>Trainingskamp: door ' + R.kampReeks + ' goede antwoorden op rij kreeg je hele selectie +' + n.fit + ' fitheid.</li>';
     if (n.s === 'start') return '<li>Je hebt de eerste stappen gedaan: ' + munt(n.munten) + ' munten voor je club.</li>';
-    if (n.s === 'kerstcadeau') return n.titel ? '<li>Kerstcadeau: ' + esc(n.titel.charAt(0).toLowerCase() + n.titel.slice(1)) + '. ' + (n.naam ? esc(n.naam) + ' ging van ' + n.van + ' naar ' + n.naar + '.' : esc(n.tekst || '')) + '</li>' : '<li>Je hebt een kerstcadeau uitgepakt.</li>';
+    if (n.s === 'kerstcadeau') return n.titel ? '<li>' + (n.nj ? 'Nieuwjaars' : 'Kerst') + 'cadeau: ' + esc(n.titel.charAt(0).toLowerCase() + n.titel.slice(1)) + '. ' + (n.naam ? esc(n.naam) + ' ging van ' + n.van + ' naar ' + n.naar + '.' + (n.nj ? ' Je kreeg ook ' + n.nj + ' munten.' : '') : esc(n.tekst || '')) + '</li>' : '<li>Je hebt een kerstcadeau uitgepakt.</li>';
     if (n.s === 'tuneterug') return '<li>De goaltunes zijn uit het spel gehaald. Voor ' + (n.n === 1 ? 'je goaltune' : 'je ' + n.n + ' goaltunes') + ' kreeg je ' + munt(n.munten) + ' munten terug.</li>';
     if (n.s === 'gift') return '<li>Cadeau van de beheerder: ' + munt(n.munten) + ' munten.</li>';
     if (n.s === 'prestatie') return '<li><i class="cb-legendeteken">' + ic('&#9733;', 'ster', 16) + '</i> Prestatie behaald: <b>' + esc(n.naam) + '</b>.</li>';
@@ -1437,9 +1437,9 @@
   function toonCadeau(){
     var k = club && club.cadeau; if (!k || k.open) return;
     cadeauDicht();
-    var l = document.createElement('div'); l.className = 'cb-klaag'; l.id = 'cbKlaag'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-modal', 'true'); l.setAttribute('aria-label', 'Kerstcadeau');
+    var l = document.createElement('div'); l.className = 'cb-klaag'; l.id = 'cbKlaag'; l.setAttribute('role', 'dialog'); l.setAttribute('aria-modal', 'true'); l.setAttribute('aria-label', 'Cadeau');
     l.innerHTML = '<div class="cb-klaag-in"><div class="cb-kconf" id="cbKconf" aria-hidden="true"></div><div class="cb-kdoos" aria-hidden="true">' + cadeau3d() + '</div>' +
-      '<span class="cb-hand">dag ' + k.nr + ' van ' + k.van + '</span><h2 id="cbKkop">Er ligt een kerstcadeau voor je club</h2><div class="cb-klaag-tekst" id="cbKtekst"><p>Wat erin zit, zie je als je het uitpakt. Het kan alleen vandaag.</p></div>' +
+      '<span class="cb-hand">' + (k.hand || 'dag ' + k.nr + ' van ' + k.van) + '</span><h2 id="cbKkop">' + (k.kop || 'Er ligt een cadeau voor je club') + '</h2><div class="cb-klaag-tekst" id="cbKtekst"><p>' + (k.zin || 'Wat erin zit, zie je als je het uitpakt. Het kan alleen vandaag.') + '</p></div>' +
       '<div class="cb-klaag-knoppen" id="cbKknoppen"><button type="button" class="cb-knop cb-oker" id="cbKpak">Pak uit</button><button type="button" class="cb-link" id="cbKlater">Later</button></div></div>';
     document.body.appendChild(l); document.addEventListener('keydown', cadeauToets);
     var pak = $('cbKpak'); if (pak) pak.focus({ preventScroll: true });
@@ -1449,7 +1449,7 @@
     var k = club.cadeau || {}, c = { titel: k.titel, tekst: k.tekst };
     $('cbKdoos').classList.add('open'); $('cbKconf').innerHTML = cadeauConfetti(); $('cbKlaag').classList.add('uit');
     $('cbKkop').textContent = c.titel || 'Uitgepakt';
-    $('cbKtekst').innerHTML = '<p>' + (k.naam ? esc(k.naam) + ' gaat van ' + k.vanKw + ' naar ' + k.naarKw + '.' : esc(c.tekst || '')) + '</p><p class="cb-klein">' + (k.nr < k.van ? 'Morgen ligt er weer een cadeau.' : 'Dat was het laatste cadeau. Fijne kerstvakantie!') + '</p>';
+    $('cbKtekst').innerHTML = '<p>' + (k.naam ? esc(k.naam) + ' gaat van ' + k.vanKw + ' naar ' + k.naarKw + '.' + (k.munten ? ' Je krijgt ook ' + k.munten + ' munten.' : '') : esc(c.tekst || '')) + '</p><p class="cb-klein">' + (k.slot || (k.nr < k.van ? 'Morgen ligt er weer een cadeau.' : 'Dat was het laatste cadeau.')) + '</p>';
     $('cbKknoppen').innerHTML = '<button type="button" class="cb-knop cb-oker" id="cbKlater">Mooi!</button>'; $('cbKlater').focus({ preventScroll: true });
   }
   document.addEventListener('click', function(e){

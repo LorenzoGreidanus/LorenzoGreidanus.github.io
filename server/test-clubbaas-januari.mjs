@@ -82,4 +82,14 @@ const voor = a.tm.munten; j = await doe(a, "/startklaar"); klopt(j.club && j.clu
   klopt(/\.cb-ruim \.cb-waarom :is\([^)]*\.cu-los[^)]*\)\{font-size:1\.1rem/.test(ui), "Waarom deze uitslag? groeit niet mee");
   ["\\.cu-noot\\{", "\\.cu-kop small\\{"].forEach(q => klopt(+(new RegExp("\\n" + q + "[^}]*font-size:(\\.\\d+)rem").exec(ui) || [])[1] >= 0.82, "de kleinste uitleg is te klein: " + q)); }
 
+/* ---------- het nieuwjaarscadeau: van 4 tot en met 8 januari, een keer per club ---------- */
+{ const b = obj("c:nieuwjaar"), dag = (d, u) => { nu = Date.UTC(2027, 0, d, u, 1); };
+  dag(3, 9); await doe(b, "/start", { naam: "Cadeauclub", k1: "#204ECF", k2: "#EA9836", logo: "voetbal", id: "nieuwjaar" }); const lees = async () => b.publiek().cadeau;
+  dag(3, 21); klopt(!(await lees()) && (await doe(b, "/cadeau")).fout, "het nieuwjaarscadeau ligt er op 3 januari al");
+  for (const [d, u] of [[3, 23], [4, 8], [6, 12], [8, 22]]){ dag(d, u); const c = await lees(); klopt(c && !c.open && /nieuwjaarscadeau/.test(c.kop) && !/200|2 punten/.test(JSON.stringify(c)), "het cadeau ligt er niet, of verklapt wat erin zit: " + d + " jan " + u); }
+  dag(8, 23); klopt(!(await lees()) && (await doe(b, "/cadeau")).fout, "het cadeau ligt er op 9 januari nog"); dag(4, 9);
+  const m0 = b.tm.munten, sp = b.tm.spelers[3], kw = sp.kw, vraag = await doe(b, "/cadeau"); klopt(vraag.kies && vraag.plus === 2 && b.tm.munten === m0, "de keuze van een speler ontbreekt");
+  const samen = await Promise.all([doe(b, "/cadeau", { speler: sp.id }), doe(b, "/cadeau", { speler: sp.id })]), j = samen.find(x => x.club); klopt(samen.filter(x => x.club).length === 1 && b.tm.munten === m0 + 200 && b.tm.spelers.find(x => x.id === sp.id).kw === kw + 2, "het cadeau klopt niet of telt dubbel: " + (b.tm.munten - m0));
+  klopt(j.club.cadeau.open && j.club.cadeau.munten === 200 && b.tm.nieuws[0].nj === 200, "de uitslag van het cadeau"); dag(7, 9); klopt((await lees()).open && (await doe(b, "/cadeau", { speler: sp.id })).fout && b.tm.munten === m0 + 200, "het cadeau kan op een andere dag nog een keer"); }
+
 console.log(fouten.length ? "Niet goed:\n- " + fouten.join("\n- ") : "Verbeteringen van januari: alles klopt (" + n + " controles)"); process.exit(fouten.length ? 1 : 0);
