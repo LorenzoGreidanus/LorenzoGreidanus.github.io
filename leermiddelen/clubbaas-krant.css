@@ -410,7 +410,8 @@ html.cb-ruim .kk-krant .kk-vraag{font-size:20px}
 .kk-krant .kk-al.kk-stemt{background:#DDE7FD;box-shadow:0 0 0 8px #DDE7FD}
 .kk-krant .kk-per .kk-al{opacity:.62}
 .kk-krant .kk-per .kk-al.kk-nu{opacity:1;border-left:0;box-shadow:-14px 0 0 -8px #F26749}
-.kk-krant .kk-pt{display:flex;gap:16px;align-items:center;margin:8px 0 22px}
+/* Vorige en Volgende blijven onderaan in beeld, ook bij een lang stuk */
+.kk-krant .kk-pt{display:flex;gap:16px;align-items:center;margin:8px 0 22px;position:sticky;bottom:0;z-index:20;background:#FBF6F1;border-top:2px solid var(--kk-l);padding:10px 0}
 .kk-krant .kk-pt button:disabled{opacity:.4}
 .kk-krant .kk-film,.kk-krant .kk-wlijn{margin:6px 0 26px!important}
 .kk-krant .kk-film svg{display:block;width:100%;height:auto}
@@ -736,3 +737,67 @@ html.cb-ruim .kk-krant .kk-graf div{font-size:18px}
 .kk-krant .kk-quiz{border:2px solid var(--kk-l);background:#fff;padding:18px 20px;margin-bottom:22px}.kk-krant .kk-qr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:14px}.kk-krant .kk-quiz fieldset{border:0;margin:0;padding:0;min-width:0}.kk-krant .kk-quiz legend{font-weight:600;font-size:17px;line-height:1.35;padding:0;margin-bottom:8px}.kk-krant .kk-quiz button,.kk-krant .kk-qa{display:block;width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px!important;margin:0 0 8px!important;border:1.5px solid var(--kk-i);background:#FBF6F1;color:var(--kk-i);font:500 16px/1.35 Poppins,sans-serif;text-align:left;overflow-wrap:anywhere}.kk-krant .kk-quiz button{cursor:pointer}.kk-krant .kk-quiz button:hover{background:#E6ECFB}.kk-krant .kk-qa{border-color:var(--kk-d);color:var(--kk-z);background:none}.kk-krant .kk-qa small{display:block;font-size:14px}.kk-krant .kk-qa.kk-goed{border-color:#17633E;background:#E3F3E9;color:#17633E}.kk-krant .kk-qa.kk-fout{border-color:#B8442A;color:#8F2F19}.kk-krant .kk-qu{font-size:16px;line-height:1.4}.kk-krant .kk-quit{margin-top:14px!important;font-weight:600;font-size:17px}
 @media (max-width:760px){.kk-krant .kk-anas{grid-template-columns:minmax(0,1fr);gap:14px}.kk-krant .kk-quiz{padding:14px}}
 .cb-ruim .kk-krant :is(.kk-op li,.kk-rap li,.kk-anar,.kk-quiz button,.kk-qa,.kk-quiz legend,.kk-qu){font-size:19px}
+/* (2.2) de krant met meer pret: de brede foto en de strip op de voorpagina, de weetjes als band en het lijstje van de vorige krant */
+.kk-krant .kk-hero.kk-wijd .kk-in{grid-template-columns:minmax(0,1fr);gap:14px}.kk-krant .kk-hero.kk-wijd .kk-foto svg{aspect-ratio:910/446}
+.kk-krant .kk-hero.kk-wijd .kk-groot{font-size:58px;line-height:1}
+.kk-krant .kk-lok{border-top:4px solid var(--kk-l);margin-top:18px;padding-top:16px}.kk-krant .kk-lok .kkp{margin:0}.kk-krant .kk-lok>.kk-lk{margin-top:6px}
+.kk-krant .kk-opb .kk-op{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 26px}
+.kk-krant .kk-opb .kk-op li{display:block;border:0;border-top:3px solid var(--kk-k);padding:8px 0 0}.kk-krant .kk-opb .kk-op li:first-child{border-top:3px solid var(--kk-k)}.kk-krant .kk-opb .kk-op li:before{display:block;margin-bottom:6px}
+.kk-krant .kk-opb h3{font-size:27px;margin-bottom:12px!important}.kk-krant .kk-tops .kk-ik{background:#FCDED6;margin:0 -8px;padding:7px 8px}
+.kk-krant .kk-wijd .kk-ht{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 26px;align-items:start}.kk-krant .kk-wijd .kk-ht .kk-kn{margin:2px 0 0}.kk-krant .kk-wijd .kk-ht .kk-vr{grid-column:2;justify-self:center}.kk-krant .kk-wijd .kk-ht .kk-intro{grid-row:1/3}
+.kk-krant .kk-jc .kk-kortz{border-top:1px solid var(--kk-d);margin-top:14px;padding-top:12px}.kk-krant .kk-jc .kk-kortz h3{font-size:19px;margin:0 0 8px}
+.kk-krant .kk-r2.kk-n2:has(>.kk-leesp){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center}.kk-krant .kk-r2>.kk-leesp{padding:0}.kk-krant .kk-r2 .kk-leesp+.kk-st.kk-gr{border:0;padding:0 0 0 30px}.kk-krant .kk-r2 .kk-leesp+.kk-st.kk-gr h3{font-size:31px}
+.kk-krant .kk-pk+.kkp{margin-top:22px}
+.kk-krant .kk-poules.kk-p1{display:block;border-top-width:2px}.kk-krant .kk-poules.kk-p1 section{padding:10px 0 6px}
+.kk-krant .kk-gist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 34px;padding-bottom:16px}
+.kk-krant .kk-gist li{border-top:1px solid var(--kk-d);padding:10px 0 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.kk-krant .kk-gist h4{margin:0;font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.01em;color:var(--kk-i)}
+.kk-krant .kk-puz{margin:24px 0}.kk-krant .kk-puz .kkp:last-child{margin-bottom:0}
+.kk-krant .kk-naastl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 34px}.kk-krant .kk-naastl .kk-gist{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.kk-krant .kkp+.kk-quiz,.kk-krant .kk-quiz+.kkp{margin-top:24px}
+/* het leesscherm per vorm. Live: een tijdlijn met de minuut in een bolletje, een goal licht op */
+.kk-krant div.kk-v{margin:4px 0 22px}
+.kk-krant .kk-v-live{position:relative}.kk-krant .kk-v-live:before{content:"";position:absolute;left:33px;top:10px;bottom:26px;width:4px;background:#C9D6FA}
+.kk-krant .kk-li{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:0 16px;align-items:start;margin:0;padding:9px 0}
+.kk-krant .kk-min{width:54px;height:54px;border-radius:50%;background:#FBF6F1;border:4px solid #83A5F2;display:grid;place-items:center;font-weight:600;font-size:20px;line-height:1;color:var(--kk-i);position:relative;justify-self:center}
+.kk-krant .kk-li p{padding-top:11px}
+.kk-krant .kk-halte .kk-min{width:auto;min-width:54px;height:34px;border-radius:17px;border:0;background:var(--kk-i);color:#fff;font-size:14px;margin:9px 0 0;padding:0 10px;white-space:nowrap}
+.kk-krant .kk-goal .kk-min{background:#EA9836;border-color:var(--kk-i)}
+.kk-krant .kk-goal:after{content:"";position:absolute;z-index:0;inset:4px 0 4px 35px;background:#FFE7B0;border-radius:0 10px 10px 0}.kk-krant .kk-goal>*{z-index:1;position:relative}.kk-krant .kk-goal p{font-weight:500;padding-bottom:10px}
+.kk-krant .kk-tus2{font-size:30px;font-weight:600;line-height:54px;letter-spacing:-.03em;white-space:nowrap;padding:0 16px 0 0;color:var(--kk-i)}
+.kk-krant .kk-rood p:before{content:"";display:inline-block;width:13px;height:18px;border-radius:2px;background:#D63A2F;margin-right:9px;vertical-align:-3px;transform:rotate(8deg)}
+/* de tribune: een gesprek met twee hoofden en ballonnen */
+.kk-krant .kk-zeg{display:flex;gap:16px;align-items:flex-start;margin:0 0 12px;padding-right:12%}
+.kk-krant .kk-hoofd{width:72px;height:auto;flex:none;display:block;overflow:visible}
+.kk-krant .kk-zeg p{position:relative;background:#fff;border:2.5px solid var(--kk-i);border-radius:20px;padding:9px 18px 11px;margin-top:8px!important;min-width:0}
+.kk-krant .kk-zeg p>b{display:block;font-size:14px;line-height:1.35;color:var(--kk-k)}
+.kk-krant .kk-zeg p:before{content:"";position:absolute;left:-11px;top:20px;width:17px;height:17px;background:inherit;border:solid var(--kk-i);border-width:0 0 2.5px 2.5px;transform:rotate(45deg) skew(12deg,12deg)}
+.kk-krant .kk-noor{flex-direction:row-reverse;padding:0 0 0 12%}.kk-krant .kk-noor p{background:#DDE7FD}.kk-krant .kk-noor p:before{left:auto;right:-11px;border-width:2.5px 2.5px 0 0}.kk-krant .kk-noor p>b{color:var(--kk-b)}
+/* de vragen: genummerd, de vraag vet en het antwoord eronder */
+.kk-krant .kk-v-vragen{counter-reset:vrg}.kk-krant .kk-vrg{counter-increment:vrg;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;border-top:1px solid var(--kk-d);padding:14px 0;margin:0}
+.kk-krant .kk-vrg:after{content:counter(vrg);grid-area:1/1;width:40px;height:40px;border-radius:50%;background:#F26749;color:#14224C;font-weight:600;font-size:21px;display:grid;place-items:center;line-height:1}
+.kk-krant .kk-vrg>p{grid-area:1/2}.kk-krant .kk-vrg p b{display:block;font-size:1.14em;line-height:1.3;padding:5px 0 4px}.kk-krant .kk-vrg p span:not(.kk-nb){display:inline}
+/* de bal: alles in een grote ballon, met de bal zelf bovenaan */
+.kk-krant .kk-v-bal{background:#fff;border:2.5px solid var(--kk-i);border-radius:22px;padding:14px 22px 4px;position:relative}.kk-krant div.kk-v-bal{margin-top:52px}
+.kk-krant .kk-lt .kk-balk2{display:flex;align-items:center;gap:14px;margin:-42px 0 10px!important;font-size:20px;line-height:1.2;letter-spacing:-.02em}.kk-krant .kk-balk2 b{font-weight:600;padding-top:34px}.kk-krant .kk-lt .kk-balk2:not(:has(span)){margin:0 0 8px!important}.kk-krant .kk-balk2 b:only-child{padding:0}
+.kk-krant .kk-balk2 span{width:92px;height:92px;flex:none;border-radius:50%;overflow:hidden;border:3px solid var(--kk-i)}.kk-krant .kk-balk2 svg{display:block;width:100%;height:100%}
+.kk-krant .kk-v .kk-hint p,.kk-krant .kk-v .kk-stemt p{background:transparent}.kk-krant .kk-zeg:is(.kk-hint,.kk-stemt),.kk-krant .kk-goal:is(.kk-hint,.kk-stemt){border-radius:12px}.kk-krant .kk-goal:is(.kk-hint,.kk-stemt):after{display:none}
+.kk-bord .kk-bim .kk-hoofd{width:72%!important;margin:auto;overflow:visible}
+.cb-ruim .kk-krant .kk-zeg p>b{font-size:17px}.cb-ruim .kk-krant .kk-gist h4{font-size:20px}
+@media(max-width:1100px) and (min-width:761px){.kk-krant .kk-hero.kk-wijd .kk-groot{font-size:42px}}
+@media(max-width:760px){
+.kk-krant .kk-lplaat.kk-lvorm svg{aspect-ratio:720/462}.kk-krant .kk-naastl{grid-template-columns:minmax(0,1fr)}
+.kk-krant .kk-hero.kk-wijd .kk-groot{font-size:35px;line-height:1.04}.kk-krant .kk-hero.kk-wijd .kk-foto{margin:0 -16px}.kk-krant .kk-hero.kk-wijd figcaption{padding:0 16px}
+.kk-krant .kk-wijd .kk-ht{display:flex;gap:0}.kk-krant .kk-wijd .kk-ht .kk-kn{margin:12px 0 10px}.kk-krant .kk-wijd .kk-ht .kk-vr{align-self:flex-start}.kk-krant .kk-r2.kk-n2:has(>.kk-leesp){grid-template-columns:minmax(0,1fr)}.kk-krant .kk-r2 .kk-leesp+.kk-st.kk-gr{padding:0!important}.kk-krant .kk-r2 .kk-leesp+.kk-st.kk-gr h3{font-size:25px}
+.kk-krant .kk-opb .kk-op{display:block}.kk-krant .kk-opb .kk-op li,.kk-krant .kk-opb .kk-op li:first-child{display:grid;border-top:1px solid var(--kk-d);padding:9px 0}.kk-krant .kk-opb .kk-op li:first-child{border:0}.kk-krant .kk-opb h3{font-size:24px}
+.kk-krant .kk-li{grid-template-columns:58px minmax(0,1fr) auto;gap:0 10px}.kk-krant .kk-min{width:46px;height:46px;font-size:17px;border-width:3px}.kk-krant .kk-li p{padding-top:8px}.kk-krant .kk-v-live:before{left:27px}
+.kk-krant .kk-halte .kk-min{font-size:13px;padding:0 6px;height:30px;margin-top:7px}.kk-krant .kk-goal:after{left:29px}.kk-krant .kk-tus2{font-size:24px;line-height:46px;padding-right:10px}
+.kk-krant .kk-hoofd{width:54px}.kk-krant .kk-zeg{gap:12px;padding-right:0}.kk-krant .kk-noor{padding-left:0}.kk-krant .kk-zeg p{padding:7px 14px 9px;border-radius:16px;margin-top:4px!important}
+.kk-krant .kk-vrg{grid-template-columns:36px minmax(0,1fr);gap:0 12px}.kk-krant .kk-vrg:after{width:34px;height:34px;font-size:18px}
+.kk-krant .kk-v-bal{padding:12px 16px 2px}.kk-krant .kk-balk2 span{width:80px;height:80px}}
+/* (2.2) de club bij een goal in het live verslag, de bal met zijn grapjes los, en het rapport onder de topscorers */
+.kk-krant .kk-gl{position:absolute;right:-13px;bottom:-9px;line-height:0}.kk-krant .kk-gl svg{width:28px;height:28px}
+.kk-krant .kk-bz{border-top:1px solid var(--kk-d);padding-top:12px;margin-bottom:12px}.kk-krant .kk-bgoal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:start}.kk-krant .kk-bgoal .kk-tus2{line-height:1.2;padding:3px 10px;background:#FFE7B0;border-radius:10px;font-size:26px}
+.kk-krant .kk-grap{display:block;margin-top:5px;font:600 1.3em/1.2 Caveat,cursive;color:var(--kk-b)}
+.kk-krant .kk-rb{border-top:1px solid var(--kk-d);margin-top:16px;padding-top:14px}
+@media(max-width:1100px){.kk-krant .kk-wijd .kk-ht{display:flex;flex-direction:column;align-items:flex-start;gap:0}.kk-krant .kk-wijd .kk-ht .kk-kn{margin:12px 0 10px}.kk-krant .kk-wijd .kk-ht .kk-vr{align-self:flex-start}}
+@media(max-width:720px){.kk-krant .kk-pt{bottom:calc(62px + env(safe-area-inset-bottom));justify-content:space-between}.kk-krant .kk-gl svg{width:22px;height:22px}.kk-krant .kk-bgoal{gap:0 12px}.kk-krant .kk-bgoal .kk-tus2{font-size:22px}}

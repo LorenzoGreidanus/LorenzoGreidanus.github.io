@@ -103,7 +103,7 @@
       ['\uD83D\uDED2', 'Een nieuwe transfermarkt', 'Zet een speler naast je eigen elftal en zie wat hij oplevert en kost. Is de markt dicht, dan maak je een plan om voor te sparen.'],
       ['\uD83D\uDC55', 'Welkom in het stadion', 'Een nieuwe speler komt door de tunnel het stadion in en krijgt zijn shirt. Elke speler heeft een vast rugnummer.'],
       ['\u2B50', 'Spelerskaarten om te sparen', 'Elke speler heeft een eigen kaart: brons, zilver, goud of ster. Wordt hij beter, dan wordt zijn kaart dat ook.'],
-      ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. Met cijfers voor spelers, een tactiekhoek, een quiz en verslagen van alle bekers.'],
+      ['\uD83D\uDCF0', 'Een echte krant', 'De Clubbaas Courant heeft vier pagina\u2019s die je omslaat. Soms vertelt de bal het verslag, soms Opa en Noor op de tribune. Met strip, puzzels en een mop.'],
       ['\uD83C\uDFC6', 'De competitie in \u00E9\u00E9n oogopslag', 'Je ziet je plek, de vorm van elke club en waar je nog voor speelt. Alle rondes staan in \u00E9\u00E9n balk.'],
       ['\uD83D\uDCC5', 'Een nieuwe agenda', 'Vandaag staat groot in beeld, met de hele week ernaast. Bovenaan zie je het hele schooljaar.'],
       ['\uD83D\uDCF8', 'De elftalfoto', 'Zet je basiself op de foto voor je eigen tribune. Bewaar hem of print hem. Je vindt hem bij Opstelling.'],

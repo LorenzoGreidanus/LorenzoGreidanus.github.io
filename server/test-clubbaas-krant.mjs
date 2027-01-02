@@ -9,7 +9,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
   if (s === "cloudflare:workers") return { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true };
   return n(s, c); }`), import.meta.url);
 globalThis.window = globalThis;
-const M = await import("./clubbaas.js"), P = await import("./clubbaas-koppen.js"), C = globalThis.CLUBBAAS;
+const M = await import("./clubbaas.js"), P = await import("./clubbaas-koppen.js"), V = await import("./clubbaas-vormen.js"), C = globalThis.CLUBBAAS;
 let goed = 0; const fouten = {};
 const klopt = (ok, wat, extra) => { if (ok) goed++; else (fouten[wat] = fouten[wat] || []).push(extra || ""); };
 const LELIJK = /pak slaag|lesje|walst over|goede training|wacht al |nederlaag op rij|verloor \w+ keer op rij|zoekt de vorm|snel iets gebeuren|Hekkensluiter|vergiet|in de spiegel|Tijd voor een andere|\bundefined\b|\bNaN\b/;
@@ -39,7 +39,10 @@ function leesvraag22(a, v, alles, zaad){
   const los = lv.v.indexOf(" schoot ") > 0 ? (t.includes(v.A.naam + " schoot " + v.sim.opDoel[0] + " keer op doel, " + v.B.naam + " " + v.sim.opDoel[1] + " keer.") && [v.A, v.B].some((c, k) => lv.v === "Hoe vaak schoot " + c.naam + " op doel?" && String(v.sim.opDoel[k]) === g)) :
     /^Op welke plek/.test(lv.v) ? t.includes("naar plek " + g + ".") : /^De hoeveelste/.test(lv.v) ? t.includes(g + " zege op rij") : /^Wat betekent/.test(lv.v) ? t.includes(g + ".") : /rood\?$/.test(lv.v) ? t.includes("kreeg in minuut " + g + " rood") :
     /^Wie gaf/.test(lv.v) ? van.length === 1 && van[0].asNaam === g && t.includes(g) && !(f.s === "goal" && f.m === van[0].m && f.naam === wie) && !(a.mvdw && a.mvdw.naam === g) && a.kop.indexOf(g) < 0 :
-    /^Hoe maakte/.test(lv.v) ? van.length === 1 && ({ hoek: "na een hoekschop", pen: "uit een strafschop", vrij: "uit een vrije trap" })[van[0].sh] === g && !(f.s === "goal" && f.m === van[0].m && f.naam === wie) : false;
+    /^Hoe stond het bij rust/.test(lv.v) ? g === goals.filter(x => x.m <= 45).reduce((q, x) => x.stand, [0, 0]).join("-") && !a.kop.includes(g) :
+    /^Wie raakte de/.test(lv.v) ? v.sim.momenten.some(x => x.naam === g && x.extra === lv.v.slice(14, -1)) && !v.sim.momenten.some(x => x.extra === lv.v.slice(14, -1) && x.naam !== g && lv.o.includes(x.naam)) && t.includes(g) :
+    /^Welke keeper/.test(lv.v) ? v.sim.momenten.some(x => x.s === "redding" && lv.v.endsWith(" van " + x.naam + "?") && v.sim.elf[1 - x.k].find(s => s.pos === "KEE").naam === g) && t.includes(g) :
+    /^Hoe maakte/.test(lv.v) ? van.length === 1 && ({ hoek: ["na een hoekschop"], pen: ["uit een strafschop"], vrij: [van[0].kop ? "na een vrije trap" : "uit een vrije trap", "uit een vrije trap"] })[van[0].sh].includes(g) && (g !== "na een vrije trap" || van[0].kop) && t.includes(g) && !(f.s === "goal" && f.m === van[0].m && f.naam === wie) : false;
   klopt(los, "2.2: het antwoord klopt niet met de tekst", lv.v + " " + g + " | " + alles);
   /* de hulp na een fout antwoord wijst de alinea aan waar het bewijs staat */
   const al = [a.intro].concat(a.tekst)[M.hintAlinea(Object.assign({}, a, { lv }))] || ""; klopt(lv.h >= 0 && bewijs(lv, al), "2.2: de gele alinea is de verkeerde", lv.v + " " + g + " | " + al);
@@ -75,7 +78,7 @@ for (let ronde = 1; ronde <= 400; ronde++){
     if (a.soort === "verslag"){
       klopt(!/toeschouwers|balbezit/i.test(alles), "toeschouwers of balbezit in de tekst", alles.slice(0, 200)); klopt(a.cij && a.cij.sch && a.cij.bez, "geen cijfers bij het verslag");
       const wd = ver[a.wed.m], sc = wd.sim.score, wn = sc[0] > sc[1] ? 0 : 1;
-      if (sc[0] + sc[1] === 0) klopt(!(/reddingen, geen goals|keepers stelen de show/.test(a.kop) && /rustige middag/.test(alles)), "0-0: kop en tekst spreken elkaar tegen", alles.slice(0, 200));
+      if (sc[0] + sc[1] === 0) klopt(!(/keepers pakten alles/.test(a.kop) && /rustige middag/.test(alles)), "0-0: kop en tekst spreken elkaar tegen", alles.slice(0, 200));
       if (/wint alsnog/.test(a.kop)){ const m = +a.kop.match(/^Minuut (\d+)/)[1]; klopt(wd.sim.momenten.some(g => g.s === "goal" && g.m === m && g.k === wn && g.stand[wn] - 1 === g.stand[1 - wn]), "wint alsnog, maar het stond niet gelijk", a.kop); }
       const v = ver[a.wed.m], lv = M.leesVraag(a, v.sim, v.A, v.B, ronde * 7 + a.wed.m);
       klopt(!!lv, "geen leesvraag");
@@ -107,29 +110,76 @@ klopt(P.zacht({ soort: "x", kop: "A geeft B een lesje", intro: "i", tekst: ["Ond
     klopt(!/\bpunt(en)?\b/.test(t), "beker: punten in een knock-outduel", t); klopt(!/toeschouwers|balbezit|de bal het meest/.test(t), "beker: cijfers in de inleiding", t); klopt(!ENKEL.test(a.kop) && !ENKEL.test(a.intro), "beker: enkelvoud", t);
     klopt(!LELIJK.test(t + a.tekst.join(" ")), "beker: lelijke zin", t); klopt(!/zit de beker erop/.test(t), "beker: zit de beker erop", t);
     if (volg && !v.sim.pens){ door++; klopt(a.intro.indexOf(W.naam + " gaat door naar de " + volg + ".") >= 0 && a.intro.split("gaat door naar").length === 2, "beker: wie gaat er door", t); }
-    if (/reddingen, geen goals|keepers stelen/.test(a.kop)) klopt(!/rustige middag/.test(a.tekst.join(" ")), "beker: 0-0 spreekt zich tegen", t);
+    if (/keepers pakten alles/.test(a.kop)) klopt(!/rustige middag/.test(a.tekst.join(" ")), "beker: 0-0 spreekt zich tegen", t);
   }
   klopt(door > 300, "te weinig bekerzeges in de proef", door); }
-/* (v823) het verhaal van de wedstrijd: elke goal op volgorde en met de goede stand, geen kans die er niet was, en nooit een
-   verzonnen uitspraak van een speler. "node ... verhaal" laat voorbeelden zien */
-{ const begin = {}; let n = 0;
-  for (let z = 0; z < 2500; z++){
-    const i = Math.floor(r() * 7), v = wedstrijd(clubs[i], clubs[i + 1], i, i + 1), A = v.A, B = v.B, goals = v.sim.momenten.filter(x => x.s === "goal"), stand = m => goals.filter(g => g.m < m).reduce((a, g) => g.stand, [0, 0]);
-    goals.forEach(g => { g.sh = kies(["", "", "", "hoek", "vrij", "pen"]); if (g.sh === "pen" || g.sh === "vrij") g.asNaam = ""; if (r() < 0.1) g.reb = 1; });
-    for (let q = 0; q < 4; q++){ const k = q % 2, m = 1 + Math.floor(r() * 89), x = { s: kies(["redding", "naast"]), k, m, naam: kies(v.sim.elf[k].slice(1)).naam, sh: kies(["", "hoek", "pen"]), groot: r() < 0.5 ? 1 : 0, stand: stand(m) }; if (x.s === "naast" && r() < 0.3) x.extra = kies(["paal", "lat"]); if (x.s === "redding" && r() < 0.2) x.dubbel = 1; v.sim.momenten.push(x); }
-    if (r() < 0.6) v.sim.momenten.push({ s: "tactiek", slot: 1, k: Math.floor(r() * 2), m: 80, tekst: "" });
-    v.sim.momenten.sort((a, b) => a.m - b.m);
-    const a = P.beter([M.schrijfVerslag(A, B, v.sim, {}, z)], { C, ronde: z, recent: [], stijg: [], topper: [], namen: KLOK })[0], t = a.tekst.join(" "), wat = JSON.stringify(goals.map(g => [g.m, g.naam, g.stand])) + " " + t; n++;
-    let plek = 0; goals.slice(0, 8).forEach(g => { const s = g.stand.join("-"), re = new RegExp("(: |\\()" + s + "[.)]"), q = t.slice(plek).search(re); klopt(q >= 0 && t.slice(plek, plek + q).indexOf(g.naam) >= 0, "verhaal: een goal ontbreekt of staat verkeerd", s + " " + wat); plek += Math.max(0, q) + 1; if (g.asNaam) klopt(t.indexOf("pass van " + g.asNaam) >= 0, "verhaal: de pass ontbreekt", wat); });
-    klopt(!/undefined|NaN|null|#|  | ,|\.\.|: \d+-\d+ na/.test(t), "verhaal: rare tekens", t);
-    const q = t.match(/“[^”]*”,? zegt ([^.]*)/); klopt(!q || !NAAM.some(x => q[1].indexOf(x.split(" ").pop()) >= 0), "verhaal: een speler doet een uitspraak", q && q[0]);
-    [...t.matchAll(/raakt ([^.]+?) de (paal|lat)\./g)].forEach(x => klopt(v.sim.momenten.some(y => y.naam === x[1] && y.extra === x[2]), "verhaal: een paal die er niet was", x[0]));
-    [...t.matchAll(/kans(?: van [^.]+?)? op de (gelijkmaker|voorsprong)/g)].forEach(x => { const m = +(t.slice(0, x.index).match(/minuut (\d+)[^]*?$/g) || ["0"]).pop().match(/(\d+)(?!.*minuut \d)/)[1], st = stand(m); if (m) klopt(x[1] === "voorsprong" ? st[0] === st[1] : Math.abs(st[0] - st[1]) === 1, "verhaal: gelijkmaker of voorsprong klopt niet", m + " " + st + " " + wat); });
-    klopt(a.tekst.every(x => x.trim()), "verhaal: lege alinea", t); klopt(t.length < 1900, "verhaal: te lang", t.length + " " + t.slice(0, 200));
-    const b = (a.tekst[0] || "").replace(/minuut \d+|\d+/g, "#").split(" ").slice(0, 3).join(" "); begin[b] = (begin[b] || 0) + 1;
-    if (process.argv[2] === "verhaal" && z < 12) console.log("\n## " + a.kop + "\n" + a.intro + "\n\n" + a.tekst.join("\n\n"));
+/* de vormen van een verslag (clubbaas-verhaal.js en clubbaas-vormen.js): 400 echt gesimuleerde wedstrijden, elk in alle vijf de
+   vormen. Kloppen de namen, standen en minuten, is de leesvraag te beantwoorden, en blijven de zinnen kort?
+   Een op de vier komt uit de voetbalmotor (die is langzaam), de rest uit de snelle berekening; "node ... motor" neemt alles uit
+   de motor (ruim een minuut). "node ... vorm" laat van elke vorm voorbeelden zien */
+{ const F = ["4-3-3", "4-4-2", "5-3-2", "3-5-2"], begin = {}, lees = {}; let klaar = 0;
+  const team = (n, i, z) => { const over = C.startSelectie(z + ":" + n, 60 + i * 2), el = [], f = F[(i + z.length) % 4]; C.plekken(f).forEach(p => { let j = over.findIndex(s => s.pos === p.pos); if (j < 0) j = over.findIndex(s => s.pos !== "KEE"); el.push(Object.assign({}, over.splice(j, 1)[0], { fitW: 90 })); });
+    return { id: "geheim" + i, naam: n, k1: "#204ECF", k2: "#FBF6F1", fans: 900, stadion: 2, stadionNaam: "", formatie: f, elf: el, bank: over.slice(0, 7).map(s => Object.assign({}, s, { fitW: 95 })), training: {}, tactiek: C.tactiek({}) }; };
+  /* splitst in zinnen zonder te struikelen over punten in namen */
+  const zinnen = (t, nm) => { nm.filter(n => n.indexOf(".") >= 0).forEach(n => { t = t.split(n).join(n.replace(/\./g, "\u0001")); }); return t.split(/(?<=[.!?][”]?) /).map(x => x.replace(/\u0001/g, ".")); };
+  for (let z = 0; klaar < 2000 && z < 900; z++){
+    const ps = Math.floor(z / 4), i = (z % 4) * 2, A = team(KLOK[i], i, "v" + ps), B = team(KLOK[i + 1], i + 1, "v" + ps), sim = (ps % 4 === 0 || process.argv[2] === "motor" ? M.speelMotor : M.speelWedstrijd)(A, B, C.hash("vorm" + z), 0.04, {}), mom = sim.momenten, goals = mom.filter(x => x.s === "goal");
+    const info = { plek: { [A.id]: 2, [B.id]: 5 }, plekNa: { [A.id]: 3, [B.id]: 4 }, vorm: {} }, mensen = [...new Set([].concat(sim.elf[0], sim.elf[1], A.bank, B.bank).map(s => s.naam))];
+    /* dezelfde speler bij beide clubs: dan is niet na te gaan wie het was */
+    if (mensen.length < [sim.elf[0], sim.elf[1], A.bank, B.bank].reduce((n, l) => n + l.length, 0)) continue;
+    const oud = JSON.stringify(M.schrijfVerslag(A, B, sim, info, z));
+    for (const wil of V.VORMEN){
+      const ruw = M.schrijfVerslag(A, B, sim, info, z); klopt(JSON.stringify(ruw) === oud && !("vorm" in ruw), "vorm: zonder beter() verandert er iets", wil);
+      const a = V.vormen(P.beter([ruw], { C, ronde: z, recent: [], stijg: [], topper: [], namen: KLOK }), { C, ronde: z, recent: [], wil })[0], t = a.tekst.join(" "), waar = wil + " " + goals.map(g => g.m + " " + g.naam + " " + g.stand.join("-")).join(", ") + " | " + t;
+      if (process.argv[2] === "vorm" && z % 40 === 3) console.log("\n## " + wil + ": " + a.kop + "\n" + a.intro + "\n" + a.tekst.join("\n"));
+      klopt(a.vorm === wil, "vorm: lukte niet", waar); klaar++;
+      klopt(!/undefined|NaN|\bnull\b|\bfalse\b|geheim\d|\u0001|  | [,.!]|(?<!\.)\.\.(?!\.)|\u2014|\u2013/.test(t) && a.tekst.every(x => typeof x === "string" && x.trim()), "vorm: rare tekens", waar);
+      zinnen(t, KLOK.concat(mensen)).forEach(x => { klopt(x.split(" ").length <= 22, "vorm: een te lange zin", wil + ": " + x); klopt(/^[“"(]?[^a-z]/.test(x) || mensen.some(n => x.indexOf(n) === 0), "vorm: een zin zonder hoofdletter", wil + ": " + x); });
+      /* een stand die genoemd wordt, was er ook, en de maker staat erbij */
+      const standen = ["0-0", sim.score.join("-"), sim.score.slice().reverse().join("-")].concat(goals.map(g => g.stand.join("-"))), rust = goals.filter(g => g.m <= 45).reduce((q, g) => g.stand, [0, 0]).join("-"), los = [rust, standen[1], standen[2], "0-0"];
+      a.tekst.forEach(p => (p.match(/\d+-\d+/g) || []).forEach(q => { klopt(standen.indexOf(q) >= 0, "vorm: een stand die er niet was", q + " " + waar); const g = goals.find(x => x.stand.join("-") === q); if (g && los.indexOf(q) < 0) klopt(p.indexOf(g.naam) >= 0 || (/Er vallen|Eerst viel/.test(p) && wil !== "live"), "vorm: de maker staat niet bij de stand", q + " " + waar); }));
+      /* een naam en een minuut in dezelfde zin horen bij elkaar */
+      const stuk = wil === "live" ? a.tekst.filter(p => /^Minuut/.test(p)) : zinnen(t, KLOK.concat(mensen)).filter(x => !/^“/.test(x));
+      stuk.forEach(x => { const mn = [...x.matchAll(/inuut (\d+)/g)].map(q => +q[1]), nm = mensen.filter(n => x.indexOf(n) >= 0);
+        mn.forEach(m => klopt(mom.some(y => y.m === m), "vorm: in die minuut gebeurde niets", m + ": " + x + " | " + waar));
+        if (mn.length === 1 && nm.length === 1 && !/goals/.test(x)) klopt(mom.some(y => y.m === mn[0] && (y.naam === nm[0] || y.asNaam === nm[0] || y.in === nm[0])) || (/[Kk]eeper/.test(x) && mom.some(y => y.m === mn[0] && y.s === "redding")), "vorm: naam en minuut horen niet bij elkaar", x + " | " + waar); });
+      /* de eerste goal en de beslissende goal staan er altijd in */
+      if (goals.length){ klopt(t.indexOf(goals[0].naam) >= 0, "vorm: de eerste goal ontbreekt", waar); const d = P.verslagFeiten(sim, A, B, info); if (d.beslis) klopt(t.indexOf(d.beslis.naam) >= 0, "vorm: de beslissende goal ontbreekt", waar); }
+      [...t.matchAll(/pass van ([^.]+?)\./g)].forEach(x => klopt(goals.some(g => x[1] === g.asNaam), "vorm: een pass die er niet was", x[1] + " " + waar));
+      if (/\b(paal|lat)\b/.test(t)) klopt(mom.some(y => y.extra === "paal" || y.extra === "lat"), "vorm: een paal die er niet was", waar);
+      /* een uitspraak is altijd van iemand zonder naam */
+      const q = t.match(/“[^”]*”,? zegt ([^.]*)/); klopt(!q || !mensen.some(n => q[1].indexOf(n) >= 0), "vorm: een speler doet een uitspraak", q && q[0]); klopt(!/(denkt|vindt|roept|zegt|lacht|huilt|baalt)\b/.test(t.replace(/ zegt (een|geen) /g, " ")), "vorm: een verzonnen gedachte", waar);
+      klopt(!LELIJK.test(t), "vorm: lelijke zin", waar);
+      if (wil === "live"){ klopt(a.tekst.every(p => /^(Vooraf|Minuut \d+|Rust|Einde): \S/.test(p)), "live: een regel begint verkeerd", waar); klopt(a.tekst.length >= 5 && a.tekst.length <= 13, "live: te veel of te weinig regels", a.tekst.length + " " + waar); const m = a.tekst.map(p => /^Rust/.test(p) ? 45.5 : /^Vooraf/.test(p) ? 0 : /^Einde/.test(p) ? 999 : +p.match(/\d+/)[0]); klopt(m.every((x, j) => !j || x >= m[j - 1]), "live: de minuten staan niet op volgorde", m.join()); goals.forEach(g => klopt(a.tekst.some(p => p.indexOf(g.naam) >= 0 && p.indexOf(g.stand.join("-")) >= 0), "live: een goal ontbreekt", waar)); }
+      if (wil === "tribune") klopt(a.tekst.every((p, j) => /^(Opa|Noor): \S/.test(p) && (!j || p.slice(0, 3) !== a.tekst[j - 1].slice(0, 3))) && a.tekst.length <= 15, "tribune: het gesprek klopt niet", a.tekst.length + " " + waar);
+      /* dezelfde grap staat nooit twee keer in een stuk, een goal noemt zijn club, en het slot draait de stand niet om */
+      if (wil === "tribune" || wil === "bal"){ const z2 = zinnen(t, KLOK.concat(mensen)).map(x => x.replace(/^(Opa|Noor): /, "")).filter(x => x.split(" ").length >= 5 && !mensen.some(n => x.includes(n)) && !KLOK.some(n => x.includes(n))); klopt(new Set(z2).size === z2.length, "vorm: twee keer dezelfde zin", waar); }
+      if (wil === "live") a.tekst.filter(p => /GOAL voor|Weer een goal/.test(p)).forEach(p => klopt(KLOK.some(n => p.includes(n)), "live: de club staat niet bij de goal", p));
+      if (sim.score[0] < sim.score[1]) klopt(!/wint[^.]* met \d+-\d+/.test(t), "vorm: de stand staat omgedraaid", waar);
+      [...t.matchAll(/Na minuut (\d+)\./g)].forEach(x => klopt(!goals.some(g => g.m > +x[1]), "vragen: er viel daarna nog een goal", waar)); [...t.matchAll(/Tussen minuut (\d+) en minuut (\d+)/g)].forEach(x => klopt(!goals.some(g => g.m > +x[1] && g.m < +x[2]), "vragen: er viel tussendoor een goal", waar));
+      if (wil === "vragen") klopt(a.tekst.length === 5 && a.tekst.every(p => /^[^!?]{5,60}\? \S/.test(p)), "vragen: geen vijf vragen", waar);
+      if (wil === "bal") klopt(/\b(ik|Ik|mij)\b/.test(a.tekst[0]) && /\bbal\b/.test(a.tekst[0]), "bal: wie vertelt er?", a.tekst[0]);
+      if (wil === "verhaal") klopt([a.intro, t].join(" ").split(" ").length <= (goals.length > 5 ? 230 : 200), "verhaal: te lang", waar);
+      const b = wil + a.tekst[0].split(" ").slice(0, 9).join(" "); begin[wil] = begin[wil] || {}; begin[wil][b] = 1;
+      for (let y = 0; y < 2; y++) leesvraag22(a, { sim, A, B }, [a.kop, a.intro, t].join(" | "), z * 5 + y);
+      const lv = M.leesVraagTekst(a, sim, A, B, z, 8); if (lv) (lees[wil] = lees[wil] || {})[lv.v.split(" ").slice(0, 2).join(" ")] = 1;
+    }
   }
-  klopt(Object.keys(begin).length >= 12, "verhaal: te weinig verschillende openingen", JSON.stringify(begin)); }
+  klopt(klaar === 2000, "vorm: te weinig geprobeerd", klaar); V.VORMEN.forEach(v => { klopt(Object.keys(begin[v]).length >= (v === "vragen" ? 3 : 12), "vorm: te weinig verschillende openingen", v + " " + Object.keys(begin[v]).length); klopt(Object.keys(lees[v]).length >= 3, "vorm: te weinig soorten leesvragen", v + " " + Object.keys(lees[v])); }); }
+/* in een krant zijn de vormen verschillend, een stunt blijft een verhaal, en dezelfde ronde geeft altijd dezelfde krant */
+{ const tel = {}; let dubbel = 0;
+  for (let z = 0; z < 300; z++){
+    const ver = [0, 2, 4].map(i => wedstrijd(clubs[i], clubs[i + 1], i, i + 1)), maak = () => { const l = P.beter(ver.map((v, i) => M.schrijfVerslag(v.A, v.B, v.sim, {}, z * 3 + i)), { C, ronde: z, recent: [], stijg: [], topper: [], namen: KLOK }); if (z % 5 === 0){ l[0].stunt = true; l[0].tekst.unshift("Vooraf stond het anders."); } return V.vormen(l, { C, ronde: z, recent: [] }); };
+    const l = maak(); klopt(JSON.stringify(l) === JSON.stringify(maak()), "vorm: de loting is niet vast"); l.forEach(a => { tel[a.vorm] = (tel[a.vorm] || 0) + 1; }); if (new Set(l.map(a => a.vorm)).size < 3) dubbel++; if (z % 5 === 0) klopt(l[0].vorm === "verhaal" && l[0].tekst[0] === "Vooraf stond het anders.", "vorm: een stunt houdt zijn zin", l[0].vorm);
+  }
+  klopt(!dubbel, "vorm: twee keer dezelfde vorm in een krant", dubbel); klopt(V.VORMEN.every(v => tel[v] >= 60), "vorm: een vorm komt te weinig voor", JSON.stringify(tel)); if (process.argv[2] === "vorm") console.log(JSON.stringify(tel)); }
+/* bij een beker: met strafschoppen of de stand erbij blijft het een verhaal, en die zinnen blijven staan */
+for (let z = 0; z < 300; z++){
+  const i = z % 7, v = wedstrijd(clubs[i], clubs[i + 1], i, i + 1), s = v.sim.score; if (s[0] === s[1]) v.sim.pens = { stand: [4, 3], reeks: [{ k: 0, naam: "A", raak: true }, { k: 1, naam: "B", raak: false }] };
+  const comp = z % 2 ? { [v.A.id]: { plek: 3, n: 14, p: 12, g: 8, vorm: "wgv", div: 1 }, [v.B.id]: { plek: 6, n: 14, p: 9, g: 8, vorm: "wgv", div: 1 } } : {}, a = M.schrijfBekerVerslag(v.A, v.B, v.sim, { div: {}, comp, beker: "Klassenbeker", rondeNaam: "ronde", ko: true, volgendeNaam: "halve finale" }, z);
+  P.beker(a, { sim: v.sim, A: v.A, B: v.B }, { ed: z % 7, koppen: [], nu: [], recent: [] }, C); const voor = JSON.stringify(a.tekst); V.vormen([a], { C, ronde: z });
+  klopt(V.VORMEN.indexOf(a.vorm) >= 0, "beker: geen vorm", a.vorm); if (v.sim.pens || z % 2) klopt(a.vorm === "verhaal" && JSON.stringify(a.tekst) === voor, "beker: de eigen alinea's zijn weg", a.tekst.join(" | "));
+}
 /* zes zeges in de vorm: het kunnen er meer zijn, dus geen getal voor de volgende */
 for (let e = 0; e < 4; e++){ const mk = vm => { const i = { plek: { c0: 3, c1: 8 }, punten: { c0: 30, c1: 12 }, vorm: { c0: vm, c1: "vgv" }, scorers: {}, wanneer: "dinsdag 9 maart om 12.00", om: 1 }; return P.beter([M.schrijfVoorbeschouwing(clubs[0], clubs[1], i, e)], { C, ronde: e, recent: [], stijg: [], topper: [] })[0]; };
   const a = mk("wwwwww"), b = mk("vvwwww"); klopt(!/zege nummer/.test(a.kop) && /won de laatste zes wedstrijden/.test(a.intro), "zes zeges op rij", a.kop + " | " + a.intro); klopt(/won vier keer op rij/.test(b.intro), "vier zeges op rij", b.intro); klopt(/bij Wedstrijden/.test(b.tekst.join(" ")), "voorspel bij Wedstrijden", b.tekst.join(" ")); }

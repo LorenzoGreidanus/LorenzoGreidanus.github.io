@@ -4,20 +4,26 @@
    tekenKrant()     de krant in #cb-krant: vier pagina's, het leesscherm, de leestafel (eerdere kranten) en de dichte krant
    bord(div)        Samen lezen op het digibord: voorspellen, lezen, samen antwoorden, praten
 
+   De tekeningen bij een verslag staan in clubbaas-krantkunst.js, de strip, puzzels en moppen in clubbaas-krantpret.js. Ze laden hier
+   mee. Lukt dat niet, dan tekenen we de oude plaat en blijft de pret weg.
+
    De artikelen komen van de server zoals altijd. Elk soort artikel heeft een vaste pagina (pagVan); een soort die we hier niet
    kennen, komt op pagina 2. Wat een artikel mist (oude artikelen), laten we weg: niets hieronder rekent op een nieuw veld.
    De leesvragen, de munten en de tweede kans regelt de server; hier staat alleen hoe ze eruitzien. */
 (function(){
   'use strict';
   var K = window.CBKERN, L = window.CBLATER && window.CBLATER.krant; if (!K || !L) return;
-  /* pas tekenen als de stijl er is (of na drie tellen), anders zie je even een kale pagina */
-  var stijl = false, wacht = [];
-  function stijlKlaar(){ if (stijl) return; stijl = true; wacht.splice(0).forEach(function(f){ f(); }); }
-  function metStijl(f){ if (stijl) f(); else if (wacht.indexOf(f) < 0) wacht.push(f); }
-  if (document.querySelector('link[href*="clubbaas-krant.css"]')) stijl = true;
-  else {
-    var st = document.createElement('link'); st.onload = st.onerror = stijlKlaar; setTimeout(stijlKlaar, 3000); st.rel = 'stylesheet'; st.href = (document.currentScript && document.currentScript.src || 'clubbaas-krant.js').replace(/clubbaas-krant\.js/, 'clubbaas-krant.css'); document.head.appendChild(st);
+  /* pas tekenen als de stijl, de tekeningen en de pret er zijn (of na drie tellen), anders zie je even een kale pagina */
+  var klaar = false, wacht = [], nogLos = 1, hier = document.currentScript && document.currentScript.src || 'clubbaas-krant.js';
+  function losKlaar(){ if (klaar) return; klaar = true; wacht.splice(0).forEach(function(f){ f(); }); }
+  function metStijl(f){ if (klaar) f(); else if (wacht.indexOf(f) < 0) wacht.push(f); }
+  function los(naam){
+    if (document.querySelector('[href*="' + naam + '"],[src*="' + naam + '"]')) return;
+    var css = /css$/.test(naam), el = document.createElement(css ? 'link' : 'script'), url = hier.replace(/clubbaas-krant\.js/, naam);
+    nogLos++; el.onload = el.onerror = function(){ if (!--nogLos) losKlaar(); }; if (css){ el.rel = 'stylesheet'; el.href = url; } else el.src = url; document.head.appendChild(el);
   }
+  ['clubbaas-krant.css', 'clubbaas-krantpret.css', 'clubbaas-krantkunst.js', 'clubbaas-krantpret.js'].forEach(los);
+  if (!--nogLos) losKlaar(); else setTimeout(losKlaar, 3000);
   /* ---------- toestand: blijft staan als de krant zich opnieuw tekent ---------- */
   var S = { pag: 1, tafel: false, lade: false, hulp: false, per: false, nu: 0, uit: null, y: 0, div: 0 }, X = null, wed = {}, uid = 0;
   var PAG = [, 'Voorpagina', 'Wedstrijden', 'Clubs en spelers', 'Achterpagina'];
@@ -63,9 +69,31 @@
   function doel(){ var net = '', i; for (i = 0; i <= 11; i++) net += 'M' + (64 + i * 20) + ' 176L' + (80 + i * 17) + ' 338'; for (i = 0; i <= 8; i++) net += 'M' + (64 + i * 2) + ' ' + (176 + i * 20) + 'L' + (284 - i * 2) + ' ' + (176 + i * 20); return '<path d="' + net + '" stroke="#FBF6F1" stroke-width="1.5" opacity=".5" fill="none"/><path d="M60 344V172H288V344" fill="none" stroke="#FBF6F1" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>'; }
   function bal(x, y, r){ return '<g transform="translate(' + x + ' ' + y + ') scale(' + r / 15 + ')"><circle r="15" fill="#FBF6F1" stroke="#14224C" stroke-width="3"/><path d="M0 -8l7 5-3 8h-8l-3-8z" fill="#14224C"/></g>'; }
   function scorebord(c, s, breed){ return '<g transform="translate(' + (breed ? '-225 186' : '226 28') + ')"><rect width="246" height="76" rx="5" fill="#0B1029" stroke="#FBF6F1" stroke-width="3"/>' + logoIn(c[0], 18, 13, 50) + logoIn(c[1], 178, 13, 50) + '<text x="123" y="53" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="40" fill="#FBF6F1">' + s[0] + ' - ' + s[1] + '</text></g>'; }
+  /* ---------- de tekeningen uit clubbaas-krantkunst.js: alleen bij verslagen met een vorm (vanaf 2.2). Zo blijft een oud verslag gelijk ---------- */
+  function vorm(a){ return a && a.soort === 'verslag' && typeof a.vorm === 'string' ? a.vorm : ''; }
+  /* alles nieuws loopt vanaf update 2.2: daarvoor blijft de krant zoals hij was */
+  function na22(){ return !!K.C.updateAan && K.C.updateAan('2.2', K.nu()); }
+  function pret(){ return na22() ? window.CBKRANTPRET : null; }
+  /* de cartoon: praat de bal, de paal of het net, dan tekent clubbaas-krantpret.js hem. Een oude cartoon blijft zoals hij was */
+  function cartoon(a){ var c = a.cartoon || {}, M = window.CBKRANTPRET; if (/^(bal|paal|net)$/.test(c.spreker) && M && M.cartoon) return M.cartoon(a, hulp()); return kunst(L.cartoonBeeld(a)); }
+  function hulp(zonder){ return { gzIn: gzIn, logoIn: logoIn, ring: ring, volClub: volClub, kop: kop, esc: K.esc, rng: rng, tribune: tribune, bal: bal, scorebord: scorebord, zonder: !!zonder }; }
+  /* in een krant liever niet twee keer hetzelfde tafereel: dan proberen we een ander zaad. a blijft zoals hij is, kunst krijgt een kopie */
+  function verdeel(lijst){
+    var M = window.CBKRANTKUNST, al = {}, uit = {};
+    if (M) lijst.forEach(function(a){
+      if (!vorm(a) || uit[sl(a)]) return; var b = a, i, s = M.soort(a);
+      for (i = 1; i < 9 && s && al[s]; i++){ b = Object.assign({}, a, { ronde: (a.ronde || 0) + '.' + i }); s = M.soort(b); }
+      if (al[s]){ b = a; s = M.soort(a); }
+      al[s] = 1; uit[sl(a)] = b;
+    });
+    return uit;
+  }
+  function kunstArt(a){ return (X && X.kunst && X.kunst[sl(a)]) || a; }
+  function nieuwePlaat(a, vb, zonder){ var M = window.CBKRANTKUNST; if (!M || !vorm(a)) return ''; try { return M.plaat(kunstArt(a), vb, hulp(zonder)); } catch (x){ return ''; } }
   /* de grote plaat bij een verhaal: de held met het scorebord, de keeper bij 0-0, twee clubs voor een vooruitblik, of een portret */
   function plaat(a, vb, zonder){
     vb = vb || '0 0 720 480';
+    var nw = nieuwePlaat(a, vb, zonder); if (nw) return nw;
     var c = (a.clubs || []).map(volClub), f = a.film || null, h = a.foto && a.foto.naam ? a.foto.naam : '', z = sl(a), s = a.score && c.length > 1 && !zonder ? scorebord(c, a.score, /^-/.test(vb)) : '';
     if (a.soort === 'regel') return regelPlaat(a);
     if (a.soort === 'brieven') return brievenPlaat(a);
@@ -101,7 +129,9 @@
   /* jouw plek na elke ronde */
   function plekLijn(v, w, h, max){
     v = v.filter(function(q){ return q > 0; }); if (v.length < 2) return '';
-    var n = v.length, LL = 34, RR = 50, T = 20, Bo = 24, x = function(i){ return LL + i / (n - 1) * (w - LL - RR); }, y = function(q){ return T + (q - 1) / (Math.max(2, max) - 1) * (h - T - Bo); }, d = v.map(function(q, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(q).toFixed(1); }).join('');
+    /* een plek van voor een kleinere divisie past er ook op */
+    max = Math.max.apply(null, [max].concat(v));
+    var n = v.length, LL = 34, RR = 50, T = 20, Bo = 30, x = function(i){ return LL + i / (n - 1) * (w - LL - RR); }, y = function(q){ return T + (q - 1) / (Math.max(2, max) - 1) * (h - T - Bo); }, d = v.map(function(q, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(q).toFixed(1); }).join('');
     return '<svg class="kk-plek" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Jouw plek na elke ronde: ' + v.join(', ') + '"><path stroke="#14224C" stroke-opacity=".25" d="M' + LL + ' ' + y(1) + 'H' + (w - RR) + 'M' + LL + ' ' + y(max) + 'H' + (w - RR) + '"/><g font-family="Poppins" font-weight="500" font-size="13" fill="#14224C"><text x="6" y="' + (y(1) + 5) + '">1</text><text x="6" y="' + (y(max) + 5) + '">' + max + '</text><text x="' + x(0) + '" y="' + (h - 3) + '">ronde 1</text><text x="' + x(n - 1) + '" y="' + (h - 3) + '" text-anchor="middle">' + n + '</text></g><path d="' + d + '" fill="none" stroke="#204ECF" stroke-width="' + (n > 14 ? 3 : 4) + '" stroke-linejoin="round" stroke-linecap="round"/>' + (n > 14 ? '' : v.map(function(q, i){ return i < n - 1 ? '<circle cx="' + x(i) + '" cy="' + y(q) + '" r="4" fill="#FBF6F1" stroke="#204ECF" stroke-width="2.5"/>' : ''; }).join('')) +
       '<circle cx="' + x(n - 1) + '" cy="' + y(v[n - 1]) + '" r="7" fill="#F26749" stroke="#14224C" stroke-width="2.5"/><text x="' + (w - RR + 12) + '" y="' + (y(v[n - 1]) + 7) + '" font-family="Poppins" font-weight="600" font-size="20" fill="#14224C">' + v[n - 1] + 'e</text></svg>';
   }
@@ -175,10 +205,14 @@
   }
 
   /* ---------- de soorten: naam, pagina en leesvraag ---------- */
+  /* de vormen van een verslag: het label en de knop */
+  var VORM = { live: ['Live verslag', 'Volg het live verslag'], tribune: ['Vanaf de tribune', 'Luister mee op de tribune'], bal: ['De bal vertelt', 'Lees wat de bal zegt'], vragen: ['Vijf vragen', 'Lees de antwoorden'] };
+  function vormLab(a){ var v = VORM[vorm(a)]; if (!v) return ''; var n = (a.tekst || []).length; return a.vorm === 'vragen' && n !== 5 ? hl(tw(n)) + ' vragen' : v[0]; }
   function lab(a){
     var x = a.soort;
     if (a.eigen) return 'Jouw wedstrijd';
     if (x === 'voorbeschouwing') return a.alle ? (a.beker ? 'Voorbeschouwing ' + a.beker : dagLab(a.om) + 'ronde ' + ((a.ronde || 0) + 1)) : a.derby ? 'Vooruitblik op de derby' : 'Vooruitblik';
+    if (vorm(a) && VORM[a.vorm]){ var bs = a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : '', vl = vormLab(a); return bs ? bs + ': ' + vl.charAt(0).toLowerCase() + vl.slice(1) : vl; }
     if (x === 'verslag') return a.beker ? a.beker + (a.rondeNaam ? ', ' + a.rondeNaam : '') : a.derby ? 'Derby' : a.stunt ? 'Stunt van de ronde' : 'Verslag';
     if (x === 'moment') return a.label || 'Nieuws';
     if (a.bk) return a.bk + (x === 'rapport' ? ', op rapport' : ', dit viel op');
@@ -206,13 +240,13 @@
   function vr(a){ return !lvKan(a) ? '' : lvGedaan(a) ? '<span class="kk-vr kk-ok">Gelezen</span>' : '<span class="kk-vr">Met ' + (a.soort === 'grafiek' ? 'grafiekvraag' : 'leesvraag') + '</span>'; }
   function kopk(a, t){ return leesbaar(a) ? '<button type="button" class="kk-kopk" data-kka="' + ea(sl(a)) + '">' + e(t || a.kop) + '</button>' : e(t || a.kop); }
   function lb(a, t){ return '<p class="kk-lab">' + ea(t || lab(a)) + (nieuw(a) ? '<em>nieuw</em>' : '') + '</p>'; }
-  function meer(a, t){ return '<div class="kk-voet">' + (leesbaar(a) ? '<span class="kk-meer" aria-hidden="true">' + (t || 'Lees verder') + '</span>' : '') + vr(a) + '</div>'; }
+  function meer(a, t){ return '<div class="kk-voet">' + (leesbaar(a) ? '<span class="kk-meer" aria-hidden="true">' + (t || (VORM[vorm(a)] || [])[1] || 'Lees verder') + '</span>' : '') + vr(a) + '</div>'; }
   function uitsl(c, s, p){ return '<p class="kk-uitsl">' + logo(c[0], 40) + '<span>' + s[0] + ' - ' + s[1] + '</span>' + logo(c[1], 40) + (p ? '<small>' + p[0] + '-' + p[1] + ' na strafschoppen</small>' : '') + '</p>'; }
   function gebruik(a){ if (a && X.over.indexOf(a) >= 0) X.over.splice(X.over.indexOf(a), 1); return a; }
   function pak(f){ var a = X.over.filter(typeof f === 'string' ? function(x){ return x.soort === f; } : f)[0]; return a ? gebruik(a) : null; }
   function stuk(a, o){
     if (!a) return ''; o = o || {}; gebruik(a);
-    if (a.soort === 'cartoon') return '<article class="kk-st">' + lb(a) + '<div class="kk-cartoon">' + kunst(L.cartoonBeeld(a)) + '</div><p class="kk-bij">' + e(a.intro) + '</p></article>';
+    if (a.soort === 'cartoon') return '<article class="kk-st">' + lb(a) + '<div class="kk-cartoon">' + cartoon(a) + '</div><p class="kk-bij">' + e(a.intro) + '</p></article>';
     if (a.soort === 'opvallend' && !o.kort) return opvalStuk(a);
     if (a.soort === 'poll' || a.soort === 'pollLive') return pollStuk(a);
     if (a.soort === 'fotoweek') return '<article class="kk-st">' + lb(a) + filmpje(a) + '<h3>' + e(a.kop.replace(/^(Foto|Het moment) van de week: /, '')) + '</h3><p>' + e(a.intro.replace(/^De foto van de week komt/, 'De foto komt')) + '</p>' + (a.wed ? '<button type="button" class="kk-lk" data-kijk="' + ea(a.wed.dag) + '|' + a.wed.div + '|' + a.wed.m + '">Kijk de wedstrijd terug</button>' : '') + '</article>';
@@ -222,7 +256,8 @@
   function kunst(h){ return String(h || '').replace(/^<figure[^>]*>/, '').replace(/<figcaption>[\s\S]*$/, '').replace(/<\/figure>\s*$/, ''); }
   function foto(a, vb, bij){ var p = plaat(a, vb); return p ? '<figure class="kk-foto' + (a.soort === 'regel' || a.soort === 'brieven' ? ' kk-heel' : '') + '">' + p + (bij === false ? '' : '<figcaption>' + e(bijschrift(a)) + ' Tekening: Clubbaas Courant</figcaption>') + '</figure>' : ''; }
   function bijschrift(a){
-    var c = a.clubs || [], h = a.foto && a.foto.bij;
+    var c = a.clubs || [], h = a.foto && a.foto.bij, M = window.CBKRANTKUNST, kb = M && vorm(a) ? M.bij(kunstArt(a)) : '';
+    if (kb) return kb;
     if (h) return h;
     if (a.film && a.film.s !== 'goal' && c.length > 1) return 'De keeper van ' + c[1 - a.film.k].naam + ' redt.';
     if (a.soort === 'column') return (a.schrijver || 'Toon Kraak') + ' op zijn vaste plek.';
@@ -245,6 +280,9 @@
   }
   function kortLijst(max){
     var l = X.oud ? [] : K.zonderLente(X.l.nieuws).map(function(n){ return { s: L.NIEUWSSOORT[n.s] || 'Nieuws', t: n.tekst }; });
+    /* staat de beker al groot op de voorpagina, dan hoeft hij niet nog een keer bij Kort */
+    if (na22() && X.hoofd && X.hoofd.beker) l = l.filter(function(n){ return n.t.indexOf(X.hoofd.beker) < 0; });
+    if (!l.length && na22()) l = X.uits.map(function(u){ return { s: 'Uitslag', t: u.t + ' tegen ' + u.u + ': ' + u.s.join('-') + '. ' + (u.s[0] === u.s[1] ? 'Gelijk.' : (u.s[0] > u.s[1] ? u.t : u.u) + ' wint.') }; });
     if (!l.length) l = X.uits.map(function(u){ return { s: 'Uitslag', t: u.s[0] === u.s[1] ? u.t + ' en ' + u.u + ' speelden ' + u.s.join('-') + '.' : u.s[0] > u.s[1] ? u.t + ' won met ' + u.s.join('-') + ' van ' + u.u + '.' : u.u + ' won met ' + u.s[1] + '-' + u.s[0] + ' bij ' + u.t + '.' }; });
     /* op de voorpagina eerst wat er bijzonder was: de uitslagen staan al op pagina 2 */
     if (max <= 3 && !X.oud){ var t0 = ((X.l.nieuws || [])[0] || {}).t || 0, bz = K.zonderLente(X.l.nieuws).filter(function(n){ return n.s !== 'uitslag' && t0 - n.t < 12 * 36e5; }).map(function(n){ return n.tekst; }); l = l.filter(function(n){ return bz.indexOf(n.t) >= 0; }).concat(l.filter(function(n){ return bz.indexOf(n.t) < 0; })); }
@@ -281,6 +319,7 @@
     x.lijst = alle.concat(x.eigen && alle.indexOf(x.eigen) < 0 ? [x.eigen] : [], x.vsp ? [x.vsp] : [], x.poll ? [x.poll] : []);
     x.over = alle.filter(function(a){ return a.soort !== 'cijfers'; }).concat(x.vsp ? [x.vsp] : []);
     x.cijfers = alle.filter(function(a){ return a.soort === 'cijfers'; })[0] || null;
+    x.kunst = verdeel(alle);
     return x;
   }
   /* geen verslag van je eigen wedstrijd: een kort stuk uit het programma en de stand, zonder leesvraag */
@@ -288,7 +327,10 @@
     var u = r.uitslag, ik = mijn(), T = r.naam, ju = (l.clubs || []).filter(function(c){ return c.naam === ik; })[0], pl = ju ? l.clubs.indexOf(ju) + 1 : 0, lijn = ((l.verloop || {}).namen || {})[ik] || [], n = lijn.length, erbij = n > 1 && lijn[n - 1] && lijn[n - 2] ? lijn[n - 2] - lijn[n - 1] : 0;
     var win = u.voor > u.tegen, gelijk = u.voor === u.tegen, s = Math.max(u.voor, u.tegen) + '-' + Math.min(u.voor, u.tegen);
     var kp = win ? ik + ' wint met ' + s + (!oud && erbij > 0 ? ' en stijgt naar plek ' + pl : ' van ' + T) : gelijk ? ik + ' pakt een punt: ' + s : T + ' wint met ' + s;
-    return { eigen: 1, live: true, id: 'eigen:' + u.dag + ':' + u.m, soort: 'eigen', kop: kp, intro: (r.thuis ? 'Thuis tegen ' : 'Uit bij ') + T + ' werd het ' + (r.thuis ? u.voor + '-' + u.tegen : u.tegen + '-' + u.voor) + '.' + (!oud && pl ? ' ' + ik + ' staat nu op plek ' + pl + ', met ' + (ju.p === 1 ? '1 punt' : ju.p + ' punten') + '.' : ''), tekst: [], ronde: r.ronde,
+    /* de stand staat zoals op het scorebord: de thuisclub eerst */
+    var n22 = na22(), vs = (r.thuis ? ik + ' tegen ' + T : T + ' tegen ' + ik) + ': ' + (r.thuis ? u.voor + '-' + u.tegen : u.tegen + '-' + u.voor) + '.';
+    if (n22) kp = win ? ik + ' wint van ' + T + (!oud && erbij > 0 ? ' en stijgt naar plek ' + pl : '') : gelijk ? ik + ' pakt een punt tegen ' + T : T + ' wint van ' + ik;
+    return { eigen: 1, live: true, id: 'eigen:' + u.dag + ':' + u.m, soort: 'eigen', kop: kp, intro: (n22 ? vs : (r.thuis ? 'Thuis tegen ' : 'Uit bij ') + T + ' werd het ' + (r.thuis ? u.voor + '-' + u.tegen : u.tegen + '-' + u.voor) + '.') + (!oud && pl ? ' ' + ik + ' staat nu op plek ' + pl + ', met ' + (ju.p === 1 ? '1 punt' : ju.p + ' punten') + '.' : ''), tekst: [], ronde: r.ronde,
       clubs: r.thuis ? [K.club, r] : [r, K.club], score: r.thuis ? [u.voor, u.tegen] : [u.tegen, u.voor], wed: { dag: u.dag, div: u.div, m: u.m }, t: l.krantT || K.nu() };
   }
   /* het hoofdverhaal: de eerste regel die klopt. Elk soort artikel kan voorop staan als er verder niets is */
@@ -326,6 +368,16 @@
     return '<div class="kk-lade" role="region" aria-label="Stukken met een leesvraag"><h3>' + (t ? 'Nog ' + K.munt(t) + ' munten met lezen' : 'Knap gelezen!') + '</h3><p>' + (t ? 'Ze komen bovenop je dagmaximum.' : 'Alle leesvragen van deze krant zijn klaar.') + '</p><ul>' + m.filter(lvOpen).concat(m.filter(lvGedaan)).map(function(a){ var k = lvGedaan(a); return '<li><button type="button" data-kka="' + ea(sl(a)) + '"><span>' + (k ? ic('&#10003;', 'vink', 16) + ' ' : '') + e(a.kop) + (nieuw(a) ? ' <em>nieuw</em>' : '') + '</span><small>' + (k ? 'klaar' : lvWaard(a) + ' munten') + '</small></button></li>'; }).join('') + '</ul></div>';
   }
 
+  /* ---------- de pret: een strip, een puzzel, advertenties en een mop (clubbaas-krantpret.js) ---------- */
+  function pretX(){ return { ronde: X.ronde, div: X.div, divNaam: K.C.divNaam(X.div), uits: X.uits, scorers: X.oud ? [] : (X.l.topscorers || []).slice(0, 5), namen: X.namen, t: X.t }; }
+  function pretStrip(){ var M = pret(); if (!M) return ''; try { return M.strip(pretX(), hulp()); } catch (x){ return ''; } }
+  /* in drie delen, zodat er leesstukken tussen passen: de strip, de puzzel, en de advertenties met de mop */
+  function pretDelen(){
+    var M = pret(), h = ''; if (!M) return null; try { h = M.html(pretX(), hulp()); } catch (x){} if (!h) return null;
+    var i = h.indexOf('<section class="kkp-vak"'), j = h.indexOf('<div class="kkp-rest">'); if (i < 0 || j < i) return [h, '', ''];
+    return [h.slice(0, i) + '</div>', '<div class="kkp">' + h.slice(i, j) + '</div>', '<div class="kkp">' + h.slice(j)];
+  }
+
   /* ---------- pagina 1 ---------- */
   function volgende(){ var t = X.l.tegen, w = t && (t.tijd || X.l.volgende); if (!t || !t.naam || t.vrij || !w) return ''; return hl(K.dagKort(w)) + ' ' + (t.thuis ? 'thuis tegen ' : 'uit bij ') + t.naam + (t.beker ? ' (' + t.beker + ')' : ''); }
   function vormRij(){ var g = (X.l.programma || []).filter(function(r){ return !r.t && r.uitslag; }).slice(-5); return g.length < 2 ? '' : g.map(function(r){ var u = r.uitslag; return u.voor > u.tegen ? 'W' : u.voor === u.tegen ? 'G' : 'V'; }).join(' '); }
@@ -351,10 +403,12 @@
     if (X.kijk || X.oud || !mijn() || !X.plek) return '';
     var a = X.eigen; return '<button type="button" class="kk-mijn" data-kkmijn>' + logo(K.club, 26) + '<span>' + (a ? e(a.clubs[0].naam + ' ' + a.score.join('-') + ' ' + a.clubs[1].naam) : ea(mijn())) + '</span><b>plek ' + X.plek + '</b></button>';
   }
+  var leesA = null;   /* het leesstuk dat nu op de voorpagina staat */
+  function leesPlaat(){ var p = leesA && /^(regel|gerucht|column)$/.test(leesA.soort) ? plaat(leesA, '0 104 720 316') : ''; return p ? '<figure class="kk-foto kk-leesp">' + p + '</figure>' : ''; }
   function leesstuk(){
-    var a = pak(function(q){ return /^(brieven|regel|gerucht|column)$/.test(q.soort); }) || pak(function(q){ return leesbaar(q) && !q.live; }); if (!a) return '';
+    var a = pak(function(q){ return /^(brieven|regel|gerucht|column)$/.test(q.soort); }) || pak(function(q){ return leesbaar(q) && !q.live && !(na22() && X.hoofd && X.hoofd.beker && (q.beker || q.bk) === X.hoofd.beker); }); if (!a) return '';
     var b = a.soort === 'brieven' && brieven(a);
-    if (!b) return stuk(a, { gr: 1 });
+    leesA = b ? null : a; if (!b) return stuk(a, { gr: 1 });
     return '<article class="kk-tik">' + lb(a) + '<h3>' + kopk(a, a.kop.replace(/^Brieven: /, '').replace(/^./, function(q){ return q.toUpperCase(); })) + '</h3><div class="kk-tegen">' + b.map(function(q, i){ return '<div><blockquote>&ldquo;' + e(eersteZin(q.t, 90)) + '&rdquo;</blockquote><cite>' + gezicht(q.wie, i ? '#83A5F2' : '#EA9836') + ea(q.wie) + '</cite></div>'; }).join('') + '</div>' + meer(a, 'Lees beide brieven') + '</article>';
   }
   function hoofdBeeld(h){
@@ -366,22 +420,30 @@
     if (h.grafiek) return '<div>' + graf(h) + '</div>';
     if (h.soort === 'overzicht') return '<div>' + uitlijst((h.bord || []).slice(0, 7)) + '</div>';
     if (h.soort === 'titel') return liniaal(X.stand.slice(0, 5));
-    return foto(h);
+    return foto(h, breedBeeld(h) ? WIJD : '');
   }
+  /* de brede foto op de voorpagina. De spatie vooraan hoort zo: een vak dat met een min begint, zet het scorebord aan de zijkant */
+  var WIJD = ' -95 14 910 446';
+  function breedBeeld(h){ return !!vorm(h) || (h.soort === 'voorbeschouwing' && (h.clubs || []).length > 1); }
   function voorpagina(){
     var h = X.hoofd, ct, li, ko, k3;
     if (!h) return eerste();
     gebruik(h);
-    var im = hoofdBeeld(h), zijde = zij(); ct = pak('cartoon'); li = leesstuk(); ko = kort(3);
-    k3 = [li, ct ? '<figure class="kk-cartoon">' + kunst(L.cartoonBeeld(ct)) + '<figcaption>' + e(ct.intro) + '</figcaption></figure>' : '', ko ? '<section class="kk-klein"><h3>Kort</h3>' + ko + '</section>' : ''].filter(Boolean);
-    return mijnRegel() + '<div class="kk-r1"><article class="kk-hero">' + lb(h, h.soort === 'verslag' && !h.beker && !h.stunt && !h.derby ? 'Wedstrijd van de ronde' : '') + '<h3 class="kk-groot">' + kopk(h) + '</h3><div class="kk-in' + (im ? '' : ' kk-zonder') + '">' + im + '<div class="kk-ht"><p class="kk-intro">' + e(h.intro) + '</p>' + (leesbaar(h) ? '<button type="button" class="kk-kn" data-kka="' + ea(sl(h)) + '">Lees het verhaal</button>' : '') + vr(h) + (h.hype ? L.hypeKnop(h).replace(/class="kr-kijk"/, 'class="kk-kn kk-rand"') : '') + '</div></div></article><aside class="kk-jc" aria-label="' + (X.kijk ? 'Meekijken' : 'Jouw club') + '">' + zijde + '</aside></div>' +
-      (k3.length ? '<div class="kk-r2 kk-n' + k3.length + '">' + k3.join('') + '</div>' : '') + omNav();
+    /* staat er een strip, dan gaat de cartoon naar de achterpagina: twee keer tekeningen met ballonnen is te veel */
+    var im = hoofdBeeld(h), zijde = zij(), strip = pretStrip(); ct = strip ? null : pak('cartoon'); li = leesstuk(); ko = kort(3);
+    var wijd = !!im && breedBeeld(h), kz = '', lp = wijd && li && strip ? leesPlaat() : '';
+    /* naast een brede foto is de zijkolom lang genoeg voor de korte berichten. Het leesstuk krijgt dan een tekening ernaast */
+    if (wijd && ko){ kz = '<section class="kk-klein kk-kortz"><h3>Kort</h3>' + ko + '</section>'; ko = ''; }
+    k3 = [lp, li, ct ? '<figure class="kk-cartoon">' + cartoon(ct) + '<figcaption>' + e(ct.intro) + '</figcaption></figure>' : '', ko ? '<section class="kk-klein"><h3>Kort</h3>' + ko + '</section>' : ''].filter(Boolean);
+    return mijnRegel() + '<div class="kk-r1"><article class="kk-hero' + (wijd ? ' kk-wijd' : '') + '">' + lb(h, h.soort === 'verslag' && !h.beker && !h.stunt && !h.derby ? 'Wedstrijd van de ronde' + (vormLab(h) ? ': ' + lab(h).charAt(0).toLowerCase() + lab(h).slice(1) : '') : '') + '<h3 class="kk-groot">' + kopk(h) + '</h3><div class="kk-in' + (im ? '' : ' kk-zonder') + '">' + im + '<div class="kk-ht"><p class="kk-intro">' + e(h.intro) + '</p>' + (leesbaar(h) ? '<button type="button" class="kk-kn" data-kka="' + ea(sl(h)) + '">' + ((VORM[vorm(h)] || [])[1] || 'Lees het verhaal') + '</button>' : '') + vr(h) + (h.hype ? L.hypeKnop(h).replace(/class="kr-kijk"/, 'class="kk-kn kk-rand"') : '') + '</div></div></article><aside class="kk-jc" aria-label="' + (X.kijk ? 'Meekijken' : 'Jouw club') + '">' + zijde + kz + '</aside></div>' +
+      (k3.length ? '<div class="kk-r2 kk-n' + k3.length + '">' + k3.join('') + '</div>' : '') + (strip ? '<section class="kk-lok">' + strip + (X.pags.indexOf(4) >= 0 ? '<button type="button" class="kk-lk" data-kkp="4">Meer pret op de achterpagina</button>' : '') + '</section>' : '') + omNav();
   }
   function wat(p){
     var o = X.lijst.filter(function(a){ return pagVan(a) === p; }), n = function(s){ return o.some(function(a){ return a.soort === s; }); }, l = [];
     if (p === 2){ if (X.uits.length) l.push('alle uitslagen'); if (n('opvallend')) l.push('wat er opviel'); if (n('analyse')) l.push('de tactiekhoek'); if (n('titel')) l.push('de titelstrijd'); if (n('beker') || o.some(function(a){ return a.beker; })) l.push('de beker'); if (n('voorbeschouwing')) l.push('de volgende ronde'); }
     if (p === 3){ if (n('rapport')) l.push('de beste cijfers'); if (n('clubbeeld')) l.push('een club in beeld'); if (n('elftal')) l.push('elftal van de week'); if (n('grafiek')) l.push('de grafiek'); if (n('transfer')) l.push('transfers'); if (n('talent')) l.push('het talent'); if (X.cijfers) l.push('de cijfers'); }
     if (p === 4){ if (quizVragen().length) l.push('de quiz'); if (n('column')) l.push('de column'); if (n('regel')) l.push('een regel uitgelegd'); if (n('brieven')) l.push('brieven'); if (n('gerucht')) l.push('het gerucht'); if (X.poll) l.push('stem mee'); }
+    if (p === 4 && pret()) return 'Een puzzel, een mop en ' + (quizVragen().length ? 'de quiz' : 'de strip');
     l = l.slice(0, 2); return hl(l.join(' en ') || { 2: 'uitslagen en nieuws', 3: 'cijfers en namen', 4: 'uitleg en meningen' }[p]);
   }
   function omNav(){ var r = X.pags.slice(1); return r.length ? '<nav class="kk-om kk-o' + r.length + '" aria-label="In deze krant">' + r.map(function(p){ return '<button type="button" data-kkp="' + p + '"><s>' + p + '</s><span><b>' + PAG[p] + '</b><span>' + ea(wat(p)) + '</span></span></button>'; }).join('') + '</nav>' : ''; }
@@ -395,17 +457,29 @@
   function blader(){ var p = X.pags, i = p.indexOf(S.pag), v = p[i - 1], n = p[i + 1]; return '<nav class="kk-om kk-twee2" aria-label="Bladeren">' + (v ? '<button type="button" data-kkp="' + v + '"><s>' + v + '</s><span><b>Terug naar</b><span>' + PAG[v] + '</span></span></button>' : '') + (n ? '<button type="button" class="kk-re" data-kkp="' + n + '"><span><b>Sla om naar</b><span>' + PAG[n] + '</span></span><s>' + n + '</s></button>' : '<button type="button" class="kk-re" data-kktafel><span><b>Verder lezen?</b><span>Pak een eerdere krant</span></span><s aria-hidden="true">' + ic('&#8630;', 'terug', 32) + '</s></button>') + '</nav>'; }
   /* wat nog geen plek kreeg op deze pagina: zo raakt geen enkel soort artikel kwijt */
   function rest(p){
-    var nu = X.over.filter(function(a){ return pagVan(a) === p && X.vorige.indexOf(a) < 0; }), oud = X.over.filter(function(a){ return pagVan(a) === p && X.vorige.indexOf(a) >= 0; });
-    return (nu.length ? '<section class="kk-streep"><div class="kk-rest">' + nu.map(function(a){ return stuk(a); }).join('') + '</div></section>' : '') + (oud.length ? '<section class="kk-streep"><h3 class="kk-rub">Uit de vorige krant</h3><div class="kk-rest">' + oud.map(function(a){ return stuk(a, { kort: 1 }); }).join('') + '</div></section>' : '');
+    var nu = X.over.filter(function(a){ return pagVan(a) === p && X.vorige.indexOf(a) < 0; }), oud = X.over.filter(function(a){ return pagVan(a) === p && X.vorige.indexOf(a) >= 0 && a.soort !== 'cartoon' && a.kop; });
+    /* in een bekerweek staat van elke soort alleen het nieuwste stuk groot. De rest krijgt het feit als kop: zo staat er niet drie keer hetzelfde */
+    var al = {}, sleutelB = function(a){ var k = a.bk || a.beker; return !k || a.soort === 'verslag' ? '' : a.soort + '|' + k + '|' + !!a.winnaar; };
+    X.lijst.forEach(function(a){ if (X.over.indexOf(a) < 0) al[sleutelB(a)] = 1; });
+    var eerder = na22() ? nu.filter(function(a){ var k = sleutelB(a); if (!k) return false; if (al[k]) return true; al[k] = 1; return false; }) : [];
+    nu = nu.filter(function(a){ return eerder.indexOf(a) < 0; });
+    var kops = {}; nu.forEach(function(a){ kops[a.kop] = a.kop; });
+    var feit = function(a){ return a.soort === 'rapport' && a.rapport && a.rapport[0] ? a.rapport[0].n + ' kreeg een ' + punt1(a.rapport[0].cijfer) : a.soort === 'opvallend' && a.lijst && a.lijst[0] ? eersteZin(a.lijst[0], 90) : kops[a.kop] ? eersteZin(a.intro, 90) || a.kop : (kops[a.kop] = a.kop); };
+    var regels = function(kop, l){ return l.length ? '<h3 class="kk-rub">' + kop + '</h3><ul class="kk-gist">' + l.map(function(a){ gebruik(a); return '<li' + (leesbaar(a) ? ' class="kk-tik"' : '') + '>' + lb(a) + '<h4>' + kopk(a, eerder.indexOf(a) < 0 ? '' : feit(a)) + '</h4>' + (lvOpen(a) ? vr(a) : '') + '</li>'; }).join('') + '</ul>' : ''; };
+    /* een drukke bekerweek wordt geen muur: na zes stukken staan alleen de koppen er nog */
+    var lijst = regels('Uit de vorige krant', oud), meerNu = regels('Nog meer nieuws', nu.length > 7 ? nu.splice(6) : []) + regels('Eerder in de beker', eerder);
+    /* een stuk alleen zou een gat naast zich hebben: dan komt het lijstje ernaast */
+    if (nu.length === 1 && lijst && !meerNu) return '<section class="kk-streep"><div class="kk-naastl"><div>' + stuk(nu[0]) + '</div><div>' + lijst + '</div></div></section>';
+    return (nu.length ? '<section class="kk-streep"><div class="kk-rest">' + nu.map(function(a){ return stuk(a); }).join('') + '</div></section>' : '') + (meerNu ? '<section class="kk-streep">' + meerNu + '</section>' : '') + (lijst ? '<section class="kk-streep">' + lijst + '</section>' : '');
   }
   function rij(k, cls){ k = k.filter(Boolean); return k.length ? '<div class="' + (cls || 'kk-g') + (k.length === 1 ? ' kk-een' : k.length === 2 ? ' kk-g2' : ' kk-g3') + '">' + k.join('') + '</div>' : ''; }
   function vak(h){ return h ? '<div>' + h + '</div>' : ''; }
   function poules(){
-    var k = X.l.kerst, ik = mijn(); if (X.oud || X.kijk || !k || !k.groepen || !k.groepen.length) return '';
+    var k = X.l.kerst, ik = mijn(); if (X.oud || X.kijk || !k || !k.groepen || !k.groepen.length) return { h: '' };
     var g = k.groepen.filter(function(q){ return (q.tabel || []).some(function(r){ return r.club && r.club.naam === ik; }); }), rest4 = k.groepen.filter(function(q){ return g.indexOf(q) < 0; }), toon = g.concat(rest4).slice(0, 4), an = g.length ? toon.length - g.length : 0;
     /* op de telefoon staat alleen je eigen poule er (kk-eigenp): dan hoort de rest van de kop en een streep die er niet is, weg (kk-breed) */
     var door = function(q){ return (q.tabel || []).some(function(r){ return r.door; }); }, streep = toon.some(door) ? '<span' + (g.length && !g.some(door) ? ' class="kk-breed"' : '') + '>Een blauwe streep: nu op een plek die doorgaat. </span>' : '';
-    return '<section class="kk-streep"><p class="kk-lab">Kerstbeker</p><h3 class="kk-k2">' + (g.length ? 'Jouw poule' + (an ? '<span class="kk-breed"> en ' + (an === 1 ? 'één andere' : tw(an) + ' andere') + '</span>' : '') : k.groepen.length > 4 ? ('Vier van de ' + tw(k.groepen.length) + ' poules') : 'De poules') + '</h3><div class="kk-poules' + (g.length ? ' kk-eigenp' : '') + '">' + toon.map(function(q){ return '<section><h3>Poule ' + ea(q.naam) + '</h3><ol>' + (q.tabel || []).map(function(r){ return '<li class="' + (r.door ? 'kk-door ' : '') + (r.club && r.club.naam === ik ? 'kk-ik' : '') + '">' + logo(r.club, 24) + '<span>' + ea((r.club || {}).naam) + '</span><b>' + (r.p || 0) + '</b></li>'; }).join('') + '</ol></section>'; }).join('') + '</div><p class="kk-bij">' + streep + 'Achter de naam staan de punten.</p><button type="button" class="kk-lk" data-naar="beker">Alle poules en wedstrijden</button></section>';
+    return { een: toon.length === 1, h: '<p class="kk-lab">Kerstbeker</p><h3 class="kk-k2">' + (g.length ? 'Jouw poule' + (an ? '<span class="kk-breed"> en ' + (an === 1 ? 'één andere' : tw(an) + ' andere') + '</span>' : '') : k.groepen.length > 4 ? ('Vier van de ' + tw(k.groepen.length) + ' poules') : 'De poules') + '</h3><div class="kk-poules' + (g.length ? ' kk-eigenp' : '') + (toon.length === 1 ? ' kk-p1' : '') + '">' + toon.map(function(q){ return '<section><h3>Poule ' + ea(q.naam) + '</h3><ol>' + (q.tabel || []).map(function(r){ return '<li class="' + (r.door ? 'kk-door ' : '') + (r.club && r.club.naam === ik ? 'kk-ik' : '') + '">' + logo(r.club, 24) + '<span>' + ea((r.club || {}).naam) + '</span><b>' + (r.p || 0) + '</b></li>'; }).join('') + '</ol></section>'; }).join('') + '</div><p class="kk-bij">' + streep + 'Achter de naam staan de punten.</p><button type="button" class="kk-lk" data-naar="beker">Alle poules en wedstrijden</button>' };
   }
   function wedstrijden(){
     var u = X.uits, g = u.reduce(function(s, q){ return s + q.s[0] + q.s[1]; }, 0), ov = pak(function(a){ return a.soort === 'overzicht' && X.vorige.indexOf(a) < 0; }), va = X.over.filter(function(a){ return a.soort === 'voorbeschouwing' && a.alle && a.duels && a.om > K.nu(); })[0], links, midden, rechts;
@@ -413,23 +487,28 @@
     var vm = pak('vorm'), v1 = pak(function(a){ return a.soort === 'verslag' && nu(a); }), vb = pak(function(a){ return a.soort === 'voorbeschouwing' && !a.alle && nu(a); });
     if (vm && !nu(vm)){ X.over.push(vm); vm = null; }
     var op = pak(function(a){ return a.soort === 'opvallend' && !a.bk && nu(a); }), an = pak(function(a){ return a.soort === 'analyse' && nu(a); });
-    links = (u.length ? '<h3 class="kk-rub">Uitslagen van ronde ' + X.ronde + '</h3>' + uitlijst(u) : '') + (X.oud ? '' : '<button type="button" class="kk-lk" data-naar="stand">Bekijk de stand</button>') + (op && vb ? opvalStuk(op) : '') + stuk(vm);
-    midden = v1 ? foto(v1, '0 12 720 440') + stuk(v1, { gr: 1 }) + (ov ? stuk(ov) : '') : ov ? stuk(ov, { gr: 1 }) : '';
+    links = (u.length ? '<h3 class="kk-rub">Uitslagen van ronde ' + X.ronde + '</h3>' + uitlijst(u) : '') + (X.oud ? '' : '<button type="button" class="kk-lk" data-naar="stand">Bekijk de stand</button>') + (X.eigen && X.eigen !== X.hoofd ? stuk(X.eigen, { kort: 1 }) : '') + stuk(vm);
+    midden = v1 ? foto(v1, '0 12 720 440') + stuk(v1, { gr: 1 }) : ov ? stuk(ov, { gr: 1 }) : '';
     if (!midden && X.hoofd && X.hoofd.soort === 'verslag') midden = stuk(X.hoofd, { gr: 1 });
-    /* zonder vooruitblik is de rechterkolom kort: dan staat Dit viel op daar */
-    rechts = (vb ? stuk(vb, { gr: 1 }) : op ? opvalStuk(op) : '') + (X.oud || X.kijk || !X.l.voorspel ? '' : '<button type="button" class="kk-kn" data-naar="wedstrijd" data-job="voorspel">Voorspel de uitslagen</button>') + (X.vsp ? stuk(X.vsp) : '') + (X.eigen && X.eigen !== X.hoofd ? stuk(X.eigen, { kort: 1 }) : '');
-    var ti = pak(function(a){ return a.soort === 'titel' && nu(a); }), tl = X.oud || X.kijk ? '' : liniaal(X.stand.slice(0, 5)), bk = X.over.filter(function(a){ return (a.beker || a.soort === 'beker') && !a.komt && nu(a); }).slice(0, 2);
-    var titel = ti || tl ? '<section>' + (ti ? '<article class="kk-tik">' + lb(ti) + '<h3 class="kk-k2">' + kopk(ti) + '</h3>' + tl + '<p>' + e(ti.intro) + '</p>' + meer(ti) + '</article>' : '<p class="kk-lab">Bovenaan</p><h3 class="kk-k2">De top vijf op een lijn</h3>' + tl + '<p>De punten na ronde ' + (X.l.ronde || X.ronde) + '.' + rondesZin(X.l) + '</p>') + '</section>' : '';
-    var bek = bk.length ? '<section>' + bk.map(function(a){ return stuk(a, { gr: 1 }); }).join('') + '</section>' : '', kn = X.oud ? '' : kort(10, 1);
-    if (titel && !bek && kn){ bek = '<section><h3 class="kk-rub">Kort nieuws</h3>' + kort(6) + '</section>'; kn = ''; }
+    /* Dit viel op staat als band onder de drie kolommen: zo blijft er geen gat onder de uitslagen */
+    var ti = pak(function(a){ return a.soort === 'titel' && nu(a); }), top5 = !vb && !ti && !X.oud && X.stand.length > 4 ? '<section class="kk-st"><h3 class="kk-rub">Bovenaan</h3><ol class="kk-tops">' + X.stand.slice(0, 5).map(function(q){ return '<li' + (!X.kijk && q.naam === mijn() ? ' class="kk-ik"' : '') + '>' + logo(q, 28) + '<span>' + ea(q.naam) + '</span><b>' + q.p + '</b></li>'; }).join('') + '</ol><p class="kk-bij">Achter de naam staan de punten.</p></section>' : '';
+    rechts = stuk(vb) + (v1 ? stuk(ov) : '') + (X.oud || X.kijk || !X.l.voorspel ? '' : '<button type="button" class="kk-kn" data-naar="wedstrijd" data-job="voorspel">Voorspel de uitslagen</button>') + (X.vsp ? stuk(X.vsp) : '') + top5;
+    var tl = X.oud || X.kijk ? '' : liniaal(X.stand.slice(0, 5)), bk = X.over.filter(function(a){ return (a.beker || a.soort === 'beker') && !a.komt && nu(a); }).slice(0, 2);
+    var titel = ti || (tl && !top5) ? '<section>' + (ti ? '<article class="kk-tik">' + lb(ti) + '<h3 class="kk-k2">' + kopk(ti) + '</h3>' + tl + '<p>' + e(ti.intro) + '</p>' + meer(ti) + '</article>' : '<p class="kk-lab">Bovenaan</p><h3 class="kk-k2">De top vijf op een lijn</h3>' + tl + '<p>De punten na ronde ' + (X.l.ronde || X.ronde) + '.' + rondesZin(X.l) + '</p>') + '</section>' : '';
+    var bek = bk.length ? '<section>' + bk.map(function(a){ return stuk(a, { gr: 1 }); }).join('') + '</section>' : '', kn = X.oud ? '' : kort(10, 1), po = poules(), paar;
+    /* steeds twee vakken naast elkaar: een poule of het korte nieuws vult een lege plek */
+    paar = [titel, bek].filter(Boolean); if (paar.length < 2 && po.een){ paar.push('<section>' + po.h + '</section>'); po.h = ''; }
+    if (paar.length === 1 && kn){ paar.push('<section><h3 class="kk-rub">Kort nieuws</h3>' + kort(6) + '</section>'); kn = ''; }
     return pk('Wedstrijden', u.length ? g + (g === 1 ? ' goal' : ' goals') + ' in ' + u.length + (u.length === 1 ? ' wedstrijd' : ' wedstrijden') : 'Uitslagen en nieuws') +
       (voor && K.nu() < voor.om ? '<div class="kk-g2 kk-voorr"><section><h3 class="kk-rub">Dit staat er op het programma, ' + ea(K.tijdTekst(voor.om)) + '</h3>' + duels(voor) + '</section><div>' + stuk(voor, { gr: 1 }) + '</div></div><div class="kk-streep"></div>' : '') +
-      rij([vak(links), vak(midden), vak(rechts)]) + (an ? '<div class="kk-streep">' + anaStuk(an) + '</div>' : '') + (titel || bek ? '<div class="kk-streep">' + rij([titel, bek], 'kk-gelijk') + '</div>' : '') + poules() + rest(2) + (kn ? '<section class="kk-streep"><h3 class="kk-rub">Kort nieuws</h3>' + kn + '</section>' : '') + blader();
+      rij([vak(links), vak(midden), vak(rechts)]) + (op ? '<div class="kk-streep kk-opb">' + opvalStuk(op) + '</div>' : '') + (an ? '<div class="kk-streep">' + anaStuk(an) + '</div>' : '') + (paar.length ? '<div class="kk-streep">' + rij(paar, 'kk-gelijk') + '</div>' : '') + (po.h ? '<section class="kk-streep">' + po.h + '</section>' : '') + rest(2) + (kn ? '<section class="kk-streep"><h3 class="kk-rub">Kort nieuws</h3>' + kn + '</section>' : '') + blader();
   }
   function spelers(){
     var el = pak('elftal'), sv = pak('svw'), gr = pak('grafiek'), top = X.oud ? [] : (X.l.topscorers || []).slice(0, 5), cf = X.cijfers, dl = pak('doelen'), n = el ? el.elf.filter(function(q){ return q.club === mijn(); }).length : 0;
     var A = el ? '<article class="kk-tik">' + lb(el) + '<h3 class="kk-k2">' + kopk(el) + '</h3>' + elftal(el) + '<p class="kk-bij">' + (n && !X.kijk ? hl(tw(n)) + (n === 1 ? ' speler' : ' spelers') + ' van jouw club ' + (n === 1 ? 'staat' : 'staan') + ' erin, met een oranje rand.' : e(eersteZin(el.intro))) + '</p></article>' : '';
-    var B = (sv ? stuk(sv, { gr: 1 }) : '') + (top.length ? '<section class="kk-st"><h3 class="kk-rub">Topscorers</h3><ol class="kk-tops">' + top.map(function(t){ return '<li>' + gezicht(t.naam, ring(clubVan(t.club))) + '<span>' + ea(t.naam) + '<small>' + ea(t.club) + '</small></span><b>' + t.g + '</b></li>'; }).join('') + '</ol></section>' : '');
+    /* onder de topscorers is plek: daar komt het nieuwste bekerrapport */
+    var rb = na22() ? pak(function(a){ return a.soort === 'rapport' && a.bk && a.rapport && X.vorige.indexOf(a) < 0; }) : null;
+    var B = (sv ? stuk(sv, { gr: 1 }) : '') + (top.length ? '<section class="kk-st"><h3 class="kk-rub">Topscorers</h3><ol class="kk-tops">' + top.map(function(t){ return '<li>' + gezicht(t.naam, ring(clubVan(t.club))) + '<span>' + ea(t.naam) + '<small>' + ea(t.club) + '</small></span><b>' + t.g + '</b></li>'; }).join('') + '</ol></section>' : '') + (rb ? '<div class="kk-rb">' + rapStuk(rb) + '</div>' : '');
     var G = gr ? '<article>' + lb(gr) + '<h3 class="kk-k2">' + kopk(gr) + '</h3>' + graf(gr) + '<div class="kk-voet">' + (leesbaar(gr) ? '<button type="button" class="kk-lk" data-kka="' + ea(sl(gr)) + '">' + (lvOpen(gr) ? 'Naar de grafiekvraag' : 'Lees over de grafiek') + '</button>' : '') + vr(gr) + '</div></article>' : '';
     var D = (cf && cf.rijen && cf.rijen.length ? '<section class="kk-st"><h3 class="kk-rub">' + e(cf.kop) + '</h3><dl class="kk-cij">' + cf.rijen.map(function(c){ return '<div><dt>' + ea(c.l) + '<small>' + ea(c.c) + '</small></dt><dd><b>' + e(c.w) + '</b></dd></div>'; }).join('') + '</dl></section>' : '') + (dl ? doelStuk(dl) : '');
     var een = A ? rij([A, vak(B)], 'kk-gd') : '', twee = rij([G, vak(A ? D : B + D)], 'kk-gd');
@@ -447,16 +526,20 @@
     return '<div class="kk-poll" tabindex="-1">' + (a.opties || []).map(function(o, i){ var p = n ? Math.round(100 * tel[i] / n) : 0; return a.soort === 'pollLive' && !tel ? '<button type="button" data-kkstem="' + i + '" aria-pressed="false"><span>' + e(o) + '</span></button>' : '<p class="kk-optie' + (a.mijn === i ? ' kk-mij' : '') + '"><span>' + e(o) + (a.mijn === i ? ' <small>jouw stem</small>' : '') + '</span><em>' + p + '%</em><i style="width:' + p + '%"></i></p>'; }).join('') + '</div>';
   }
   function pollStuk(a){ return '<section class="kk-st">' + lb(a) + '<h3>' + e(a.vraag || a.kop) + '</h3><p>' + e(a.intro) + '</p>' + pollHtml(a) + '</section>'; }
-  function persruimte(){
+  function persruimte(alleen){
     var l = X.l, p = l.pers && l.pers.ronde === l.ronde ? l.pers.lijst || [] : [], w = K.club && K.club.persWed, al = K.club && K.club.pers && w && K.club.pers.ronde === w.ronde, kan = !X.kijk && w && w.ronde === l.ronde && !al;
     if (X.oud || (!p.length && !kan)) return '';
+    /* nog geen reacties: dan alleen een knopje onderaan, en geen leeg vak */
+    if (!p.length && na22()) return alleen ? '<p><button type="button" class="kk-lk" data-naar="huis">Geef jouw reactie op de wedstrijd</button></p>' : '';
+    if (alleen) return '';
     return '<section class="kk-st"><h3 class="kk-rub">Persruimte</h3>' + (p.length ? p.slice(-6).reverse().map(function(x){ return '<p class="kk-quo">&ldquo;' + e(x.zin) + '&rdquo;<cite>Clubbaas van ' + ea(x.naam) + '</cite></p>'; }).join('') : '<p>Nog niemand gaf een reactie op deze ronde.</p>') + (kan ? '<button type="button" class="kk-lk" data-naar="huis">Geef jouw reactie</button>' : '') + '</section>';
   }
   function achter(){
     var co = pak('column'), re = pak('regel') || pak('brieven') || pak('gerucht'), ge = pak('gerucht') || pak('brieven'), P = persruimte(), po = X.poll, t = X.l.tegen && (X.l.tegen.tijd || X.l.volgende);
-    var A = co ? stuk(co, { gr: 1 }) : '', B = re ? stuk(re, { gr: 1, boven: re.soort === 'gerucht' ? '' : '<figure class="kk-foto kk-rp">' + plaat(re) + '</figure>' }) : '', r = rij([A, B, vak((ge ? stuk(ge) : '') + P)]);
-    var qz = quizStuk();
-    return pk('Achterpagina', 'Meningen, uitleg en meedoen') + (qz ? qz + (r ? '<div class="kk-streep"></div>' : '') : '') + r + rest(4) + (X.oud || X.kijk ? '' : '<section class="kk-slot' + (po ? '' : ' kk-een') + '"><div><p class="kk-hand">' + (X.l.vakantie ? 'fijne vakantie!' : 'tot de volgende krant!') + '</p><h3>Dit was ' + (X.ronde ? 'editie ' + X.ronde : 'deze krant') + '</h3><p>' + (t || X.l.volgende ? 'Na de wedstrijden van ' + ea(K.tijdTekst(X.l.volgende).replace(/ om .*/, '')) + ' ligt de volgende krant klaar. ' : '') + 'Oude kranten blijven op de leestafel liggen.</p></div>' + (po ? '<div><h3>' + e(po.vraag) + '</h3><p>' + (po.tel ? 'De uitslag staat na de volgende ronde in de krant.' : e(po.intro)) + '</p>' + pollHtml(po) + '</div>' : '') + '</section>') + blader();
+    var A = co ? stuk(co, { gr: 1 }) : '', B = re ? stuk(re, { gr: 1, boven: re.soort === 'gerucht' ? '' : '<figure class="kk-foto kk-rp">' + plaat(re) + '</figure>' }) : '', vakken = [A, B, vak((ge ? stuk(ge) : '') + P)].filter(Boolean);
+    var qz = quizStuk(), pr = pretDelen(), ct = pr && vakken.length < 3 ? pak(function(a){ return a.soort === 'cartoon' && X.vorige.indexOf(a) < 0; }) : null, r;
+    if (ct) vakken.unshift(stuk(ct)); r = rij(vakken);
+    return pk('Achterpagina', pr ? 'Lachen, puzzelen en meedoen' : 'Meningen, uitleg en meedoen') + (pr ? pr[0] + (r ? '<div class="kk-streep">' + r + '</div>' : '') + '<div class="kk-puz">' + pr[1] + qz + '</div>' + pr[2] : (qz ? qz + (r ? '<div class="kk-streep"></div>' : '') : '') + r) + rest(4) + (X.oud || X.kijk ? '' : '<section class="kk-slot' + (po ? '' : ' kk-een') + '"><div><p class="kk-hand">' + (X.l.vakantie ? 'fijne vakantie!' : 'tot de volgende krant!') + '</p><h3>Dit was ' + (X.ronde ? 'editie ' + X.ronde : 'deze krant') + '</h3><p>' + (t || X.l.volgende ? 'Na de wedstrijden van ' + ea(K.tijdTekst(X.l.volgende).replace(/ om .*/, '')) + ' ligt de volgende krant klaar. ' : '') + 'Oude kranten blijven op de leestafel liggen.</p>' + persruimte(1) + '</div>' + (po ? '<div><h3>' + e(po.vraag) + '</h3><p>' + (po.tel ? 'De uitslag staat na de volgende ronde in de krant.' : e(po.intro)) + '</p>' + pollHtml(po) + '</div>' : '') + '</section>') + blader();
   }
 
   /* ---------- (v825) de nieuwe rubrieken ---------- */
@@ -496,8 +579,35 @@
   /* ---------- het leesscherm ---------- */
   function tip(a){ return a.soort === 'grafiek' ? ['Lees eerst de legenda.', 'Kijk wat de kleuren betekenen. Zoek dan de langste of de kortste balk.'] : L.leesTip(a); }
   function minuten(a){ var n = [a.kop, a.intro].concat(a.tekst || []).join(' ').split(/\s+/).filter(Boolean).length, m = Math.max(1, Math.round(n / 130)); return m === 1 ? '1 minuut lezen' : m + ' minuten lezen'; }
-  /* de laatste tussenstand in een alinea van een verslag: "(1-0)" of "maakt er 2-0 van" */
-  function stand(t){ var m, r = /\((\d{1,2}-\d{1,2})\)|er (\d{1,2}-\d{1,2}) van/g, u = ''; while ((m = r.exec(t))) u = m[1] || m[2]; return u; }
+  /* de laatste tussenstand in een alinea van een verslag: "(1-0)", "maakt er 2-0 van", "van ver: 1-0." of "GOAL! 1-0.". De thuisclub staat
+     voorop. Een eindstand met de winnaar voorop past niet bij de score van een uitclub, en telt dan niet mee */
+  function stand(t, sc){ var m, r = /\((\d{1,2}-\d{1,2})\)|er (\d{1,2}-\d{1,2}) van|[:!] (\d{1,2}-\d{1,2})\./g, u = '', q; while ((m = r.exec(t))){ if (m[3] && sc){ q = m[3].split('-'); if (+q[0] > sc[0] || +q[1] > sc[1]) continue; } u = m[1] || m[2] || m[3]; } return u; }
+
+  /* ---------- de vormen van een verslag ---------- */
+  var HOOFD = {
+    Opa: ['Opa Courant', 'v9k3o0m0e0c1', '<path d="M-37 -20Q-40 -50 2 -51Q40 -50 38 -22Q56 -20 58 -12Q30 -15 0 -16Q-22 -16 -37 -12Z" fill="#6A5A4A" stroke="#14224C" stroke-width="2"/><path d="M-30 -26Q0 -34 36 -24" fill="none" stroke="#8D7A66" stroke-width="2.5"/><path d="M0 9Q-8 2 -19 9Q-26 13 -29 8Q-28 20 -15 19Q-4 18 0 13Q4 18 15 19Q28 20 29 8Q26 13 19 9Q8 2 0 9Z" fill="#FBF6F1" stroke="#14224C" stroke-width="1.6"/><g fill="none" stroke="#14224C" stroke-width="2.2"><circle cx="-14" cy="-6" r="11"/><circle cx="14" cy="-6" r="11"/><path d="M-3 -7h6"/></g>'],
+    Noor: ['Noor Courant', 'v1k1o4m0e1c7', '<path d="M-38 -14Q-40 -50 0 -51Q40 -50 38 -14Q0 -28 -38 -14Z" fill="#204ECF" stroke="#14224C" stroke-width="2"/><path d="M-40 -11Q0 -28 40 -11L39 -21Q0 -37 -39 -21Z" fill="#FBF6F1" stroke="#14224C" stroke-width="2"/><circle cy="-55" r="10" fill="#FBF6F1" stroke="#14224C" stroke-width="2"/>']
+  };
+  /* wat er gezegd wordt, zie je aan het gezicht: blij bij een goal, geschrokken bij pech of een kaart, en anders gewoon */
+  function hoofd(wie, t){ var h = HOOFD[wie], st = /rode kaart|rood\b|\bpaal\b|\blat\b|\bnaast\b|gaat over|redt\b|tegen!|stopt een bal/i.test(t || '') ? 'oeps' : /goal|scoort|scoren|raak|wint\b|wonnen/i.test(t || '') ? 'blij' : ''; return '<svg class="kk-hoofd" viewBox="-60 -68 120 118" aria-hidden="true">' + (window.AVATAR && AVATAR.inhoud ? AVATAR.inhoud(h[0], h[1], st) : '') + h[2] + '</svg>'; }
+  /* een stuk van een live verslag, een gesprek of een vraag: { k: de klasse, h: de opmaak }. Niets als het stuk er niet zo uitziet */
+  function vormStuk(a, t, zet){
+    var v = vorm(a), m;
+    if (v === 'live' && (m = /^(?:Minuut (\d+)|(Vooraf|Rust|Einde)): ([\s\S]+)$/.exec(t))){
+      var s = m[1] ? stand(m[3], a.score) : '', rood = /rode kaart|dus rood/i.test(m[3]), c = s && (a.clubs || []).filter(function(q){ return m[3].indexOf(q.naam) >= 0; }); c = c && c.length === 1 ? '<i class="kk-gl" aria-hidden="true">' + logo(volClub(c[0]), 28) + '</i>' : '';
+      return { k: 'kk-li' + (s ? ' kk-goal' : m[1] ? '' : ' kk-halte') + (rood ? ' kk-rood' : ''), h: '<span class="kk-min">' + (m[1] ? '<span class="kk-sr">Minuut </span>' + m[1] : m[2]) + c + '</span><p>' + zet(m[3]) + '</p>' + (s ? '<b class="kk-tus2" aria-hidden="true">' + s + '</b>' : '') };
+    }
+    if (v === 'tribune' && (m = /^(Opa|Noor): ([\s\S]+)$/.exec(t))) return { k: 'kk-zeg kk-' + m[1].toLowerCase(), h: hoofd(m[1], m[2]) + '<p><b>' + m[1] + '<span class="kk-sr">:</span></b> ' + zet(m[2]) + '</p>' };
+    if (v === 'vragen' && (m = /^([^?]+\?) ([\s\S]+)$/.exec(t))) return { k: 'kk-vrg', h: '<p><b>' + zet(m[1]) + '</b> <span>' + zet(m[2]) + '</span></p>' };
+    /* de bal: de stand ervoor, en het grapje los eronder. Een grapje is wat er na het nieuws nog komt: zonder getal, pass of redding */
+    if (v === 'bal' && t !== a.tekst[0] && t !== a.tekst[a.tekst.length - 1]){
+      var z = t.match(/[^.!?]+[.!?]+(?:\s+|$)/g) || [t], g = [], sb = stand(t, a.score); if (z.join('') !== t) z = [t];
+      while (z.length > 1 && g.length < 2 && !/\d|:|pass |[Kk]eeper|houdt mij|poging|rood/.test(z[z.length - 1])) g.unshift(z.pop());
+      return { k: 'kk-bz' + (sb ? ' kk-bgoal' : ''), h: (sb ? '<b class="kk-tus2" aria-hidden="true">' + sb + '</b>' : '') + '<p>' + zet(z.join('').trim()) + (g.length ? ' <span class="kk-grap">' + zet(g.join('').trim()) + '</span>' : '') + '</p>' };
+    }
+    return null;
+  }
+  function balKop(a){ var p = nieuwePlaat(a, '186 152 320 320', 1); return '<p class="kk-balk2">' + (p ? '<span aria-hidden="true">' + p.replace(/ role="img" aria-label="[^"]*"/, '') + '</span>' : '') + '<b>De bal vertelt</b></p>'; }
   /* de wedstrijd zelf ophalen voor de lijn met goals en de cijfers. Dit is alleen lezen: het telt niet als bekeken (dat doet markeer in
      clubbaas.js, pas als de herhaling loopt) en de krant is dicht zolang je je eigen wedstrijd nog niet zag */
   function haalWed(a){
@@ -555,12 +665,12 @@
   function leesscherm(a){
     var P = [a.intro].concat(a.tekst || []).filter(Boolean), mis = lvKan(a) && !lvGedaan(a) && a.soort !== 'grafiek' ? lvMis(a) : null, geel = mis && mis.h >= 0 ? mis.h : -1, gb = {}, w = haalWed(a), ver = a.soort === 'verslag', ex = extra(a), voorin = a.soort === 'grafiek' || a.soort === 'doelen' || a.eigen, vorige = '';
     if (S.nu >= P.length) S.nu = 0;
-    var st = ver ? P.map(function(p, i){ var s = i ? stand(p) : ''; if (s === vorige) s = ''; else if (s) vorige = s; return s; }) : [], mets = st.some(Boolean);
-    var body = P.map(function(p, i){ return '<div class="kk-al' + (i === geel ? ' kk-hint' : '') + (S.per && i === S.nu ? ' kk-nu' : '') + '" data-kkal="' + i + '">' + (st[i] ? '<span class="kk-tus"><span class="kk-sr">Tussenstand </span>' + st[i] + '</span>' : '') + '<p class="' + (i ? '' : 'kk-intro') + '">' + L.metWoorden(e(p), gb) + '</p></div>' + (i === 0 && voorin ? ex : ''); }).join('') + (a.eigen ? '<p class="kk-goaltekst">' + (w ? goalZin(a, w) : '') + '</p>' : '');
+    var vm = vorm(a), st = ver && !/^(live|bal|tribune|vragen)$/.test(vm) ? P.map(function(p, i){ var s = i ? stand(p, a.score) : ''; if (s === vorige) s = ''; else if (s) vorige = s; return s; }) : [], mets = st.some(Boolean);
+    var zet = function(t){ return L.metWoorden(e(t), gb); }, body = P.map(function(p, i){ var vs = i && vm ? vormStuk(a, p, zet) : null, vak0 = i === 1 && VORM[vm] ? '<div class="kk-v kk-v-' + vm + '">' + (vm === 'bal' ? balKop(a) : '') : '', vak1 = i && i === P.length - 1 && VORM[vm] ? '</div>' : ''; return vak0 + '<div class="kk-al' + (vs ? ' ' + vs.k : '') + (i === geel ? ' kk-hint' : '') + (S.per && i === S.nu ? ' kk-nu' : '') + '" data-kkal="' + i + '">' + (st[i] ? '<span class="kk-tus"><span class="kk-sr">Tussenstand </span>' + st[i] + '</span>' : '') + (vs ? vs.h : '<p class="' + (i ? '' : 'kk-intro') + '">' + zet(p) + '</p>') + '</div>' + vak1 + (i === 0 && voorin ? ex : ''); }).join('') + (a.eigen ? '<p class="kk-goaltekst">' + (w ? goalZin(a, w) : '') + '</p>' : '');
     if (S.per) body += '<div class="kk-pt"><button type="button" class="kk-kn kk-rand" data-kkstap="-1"' + (S.nu ? '' : ' disabled') + '>Vorige</button><span>' + (S.nu + 1) + ' van ' + P.length + '</span><button type="button" class="kk-kn" data-kkstap="1"' + (S.nu < P.length - 1 ? '' : ' disabled') + '>Volgende</button></div>';
-    if (a.cartoon) body += '<div class="kk-cartoon">' + kunst(L.cartoonBeeld(a)) + '</div>';
-    var heel = /^(regel|brieven)$/.test(a.soort), im = voorin || a.duels || (a.soort === 'voorbeschouwing') ? '' : a.hype ? '<div class="kk-oud kk-lbreed">' + L.hypeBeeld(a) + '</div>' : a.soort === 'beker' && !a.komt && !a.poules ? '<div class="kk-oud kk-lbeker">' + L.bekerBeeld(a) + '</div>' : plaat(a, smal() ? '0 14 720 400' : '-260 152 1240 307');
-    if (im && im.indexOf('<svg') === 0) im = '<figure class="kk-foto kk-lplaat' + (heel ? ' kk-heel' : '') + '">' + im + (bijschrift(a) ? '<figcaption>' + e(bijschrift(a)) + ' Tekening: Clubbaas Courant</figcaption>' : '') + '</figure>';
+    if (a.cartoon) body += '<div class="kk-cartoon">' + cartoon(a) + '</div>';
+    var heel = /^(regel|brieven)$/.test(a.soort), im = voorin || a.duels || (a.soort === 'voorbeschouwing') ? '' : a.hype ? '<div class="kk-oud kk-lbreed">' + L.hypeBeeld(a) + '</div>' : a.soort === 'beker' && !a.komt && !a.poules ? '<div class="kk-oud kk-lbeker">' + L.bekerBeeld(a) + '</div>' : plaat(a, smal() ? (vorm(a) ? '0 12 720 462' : '0 14 720 400') : '-260 152 1240 307');
+    if (im && im.indexOf('<svg') === 0) im = '<figure class="kk-foto kk-lplaat' + (heel ? ' kk-heel' : vorm(a) ? ' kk-lvorm' : '') + '">' + im + (bijschrift(a) ? '<figcaption>' + e(bijschrift(a)) + ' Tekening: Clubbaas Courant</figcaption>' : '') + '</figure>';
     var mv = a.mvdw ? '<section class="kk-mv">' + gezicht(a.mvdw.naam, ring(volClub((a.clubs || [])[a.mvdw.k || 0]))) + '<span><small>Man van de wedstrijd</small><b>' + ea(a.mvdw.naam) + '</b>' + ea(a.mvdw.club) + (a.mvdw.g ? ', ' + a.mvdw.g + (a.mvdw.g === 1 ? ' goal' : ' goals') : '') + (a.mvdw.a ? ', ' + a.mvdw.a + (a.mvdw.a === 1 ? ' assist' : ' assists') : '') + '</span><em aria-label="cijfer ' + String(a.mvdw.cijfer).replace('.', ',') + '">' + String(a.mvdw.cijfer).replace('.', ',') + '</em></section>' : '';
     var zijk = a.wed && a.clubs && a.clubs.length > 1 && a.score ? (a.film ? '<section>' + filmpje(a) + '</section>' : '') + '<div class="kk-wedvak">' + (w ? wedLijn(w.g, a.clubs) : '') + '</div><div class="kk-cijvak">' + cijVak(a, w) + '</div>' + mv : mv;
     return '<div class="kk-lbalk' + (S.hulp ? ' kk-open' : '') + '"><button type="button" class="kk-lk" data-kksluit>' + ic('&#8592;', 'links', 16) + ' Terug naar de krant</button><button type="button" class="kk-lk kk-hulpk" data-kkhulp aria-expanded="' + S.hulp + '">Leeshulp</button><div class="kk-hulp" role="group" aria-label="Leeshulp">' + (K.KAN_VOORLEZEN ? '<button type="button" class="kk-lk" data-kkvoor aria-pressed="' + !!stem + '">' + (stem ? 'Stop met voorlezen' : 'Lees voor') + '</button>' : '') + '<button type="button" class="kk-lk" data-kkper aria-pressed="' + S.per + '">Per alinea</button><button type="button" class="kk-lk" data-letters aria-pressed="' + K.lettersGroot() + '">Grotere letters</button></div></div>' +
@@ -571,9 +681,9 @@
   /* ---------- de leestafel en de dichte krant ---------- */
   function tafel(){
     var ar = K.krantArchief[X.div]; if (!ar) return pk('De leestafel', 'De oude kranten worden gepakt') + '<p class="kk-bij" role="status">Een ogenblik.</p>';
-    var ed = L.edities(ar).slice(1), pr = X.l.programma || [];
-    return pk('De leestafel', 'Eerdere kranten van de ' + ea(K.C.divNaam(X.div))) + (ed.length ? '<div class="kk-tafel">' + ed.map(function(o){
-      var b = o.art.filter(function(a){ return a.soort === 'verslag'; }), h = b.filter(function(a){ return a.stunt; })[0] || b[0] || o.art.filter(function(a){ return a.kop && a.soort !== 'cijfers' && a.soort !== 'cartoon'; })[0] || o.art[0], r = pr.filter(function(q){ return !q.t && q.uitslag && q.ronde === o.ronde; })[0], u = r && r.uitslag, im = h ? plaat(h, '0 12 720 440') : '';
+    var ed = L.edities(ar).slice(1), hoofdVan = function(o){ var b = o.art.filter(function(a){ return a.soort === 'verslag'; }); return b.filter(function(a){ return a.stunt; })[0] || b[0] || o.art.filter(function(a){ return a.kop && a.soort !== 'cijfers' && a.soort !== 'cartoon'; })[0] || o.art[0]; }, pr = X.l.programma || [];
+    return pk('De leestafel', 'Eerdere kranten van de ' + ea(K.C.divNaam(X.div))) + (X.kunst = verdeel(ed.map(hoofdVan).filter(Boolean)), ed.length ? '<div class="kk-tafel">' + ed.map(function(o){
+      var h = hoofdVan(o), r = pr.filter(function(q){ return !q.t && q.uitslag && q.ronde === o.ronde; })[0], u = r && r.uitslag, im = h ? plaat(h, '0 12 720 440') : '';
       return '<button type="button" class="kk-oudk" data-kked="' + o.nr + '"><u>De Clubbaas Courant</u><small>' + (o.ronde ? 'Ronde ' + o.ronde : 'Special') + ', ' + ea(K.dagKort(o.t)) + '</small><b>' + e(h ? h.kop : 'De krant') + '</b>' + im + (u && !X.kijk ? '<span class="kk-jij">' + logo(K.club, 24) + '<span>Jouw club: ' + u.voor + '-' + u.tegen + (u.voor > u.tegen ? ' gewonnen' : u.voor === u.tegen ? ' gelijk' : ' verloren') + '</span></span>' : '') + '</button>';
     }).join('') + '</div>' : '<p>Er zijn nog geen oude kranten. Na de volgende ronde komt deze krant hier te liggen.</p>');
   }
@@ -600,7 +710,7 @@
     else {
       X.hoofd = kiesHoofd();
       /* alleen pagina's waar iets op staat */
-      X.pags = X.alle.length ? [1].concat([2, 3, 4].filter(function(p){ return X.lijst.some(function(q){ return pagVan(q) === p && q !== X.hoofd; }) || (p === 2 && X.uits.length); })) : [1];
+      X.pags = X.alle.length ? [1].concat([2, 3, 4].filter(function(p){ return X.lijst.some(function(q){ return pagVan(q) === p && q !== X.hoofd; }) || (p === 2 && X.uits.length) || (p === 4 && pret()); })) : [1];
       if (!S.tafel && X.pags.indexOf(S.pag) < 0) S.pag = 1;
       /* elk stuk hoort op een pagina: het hoofdverhaal en wat de voorpagina pakt, slaan de andere pagina's over */
       var p1 = voorpagina(), blad = S.tafel ? tafel() : S.pag === 1 ? p1 : [,, wedstrijden, spelers, achter][S.pag]();
@@ -676,6 +786,7 @@
     var v = K.$('cb-krant'); if (!v || !v.contains(ev.target)) return;
     var b = ev.target.closest('button'), i, m;
     if (!b){ if (S.lade && !ev.target.closest('.kk-lade')){ S.lade = false; tekenKrant(); } return; }
+    if (window.CBKRANTPRET && window.CBKRANTPRET.klik(ev)) return;
     if (b.hasAttribute('data-letters') || b.hasAttribute('data-kijk') || b.hasAttribute('data-naar')){ if (stem) stil(); return; }
     for (i = 0; i < b.attributes.length; i++){ m = /^data-(kk\w+)$/.exec(b.attributes[i].name); if (m && DOE[m[1]]){ DOE[m[1]](b.attributes[i].value, b); return; } }
   });
@@ -705,6 +816,7 @@
   function bordDicht(){ var t = B && B.terug, w = document.getElementById('kkBord'); B = null; if (w) w.remove(); document.documentElement.style.overflow = ''; if (t && t.isConnected) t.focus(); }
   function bbeeld(a, s, n){
     if (a.soort === 'brieven'){ var b = briefVan((a.tekst || [])[s - 2]); return b ? gezicht(b.wie, s === 2 ? '#EA9836' : '#83A5F2') : s === 1 ? brievenPlaat(a) : ''; }
+    if (vorm(a) === 'tribune' && s > 1){ var wz = /^(Opa|Noor): /.exec((a.tekst || [])[s - 2]); if (wz) return hoofd(wz[1], a.tekst[s - 2]); }
     if (a.soort === 'regel') return s <= 3 ? regelPlaat(a) : '';
     if (a.grafiek) return graf(a);
     if (a.film && a.film.stand && s > 1 && (a.tekst || [])[s - 2].indexOf(a.film.naam) >= 0 && (a.tekst || [])[s - 2].indexOf(a.film.stand.join('-')) >= 0) return filmpje(a).replace(/<figcaption>[\s\S]*<\/figure>/, '</figure>');
@@ -720,9 +832,9 @@
     var w = document.getElementById('kkBord'); if (!w || !B) return; var a = B.art, h, ST = ['Voorspellen', 'Lezen', 'Samen antwoorden', 'Praat erover'];
     var kp = function(f){ return '<header><span>Samen lezen</span>' + f + '<button type="button" class="kk-kn kk-rand" data-kbdicht>Sluiten</button></header>'; };
     if (!a){
-      var l = bordKeus(B.lijst);
+      var l = bordKeus(B.lijst), alle = l.length > 1 && l.every(verklapt);
       B.toon = l;
-      h = kp('<span class="kk-bleeg"></span>') + '<main class="kk-bkeus"><h2>Wat lezen we samen?</h2>' + (B.lijst === null ? '<p role="status">De krant wordt gepakt.</p>' : l.length ? l.map(function(x, i){ return '<button type="button" data-kbkies="' + i + '"><span>' + (x.soort === 'verslag' && x.clubs ? e(x.clubs[0].naam + ' tegen ' + x.clubs[1].naam) : /^(opening|brieven|regel|gerucht)$/.test(x.soort) ? e(x.kop) : ea(lab(x))) + '</span><small>' + ea([/^(verslag|opening|brieven|regel|gerucht)$/.test(x.soort) ? lab(x) : '', verklapt(x) ? 'Verklapt een uitslag' : ''].filter(Boolean).join('. ')) + '</small></button>'; }).join('') : '<p>' + ea(B.fout || 'Er is nog geen krant. Die komt na de eerste speelronde.') + '</p>') + '</main><footer><i>Kies een stuk. Zes minuten is genoeg.</i></footer>';
+      h = kp('<span class="kk-bleeg"></span>') + '<main class="kk-bkeus"><h2>Wat lezen we samen?</h2>' + (alle ? '<p>Let op: elk stuk verklapt een uitslag.</p>' : '') + (B.lijst === null ? '<p role="status">De krant wordt gepakt.</p>' : l.length ? l.map(function(x, i){ return '<button type="button" data-kbkies="' + i + '"><span>' + (x.soort === 'verslag' && x.clubs ? e(x.clubs[0].naam + ' tegen ' + x.clubs[1].naam) : /^(opening|brieven|regel|gerucht)$/.test(x.soort) ? e(x.kop) : ea(lab(x) + (x.soort !== 'beker' || x.komt ? '' : x.winnaar ? ': de winnaar' : /toernooi van /.test(x.kop) ? ': het toernooi van ' + x.kop.split('toernooi van ')[1] : ': alle uitslagen'))) + '</span><small>' + ea([/^(verslag|opening|brieven|regel|gerucht)$/.test(x.soort) ? lab(x) : '', verklapt(x) && !alle ? 'Verklapt een uitslag' : ''].filter(Boolean).join('. ')) + '</small></button>'; }).join('') : '<p>' + ea(B.fout || 'Er is nog geen krant. Die komt na de eerste speelronde.') + '</p>') + '</main><footer><i>Kies een stuk. Zes minuten is genoeg.</i></footer>';
     } else {
       var P = [a.intro].concat(a.tekst || []).filter(Boolean), n = P.length, s = B.s, fase = s === 0 ? 0 : s <= n ? 1 : a.lv && s < n + 3 ? 2 : 3, max = n + (a.lv ? 3 : 1); B.max = max;
       h = kp('<ol class="kk-bst">' + ST.map(function(t, i){ return i === 2 && !a.lv ? '' : '<li' + (i === fase ? ' aria-current="step"' : '') + '>' + t + '</li>'; }).join('') + '</ol>') + '<main>';

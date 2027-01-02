@@ -389,20 +389,20 @@ async function rondeKrant(L, x, st, dag, weds, klaar, h){
   const lg = L.lg, divVan = {}, ptn = C.rng(C.hash(dag)); Object.keys(lg.divs).forEach(d => lg.divs[d].clubs.forEach(id => { divVan[id] = +d; }));
   const kop = x.ko ? await koppen(L, x.ko.goud.rondes.concat(x.ko.zilver.rondes).flatMap(r => r.flatMap(w => [w.a, w.b])).filter(Boolean)) : {}, f = klaar ? weds.find(w => w.soort === klaar[0]) : null, wn = klaar && x.eind[klaar][0], wNaam = wn && kop[wn] ? kop[wn].naam : "";
   const uitslag = w => w.A.naam + " - " + w.B.naam + " " + w.sim.score.join("-") + (w.sim.pens ? " (" + w.sim.pens.stand.join("-") + " na strafschoppen)" : "");
-  const verslag = (w, d) => { const nm = NAAM[/z/.test(w.soort) ? "z" : "g"], v = h.schrijfBekerVerslag(w.A, w.B, w.sim, { div: divVan, beker: nm, rondeNaam: w.rondeNaam, ko: w.ko }, C.hash(dag + ":lv:" + d + ":" + w.m)); if (C.updateAan("2.2")) try { h.bekerKop(v, { sim: w.sim, A: w.A, B: w.B }, { ed: C.hash(dag) % 7, koppen: [], nu: [], recent: [] }, C); } catch (e){} return Object.assign({ dag, wed: { dag, div: 0, m: w.m } }, v); };
+  const verslag = async (w, d) => { const nm = NAAM[/z/.test(w.soort) ? "z" : "g"], v = h.schrijfBekerVerslag(w.A, w.B, w.sim, { div: divVan, beker: nm, rondeNaam: w.rondeNaam, ko: w.ko }, C.hash(dag + ":lv:" + d + ":" + w.m)); if (C.updateAan("2.2")) try { h.bekerKop(v, { sim: w.sim, A: w.A, B: w.B }, { ed: C.hash(dag) % 7, oud: (await L.ctx.storage.get("krant:" + d)) || [] }, C); } catch (e){} return Object.assign({ dag, wed: { dag, div: 0, m: w.m } }, v); };
   if (wNaam) await L.nieuwsOveral("beker", wNaam + " wint de " + NAAM[klaar[0]] + "!");
   else if (st.s === "p" && st.i === 2) await L.nieuwsOveral("beker", "De poules van de Lentebeker zijn klaar. Elke club speelt verder: in de Lentebeker of in de Zilveren Lentebeker.");
-  const rub = h.bekerRub ? h.bekerRub(weds, "Lentebeker", dag) : [];
+  const rub = h.bekerRub ? h.bekerRub(weds, "Lentebeker", dag, await L.ctx.storage.get("krant:" + Object.keys(lg.divs)[0])) : [];
   for (const k of Object.keys(lg.divs)){
     const d = +k, hier = lg.divs[k].clubs, eigen = weds.filter(w => hier.indexOf(w.A.id) >= 0 || hier.indexOf(w.B.id) >= 0), art = []; if (!hier.length) continue;
     if (klaar){
-      if (f) art.push(verslag(f, d));
+      if (f) art.push(await verslag(f, d));
       const wa = wNaam && Object.assign({ dag }, h.schrijfBeker(NAAM[klaar[0]], "finale", f ? [{ t: f.A.naam, u: f.B.naam, s: f.sim.score, p: f.sim.pens ? f.sim.pens.stand : null }] : [], wNaam, C.hash(dag + ":lk")));
       if (wa){ art.push(wa); const e = x.eind[klaar], p3 = klaar === "goud" && x.ko.goud.troost ? x.ko.goud.troost.door : e[2], tr = x.ko[klaar].troost, p4 = tr && tr.door && tr.b ? (tr.door === tr.a ? tr.b : tr.a) : null; wa.tekst = (e[1] && kop[e[1]] ? ["Tweede werd " + kop[e[1]].naam + (p3 && kop[p3] ? ", derde " + kop[p3].naam : "") + (p4 && kop[p4] ? " en vierde " + kop[p4].naam : "") + "."] : []).concat(klaar === "goud" ? wa.tekst : ["De beker krijgt een plek in de prijzenkast."]); }
       art.push(...hierHoog(x, klaar, hier, kop, dag));
     } else if (eigen.length){
       const punt = w => [w.A.id, w.B.id].filter(id => hier.indexOf(id) >= 0).length * 5 + (w.soort === "g" ? 4 : 0) + (w.sim.pens ? 3 : 0) + (Math.abs(w.sim.score[0] - w.sim.score[1]) <= 1 ? 1 : 0) + ptn() / 10;
-      art.push(verslag(eigen.map(w => [punt(w), w]).sort((a, b) => b[0] - a[0])[0][1], d));
+      art.push(await verslag(eigen.map(w => [punt(w), w]).sort((a, b) => b[0] - a[0])[0][1], d));
       const tekst = [], namen = (soort, door) => eigen.filter(w => w.soort === soort).flatMap(w => [w.A, w.B].filter((c, z) => hier.indexOf(c.id) >= 0 && (w.winst === z) === door).map(c => c.naam));
       if (st.s === "p" && st.i === 2){
         const uit = { goud: [], zilver: [] }; for (const q of ["goud", "zilver"]) x.ko[q].rondes[0].forEach(w => [w.a, w.b].forEach(id => { if (id && hier.indexOf(id) >= 0) uit[q].push((kop[id] || {}).naam); }));

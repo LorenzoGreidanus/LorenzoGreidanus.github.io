@@ -1,0 +1,68 @@
+/* CLUBBAAS, de pret op de achterpagina van de krant (clubbaas-krantpret.js). Alles staat onder .kkp, in het papier van .kk-krant. */
+.kk-krant .kkp{display:grid;gap:24px;margin:0 0 24px;color:#14224C}.kk-krant .kkp>*{min-width:0}
+/* de strip: drie plaatjes naast elkaar, op de telefoon onder elkaar */
+.kkp-kop{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.kkp-kop h3{font-size:30px;line-height:1.1;letter-spacing:-.035em;white-space:nowrap}.kkp-kop i{font-style:normal;color:#F26749}
+.kkp-kop p{font:600 25px/1.1 Caveat,cursive;color:var(--kk-k)}
+.kkp-rij{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kkp-pl{border:3px solid #14224C;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-width:0}
+.kkp-t{display:block;width:100%;height:auto;overflow:visible}
+.kkp-bl{display:grid;grid-template-columns:24% 1fr 24%;padding:12px 12px 0;align-content:start;position:relative;z-index:1}
+.kkp .kkp-b{grid-column:1/4;grid-row:1;justify-self:start;max-width:100%;box-sizing:border-box;background:#FFFDF8;border:2.5px solid #14224C;border-radius:18px;padding:8px 14px!important;font-size:16px;line-height:1.35;font-weight:500}
+.kkp .kkp-b.kkp-p{justify-self:end}
+.kkp .kkp-twee .kkp-b{max-width:84%}.kkp .kkp-twee .kkp-b:nth-of-type(2){grid-row:2;margin-top:8px!important}
+/* het staartje van de eerste ballon loopt langs de tweede naar beneden */
+.kkp-st{display:block;width:20px;height:24px;margin:-2.5px 0 -10px;grid-row:2;z-index:1;overflow:visible}
+.kkp-b0,.kkp-b1{grid-column:1;justify-self:start;margin-left:22px}
+.kkp-p0,.kkp-p1{grid-column:3;justify-self:end;margin-right:26px}
+.kkp .kkp-twee .kkp-b0,.kkp .kkp-twee .kkp-p0{grid-row:2/4;height:calc(100% + 12px);z-index:0}.kkp .kkp-twee .kkp-b:nth-of-type(2){z-index:1}
+.kkp .kkp-twee .kkp-b0{margin-left:14px}.kkp .kkp-twee .kkp-p0{margin-right:14px}
+.kkp .kkp-twee .kkp-st:nth-of-type(2){grid-row:3}
+/* een los plaatje: de cartoon van de week. Het net praat rechts */
+.kkp-een{grid-template-columns:minmax(0,1fr)}.kk-krant .kk-cartoon .kkp{margin:0}.kk-krant .kk-cartoon .kkp-pl svg{border:0}.kk-krant .kk-cartoon .kkp-st{width:20px;height:24px}
+.kkp .kkp-b.kkp-n{justify-self:end}.kkp-n0{grid-column:3;justify-self:end;margin-right:34%}
+/* de puzzels */
+.kkp-vak{border:2px solid var(--kk-l);background:#fff;padding:18px 20px}
+.kkp-vak>p:not(.kk-lab){font-size:16px;line-height:1.45}
+.kkp .kkp-uit{font-size:16.5px;font-weight:600;line-height:1.4;min-height:1.4em}.kkp .kkp-uit:focus,.kkp-h li:focus,.kkp .kkp-clou:focus{outline:0}
+.kkp-wr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin:14px 0;align-items:center}
+.kkp-h li{display:flex;border-top:1px solid var(--kk-d)}.kkp-h li:first-child{border:0}
+.kkp-h li,.kkp-h button{min-height:60px;font-size:17px;line-height:1.35;gap:12px;align-items:center;text-align:left}
+.kkp-h button{display:flex;width:100%;border:0;background:none;padding:0;color:var(--kk-b);font-weight:600;cursor:pointer}
+.kkp-h button:enabled:hover span{text-decoration:underline;text-underline-offset:4px}
+.kkp-h button:disabled{color:var(--kk-z);font-weight:400;cursor:default}
+.kkp-h b{flex:none;width:34px;height:34px;border-radius:50%;background:#14224C;color:#fff;font-weight:600;font-size:17px;display:grid;place-items:center}
+.kkp-h button b{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.kkp-gz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kkp-gz button{border:2px solid #14224C;background:#FBF6F1;color:#14224C;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;font:600 15px/1.25 Poppins,sans-serif;cursor:pointer;border-radius:4px;min-width:0}
+.kkp-gz svg{width:min(100%,104px);height:auto;display:block}.kkp-gz span{overflow-wrap:anywhere;min-height:2.5em}
+.kkp-gz button:enabled:hover{background:#E6ECFB}.kkp-gz button:disabled{cursor:default;border-color:var(--kk-d);color:var(--kk-z)}
+.kkp-gz button.kkp-ja{border-color:#17633E;background:#E3F3E9;color:#17633E;box-shadow:inset 0 0 0 1px #17633E}
+.kkp-zk{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.kkp-tel{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}.kkp-tel span{display:flex;gap:5px}
+.kkp-tel i{width:15px;height:15px;border-radius:50%;border:2px solid #9A5410;box-sizing:border-box}.kkp-tel i.kk-v{background:#EA9836}
+.kkp-twee2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+.kkp-pz{position:relative;border:3px solid #14224C;overflow:hidden}.kkp-pz>svg{display:block;width:100%;height:auto}
+.kkp-pz button{position:absolute;padding:0;border:0;background:none;min-height:0;min-width:0;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.kkp-pz button:disabled{cursor:default}.kkp-pz button:focus-visible{outline:4px solid #14224C;outline-offset:-5px;box-shadow:inset 0 0 0 8px #FFD257}
+.kkp-onder{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:48px}
+/* de advertenties en de mop */
+.kkp-rest{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:26px;border-top:4px solid var(--kk-l);padding-top:16px}
+.kkp-ads{display:flex;flex-direction:column}.kkp-ads ul{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.kkp-ads li{border:1.5px solid #14224C;padding:12px 14px 14px;font-size:16px;line-height:1.45}
+.kkp-ads b{display:block;font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.02em;margin-bottom:5px}
+.kkp-ads li:nth-child(2){background:#14224C;color:#fff}.kkp-ads li:nth-child(3){border-style:dashed;border-width:2px}
+.kkp-mop{background:#FFE7B0;padding:16px 20px 18px;display:flex;flex-direction:column}
+.kkp .kkp-mv{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;margin:6px 0 12px!important}
+.kkp-ma{display:grid;align-items:center;margin-top:auto;min-height:54px}.kkp-ma>*{grid-area:1/1}.kkp-ma .kk-kn{justify-self:start}
+.kkp .kkp-clou{font-size:18px;line-height:1.4;font-weight:500}.kkp .kkp-dicht{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+.kkp-nw{stroke-dasharray:101;animation:kkp-trek .45s ease-out}@keyframes kkp-trek{from{stroke-dashoffset:101}to{stroke-dashoffset:0}}
+.kk-krant p.kkp-clou:not(.kkp-dicht){animation:kkp-op .25s ease-out}@keyframes kkp-op{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:1000px){.kkp-rest{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.kk-krant .kkp{gap:20px}.kkp .kkp-uit{min-height:2.8em}
+.kkp-rij{grid-template-columns:minmax(0,1fr);gap:10px}.kkp-kop h3{font-size:26px}.kkp-kop{flex-wrap:wrap;gap:2px 12px}
+.kkp-vak{padding:14px}.kkp-wr{grid-template-columns:minmax(0,1fr);gap:14px}.kkp-gz{gap:8px}.kkp-gz button{font-size:14px;padding:10px 4px}
+.kkp-twee2{grid-template-columns:minmax(0,1fr);gap:8px}.kkp-onder .kk-kn{white-space:nowrap;padding:8px 14px}
+.kkp-ads ul{grid-template-columns:minmax(0,1fr);gap:10px}}
+.cb-ruim .kkp :is(.kkp-b,.kkp-ads li,.kkp-h li,.kkp-h button,.kkp-uit,.kkp-vak>p:not(.kk-lab)){font-size:19px}.cb-ruim .kkp :is(.kkp-mv,.kkp-clou){font-size:22px}
